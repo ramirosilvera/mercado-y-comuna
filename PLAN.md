@@ -1,127 +1,107 @@
-# Mercado y Comuna: plan de desarrollo
+# Mercado y Comuna: plan de desarrollo, versión 2
 
-## 0. Instrucciones para Claude Code
-- Implementá este plan completo en este repositorio, por fases, sin pedir confirmación entre fases.
-- Hacé vos todo lo que puedas. Pedile algo al usuario solo si no tenés permisos, con pasos exactos.
-- Después de cada fase: corré las pruebas, hacé commit y push, y actualizá `PROGRESO.md` (hecho, pendiente, decisiones).
-- Si tenés la skill `/consejo`, usala al cerrar las fases 2, 3 y 6.
+Este documento reemplaza a la versión 1 (queda en el historial de git). Está escrito para retomar el trabajo sin conocer las conversaciones anteriores.
+
+## 0. Cómo trabajar
+- Implementá por fases, en orden, sin pedir confirmación entre fases, **salvo en las dos compuertas marcadas con ⛔**.
+- Partí del código que ya existe (ver sección 1). No reescribas lo que funciona y está probado.
+- Después de cada fase: pruebas, commit, push y actualizar `PROGRESO.md`.
+- Usá la skill `/consejo` al cerrar las fases 1, 4 y 7.
 - No declares probado algo que no probaste. No tenés un celular real.
-- Juego **original**: nombre, arte, mapas, sonidos, textos y balance propios. No copies assets, nombres, mapas ni valores de Age of Empires ni de otro juego.
+- Hacé vos todo lo que puedas. Pedile algo al usuario solo si no tenés permisos, con pasos exactos.
 
-## 1. Producto
-- Estrategia en tiempo real, 1 jugador contra bot, horizontal, táctil, sin internet, en español rioplatense.
-- Partida objetivo: 15 a 25 minutos.
-- Plataformas: Android (APK) e iPhone (web instalable desde Safari).
-- Fuera de la v1: multijugador, campaña, editor de mapas.
-- Victoria: destruir la Sede rival. Se puede rendir.
-
-## 2. Diseño del juego (valores iniciales, todos ajustables en `data/*.json`)
-
-**Recursos:** Comida, Materiales, Metal.
-**Eras:** Origen, Industria, Máquinas. Cada una habilita unidades y mejoras.
-**Población máxima:** 60 por bando.
-
-**Unidades**
-
-| Unidad | Fuerte contra | Débil contra |
+## 1. Punto de partida (ya hecho)
+| Parte | Estado | Qué hacer |
 |---|---|---|
-| Trabajador | (recolecta y construye) | todo |
-| Milicia | Jinete | Tirador |
-| Tirador | Milicia | Jinete |
-| Jinete | Tirador, Artillería | Milicia |
-| Artillería (era 3) | edificios, grupos | Jinete |
+| `src/sim/` (motor determinista, A*, niebla, eras, 4 civilizaciones) | 19 pruebas en verde | Conservar y ampliar |
+| `src/sim/bot.ts`, `tools/sim.mjs` | Difícil gana 99% a Fácil (200 partidas); civilizaciones entre 45% y 58% (80 por cruce) | Conservar; reajustar al final |
+| `data/*.json` (balance) | Ajustado | Ampliar |
+| App Android (`android/`), CI | El APK compila en GitHub Actions | Conservar |
+| `src/render/`, `src/ui/`, estilos | Vista cenital con fichas planas | **Rehacer** |
+| PWA y GitHub Pages | Pages sin activar; ese paso del CI falla | Sacar del CI |
+| App iOS | No existe | Crear |
 
-**Edificios comunes:** Sede, Vivienda, Depósito, Granja, Cuartel, Taller de armas, Torre. Cada civilización suma uno propio.
+Rendimiento actual: **9 a 10 fps** con 120 unidades y CPU frenada 4x (Chromium sin GPU). No cumple.
 
-**Civilizaciones** (cualquiera contra cualquiera, incluida contra sí misma)
+## 2. Requisitos que no se negocian
+1. **Entregables:** un `.apk` (Android) y un `.ipa` (iOS).
+2. **Todo corre en el teléfono.** Sin servidores, base de datos, cuentas, analíticas, publicidad ni ningún servicio en la nube. Android sin permiso `INTERNET`; en iOS, sin pedidos de red. Dibujos, sonidos y datos van dentro del paquete. Las partidas se guardan en el teléfono. GitHub se usa solo para compilar y descargar el instalador.
+3. **Juego original** inspirado en los clásicos de estrategia de la era de Age of Empires II. No se copian nombres, arte, sonidos, mapas, textos, civilizaciones ni valores de ese juego.
+4. Español rioplatense, horizontal, táctil, un jugador o espectador. Sin multijugador, campaña ni editor.
 
-| Civilización | Base | Edificio propio | Ventaja | Desventaja |
-|---|---|---|---|---|
-| Los Talleres | Adam Smith, división del trabajo | Manufactura | 3+ trabajadores en la misma tarea: +25% | Tras 3 min en la misma tarea: -10% hasta rotar (botón "rotar") |
-| Liga de Puertos | David Ricardo, ventaja comparativa | Lonja | Un recurso a elección: +35%; comercio por caravanas | Los otros recursos: -10%; las caravanas se pueden atacar |
-| La Comuna | Marx, propiedad colectiva | Casa Comunal | Reasigna trabajadores al instante con prioridades; +10% recolección desde era 2 | Producción -15% en era 1 |
-| La Vanguardia | Trotsky, revolución permanente | Consejo Obrero | Puestos de influencia frenan la producción enemiga cercana; los consejos reducen la burocracia | Cada puesto cuesta mantenimiento; más de 3 generan burocracia (-producción) |
+## 3. Gráficos
+Age of Empires II no es 3D en tiempo real: es vista **isométrica con sprites dibujados a partir de modelos 3D**. Ese es el objetivo, y es lo que un teléfono mueve con fluidez.
 
-- Dentro del juego, una ficha breve por civilización explica la idea y aclara que la mecánica es una simplificación.
-- Tono equilibrado: ningún sistema es "el bueno".
+- Proyección isométrica 2:1, renderizador **WebGL** con sprites en atlas y dibujo por lotes (PixiJS o propio).
+- Los atlas se generan **al compilar**: modelos 3D → render con three.js en Chromium sin pantalla → PNG + índice.
+- **Fuente de modelos:** paquetes libres CC0 (KayKit u otros). La licencia se verifica al descargar y se guarda en `assets/licencias/`. Lo que no exista (caballería, artillería, caravana, puesto) se modela en código con el mismo estilo. Si un host está bloqueado, pedir que lo habiliten.
+- Unidades: 8 direcciones; animaciones de quieto, caminar, atacar, trabajar y morir; color de equipo por máscara; sombra.
+- Edificios: aspecto distinto por era, etapas de obra, daño con humo y fuego, ruinas.
+- Terreno: pasto, tierra, arena y agua con transiciones suaves (sin efecto de damero), agua animada, árboles que se talan, niebla suave, proyectiles visibles.
+- Íconos y retratos propios. Nada de emojis en la interfaz.
 
-## 3. Bot
-- Sin aprendizaje automático ni internet: máquina de estados (apertura, expansión, defensa, ataque, retirada) más puntajes de utilidad para decidir qué construir, entrenar y atacar.
-- Usa la misma API de órdenes que el jugador.
-- Respeta la niebla: solo sabe lo que vio. Sin recursos extra ni bonus ocultos.
-- Explora, recuerda lo visto, elige tropas según las del rival, defiende, ataca en oleadas, se retira y se reconstruye.
-- Cada civilización tiene su estrategia y usa su mecánica propia.
+**Límite honesto:** el resultado será un estilo "low poly" prolijo. No alcanza el nivel de ilustración de un juego comercial con equipo de arte.
 
-| Dificultad | Decide cada | Primer ataque aprox. | Contraunidades | Frentes |
-|---|---|---|---|---|
-| Fácil | 4 s | 8 min | no | 1 |
-| Normal | 2 s | 6 min | parcial | 1 |
-| Difícil | 1 s | 4,5 min | sí | 2 |
+## 4. Jugabilidad más cercana al género clásico
+**Imprescindible (v2)**
+- Cuarto recurso: **Piedra** (torres, murallas).
+- **Murallas y puertas**; guarnecer unidades en Sede y torres.
+- Unidades nuevas: Lancero (contra caballería), Explorador montado, Ariete (contra edificios), Sanitario (cura).
+- Órdenes: mover atacando, patrullar, mantener posición, agresividad (agresiva, defensiva, quieta), formaciones.
+- Varios trabajadores construyen más rápido; grupos de control; seleccionar todos los de un tipo.
+- Mercado para cambiar un recurso por otro.
+- Tres tipos de mapa (llanura, ríos, bosque) y dos tamaños.
+- Las 4 civilizaciones actuales, cada una con su edificio y su mecánica.
 
-## 4. Arquitectura
-- TypeScript + Canvas 2D, empaquetado con esbuild en **un script clásico** (los módulos ES fallan con `file://`).
-- `sim/` puro, sin DOM: paso fijo, azar con semilla, determinista. `render/`, `input/`, `ui/`, `audio/` aparte.
-- Esto permite correr partidas bot contra bot en Node y guardar o cargar el estado.
-- Mapa de 64x64 casillas, generado con semilla, simétrico y con caminos garantizados entre bases.
-- Caminos con A* (presupuesto por tick), colisiones y destrabado de unidades.
-- Niebla de guerra y minimapa.
-- Arte vectorial o generado por código. Sonidos sintetizados con WebAudio.
+**Deseable (después de la v2):** elevación del terreno, pesca, objetivos de victoria alternativos, unidad única por civilización.
 
-## 5. Controles e interfaz
-- Arrastrar mueve la cámara; pellizco hace zoom; toque selecciona; mantener y arrastrar selecciona un grupo; toque con selección ordena.
-- Botones: trabajador inactivo, todo el ejército, ir a la base, pausa.
-- Punto de reunión, cola de producción, alertas de ataque en minimapa.
-- Botones de al menos 48 px; respetar muescas (`safe-area-inset`).
-- Equipos diferenciados por color **y** forma.
-- Menú, selección de civilización propia y rival, dificultad, opciones (volumen, velocidad), tutorial interactivo, pantalla final con estadísticas.
-- Guardado automático y "continuar partida".
+## 5. Modo espectador (bot contra bot)
+- En "Nueva partida": **Jugar** u **Observar**. Al observar se elige civilización y dificultad de cada bot, mapa y semilla.
+- El usuario no puede dar órdenes: solo mueve la cámara, toca para ver información y cambia la velocidad (0,5× a 8×) y la pausa.
+- Vista: todo el mapa, o lo que ve un bando. Botón "seguir la acción".
+- Panel en vivo: población, recursos, ejército, era y bajas de cada bando. Pantalla final con gráfico de la partida.
+- El motor ya soporta dos bots; falta la interfaz.
 
-## 6. Android
-- App mínima con `WebView` que carga los assets locales, `domStorage` activado, sin permiso de internet.
-- minSdk 24, targetSdk el más nuevo estable del runner.
-- Pantalla completa, horizontal, pantalla encendida durante la partida.
-- Botón atrás pausa; al pasar a segundo plano se guarda y se silencia.
+## 6. Interfaz y experiencia
+- Barra superior: recursos (con cantidad de trabajadores en cada uno), población, era, reloj.
+- Panel inferior: grilla de órdenes, ficha de lo seleccionado (retrato, vida, ataque, cola) y **minimapa en rombo**.
+- Botones de al menos 48 px, respetando muescas. Probar en 667×375 y 915×412.
+- Tutorial actualizado, fichas de civilizaciones, árbol de mejoras consultable, opciones (volumen, velocidad, tamaño de interfaz).
+- Sonido: efectos por acción y unidad, ambiente y música generada localmente.
 
-## 7. iPhone (PWA)
-- Publicada en GitHub Pages, con manifest, `apple-touch-icon` y service worker con caché **versionada** y aviso "hay una versión nueva".
-- Aviso "girá el teléfono" en vertical (iOS no permite fijar la orientación).
-- El audio arranca con el primer toque. Bloquear zoom y rebote de la página.
-- Guía en pantalla: Safari, Compartir, Agregar a inicio.
+## 7. Empaquetado
+**Android:** el proyecto actual. Firma con el secreto de Actions `ANDROID_SIGNING` (formato `clave:keystore-en-base64`); el usuario ya tiene el archivo y falta que lo cargue. Sin él, el APK sale con firma provisoria.
 
-## 8. Publicación y firma
-- GitHub Actions: pruebas, compilar APK, publicar Pages y adjuntar el APK a un Release (`versionCode` = número de ejecución).
-- **El repositorio puede ser público: nunca subir la clave de firma ni contraseñas.** Generar la clave, guardarla como secreto de Actions (con `gh secret set` si está disponible), no imprimir contraseñas en logs y darle al usuario un respaldo fuera del repositorio. Sin esa clave no se puede actualizar la app instalada.
-- Verificar que Pages quede activado; en plan gratuito requiere repositorio público.
-- `README.md` con los dos links de instalación.
+**iOS:** app mínima con `WKWebView` que carga los archivos del paquete. Proyecto generado con XcodeGen y compilado en un runner `macos` de GitHub Actions, sin firma, empaquetado como `Payload/*.app` → `.ipa`.
+- Instalar ese `.ipa` en un iPhone requiere firmarlo. Gratis: Sideloadly, AltStore o SideStore con un Apple ID (según guías de terceros: vence cada 7 días, hasta 3 apps, hace falta una computadora al menos la primera vez). Pago: Apple Developer Program (unos US$99 por año). Verificar las condiciones vigentes antes de documentarlo.
 
-## 9. Fases y criterios de aprobación
+**Publicación:** un Release de GitHub con los dos archivos. `README.md` explica cómo instalar cada uno.
 
+## 8. Calidad
+- Pruebas unitarias de cada mecánica nueva; guardar y cargar da el mismo estado.
+- Recorrido automático con gestos reales, incluidos **pellizco y mantener-y-arrastrar** (todavía sin probar), con capturas revisadas.
+- Rendimiento: 30 fps o más con 120 unidades, CPU frenada 4x y WebGL por software o GPU del runner; informar en qué condiciones se midió.
+- Bot contra bot: Difícil gana a Fácil 85% o más; cada civilización entre 40% y 60% con **200 partidas por cruce**; ninguna pasa los 40 minutos ni queda trabada; informar cuántas se deciden por tiempo.
+- El paquete no contiene URLs externas ni pide permisos de red.
+
+## 9. Fases
 | Fase | Contenido | Se aprueba si |
 |---|---|---|
-| 1 | Esqueleto, CI, APK y PWA vacíos pero instalables | El workflow queda en verde y hay link al APK y a la web |
-| 2 | Motor: mapa, cámara, selección, caminos, recursos, construcción, guardado | Pruebas unitarias; guardar y cargar da el mismo estado |
-| 3 | Combate, niebla, eras y bot | Bot contra bot termina partidas sin trabarse |
-| 4 | Las 4 civilizaciones | Cada mecánica tiene prueba propia |
-| 5 | Arte, sonido, tutorial, menús | Capturas revisadas en tamaños de celular (Playwright) |
-| 6 | Equilibrio y rendimiento | Ver abajo |
-| 7 | Release | APK firmado, web publicada, README |
+| 0 | Sacar Pages del CI; compilar APK e IPA de la versión actual | Los dos archivos quedan adjuntos a un Release |
+| 1 | **Muestra gráfica:** una escena isométrica con terreno, 3 edificios, 120 unidades animadas, dentro del APK | ⛔ El usuario la prueba en su teléfono y aprueba el estilo y la fluidez |
+| 2 | Todos los sprites y el terreno; el renderizador nuevo reemplaza al viejo | Juego completo jugable en isométrico; capturas revisadas |
+| 3 | Interfaz nueva | Recorrido táctil sin errores |
+| 4 | Modo espectador | Una partida entera se puede mirar de principio a fin |
+| 5 | Piedra, murallas, unidades, órdenes, mercado, mapas | Cada mecánica con su prueba; el bot las usa |
+| 6 | Sonido, música, tutorial | Tutorial completable por prueba automática |
+| 7 | Equilibrio, rendimiento, QA | Criterios de la sección 8 |
+| 8 | Release final | APK firmado, IPA, README |
+| — | Prueba del usuario | ⛔ Lista corta: instalar, jugar, observar, cerrar y continuar en modo avión |
 
-**Criterios finales**
-- Difícil le gana a Fácil en 85% o más de 100 partidas simuladas.
-- En el cruce de civilizaciones (bot Normal, ambos lados del mapa), cada una gana entre 40% y 60%.
-- Ninguna partida simulada supera 40 minutos de juego ni queda bloqueada (sin trabajadores ni forma de recuperarse).
-- 30 fps o más con 120 unidades en navegador con CPU limitada 4x (aproximación, no reemplaza un celular real).
-- La web funciona sin conexión después de la primera carga.
+Si en la fase 1 la fluidez no alcanza en el teléfono real, evaluar pasar a **Godot** (motor local, exporta APK e IPA, sin nube) antes de producir el resto del arte. Implica reescribir el motor, así que la decisión se toma ahí y no después.
 
-## 10. Prueba del usuario al final
-Entregá una lista corta: instalar en Android y en iPhone, jugar una partida, cerrar y continuar, jugar sin internet. Pedí qué se sintió incómodo, lento o desbalanceado.
-
-## 11. Revisión previa a la implementación (prevalece sobre lo anterior si hay conflicto)
-- **Fin de partida:** las granjas no se agotan; si un bando se queda sin trabajadores, la Sede entrena uno gratis. Desde el minuto 25 los edificios reciben más daño. A los 40 minutos gana la Sede con más vida (empate: puntaje).
-- **Equilibrio:** 200 partidas o más por cruce de civilizaciones, alternando lados. Se informa cuántas partidas se deciden por tiempo.
-- **Manufactura:** depósito que acelera el entrenamiento. **Lonja:** depósito que entrena caravanas; comercian con las ferias neutrales del mapa. **Casa Comunal:** depósito que suma población.
-- **Rotar (Talleres):** elimina el cansancio a cambio de unos segundos de pausa.
-- **Puesto de influencia (Vanguardia):** radio fijo, mantenimiento en materiales; los efectos no se acumulan.
-- **Liga:** el recurso favorito se elige al empezar la partida.
-- **Firma:** un solo secreto de Actions, `ANDROID_SIGNING`. Sin él, el APK se firma con una clave provisoria.
-- **iPhone:** instalar antes de jugar (la app instalada no comparte el guardado con Safari).
+## 10. Reglas de diseño que ya rigen
+- Las granjas no se agotan; sin trabajadores ni comida, la Sede entrena uno gratis.
+- Desde el minuto 25 los edificios reciben más daño; a los 40 gana la Sede con más vida.
+- Los efectos de los puestos no se acumulan. El recurso de la Liga se elige al empezar.
+- Las civilizaciones son simplificaciones de ideas económicas, con tono equilibrado: ninguna es "la buena".

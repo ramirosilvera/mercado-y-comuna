@@ -1,5 +1,5 @@
 /** Órdenes: la única forma de influir en la partida. La usan igual el jugador y el bot. */
-import { BUILDINGS, CIVS, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
+import { BUILDINGS, CIVS, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from './data';
 import { FOOD, idx, inMap, ORE, WOOD } from './map';
 import { addBuilding, canAfford, canPlace, pay, popCap, popUsed } from './state';
 import type { Building, Entity, Job, Order, State, Unit } from './types';
@@ -42,8 +42,15 @@ export function spread(x: number, y: number, n: number): { x: number; y: number 
   return out;
 }
 
-export function jobCost(s: State, p: number, job: Pick<Job, 't' | 'id'>) {
-  if (job.t === 'unit') return UNITS[job.id as UnitType].cost;
+/** La Vanguardia moviliza: sus tropas cuestan menos. */
+export function unitCost(s: State, p: number, type: UnitType): Cost {
+  const cost = UNITS[type].cost;
+  if (s.players[p].civ !== 'vanguardia' || type === 'trabajador' || type === 'caravana') return cost;
+  return Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.round(n * (1 - CIVS.vanguardia.discount))]));
+}
+
+export function jobCost(s: State, p: number, job: Pick<Job, 't' | 'id'>): Cost {
+  if (job.t === 'unit') return unitCost(s, p, job.id as UnitType);
   if (job.t === 'upgrade') return RULES.upgrades[job.id as Upgrade].cost;
   return RULES.eras[s.players[p].era].cost ?? {};
 }

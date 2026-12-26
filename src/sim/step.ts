@@ -4,7 +4,7 @@ import { resOfTile, setOrder } from './commands';
 import { botStep } from './bot';
 import { civTick, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
-import { findPath } from './path';
+import { findPath, inRect } from './path';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog,
 } from './state';
@@ -75,7 +75,10 @@ function plan(s: State, u: Unit) {
   u.needPath = false;
   const goal = goalOf(s, u);
   if (!goal) return;
-  u.path = findPath(blocked, Math.floor(u.x), Math.floor(u.y), goal);
+  const cx = Math.floor(u.x), cy = Math.floor(u.y);
+  u.path = findPath(blocked, cx, cy, goal);
+  // Ya está en una casilla válida pero en una punta, fuera de alcance: va al centro.
+  if (!u.path.length && inRect(cx, cy, goal) && Math.hypot(u.x - cx - 0.5, u.y - cy - 0.5) > 0.1) u.path = [idx(cx, cy)];
   const o = u.order;
   // En movimientos, el último paso va al punto exacto.
   if ((o.t === 'move' || o.t === 'amove') && !u.path.length && Math.hypot(o.x - u.x, o.y - u.y) > 0.2

@@ -77,7 +77,7 @@ async function main() {
     console.log(play({ civ: [a as CivId, b as CivId], bot: [la as Level, lb as Level], seed: Number(seed), key: '', a: 0 }, true));
     return;
   }
-  const list = matches(mode, Number(rest[0] ?? 100));
+  const list = matches(mode, Number(rest[0] ?? 100)).filter((m) => !rest[1] || m.key.includes(rest[1]));
   const k = cpus().length;
   const started = Date.now();
   const results = (await Promise.all(Array.from({ length: k }, (_, i) => new Promise<Result[]>((ok, fail) => {

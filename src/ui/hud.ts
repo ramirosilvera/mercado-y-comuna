@@ -1,5 +1,5 @@
 /** Barra de recursos, botones rápidos, panel de acciones y minimapa. */
-import { whyNot, whyNotBuild, type Command } from '../sim/commands';
+import { unitCost, whyNot, whyNotBuild, type Command } from '../sim/commands';
 import { bureaucracy, productionSpeed, taskCounts } from '../sim/civ';
 import { BUILDINGS, CIVS, DT, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { isTired, popCap, popUsed } from '../sim/state';
@@ -146,7 +146,7 @@ export class Hud {
           add(label, () => { if (!host.order(c)) host.toast('No se pudo'); }, { sub: costText(cost), off: why ?? undefined });
         };
         for (const [id, u] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) {
-          if (u.at === building.type) act(u.nombre, 'unit', id, u.cost, { t: 'train', building: building.id, unit: id });
+          if (u.at === building.type) act(u.nombre, 'unit', id, unitCost(s, 0, id), { t: 'train', building: building.id, unit: id });
         }
         if (building.type === 'sede') {
           const next = RULES.eras[pl.era];

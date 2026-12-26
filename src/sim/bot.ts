@@ -3,7 +3,7 @@
  * una persona y solo mira lo que su niebla le muestra.
  */
 import levels from '../../data/bot.json';
-import { command, whyNot, whyNotBuild } from './commands';
+import { command, unitCost, whyNot, whyNotBuild } from './commands';
 import { assignTo, nearestResource, workRes } from './civ';
 import { BUILDINGS, CIVS, DT, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
 import { FREE, idx, inMap } from './map';
@@ -108,7 +108,7 @@ class Bot {
       if (b.type !== 'cuartel' && b.type !== 'taller') continue;
       const unit = this.pickUnit(b);
       // Bajo ataque se gasta todo en defenderse.
-      if (unit && this.affordKeeping(UNITS[unit].cost, this.m.mode === 'defensa' ? {} : save)) {
+      if (unit && this.affordKeeping(unitCost(s, p, unit), this.m.mode === 'defensa' ? {} : save)) {
         command(s, p, { t: 'train', building: b.id, unit });
       }
     }
@@ -138,7 +138,7 @@ class Bot {
       }
       // Sin información se busca variedad; con información, la contraunidad.
       const share = this.total(t) / mine;
-      const affordable = canAfford(this.pl, UNITS[t].cost) ? 0.6 : 0;
+      const affordable = canAfford(this.pl, unitCost(this.s, this.p, t)) ? 0.6 : 0;
       const score = counter * this.cfg.counters - share + affordable;
       if (score > bestScore) { bestScore = score; best = t; }
     }
@@ -161,7 +161,7 @@ class Bot {
     if (this.pl.civ === 'comuna' && w >= 10 && !this.count('comunal')) want.push('comunal');
     if (this.pl.era >= 2 && this.count('taller') < 1) want.push('taller');
     if (this.pl.era >= 2 && this.count('torre') < this.cfg.towers) want.push('torre');
-    if (this.pl.civ === 'vanguardia' && this.pl.era >= 2 && this.count('consejo') < 2 && w >= 14) want.push('consejo');
+    if (this.pl.civ === 'vanguardia' && this.pl.era >= 2 && this.count('consejo') < 1 && this.count('puesto') >= CIVS.vanguardia.freePosts && w >= 14) want.push('consejo');
     if (w >= 14 && this.count('cuartel') < this.cfg.barracks && this.pl.res.materiales > 250) want.push('cuartel');
 
     for (const type of want) {
@@ -215,7 +215,8 @@ class Bot {
     for (let r = minR; r < 16; r++) {
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
-        const x = near.x + dx - (n >> 1), y = near.y + dy - (n >> 1);
+        const k = this.p === 0 ? 1 : -1;
+        const x = near.x + dx * k - (n >> 1), y = near.y + dy * k - (n >> 1);
         if (!canPlace(this.s, this.p, type, x, y) || !this.hasMargin(x, y, n)) continue;
         const w = this.builder({ x, y });
         if (!w) return false;
@@ -262,7 +263,9 @@ class Bot {
     const have = { comida: 0, materiales: 0, metal: 0 };
     for (const w of gatherers) { const r = workRes(w); if (r) have[r]++; }
     const lacking = () => [...RESOURCES].sort((a, b) => (weights[b] * gatherers.length - have[b]) - (weights[a] * gatherers.length - have[a]));
-    for (const w of gatherers.filter((u) => u.order.t === 'idle')) {
+    const far = gatherers.filter((u) => u.order.t === 'idle' && Math.hypot(u.x - this.home.x, u.y - this.home.y) > 24);
+    if (far.length) command(this.s, this.p, { t: 'move', ids: far.map((u) => u.id), x: this.home.x, y: this.home.y + 3 });
+    for (const w of gatherers.filter((u) => u.order.t === 'idle' && !far.includes(u))) {
       for (const r of lacking()) if (assignTo(this.s, w, r)) { have[r]++; break; }
     }
     if (this.pl.civ !== 'comuna' && this.m.turn % 5 === 0) {
@@ -309,7 +312,7 @@ class Bot {
     if (this.pl.civ === 'talleres') command(this.s, this.p, { t: 'rotate' });
     if (this.pl.civ !== 'vanguardia' || this.m.turn % 4 !== 0 || this.m.mode === 'defensa') return;
     const limit = CIVS.vanguardia.freePosts + this.blds.filter((b) => b.type === 'consejo' && b.done).length;
-    if (this.count('puesto') >= limit || this.army.length < 4 || whyNotBuild(this.s, this.p, 'puesto')) return;
+    if (this.count('puesto') >= limit || this.m.mode !== 'ataque' || whyNotBuild(this.s, this.p, 'puesto')) return;
     if (!this.affordKeeping(BUILDINGS.puesto.cost)) return;
     const targets = Object.values(this.pl.seen).filter((b) => b.type === 'sede' || b.type === 'cuartel' || b.type === 'taller');
     const free = targets.find((t) => !this.blds.some((q) => q.type === 'puesto' && Math.hypot(q.x - t.x, q.y - t.y) < 10));

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { command } from '../src/sim/commands';
+import { command, unitCost } from '../src/sim/commands';
 import { bureaucracy, gatherMultiplier, productionSpeed, taskCounts, workRes } from '../src/sim/civ';
 import { CIVS } from '../src/sim/data';
 import { addBuilding, addUnit, createGame } from '../src/sim/state';
@@ -15,11 +15,11 @@ test('Los Talleres: bono por grupo, cansancio y rotación', () => {
   for (const u of [a, b]) u.order = { t: 'gather', tile: 0, res: 'comida' };
   near(work(), 1);
   c.order = { t: 'gather', tile: 0, res: 'comida' };
-  near(work(), 1.25);
+  near(work(), 1 + CIVS.talleres.groupBonus);
   a.taskTime = CIVS.talleres.tiredAfter;
-  near(work(), 1.25 * 0.9);
+  near(work(), (1 + CIVS.talleres.groupBonus) * (1 - CIVS.talleres.tiredPenalty));
   assert.ok(command(s, 0, { t: 'rotate' }));
-  near(work(), 1.25);
+  near(work(), 1 + CIVS.talleres.groupBonus);
   assert.equal(a.pause, CIVS.talleres.rotatePause);
   assert.ok(!command(s, 1, { t: 'rotate' }), 'solo Los Talleres rotan');
 });
@@ -27,8 +27,8 @@ test('Los Talleres: bono por grupo, cansancio y rotación', () => {
 test('Liga de Puertos: especialidad y caravanas que comercian y se pueden atacar', () => {
   const s = createGame(7, [{ civ: 'liga', bot: null, favorite: 'metal' }, { civ: 'talleres', bot: null }]);
   const u = units(s, 0)[0];
-  near(gatherMultiplier(s, u, 'metal', taskCounts(s)), 1.35);
-  near(gatherMultiplier(s, u, 'comida', taskCounts(s)), 0.9);
+  near(gatherMultiplier(s, u, 'metal', taskCounts(s)), 1 + CIVS.liga.bonus);
+  near(gatherMultiplier(s, u, 'comida', taskCounts(s)), 1 - CIVS.liga.penalty);
   s.tiles.fill(0); s.amounts.fill(0);
   const lonja = addBuilding(s, 0, 'lonja', 14, 6, true);
   s.players[0].res = { comida: 100, materiales: 100, metal: 0 };
@@ -57,11 +57,18 @@ test('La Comuna: reparto por prioridades, bono desde la era 2 y arranque lento',
   assert.equal(jobs.filter((r) => r === 'comida').length, 3);
   assert.equal(jobs.filter((r) => r === 'materiales').length, 2);
   const sede = buildings(s, 0, 'sede')[0];
-  near(productionSpeed(s, sede), 1 / 1.15);
+  near(productionSpeed(s, sede), 1 / (1 + CIVS.comuna.slowEra1));
   near(gatherMultiplier(s, units(s, 0)[0], 'comida', taskCounts(s)), 1);
   s.players[0].era = 2;
   near(productionSpeed(s, sede), 1);
-  near(gatherMultiplier(s, units(s, 0)[0], 'comida', taskCounts(s)), 1.1);
+  near(gatherMultiplier(s, units(s, 0)[0], 'comida', taskCounts(s)), 1 + CIVS.comuna.gatherBonus);
+});
+
+test('La Vanguardia: sus tropas cuestan menos', () => {
+  const s = game('vanguardia', 'liga');
+  assert.equal(unitCost(s, 0, 'milicia').comida, Math.round(60 * (1 - CIVS.vanguardia.discount)));
+  assert.equal(unitCost(s, 1, 'milicia').comida, 60);
+  assert.equal(unitCost(s, 0, 'trabajador').comida, 50);
 });
 
 test('La Vanguardia: los puestos frenan, cuestan mantenimiento y generan burocracia', () => {
@@ -69,9 +76,9 @@ test('La Vanguardia: los puestos frenan, cuestan mantenimiento y generan burocra
   const enemy = buildings(s, 1, 'sede')[0];
   near(productionSpeed(s, enemy), 1);
   addBuilding(s, 0, 'puesto', enemy.x - 6, enemy.y, true);
-  near(productionSpeed(s, enemy), 0.7);
+  near(productionSpeed(s, enemy), 1 - CIVS.vanguardia.slow);
   addBuilding(s, 0, 'puesto', enemy.x - 6, enemy.y + 2, true);
-  near(productionSpeed(s, enemy), 0.7); // no se acumula
+  near(productionSpeed(s, enemy), 1 - CIVS.vanguardia.slow); // no se acumula
   const before = s.players[0].res.materiales;
   run(s, 10);
   assert.ok(Math.abs(before - s.players[0].res.materiales - 2 * CIVS.vanguardia.upkeep * 10) < 1e-6);

@@ -8,7 +8,8 @@
     "test": "node tools/test.mjs",
     "sim": "node tools/sim.mjs",
     "shots": "node tools/shots.mjs",
-    "perf": "node tools/perf.mjs"
+    "perf": "node tools/perf.mjs",
+    "offline": "node tools/offline.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

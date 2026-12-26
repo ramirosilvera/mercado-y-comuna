@@ -82,3 +82,14 @@ test('guardar y cargar da el mismo estado, y sigue igual', () => {
   run(loaded, 60);
   assert.equal(serialize(loaded), serialize(s));
 });
+
+test('un obrero en la punta de la casilla contigua igual llega a construir', () => {
+  const s = game();
+  s.players[0].explored.fill(1);
+  s.tiles.fill(0); s.amounts.fill(0);
+  const u = units(s, 0)[0];
+  assert.ok(command(s, 0, { t: 'build', ids: [u.id], type: 'cuartel', x: 8, y: 4 }));
+  u.x = 11.2; u.y = 7.9; u.path = [];
+  run(s, 45);
+  assert.ok(buildings(s, 0, 'cuartel')[0].done);
+});
