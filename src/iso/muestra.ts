@@ -26,7 +26,7 @@ function escena(arte: Arte) {
   // Un río que baja en diagonal y un bosque a cada lado.
   for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
     const rio = x - y - 9 - Math.sin((x + y) * 0.13) * 2.5;
-    if (Math.abs(rio) < 2.4 && Math.abs(x + y - 62) > 2.2) T[en(x, y)] = 1;
+    if (Math.abs(rio) < 2.4 && Math.abs(x + y - 62) > 3.6) T[en(x, y)] = 1;
   }
   const arbol = (x: number, y: number) => F['arbol' + (ruido(x * 0.13, y * 0.13) > az() - 0.5 ? 3 + Math.floor(az() * 2) : Math.floor(az() * 3))];
   const edificios: [string, number, number, number, number][] = [['sede', 22, 28, 3, 0], ['cuartel', 21, 34, 3, 0], ['vivienda', 27, 27, 2, 0], ['vivienda', 18, 29, 2, 0], ['vivienda', 26, 24, 2, 0], ['cuartel', 41, 20, 3, 1], ['vivienda', 45, 18, 2, 1]];
@@ -93,8 +93,8 @@ function tropas(): Uni[] {
   // 32 jinetes en dos columnas que cruzan el vado.
   for (let i = 0; i < 32; i++) {
     const e = i < 18 ? 0 : 1, k = e ? i - 18 : i, u = base('jinete', e, 0, 0, ronda(2.6)), dx = (k % 3) * 1.0 + az() * 0.3, dy = Math.floor(k / 3) * 1.15 + az() * 0.3;
-    const r: [number, number][] = e ? [[41, 23.5], [37, 25.5], [33.5, 30], [36.5, 32], [41.5, 26.5]] : [[25.5, 34.5], [29.5, 32], [33.5, 28], [36.5, 24.5], [35, 28.5], [31, 32.5]];
-    u.ruta = r.map(([a, b]) => [a + dx * 0.7, b + dx * 0.7]); u.i = 1; u.x = r[0][0] + dx * 0.7 - dy * 0.7; u.y = r[0][1] + dx * 0.7 + dy * 0.7;
+    const r: [number, number][] = e ? [[41, 21.5], [36.5, 25.5], [34, 28.5], [37, 25.5]] : [[25.5, 34.5], [29.5, 32], [33.5, 28.5], [36.8, 25], [35, 27.5], [31, 32]];
+    u.ruta = r.map(([a, b]) => [a + (dx - 1.1) * 0.6, b + (dx - 1.1) * 0.6]); u.i = 1; u.x = r[0][0] + (dx - 1.1) * 0.6 + (e ? 1 : -1) * dy * 0.7; u.y = r[0][1] + (dx - 1.1) * 0.6 - (e ? 1 : -1) * dy * 0.7;
   }
   return us;
 }
@@ -140,7 +140,7 @@ export async function abrirMuestra(padre: HTMLElement, cerrar: () => void) {
 
   let us = tropas(), balas: Bala[] = [], reloj = 0, ultimo = 0, n = 0, desde = 0, cpu = 0, peor = 0;
   const estad = { fps: 0, cpu: 0, peor: 0, cuadros: 0, lotes: 0 };
-  (window as unknown as { muestra: unknown }).muestra = { estad, cam, iso: I, get unidades() { return us; }, get elegidas() { return elegidas; } };
+  (window as unknown as { muestra: unknown }).muestra = { estad, cam, iso: I, get unidades() { return us; }, get elegidas() { return elegidas; }, mojadas: () => us.filter((u) => T[Math.floor(u.y) * SIZE + Math.floor(u.x)] === 1).length };
   type Item = { k: number; c?: Cosa; u?: Uni };
   let orden: Item[] = [];
   const fijos: Item[] = cosas.map((c) => ({ k: c.x + c.y, c }));

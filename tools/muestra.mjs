@@ -38,6 +38,9 @@ await Promise.all([[667, 375], [915, 412]].map(async ([width, height]) => {
   const n = await page.evaluate(() => window.muestra.elegidas.size);
   const d = await cam();
   ver(n > 5 && d.x === a.x, `${width}×${height} mantener y arrastrar eligió ${n} unidades sin mover la cámara`);
+  let mojadas = 0;
+  for (let i = 0; i < 24; i++) { mojadas = Math.max(mojadas, await page.evaluate(() => window.muestra.mojadas())); await espera(page, 400); }
+  ver(!mojadas, `${width}×${height} nadie camina sobre el agua (${mojadas})`);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await espera(page, 4000);
   const e = await page.evaluate(() => window.muestra.estad);
   ver(e.cpu < 16, `${width}×${height} con CPU 4x: ${e.cpu.toFixed(1)} ms de procesador por cuadro, ${e.cuadros} dibujos en ${e.lotes} llamadas (${e.fps.toFixed(0)} fps con placa simulada por software)`);
