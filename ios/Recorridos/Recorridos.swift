@@ -52,7 +52,7 @@ final class Recorridos: XCTestCase {
         _ = app.webViews.firstMatch.waitForExistence(timeout: 60)
     }
     func recuadro() {
-        punto(0.22, 0.22).press(forDuration: 1.0, thenDragTo: punto(0.8, 0.74))
+        punto(0.22, 0.34).press(forDuration: 1.0, thenDragTo: punto(0.8, 0.74))
         Thread.sleep(forTimeInterval: 0.8)
     }
     func construir(_ nombre: String) {
@@ -107,9 +107,9 @@ final class Recorridos: XCTestCase {
         ver(hay("7/9", 1), "el paso del jinete espera: no se cumple solo")
         foto("tutorial-7")
         tocar("Todo el ejército")
-        // El rival está cuatro casillas al este de donde queda la cámara.
+        // El rival está dos casillas al este de donde queda la cámara.
         let f = app.frame, tw = max(58.0, min(96.0, f.height / 6))
-        for (dx, dy) in [(2.0, 0.75), (2.0, 1.0), (2.0, 0.5)] {
+        for (dx, dy) in [(1.0, 0.25), (1.0, 0.5), (1.0, 0.0)] {
             punto(0.5 + dx * tw / f.width, 0.5 + dy * tw / f.height).tap()
             if hay("8/9", 4) { break }
         }

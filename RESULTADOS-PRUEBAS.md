@@ -46,3 +46,9 @@ Gravedad: 1 bloquea, 2 confunde, 3 molesta.
 - Cuántos cuadros por segundo da.
 - Si los dedos aciertan cómodos en las unidades.
 - El audio, el pellizco en Android y la instalación en iPhone.
+
+## Descargas publicadas (versión 2.0.18, flujo «verificar descargas»)
+Cada archivo se bajó desde su enlace público y coincidió con el publicado. El instalador de Windows y la versión sin instalar abrieron y corrieron una partida; el AppImage abrió en un Ubuntu sin libfuse2; el APK se instaló y jugó en un emulador; la página de instalación ofreció lo correcto en nueve dispositivos simulados. Del IPA solo se revisó el contenido: va sin firma.
+
+## Simulador de iPhone
+Menú, pausa al salir, continuar partida, derrota y espectador pasaron. Fallas encontradas y corregidas después: la ayuda de un botón podía quedar pegada, y el jinete del tutorial quedaba tapado por los botones en pantallas chicas. Otras dos fallas eran de la propia prueba (arrastraba desde el cartel y usaba un nombre de facción viejo). Las correcciones están por repetirse en el simulador.

@@ -95,6 +95,9 @@ export class Hud {
     this.root.addEventListener('pointerdown', () => { this.apretado = true; });
     const soltar = () => { setTimeout(() => { this.apretado = false; }, 60); };
     window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
+    // Con el dedo la ayuda dura lo que dura el toque, aunque el botón ya no esté o el sistema lo cancele.
+    const cerrarAyuda = (e: PointerEvent) => { if (e.pointerType !== 'mouse') this.ayuda.classList.add('oculto'); };
+    window.addEventListener('pointerup', cerrarAyuda); window.addEventListener('pointercancel', cerrarAyuda); window.addEventListener('pointerdown', cerrarAyuda, true);
   }
 
   /** Muestra cuánto acaba de dar la regla del bloque, al lado del recurso. */
@@ -187,7 +190,7 @@ export class Hud {
     const clave = lista.map((b) => `${b.label}|${b.off ?? ''}|${b.cls ?? ''}|${b.n ?? ''}|${b.cost ? RESOURCES.map((r) => +(pl.res[r] < (b.cost![r] ?? 0))).join('') : ''}`).join('~') + (retrato('sede', p) ? 1 : 0);
     this.grilla.classList.toggle('oculto', !lista.length);
     this.grilla.style.setProperty('--n', String(Math.min(5, lista.length)));
-    poner(this.grilla, clave, () => lista.map((b, i) => {
+    poner(this.grilla, clave, () => { this.ayuda.classList.add('oculto'); return lista.map((b, i) => {
       const el = h('button', { class: `orden ${b.cls ?? ''} ${b.off ? 'apagado' : ''}`, 'aria-label': b.label, 'aria-disabled': b.off ? 'true' : undefined },
         b.img ? h('img', { src: b.img, alt: '', draggable: 'false' }) : b.icono ? icono(b.icono) : '',
         h('span', { class: 'rotulo' }, b.label), b.cost && Object.keys(b.cost).length ? costo(b.cost, pl.res) : '',
@@ -202,7 +205,7 @@ export class Hud {
       el.addEventListener('pointerleave', ocultar); el.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') ocultar(); });
       this.mantener(el, mostrar, () => this.usar(b));
       return el;
-    }));
+    }); });
   }
 
   private panel(s: State, p: number): { titulo: string; botones: Btn[]; contexto: string } {

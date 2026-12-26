@@ -33,8 +33,8 @@ export const STEPS: Step[] = [
       j.stance = 'quieta';
       updateFog(s);
       marks = s.players[0].stats.killed;
-      // La cámara queda a mitad de camino: se ven el ejército y el rival.
-      return { x: st.x + 4.5, y: st.y + 0.5 };
+      // El rival queda cerca del centro (en un teléfono chico, más al costado lo tapan los botones) y el ejército se sigue viendo.
+      return { x: st.x + 6.5, y: st.y + 0.5 };
     },
     done: (s) => s.players[0].stats.killed > marks },
   { text: 'Con los trabajadores elegidos, tocá Construir, después Muralla, y arrastrá sobre el mapa para trazarla.', pc: 'Con trabajadores elegidos, hacé clic en Construir, después en Muralla, y arrastrá sobre el mapa para trazarla.', done: (s) => mine(s, 'muralla').length >= 3 },
