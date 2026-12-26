@@ -1,35 +1,31 @@
 # Progreso
 
-## Versión 1 (implementada en parte)
-Hecho: esqueleto y CI, motor, combate, niebla, eras, bot, 4 civilizaciones, interfaz táctil cenital, sonido, menús, tutorial.
-Arreglado: un trabajador en la punta de la casilla contigua nunca empezaba la obra (frenaba al bot y al jugador).
-
-Medido:
-- 19 pruebas unitarias en verde.
-- Difícil contra Fácil: 99% en 200 partidas.
-- Civilizaciones: entre 45% y 58% con 80 partidas por cruce (faltan las 200 por cruce).
-- Rendimiento: 9 a 10 fps con 120 unidades y CPU 4x. **No cumple** (Chromium sin GPU).
-- La web abre sin conexión; el recorrido táctil no da errores de consola.
-
-No probado: pellizco, mantener y arrastrar, ningún teléfono real.
-
 ## Versión 2
-### Fase 0: paquetes
-- Android: compila, no pide permiso de internet y abre en un emulador (API 34).
-- iOS: proyecto y compilación armados. **Sin verificar:** el runner de Mac todavía no tomó el trabajo.
-- Web: se conserva como tercera vía, para iPhone. Falta activar Pages.
-- El Release sale con el APK apenas pasa el emulador; el IPA se agrega cuando termina.
+| Parte | Estado |
+|---|---|
+| Android | Compila, no pide internet y juega en un emulador (API 34) |
+| Windows | Portable e instalador de un clic. El portable abre y juega en GitHub; la prueba del instalador está en curso |
+| Linux | AppImage; abre y juega en GitHub |
+| iPhone | IPA sin firma y versión web que funciona sin conexión |
+| Gráficos | Modelos 3D propios, retratados en vista isométrica: edificios por era, unidades en 8 direcciones, monumento de cada facción |
+| Juego | 3 eras, 10 unidades, murallas, mercado, formaciones, grupos, 3 mapas en 2 tamaños, espectador con cámara automática |
+| Facciones | 2 capitalistas y 2 comunistas, con nombre, historia, color, emblema y una regla por bloque |
+| Instalador universal | `web/instalar.html`: reconoce el dispositivo; probado con 9 navegadores simulados |
 
-### Fase 1: muestra gráfica (⛔ espera la aprobación del usuario)
-- Menú → "Muestra gráfica nueva": terreno con río, playa, bosque y niebla; Sede, Cuartel, Vivienda; 120 unidades en 8 direcciones que caminan, trabajan, pelean y mueren.
-- `tools/arte/`: modelos, texturas e iluminación. `arte/`: resultado (8,7 MB). `src/iso/`: renderizador WebGL propio.
-- `npm run muestra`: pellizco, arrastre, mantener y arrastrar, pérdida de la placa de video, botón atrás. Todo pasa en 667×375 y 915×412.
-- Costo con CPU frenada 4x: 1,5 ms de procesador por cuadro y 4 llamadas de dibujo (antes, 9 a 10 fps). Los cuadros por segundo reales **no se pueden medir acá**: no hay placa de video (13 fps con placa simulada). Se mide en el teléfono.
-- Si el teléfono no llega a 45 fps durante 3 segundos, la nitidez baja sola.
+### Medido
+- 40 pruebas unitarias en verde (`npm test`).
+- `npm run gestos`: dedo en 667×375 y 915×412, y mouse y teclado en PC. Todo pasa.
+- `npm run espectador`: partida entera de 14 minutos de juego hasta la pantalla final, sin errores.
+- `npm run mono`: toques al azar con dedo y mouse, sin errores.
+- `npm run instalar` y `npm run offline`: pasan.
+- Procesador por cuadro con CPU frenada 4x y 132 unidades: 5 a 6 ms, 2 llamadas de dibujo.
+- Equilibrio: medición final en curso (200 partidas por cruce). La tanda anterior, de 40 por cruce y con números apenas distintos, dio entre 41% y 58% por facción.
 
-Para la fase 2: el atlas completo va a ocupar 2 o 3 páginas de 4096 px (unos 85 MB de memoria de video cada una); vigilar la memoria. Falta mostrar la silueta de las unidades tapadas por edificios.
+### Sin probar
+- Ningún teléfono real: la fluidez y los gestos ahí están por verse. En emulador, sin placa de video, anda a 12–16 cuadros por segundo.
+- La instalación en iPhone desde Safari y la firma del IPA.
 
 ## Pendiente del usuario
-- Probar la muestra gráfica en el teléfono.
-- Activar Pages: Settings → Pages → Source: GitHub Actions.
-- Cargar el secreto `ANDROID_SIGNING`: Settings → Secrets and variables → Actions.
+- Activar Pages: Settings → Pages → Source: GitHub Actions. Sin eso, el enlace del instalador no abre.
+- Cargar el secreto `ANDROID_SIGNING`: Settings → Secrets and variables → Actions. Sin eso, cada APK nuevo obliga a desinstalar el anterior.
+- Probar en el teléfono.

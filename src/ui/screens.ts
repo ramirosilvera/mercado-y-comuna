@@ -165,7 +165,7 @@ export function endScreen(s: State, mirando: boolean, again: () => void, back: (
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja fin' },
     h('h1', {}, emblema(gano, '', COLOR_CSS[s.winner ?? 0]), mirando ? `Ganó: ${g}` : won ? '¡Ganaste!' : 'Perdiste'),
     h('p', { class: 'sub' }, `${reason} Duración: ${reloj(s.tick)}.`),
-    h('p', { class: 'relato' }, CIVS[gano].victoria),
+    h('div', {}, chapa(bloqueDe(gano))), h('p', { class: 'relato' }, CIVS[gano].victoria),
     h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)),
     h('div', { class: 'fila pie' }, button('Menú', back), button(mirando ? 'Otra vez' : 'Otra partida', again, 'principal'))));
 }

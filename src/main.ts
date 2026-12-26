@@ -90,7 +90,7 @@ function showMenu() {
   if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
   awake(false);
   // En la web, sin instalar: ofrece la página que instala según el dispositivo.
-  const web = location.protocol.startsWith('http') && !(navigator as { standalone?: boolean }).standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const web = location.protocol.startsWith('http') && !!document.querySelector('link[rel=manifest]') && !(navigator as { standalone?: boolean }).standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   show(menu({
     canContinue: !!savedGame(), web, pc: !!window.escritorio,
     play: () => armar(false), observe: () => armar(true),
