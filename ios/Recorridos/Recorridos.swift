@@ -1,0 +1,184 @@
+// Recorre el juego en un iPhone simulado como lo haría una persona: toques, deslizamientos y pellizco.
+import XCTest
+
+final class Recorridos: XCTestCase {
+    let app = XCUIApplication()
+    static var lineas: [String] = []
+    static var n = 0
+    var dir: String { ProcessInfo.processInfo.environment["CAPTURAS"] ?? "/tmp/capturas" }
+
+    override func setUp() {
+        continueAfterFailure = true
+        XCUIDevice.shared.orientation = .landscapeLeft
+    }
+
+    // MARK: ayudas
+    func anotar(_ t: String) {
+        print(t)
+        Self.lineas.append(t)
+        try? (Self.lineas.joined(separator: "\n") + "\n").write(toFile: dir + "/ios.txt", atomically: true, encoding: .utf8)
+    }
+    @discardableResult func ver(_ ok: Bool, _ que: String) -> Bool {
+        anotar((ok ? "  bien " : "  MAL  ") + que)
+        XCTAssertTrue(ok, que)
+        return ok
+    }
+    func foto(_ nombre: String) {
+        Self.n += 1
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: String(format: "%@/%02d-%@.png", dir, Self.n, nombre)))
+    }
+    func boton(_ t: String) -> XCUIElement {
+        let exacto = app.webViews.buttons.matching(NSPredicate(format: "label == %@", t)).firstMatch
+        if exacto.exists { return exacto }
+        return app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", t)).firstMatch
+    }
+    @discardableResult func tocar(_ t: String, obligatorio: Bool = true, espera: Double = 8) -> Bool {
+        var b = boton(t)
+        if !b.waitForExistence(timeout: espera) { b = boton(t) }
+        guard b.exists else {
+            if obligatorio { ver(false, "no apareció el botón «\(t)»") }
+            return false
+        }
+        if b.isHittable { b.tap() } else { b.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        Thread.sleep(forTimeInterval: 0.6)
+        return true
+    }
+    func hay(_ texto: String, _ espera: Double = 8) -> Bool {
+        app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", texto)).firstMatch.waitForExistence(timeout: espera)
+    }
+    func punto(_ x: Double, _ y: Double) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
+    func abrir() {
+        app.launch()
+        _ = app.webViews.firstMatch.waitForExistence(timeout: 60)
+    }
+    func recuadro() {
+        punto(0.22, 0.22).press(forDuration: 1.0, thenDragTo: punto(0.8, 0.74))
+        Thread.sleep(forTimeInterval: 0.8)
+    }
+    func construir(_ nombre: String) {
+        if !boton("Construir").exists { tocar("Trabajador inactivo") }
+        tocar("Construir")
+        for _ in 0..<3 where !boton(nombre).exists { tocar("Más", obligatorio: false, espera: 1) }
+        tocar(nombre)
+    }
+
+    // MARK: recorridos
+    func test1Tutorial() {
+        anotar("R1 instalar y abrir")
+        let t0 = Date()
+        abrir()
+        ver(boton("Jugar").waitForExistence(timeout: 90), String(format: "el menú aparece (%.1f s en el simulador)", Date().timeIntervalSince(t0)))
+        foto("menu")
+        anotar("R2 tutorial")
+        tocar("Tutorial")
+        ver(hay("1/9", 20), "arranca en el paso 1 de 9")
+        foto("tutorial-1")
+        app.webViews.firstMatch.pinch(withScale: 1.8, velocity: 1.5)
+        Thread.sleep(forTimeInterval: 1)
+        foto("pellizco")
+        punto(0.7, 0.55).press(forDuration: 0.05, thenDragTo: punto(0.25, 0.55))
+        ver(hay("2/9"), "arrastrar mueve la cámara y completa el paso 1")
+        foto("tutorial-2")
+        recuadro()
+        if !ver(hay("3/9"), "mantener y arrastrar elige trabajadores") { tocar("Trabajador inactivo") }
+        foto("tutorial-3")
+        tocar("Saltar")
+        recuadro()
+        construir("Vivienda")
+        foto("vivienda-fantasma")
+        tocar("Construir")
+        ver(hay("5/9", 180), "la Vivienda se termina")
+        foto("tutorial-5")
+        construir("Cuartel")
+        tocar("Construir")
+        ver(hay("6/9", 240), "el Cuartel se termina")
+        foto("tutorial-6")
+        for (x, y) in [(0.5, 0.42), (0.5, 0.36), (0.54, 0.45), (0.46, 0.45), (0.5, 0.5), (0.58, 0.4), (0.42, 0.4)] {
+            if boton("Lancero").exists { break }
+            punto(x, y).tap()
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        ver(boton("Lancero").exists, "tocar el Cuartel muestra sus botones")
+        tocar("Lancero")
+        tocar("Lancero")
+        foto("cuartel")
+        ver(hay("7/9", 150), "se entrenan dos Lanceros")
+        Thread.sleep(forTimeInterval: 8)
+        ver(hay("7/9", 1), "el paso del jinete espera: no se cumple solo")
+        foto("tutorial-7")
+        tocar("Todo el ejército")
+        // El rival está cuatro casillas al este de donde queda la cámara.
+        let f = app.frame, tw = max(58.0, min(96.0, f.height / 6))
+        for (dx, dy) in [(2.0, 0.75), (2.0, 1.0), (2.0, 0.5)] {
+            punto(0.5 + dx * tw / f.width, 0.5 + dy * tw / f.height).tap()
+            if hay("8/9", 4) { break }
+        }
+        ver(hay("8/9", 60), "atacar al Jinete rival")
+        foto("tutorial-8")
+        tocar("Trabajador inactivo", obligatorio: false)
+        construir("Muralla")
+        punto(0.55, 0.72).press(forDuration: 0.1, thenDragTo: punto(0.78, 0.58))
+        ver(hay("9/9", 20), "la muralla se traza con el dedo")
+        foto("tutorial-9")
+        tocar("Listo", obligatorio: false)
+        tocar("Terminar")
+        ver(boton("Jugar").waitForExistence(timeout: 10), "al terminar vuelve al menú")
+    }
+
+    func test2Partida() {
+        abrir()
+        anotar("R3 a R5: facciones, armar partida y jugar")
+        tocar("Historia y facciones", espera: 60)
+        foto("facciones")
+        ver(hay("Comunista"), "la ficha de facciones dice quién es quién")
+        tocar("Volver")
+        tocar("Jugar")
+        foto("armar")
+        tocar("Sin Cadenas")
+        foto("armar-sin-cadenas")
+        tocar("Empezar")
+        Thread.sleep(forTimeInterval: 2)
+        foto("presentacion")
+        tocar("Ir a la Sede")
+        tocar("Trabajador")
+        foto("sede")
+        anotar("R9 interrupciones")
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 4)
+        app.activate()
+        ver(hay("Pausa"), "salir a otra app y volver deja la partida en pausa")
+        foto("vuelta")
+        tocar("Seguir")
+        tocar("Pausa")
+        tocar("Guardar y salir")
+        app.terminate()
+        abrir()
+        ver(boton("Continuar partida").waitForExistence(timeout: 60), "después de cerrar la app aparece «Continuar partida»")
+        tocar("Continuar partida")
+        Thread.sleep(forTimeInterval: 1.5)
+        foto("continuada")
+        anotar("R7 perder")
+        tocar("Pausa")
+        tocar("Rendirme")
+        tocar("Sí, me rindo")
+        ver(hay("Perdiste"), "pantalla final")
+        foto("perdiste")
+        tocar("Menú")
+    }
+
+    func test3Espectador() {
+        abrir()
+        anotar("R8 espectador")
+        tocar("Observar", espera: 60)
+        foto("observar")
+        tocar("Mirar la partida")
+        Thread.sleep(forTimeInterval: 3)
+        for _ in 0..<3 { tocar("Más rápido") }
+        Thread.sleep(forTimeInterval: 30)
+        foto("espectador")
+        ver(!boton("Construir").exists, "el espectador no tiene botones de órdenes")
+        tocar("Estadísticas")
+        foto("estadisticas")
+        ver(app.state == .runningForeground, "la app sigue abierta")
+    }
+}

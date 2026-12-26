@@ -31,3 +31,21 @@ targets:
         SWIFT_VERSION: "5.0"
         MARKETING_VERSION: "2.0"
         CURRENT_PROJECT_VERSION: "1"
+  Recorridos:
+    # Pruebas que juegan con la app como una persona. No van dentro del IPA.
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Recorridos]
+    dependencies: [{ target: MercadoYComuna }]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: ar.mercadoycomuna.recorridos
+        TEST_TARGET_NAME: MercadoYComuna
+        SWIFT_VERSION: "5.0"
+schemes:
+  MercadoYComuna:
+    build: { targets: { MercadoYComuna: all } }
+  Recorridos:
+    build: { targets: { MercadoYComuna: all, Recorridos: [test] } }
+    test: { targets: [Recorridos] }

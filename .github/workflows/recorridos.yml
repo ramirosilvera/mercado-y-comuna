@@ -33,3 +33,19 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: recorrido-android, path: capturas }
+
+  ios:
+    # Las Mac ARM de GitHub suelen no tener lugar; las Intel van por otra cola.
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - run: brew install xcodegen
+      - run: cd ios && xcodegen
+      - run: bash tools/recorrido-ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: recorrido-ios, path: capturas }
