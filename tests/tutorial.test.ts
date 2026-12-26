@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { command } from '../src/sim/commands';
 import { nearestResource } from '../src/sim/civ';
-import { addUnit, canPlace } from '../src/sim/state';
+import { addUnit, canPlace, entityVisible } from '../src/sim/state';
 import { porRecuadro } from '../src/seleccion';
 import type { BuildingType } from '../src/sim/data';
 import type { State } from '../src/sim/types';
@@ -37,8 +37,9 @@ test('el tutorial se puede completar paso por paso', () => {
       run(s, 60);
     },
     () => {
-      run(s, 20);
+      run(s, 120);
       assert.ok(!STEPS[6].done(s, ctx), 'el jinete no muere solo: hay tiempo de leer el paso');
+      assert.ok(entityVisible(s.players[0], units(s, 1, 'jinete')[0]), 'el jinete se ve: no lo tapa la niebla');
       command(s, 0, { t: 'attack', ids: units(s, 0, 'lancero').map((u) => u.id), target: units(s, 1, 'jinete')[0].id });
       run(s, 40);
     },

@@ -10,7 +10,6 @@ export const createTutorial = () => createGame(3, [{ civ: 'talleres', bot: null 
 const mine = (s: State, type: string) => s.ents.filter((e) => e.owner === 0 && e.type === type);
 const listo = (s: State, type: string) => mine(s, type).some((b) => b.kind === 'building' && b.done);
 let marks = 0;
-const LEJOS = 9;
 
 export const STEPS: Step[] = [
   { text: 'Arrastrá con un dedo para mover la cámara. Con dos dedos, pellizcá para acercar o alejar.', pc: 'Mové la cámara con las flechas o arrastrando con el botón del medio. La rueda acerca y aleja.', done: (_s, c) => c.panned > 120 },
@@ -27,11 +26,15 @@ export const STEPS: Step[] = [
   { text: 'Hay un Jinete rival merodeando: ahí lo tenés. Tocá las espadas cruzadas para elegir a tu ejército y después tocá al enemigo.', pc: 'Hay un Jinete rival merodeando: ahí lo tenés. Hacé clic en las espadas cruzadas para elegir a tu ejército y clic derecho en el enemigo.',
     enter: (s) => {
       const st = s.starts[0];
-      // Lejos de la vista de los Lanceros: si no, lo matan antes de que se llegue a leer.
-      const j = addUnit(s, 1, 'jinete', st.x + LEJOS, st.y + LEJOS);
+      // Todos quietos (los propios y el rival): si no, lo matan antes de que se llegue a leer.
+      for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit') e.stance = 'quieta';
+      // Fuera del alcance de las flechas de la Sede (6) y dentro de su vista (9).
+      const j = addUnit(s, 1, 'jinete', st.x + 8.5, st.y + 0.5);
+      j.stance = 'quieta';
       updateFog(s);
       marks = s.players[0].stats.killed;
-      return j;
+      // La cámara queda a mitad de camino: se ven el ejército y el rival.
+      return { x: st.x + 4.5, y: st.y + 0.5 };
     },
     done: (s) => s.players[0].stats.killed > marks },
   { text: 'Con los trabajadores elegidos, tocá Construir, después Muralla, y arrastrá sobre el mapa para trazarla.', pc: 'Con trabajadores elegidos, hacé clic en Construir, después en Muralla, y arrastrá sobre el mapa para trazarla.', done: (s) => mine(s, 'muralla').length >= 3 },
