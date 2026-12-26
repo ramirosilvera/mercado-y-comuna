@@ -1,0 +1,207 @@
+// Recorre el juego en un Android (emulador) como lo haría una persona: toques y deslizamientos reales de adb.
+// El juego se mira por las herramientas de depuración del WebView (solo en la compilación de prueba).
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const APP = 'ar.mercadoycomuna', ACT = `${APP}/.MainActivity`, DIR = 'capturas';
+const adb = (...a) => execFileSync('adb', a, { maxBuffer: 1 << 26 });
+const sh = (c) => adb('shell', c).toString().trim();
+const dormir = (s) => new Promise((r) => setTimeout(r, s * 1000));
+let mal = 0, ws = null, serie = 0, n = 0;
+const lineas = [], pendientes = new Map(), errores = [];
+const anotar = (t) => { console.log(t); lineas.push(t); };
+const ver = (ok, que) => { anotar(`${ok ? '  bien' : '  MAL '} ${que}`); if (!ok) mal++; return ok; };
+const foto = (nombre) => writeFileSync(`${DIR}/${String(++n).padStart(2, '0')}-${nombre}.png`, adb('exec-out', 'screencap', '-p'));
+
+async function conectar() {
+  ws?.close(); ws = null;
+  for (let i = 0; i < 60; i++) {
+    await dormir(1);
+    try {
+      const pid = sh(`pidof ${APP}`);
+      adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
+      const [pagina] = await (await fetch('http://127.0.0.1:9222/json')).json();
+      const s = new WebSocket(pagina.webSocketDebuggerUrl);
+      await new Promise((ok, no) => { s.onopen = ok; s.onerror = no; });
+      s.onmessage = (m) => {
+        const d = JSON.parse(m.data);
+        if (d.method === 'Runtime.exceptionThrown') errores.push(d.params.exceptionDetails.exception?.description ?? d.params.exceptionDetails.text);
+        pendientes.get(d.id)?.(d); pendientes.delete(d.id);
+      };
+      ws = s; await enviar('Runtime.enable');
+      if (await js('!!window.juego?.partida?.state')) return;
+    } catch { /* todavía está abriendo */ }
+  }
+  throw new Error('el juego no abrió');
+}
+function enviar(method, params = {}) {
+  const id = ++serie;
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => no(new Error(`sin respuesta a ${method}`)), 30000);
+    pendientes.set(id, (d) => { clearTimeout(t); ok(d.result); });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+}
+async function js(expr) {
+  const r = await enviar('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+  return r.result.value;
+}
+let dpr = 2.625;
+const px = (v) => Math.round(v * dpr);
+const toque = async (x, y) => { sh(`input tap ${px(x)} ${px(y)}`); await dormir(0.6); };
+const deslizar = async (x0, y0, x1, y1, ms = 350) => { sh(`input swipe ${px(x0)} ${px(y0)} ${px(x1)} ${px(y1)} ${ms}`); await dormir(0.6); };
+/** Mantener apretado y arrastrar, como para encerrar unidades. */
+async function recuadro(x0, y0, x1, y1) {
+  sh(`input motionevent DOWN ${px(x0)} ${px(y0)}; sleep 0.8; ` +
+    [1, 2, 3, 4, 5, 6].map((i) => `input motionevent MOVE ${px(x0 + ((x1 - x0) * i) / 6)} ${px(y0 + ((y1 - y0) * i) / 6)}`).join('; ') +
+    `; input motionevent UP ${px(x1)} ${px(y1)}`);
+  await dormir(0.8);
+}
+/** Centro del primer botón visible que se llame así. */
+const donde = (t) => js(`(() => { const b = [...document.querySelectorAll('button')].find((b) => {
+  const r = b.getBoundingClientRect(); if (!r.width || getComputedStyle(b).visibility === 'hidden') return false;
+  const n = b.getAttribute('aria-label') || b.textContent.trim(); return n === ${JSON.stringify(t)} || n.startsWith(${JSON.stringify(t)}); });
+  if (!b) return null; b.scrollIntoView({ block: 'nearest' }); const r = b.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+async function boton(t, obligatorio = true) {
+  for (let i = 0; i < 6; i++) {
+    const p = await donde(t); if (p) { await toque(p.x, p.y); return true; }
+    await dormir(0.5);
+  }
+  if (obligatorio) ver(false, `no apareció el botón «${t}»`);
+  return false;
+}
+/** Dónde se ve una cosa del mapa (unidad o edificio). */
+const cosa = (tipo, dueño = 0) => js(`(() => { const p = window.juego.partida, e = p.state.ents.find((x) => x.type === '${tipo}' && x.owner === ${dueño}); if (!e) return null;
+  const n = e.kind === 'unit' ? 0 : ({ sede: 3, cuartel: 3, vivienda: 2 })['${tipo}'] ?? 1, q = p.escena.aPantalla(p.vista, e.x + n / 2, e.y + n / 2);
+  return { x: q.x, y: q.y - (e.kind === 'unit' ? p.vista.tw * 0.24 : 0) }; })()`);
+const elegidas = () => js('[...window.juego.partida.vista.selection].map((id) => window.juego.state.ents.find((e) => e.id === id)?.type)');
+const paso = () => js('window.juego.partida.pasoTutorial');
+const tick = () => js('window.juego.state.tick');
+async function esperar(expr, segundos) { for (let i = 0; i < segundos; i++) { if (await js(expr)) return true; await dormir(1); } return false; }
+const pasoHecho = async (i, segundos = 20) => ver(await esperar(`window.juego.partida.pasoTutorial >= ${i}`, segundos), `tutorial: paso ${i} de 9`);
+const texto = () => js('document.body.innerText');
+
+async function abrirApp() {
+  const sal = sh(`am start -W -n ${ACT}`);
+  await conectar(); dpr = await js('devicePixelRatio');
+  return Number(sal.match(/TotalTime: (\d+)/)?.[1] ?? 0);
+}
+
+async function menu() {
+  anotar('R1 instalar y abrir (en modo avión)');
+  const t0 = Date.now(), ms = await abrirApp(); await dormir(2); foto('menu');
+  ver(ms > 0, `abrió: primera imagen en ${ms} ms, juego listo en ${Math.round((Date.now() - t0) / 100) / 10} s (emulador)`);
+  ver(await js('innerWidth > innerHeight'), `pantalla horizontal ${await js('`${innerWidth}×${innerHeight}`')} a ${dpr}×`);
+  ver((await texto()).includes('capitalistas') && (await texto()).includes('comunistas'), 'el menú dice quiénes se enfrentan');
+}
+
+async function tutorial() {
+  anotar('R2 tutorial completo, solo con el dedo');
+  await boton('Tutorial'); await dormir(2); foto('tutorial-1');
+  const [w, h] = [await js('innerWidth'), await js('innerHeight')];
+  await deslizar(w * 0.7, h * 0.55, w * 0.25, h * 0.55, 500); await pasoHecho(1); foto('tutorial-2');
+  let p = await cosa('trabajador'); ver(p && p.x > 0 && p.x < w && p.y > 0 && p.y < h, 'después de mover la cámara, los trabajadores vuelven a estar a la vista');
+  // Primero el recuadro sobre los trabajadores, como haría cualquiera.
+  const c = await js(`(() => { const p = window.juego.partida, q = window.juego.state.ents.filter((e) => e.owner === 0 && e.kind === 'unit').map((e) => p.escena.aPantalla(p.vista, e.x, e.y));
+    return { x0: Math.min(...q.map((a) => a.x)) - 20, y0: Math.min(...q.map((a) => a.y)) - 40, x1: Math.max(...q.map((a) => a.x)) + 20, y1: Math.max(...q.map((a) => a.y)) + 10 }; })()`);
+  await recuadro(Math.max(5, c.x0), Math.max(60, c.y0), Math.min(w - 5, c.x1), Math.min(h - 80, c.y1));
+  const e = await elegidas(); ver(e.filter((t) => t === 'trabajador').length >= 3, `mantener y arrastrar eligió ${e.join(', ') || 'nada'}`);
+  if ((await paso()) < 2) { p = await cosa('trabajador'); await toque(p.x, p.y); }
+  await pasoHecho(2); foto('tutorial-3');
+  // Mandarlos a juntar comida: tocar el arbusto más cercano.
+  const arbusto = () => js(`(() => { const j = window.juego, p = j.partida, s = j.state, st = s.starts[0]; let m = null, d = 1e9;
+    s.tiles.forEach((t, i) => { if (t !== 3) return; const x = i % 64, y = (i / 64) | 0, k = Math.hypot(x - st.x, y - st.y); if (k < d) { d = k; m = { x: x + 0.5, y: y + 0.5 }; } });
+    return p.escena.aPantalla(p.vista, m.x, m.y); })()`);
+  p = await arbusto(); await toque(p.x, p.y); await pasoHecho(3);
+  await dormir(3); foto('tutorial-4');
+  const construir = async (nombre) => {
+    if (!(await elegidas()).includes('trabajador')) { await boton('Trabajador inactivo'); }
+    if (!(await elegidas()).includes('trabajador')) { const q = await cosa('trabajador'); await toque(q.x, q.y); }
+    if (!(await elegidas()).includes('trabajador')) await js(`window.juego.partida.elegir(window.juego.state.ents.filter((e) => e.owner === 0 && e.type === 'trabajador').map((e) => e.id))`);
+    await boton('Construir'); await dormir(0.3);
+    for (let i = 0; i < 3 && !(await donde(nombre)); i++) await boton('Más', false);
+    await boton(nombre); await dormir(0.5);
+  };
+  // Elegir a todos para que la obra vaya rápido.
+  await js(`window.juego.partida.elegir(window.juego.state.ents.filter((e) => e.owner === 0 && e.type === 'trabajador').map((e) => e.id))`); await dormir(0.6);
+  await construir('Vivienda'); foto('vivienda-fantasma'); await boton('Construir'); await pasoHecho(4, 120); foto('tutorial-5');
+  await js(`window.juego.partida.elegir(window.juego.state.ents.filter((e) => e.owner === 0 && e.type === 'trabajador').map((e) => e.id))`); await dormir(0.6);
+  await construir('Cuartel'); await boton('Construir'); await pasoHecho(5, 180); foto('tutorial-6');
+  p = await cosa('cuartel'); await toque(p.x, p.y - 20);
+  if (!(await elegidas()).includes('cuartel')) await toque(p.x, p.y);
+  ver((await elegidas()).includes('cuartel'), 'tocar el Cuartel lo elige');
+  await boton('Lancero'); await boton('Lancero'); foto('cuartel'); await pasoHecho(6, 120);
+  await dormir(2); foto('tutorial-7');
+  ver((await paso()) === 6, 'el paso del jinete espera: no se cumple solo');
+  await boton('Todo el ejército'); await dormir(0.5);
+  p = await cosa('jinete', 1); if (p) await toque(p.x, p.y);
+  await pasoHecho(7, 90); foto('tutorial-8');
+  await js(`window.juego.partida.elegir(window.juego.state.ents.filter((e) => e.owner === 0 && e.type === 'trabajador').map((e) => e.id))`); await dormir(0.6);
+  const st = await js('(() => { const p = window.juego.partida, s = window.juego.state.starts[0]; p.enfocar(s.x, s.y); return 1; })()'); await dormir(0.8);
+  await construir('Muralla');
+  await deslizar(w * 0.55, h * 0.72, w * 0.78, h * 0.6, 700);
+  await pasoHecho(8, 20); foto('tutorial-9');
+  await boton('Listo', false); await boton('Terminar'); await dormir(1.5);
+  ver(!!(await donde('Jugar')), 'al terminar vuelve al menú');
+}
+
+async function partida() {
+  anotar('R3 a R5: elegir facción, armar partida y jugar');
+  await boton('Historia y facciones'); await dormir(1.5); foto('facciones');
+  ver((await texto()).includes('Comunista') || (await texto()).includes('Comunistas'), 'la ficha de facciones dice quién es quién');
+  sh('input keyevent KEYCODE_BACK'); await dormir(1); ver(!!(await donde('Jugar')), 'el botón atrás vuelve al menú');
+  await boton('Jugar'); await dormir(1); foto('armar');
+  await boton('Sin Cadenas'); foto('armar-sin-cadenas'); await boton('Empezar'); await dormir(2.5); foto('presentacion');
+  ver(await js(`window.juego.state.players[0].civ === 'comuna'`), 'empezó con Los Sin Cadenas');
+  const antes = await js('window.juego.partida.vista.x');
+  await boton('Ir a la Sede'); ver((await elegidas()).includes('sede'), 'la casita elige la Sede');
+  await boton('Trabajador'); ver(await js(`window.juego.state.ents.find((e) => e.type === 'sede' && e.owner === 0).queue.length === 1`), 'entrenar un trabajador'); foto('sede');
+  await boton('Trabajador inactivo'); ver((await elegidas()).length === 1, 'el botón de inactivos elige uno'); void antes;
+  anotar('R9 interrupciones');
+  sh('input keyevent KEYCODE_BACK'); await dormir(0.8); if (!(await texto()).includes('Pausa')) { sh('input keyevent KEYCODE_BACK'); await dormir(0.8); }
+  ver((await texto()).includes('Pausa'), 'atrás abre la pausa'); foto('pausa');
+  let t = await tick(); await dormir(3); ver((await tick()) === t, 'en pausa el tiempo no corre');
+  await boton('Seguir'); await dormir(2); ver((await tick()) > t, 'Seguir reanuda');
+  sh('input keyevent KEYCODE_HOME'); await dormir(4); sh(`am start -n ${ACT}`); await dormir(3);
+  ver((await texto()).includes('Pausa'), 'salir a otra app y volver deja la partida en pausa'); foto('vuelta');
+  await boton('Seguir'); await dormir(1);
+  t = await tick(); sh(`am force-stop ${APP}`); await dormir(2); await abrirApp(); await dormir(1.5);
+  ver(!!(await donde('Continuar partida')), 'después de cerrar la app aparece «Continuar partida»');
+  await boton('Continuar partida'); await dormir(1.5);
+  const t2 = await tick(); ver(t2 >= t - 150 && t2 <= t + 150, `continúa donde estaba (paso ${t} → ${t2})`); foto('continuada');
+  anotar('R7 perder');
+  await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2);
+  ver((await texto()).includes('Perdiste'), 'pantalla final'); foto('perdiste');
+  await boton('Menú'); await dormir(1);
+}
+
+async function espectador() {
+  anotar('R8 espectador');
+  await boton('Observar'); await dormir(1); foto('observar'); await boton('Mirar la partida'); await dormir(3);
+  for (let i = 0; i < 3; i++) await boton('Más rápido');
+  const t0 = await tick(); await dormir(30); const t1 = await tick();
+  ver(t1 - t0 > 600, `a 8× avanzó ${Math.round((t1 - t0) / 10)} s de juego en 30 s`); foto('espectador');
+  const [w, h] = [await js('innerWidth'), await js('innerHeight')];
+  await toque(w / 2, h / 2); ver((await elegidas()).length === 0 || !(await donde('Construir')), 'el espectador no puede dar órdenes');
+  await boton('Estadísticas'); await dormir(1); foto('estadisticas');
+  sh('input keyevent KEYCODE_BACK'); await dormir(1);
+  if (!(await texto()).includes('Pausa')) { sh('input keyevent KEYCODE_BACK'); await dormir(1); }
+  await boton('Guardar y salir', false); await boton('Salir', false); await dormir(1); foto('fin-espectador');
+}
+
+mkdirSync(DIR, { recursive: true });
+adb('install', '-r', process.argv[2]);
+sh('settings put secure immersive_mode_confirmations confirmed');
+sh('cmd connectivity airplane-mode enable');
+adb('logcat', '-c');
+for (const recorrido of [menu, tutorial, partida, espectador]) {
+  try { await recorrido(); } catch (e) { ver(false, `${recorrido.name} se cortó: ${e.message}`); foto(`corte-${recorrido.name}`); try { sh(`am force-stop ${APP}`); await abrirApp(); } catch { /* sigue con el siguiente */ } }
+}
+const registro = adb('logcat', '-d').toString();
+ver(!/FATAL EXCEPTION|ANR in ar\.mercadoycomuna/.test(registro), 'sin cierres ni cuelgues de la app');
+ver(!errores.length, `sin errores del juego ${errores.slice(0, 3).join(' | ')}`);
+anotar(mal ? `${mal} fallas` : 'Todo bien');
+writeFileSync(`${DIR}/android.txt`, lineas.join('\n') + '\n');
+ws?.close();
+process.exit(mal ? 1 : 0);
