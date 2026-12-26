@@ -377,6 +377,7 @@ export class Partida {
   private sonar(s: State) {
     const v = this.vista, pl = v.lado < 0 ? null : s.players[v.lado]; let pelea = 0;
     for (const e of events) {
+      if (e.t === 'rasgo') { if (e.p === v.lado) this.hud.flotar(e.res, e.n); continue; }
       const q = e.t === 'cae' ? centerOf(e.e) : e.t === 'tiro' ? { x: e.x0, y: e.y0 } : e;
       if (e.t === 'golpe' || e.t === 'tiro' || e.t === 'cae') { this.calor.push({ x: q.x, y: q.y, t: s.tick, p: e.t === 'cae' ? 4 : 1 }); pelea++; }
       if (this.papel === 'demo' || (pl && !pl.visible[idx(Math.min(SIZE - 1, q.x | 0), Math.min(SIZE - 1, q.y | 0))])) continue;

@@ -50,8 +50,8 @@ export interface Player {
   res: Record<Res, number>;
   era: number;
   upgrades: Upgrade[];
-  favorite: Res;                         // Liga de Puertos
-  priorities: Record<Res, number> | null; // La Comuna
+  favorite: Res;                         // La Compañía de Ultramar
+  priorities: Record<Res, number> | null; // Los Sin Cadenas
   explored: number[];
   visible: number[];
   seen: Record<string, { type: BuildingType; x: number; y: number; owner: number }>;

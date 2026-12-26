@@ -2,15 +2,30 @@
 Estrategia en tiempo real, en español. Juntás recursos, levantás una ciudad y peleás contra un bot, o mirás una partida entre dos bots. Corre entero en tu dispositivo: sin servidores, cuentas, pagos ni internet.
 
 ## Instalar
-Los archivos están en [*Releases*](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest).
+**Un solo enlace para todo: <https://ramirosilvera.github.io/mercado-y-comuna/instalar.html>.** Reconoce el dispositivo y arranca lo que corresponde: el instalador en Windows, la app en Android y Linux, y los pasos para agregarlo al inicio en iPhone, iPad y Mac.
+
+También se puede bajar cada archivo directamente:
 
 | Dispositivo | Archivo | Cómo |
 |---|---|---|
-| **Windows** | `MercadoYComuna-Windows.exe` | Doble clic; no se instala. Si aparece un aviso azul: *Más información* → *Ejecutar de todas formas*. Sale porque el programa no tiene firma paga. |
-| **Linux** | `MercadoYComuna-Linux.AppImage` | Permitir que se ejecute y doble clic. |
-| **Android** | `mercado-y-comuna.apk` | Abrirlo y permitir instalar apps de ese origen. |
-| **iPhone, versión web** | — | Abrirla en Safari → Compartir → *Agregar a inicio*. Después anda sin conexión. |
+| **Windows** | [`MercadoYComuna-Instalar-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/MercadoYComuna-Instalar-Windows.exe) | Abrirlo: se instala solo y abre el juego. Si aparece un aviso azul, *Más información* → *Ejecutar de todas formas*: sale porque no tiene firma paga. |
+| **Windows, sin instalar** | [`MercadoYComuna-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/MercadoYComuna-Windows.exe) | Doble clic. |
+| **Linux** | [`MercadoYComuna-Linux.AppImage`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/MercadoYComuna-Linux.AppImage) | Permitir que se ejecute y doble clic. |
+| **Android** | [`mercado-y-comuna.apk`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/mercado-y-comuna.apk) | Abrirlo y permitir instalar apps de ese origen. |
+| **iPhone y iPad** | — | Abrir el enlace en Safari → Compartir → *Agregar a inicio*. Después anda sin conexión. |
 | **iPhone, como app** | `mercado-y-comuna.ipa` | Va sin firma. Se instala gratis desde una computadora con Sideloadly, AltStore o SideStore y un Apple ID; hay que renovarla cada 7 días. |
+
+## Las facciones
+Murió el rey del Valle, sin herederos. ¿De quién son ahora la tierra, las minas y los talleres?
+
+| | Facción | Inspirada en | Estilo |
+|---|---|---|---|
+| **Capitalistas** | La Mano Invisible | Adam Smith | Fábrica: grupos que rinden más y producción rápida |
+| **Capitalistas** | La Compañía de Ultramar | David Ricardo | Comercio: una especialidad y caravanas |
+| **Comunistas** | Los Sin Cadenas | Karl Marx | Reparto: la gente se organiza sola por prioridades |
+| **Comunistas** | La Chispa Permanente | León Trotsky | Asalto: tropas baratas y puestos que frenan al rival |
+
+Los capitalistas cobran interés por el metal guardado. Los comunistas recuperan parte de lo que costó cada unidad caída.
 
 ## Controles
 | | Dedo | Mouse y teclado |
@@ -31,6 +46,7 @@ npm ci && npm test && npm run build
 npm run gestos        # dedo, mouse y teclado reales en Chromium
 npm run espectador    # una partida completa de dos bots
 npm run perf          # costo por cuadro
+npm run instalar      # qué ofrece el instalador en 9 dispositivos
 npm run shots         # capturas de todas las pantallas
 node tools/arte.mjs   # vuelve a generar los dibujos a partir de los modelos
 node tools/sim.mjs dificultad 200

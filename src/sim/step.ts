@@ -2,7 +2,7 @@
 import { BUILDINGS, CIVS, DT, isRanged, isTroop, MAX_SIZE, RESOURCES, RULES, SIZE, UNITS, useSize, type Res, type Upgrade, type UnitType } from './data';
 import { resOfTile, setOrder } from './commands';
 import { botStep } from './bot';
-import { civTick, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
+import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
 import { findPath, inRect } from './path';
 import {
@@ -22,8 +22,11 @@ export type SimEvent =
   | { t: 'cae'; e: Entity }
   | { t: 'cura'; x: number; y: number }
   | { t: 'obra' | 'lista'; x: number; y: number; owner: number }
-  | { t: 'tala' | 'mina'; x: number; y: number };
+  | { t: 'tala' | 'mina'; x: number; y: number }
+  /** La regla de un bloque le dio recursos a un bando. */
+  | { t: 'rasgo'; p: number; res: Res; n: number };
 export const events: SimEvent[] = [];
+const rasgo = (p: number, res: Res, n: number) => { events.push({ t: 'rasgo', p, res, n }); };
 const has = (s: State, p: number, u: Upgrade) => s.players[p].upgrades.includes(u);
 let byId = new Map<number, Entity>();
 const builders = new Map<number, number>();
@@ -55,7 +58,7 @@ export function step(s: State) {
   }
   if (gone.size) { s.ents = s.ents.filter((e) => !gone.has(e.id)); gone.clear(); }
   separate(s);
-  civTick(s);
+  civTick(s, rasgo);
   cleanup(s);
   if (s.tick % 5 === 0) updateFog(s);
   if (s.tick % 100 === 0) {
@@ -635,6 +638,7 @@ function cleanup(s: State) {
     events.push({ t: 'cae', e });
     // Si cae un refugio, los de adentro salen.
     if (e.kind === 'building') for (const u of e.inside) release(s, e, u);
+    else fondoComun(s, e, rasgo);
   }
   s.ents = s.ents.filter((e) => e.hp > 0);
 }

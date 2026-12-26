@@ -9,7 +9,7 @@ import { createTutorial } from './tutorial';
 import { h } from './ui/dom';
 import { grafico } from './ui/grafico';
 import { usarArte } from './ui/iconos';
-import { button, civsScreen, endScreen, installScreen, menu, nombres, optionsScreen, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
+import { button, civsScreen, endScreen, menu, nombres, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
 declare global {
   interface Window {
@@ -32,7 +32,7 @@ const store = {
 };
 const pc = !!window.escritorio || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const options: Options = { efectos: 0.7, musica: 0.4, speed: 1, escala: 1, barras: false, bordes: !!window.escritorio, ...store.leer(PREFS) };
-const setup: Setup = { mirar: false, civ: 'talleres', rival: 'liga', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', ...store.leer(ARMADO) };
+const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', ...store.leer(ARMADO) };
 
 const ui = document.getElementById('ui')!;
 let partida: Partida | null = null;
@@ -45,8 +45,9 @@ function aplicar() {
 }
 aplicar();
 
+let cartel: HTMLElement | null = null;
 function show(el: HTMLElement | null, goBack: (() => void) | null = null) {
-  overlay?.remove();
+  overlay?.remove(); cartel?.remove(); cartel = null;
   overlay = el; back = goBack;
   if (partida) partida.tapada = !!el;
   if (el) ui.append(el);
@@ -69,7 +70,13 @@ function savedGame(): State | null {
 const enJuego = () => (partida?.state && partida.papel !== 'demo' ? partida.state : null);
 function save() { if (partida?.papel === 'juega' && partida.state && partida.state.winner === null) store.set(SAVE, serialize(partida.state)); }
 
-function begin(s: State, papel: Papel = 'juega') { partida!.abrir(s, papel); show(null); awake(true); }
+function begin(s: State, papel: Papel = 'juega') {
+  partida!.abrir(s, papel); show(null); awake(true);
+  if (papel === 'tutorial' || s.tick > 20) return;
+  // Quién contra quién, y el truco propio. Se va sola o al tocar.
+  const c = cartel = presentacion(s, papel === 'mira'), fuera = () => { c.classList.add('sale'); setTimeout(() => c.remove(), 400); };
+  ui.append(c); setTimeout(fuera, 7000); window.addEventListener('pointerdown', () => setTimeout(fuera, 150), { once: true });
+}
 
 /** Detrás del menú se ve una partida de verdad entre dos bots. */
 function demo() {
@@ -82,15 +89,16 @@ function demo() {
 function showMenu() {
   if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
   awake(false);
-  const ios = location.protocol.startsWith('http') && /iPhone|iPad/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone;
+  // En la web, sin instalar: ofrece la página que instala según el dispositivo.
+  const web = location.protocol.startsWith('http') && !(navigator as { standalone?: boolean }).standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   show(menu({
-    canContinue: !!savedGame(), ios, pc: !!window.escritorio,
+    canContinue: !!savedGame(), web, pc: !!window.escritorio,
     play: () => armar(false), observe: () => armar(true),
     resume: () => { const s = savedGame(); if (s) begin(s); else showMenu(); },
     tutorial: () => begin(createTutorial(), 'tutorial'),
-    civs: () => show(civsScreen(showMenu, setup.civ), showMenu),
+    civs: () => show(civsScreen(showMenu), showMenu),
     options: () => show(optionsScreen(options, pc, guardarOpciones, showMenu), showMenu),
-    install: () => show(installScreen(showMenu), showMenu),
+    install: () => { location.href = 'instalar.html'; },
     quit: () => window.escritorio!.salir(),
   }));
 }

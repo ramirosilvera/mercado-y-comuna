@@ -1,12 +1,12 @@
 /** Menús y pantallas fuera de la partida. */
-import { COLOR_CSS } from '../iso/escena';
-import { BUILDINGS, CIV_IDS, CIVS, RESOURCES, RULES, UNITS, type BuildingType, type CivId, type Cost, type MapKind, type MapSize, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { COLOR_CSS, GEMELO } from '../iso/escena';
+import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, HISTORIA, RESOURCES, RULES, UNITS, type BloqueId, type BuildingType, type CivId, type Cost, type MapKind, type MapSize, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { popUsed } from '../sim/state';
 import type { Player, State } from '../sim/types';
 import { h, reloj } from './dom';
 import { grafico } from './grafico';
 import { costo } from './hud';
-import { icono, retrato, type Icono } from './iconos';
+import { emblema, icono, retrato, type Icono } from './iconos';
 
 export interface Options { efectos: number; musica: number; speed: number; escala: number; barras: boolean; bordes: boolean }
 export type Nivel = NonNullable<Player['bot']>;
@@ -19,18 +19,39 @@ type Hijo = Node | string | null | false | undefined;
 export const screen = (...children: Hijo[]) => h('div', { class: 'pantalla' }, h('div', { class: 'caja' }, ...children));
 export const button = (text: string | Node, onclick: () => void, cls = '') => h('button', { class: cls, onclick }, text);
 
-export function menu(o: { canContinue: boolean; ios: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void; quit(): void }) {
+// ---------- facciones ----------
+const BLOQUES = Object.keys(HISTORIA.bloques) as BloqueId[];
+const ICONO_BLOQUE: Record<BloqueId, Icono> = { mercado: 'capital', comuna: 'comun' };
+/** Cartelito que dice de qué lado está: capitalista o comunista. */
+export const chapa = (b: BloqueId, plural = false) => h('span', { class: `chapa ${b}` }, icono(ICONO_BLOQUE[b]), HISTORIA.bloques[b][plural ? 'etiqueta' : 'uno']);
+const dato = (clase: string, titulo: string, texto: string) => h('p', { class: `dato ${clase}` }, h('b', {}, titulo), ' ', texto);
+const medidas = (c: CivId) => h('div', { class: 'medidas' }, ...Object.entries(CIVS[c].medidas).map(([k, n]) => h('div', { title: `${k}: ${n} de 5` }, h('span', {}, k), h('i', { style: `--n:${n}`, role: 'img', 'aria-label': `${n} de 5` }))));
+
+/** Lo mínimo para jugar con una facción: se ve al tocar el emblema durante la partida. */
+export function fichaCorta(c: CivId) {
+  const C = CIVS[c], b = HISTORIA.bloques[bloqueDe(c)];
+  return h('div', {}, h('div', { class: 'titulo-f' }, emblema(c), h('div', {}, h('b', {}, C.nombre), chapa(bloqueDe(c)))),
+    dato('truco', 'Tu truco:', C.truco), dato('debil', 'Cuidado:', C.debil), dato('', `${b.rasgo}:`, b.regla));
+}
+
+/** Presentación al empezar: quién es quién. Se va sola. */
+export function presentacion(s: State, mirando: boolean) {
+  const lado = (p: number) => { const c = s.players[p].civ, C = CIVS[c]; return h('div', { class: 'contra', style: `--c:${COLOR_CSS[p]}` }, emblema(c, 'gigante', COLOR_CSS[p]), h('div', {}, h('small', {}, mirando ? '' : p ? 'Rival' : 'Vos'), h('h3', {}, C.nombre), chapa(bloqueDe(c)), h('p', { class: 'lema' }, `«${C.lema}»`))); };
+  return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
+}
+
+export function menu(o: { canContinue: boolean; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void; quit(): void }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     h('h1', {}, 'Mercado y Comuna'),
-    h('p', { class: 'sub' }, 'Cuatro ideas sobre cómo organizar el trabajo, en el campo de batalla.'),
+    h('p', { class: 'sub' }, 'Murió el rey. ¿De quién es el Valle? Dos facciones capitalistas, dos comunistas y una sola tierra.'),
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
       button('Jugar', o.play, o.canContinue ? '' : 'principal'),
       button('Observar', o.observe),
       button('Tutorial', o.tutorial),
-      button('Civilizaciones', o.civs),
+      button('Historia y facciones', o.civs),
       button('Opciones', o.options),
-      o.ios && button('Instalar en el iPhone', o.install),
+      o.web && button('Instalar en este dispositivo', o.install),
       o.pc && button('Salir', o.quit))));
 }
 
@@ -39,12 +60,13 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
   const choices = <T extends string>(title: string, items: [T, string][], value: T, set: (v: T) => void) =>
     h('div', { class: 'grupo' }, h('span', {}, title), h('div', { class: 'juntos ancho' }, ...items.map(([v, label]) => h('button', { class: v === value ? 'elegido' : '', 'aria-pressed': String(v === value), onclick: () => { set(v); render(); } }, label))));
   const bando = (p: 0 | 1) => {
-    const civ = p ? s.rival : s.civ, bot = p === 1 || s.mirar;
-    return h('div', { class: 'bando-caja', style: `--c:${COLOR_CSS[p]}` },
-      h('h3', {}, s.mirar ? (p ? 'Bando rojo' : 'Bando azul') : p ? 'Rival' : 'Vos'),
-      h('div', { class: 'cuatro' }, ...CIV_IDS.map((id) => h('button', { class: id === civ ? 'elegido' : '', 'aria-pressed': String(id === civ), onclick: () => { if (p) s.rival = id; else s.civ = id; render(); } }, CIVS[id].nombre))),
-      h('p', { class: 'resumen' }, h('b', {}, 'A favor: '), CIVS[civ].plus, ' ', h('b', {}, 'En contra: '), CIVS[civ].minus),
-      civ === 'liga' && choices('Especialidad', RESOURCES.map((r) => [r, RES_NAME[r]] as [Res, string]), p ? s.favoriteB : s.favorite, (v) => { if (p) s.favoriteB = v; else s.favorite = v; }),
+    const civ = p ? s.rival : s.civ, bot = p === 1 || s.mirar, C = CIVS[civ], color = p && s.civ === s.rival ? GEMELO.css : C.color;
+    const tarjeta = (id: CivId) => h('button', { class: `tarjeta ${id === civ ? 'elegida' : ''}`, 'aria-pressed': String(id === civ), 'aria-label': CIVS[id].nombre, style: `--c:${CIVS[id].color}`, onclick: () => { if (p) s.rival = id; else s.civ = id; render(); } }, emblema(id), h('span', {}, h('b', {}, CIVS[id].corto), h('small', {}, CIVS[id].estilo)));
+    return h('div', { class: 'bando-caja', style: `--c:${color}` },
+      h('h3', {}, s.mirar ? (p ? 'Segundo bot' : 'Primer bot') : p ? 'Tu rival' : 'Vos'),
+      h('div', { class: 'cuatro' }, ...BLOQUES.map((b) => h('div', { class: 'col-bloque' }, chapa(b, true), ...CIV_IDS.filter((c) => bloqueDe(c) === b).map(tarjeta)))),
+      h('div', { class: 'resumen' }, h('p', { class: 'lema' }, `${C.nombre}: «${C.lema}»`), dato('truco', 'Truco:', C.truco), dato('debil', 'Punto débil:', C.debil)),
+      civ === 'liga' && choices('Qué recurso rinde más', RESOURCES.map((r) => [r, RES_NAME[r]] as [Res, string]), p ? s.favoriteB : s.favorite, (v) => { if (p) s.favoriteB = v; else s.favorite = v; }),
       bot && choices('Dificultad', NIVELES, p ? s.level : s.nivelA, (v) => { if (p) s.level = v; else s.nivelA = v; }));
   };
   const semilla = h('input', { type: 'text', inputmode: 'numeric', maxlength: 9, placeholder: 'al azar', 'aria-label': 'Semilla del mapa', value: s.semilla });
@@ -65,27 +87,45 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
   return root;
 }
 
-// ---------- civilizaciones y árbol ----------
-export function civsScreen(back: () => void, inicial: CivId = 'talleres') {
+// ---------- historia, facciones y árbol ----------
+type Pestaña = CivId | 'historia';
+export function civsScreen(back: () => void, inicial: Pestaña = 'historia') {
   const root = h('div', { class: 'pantalla' });
-  const render = (civ: CivId) => {
-    const c = CIVS[civ], detalle = h('div', { class: 'detalle' }, h('p', {}, 'Tocá un dibujo para ver qué hace.'));
+  const pestañas = (en: Pestaña) => h('div', { class: 'juntos pestañas' }, h('button', { class: en === 'historia' ? 'elegido' : '', onclick: () => render('historia') }, 'La historia'),
+    ...CIV_IDS.map((id) => h('button', { class: `p-civ ${id === en ? 'elegido' : ''}`, style: `--c:${CIVS[id].color}`, 'aria-label': CIVS[id].nombre, onclick: () => render(id) }, emblema(id, 'mini-e'), h('span', {}, CIVS[id].corto))));
+
+  const historia = () => h('div', { class: 'caja arbol' }, pestañas('historia'),
+    h('h2', {}, '¿De quién es el Valle?'), ...HISTORIA.prologo.map((t) => h('p', { class: 'relato' }, t)),
+    h('div', { class: 'dos bloques' }, ...BLOQUES.map((b) => { const B = HISTORIA.bloques[b]; return h('div', { class: `bloque ${b}` }, h('h3', {}, B.nombre), chapa(b, true), h('p', {}, h('b', {}, B.idea), ' ', B.detalle), dato('truco', `${B.rasgo}.`, B.regla)); })),
+    h('h2', {}, 'En qué se diferencian'),
+    h('div', { class: 'cuadro' }, ...CIV_IDS.map((c) => h('button', { class: 'comparar', style: `--c:${CIVS[c].color}`, onclick: () => render(c) }, emblema(c), h('b', {}, CIVS[c].nombre), chapa(bloqueDe(c)), h('em', {}, CIVS[c].estilo), medidas(c), h('small', {}, CIVS[c].truco)))),
+    h('p', { class: 'nota' }, HISTORIA.cierre),
+    h('div', { class: 'pie' }, h('span', { class: 'detalle' }, 'Tocá una facción para conocerla.'), button('Volver', back, 'principal')));
+
+  const faccion = (civ: CivId) => {
+    const c = CIVS[civ], b = HISTORIA.bloques[bloqueDe(civ)], detalle = h('div', { class: 'detalle' }, h('p', {}, 'Tocá un dibujo para ver qué hace.'));
     const ver = (nombre: string, cost: Cost, desc: string) => { detalle.replaceChildren(h('b', {}, nombre), costo(cost), h('p', {}, desc)); };
     const pieza = (img: Node, nombre: string, cost: Cost, desc: string, propia = false) => h('button', { class: `pieza ${propia ? 'propia' : ''}`, onclick: () => ver(nombre, cost, desc) }, img, h('span', {}, nombre));
-    const foto = (t: UnitType | BuildingType, era: number) => h('img', { src: retrato(t, 0, era), alt: '' });
+    const foto = (t: UnitType | BuildingType, era: number) => h('img', { src: retrato(t, civ, era), alt: '' });
     const eras = RULES.eras.map((e, i) => {
       const n = i + 1;
       return h('div', { class: 'era-col' }, h('h3', {}, `${n}. ${e.nombre}`), e.cost ? costo(e.cost) : h('span', { class: 'costo' }, 'Desde el principio'),
         h('div', { class: 'piezas' },
-          ...(Object.entries(BUILDINGS) as [BuildingType, typeof BUILDINGS[BuildingType]][]).filter(([, d]) => d.era === n && (!d.civ || d.civ === civ)).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, d.desc, !!d.civ)),
+          ...(Object.entries(BUILDINGS) as [BuildingType, typeof BUILDINGS[BuildingType]][]).filter(([, d]) => d.era === n && (!d.civ || d.civ === civ)).sort((x, y) => +!!y[1].civ - +!!x[1].civ).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, d.civ ? `Solo de ${c.nombre}. ${d.desc}` : d.desc, !!d.civ)),
           ...(Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]).filter(([t, d]) => d.era === n && (t !== 'caravana' || civ === 'liga')).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, `${d.desc} Vida ${d.hp}, ataque ${d.dmg}.`, t === 'caravana')),
           ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => d.era === n).map(([t, d]) => pieza(icono(t as Icono, 'ico grande'), d.nombre, d.cost, `${d.desc} Se investiga en el Taller.`))));
     });
-    root.replaceChildren(h('div', { class: 'caja arbol' },
-      h('div', { class: 'juntos pestañas' }, ...CIV_IDS.map((id) => button(CIVS[id].nombre, () => render(id), id === civ ? 'elegido' : ''))),
-      h('div', { class: 'ficha', style: `border-color:${c.color}` }, h('p', { class: 'base' }, c.base), h('p', {}, h('b', {}, 'A favor: '), c.plus, ' ', h('b', {}, 'En contra: '), c.minus), h('p', { class: 'nota' }, c.ficha)),
-      h('div', { class: 'eras' }, ...eras), h('div', { class: 'pie' }, detalle, button('Volver', back, 'principal'))));
+    return h('div', { class: 'caja arbol' }, pestañas(civ),
+      h('div', { class: 'portada-f', style: `--c:${c.color}` }, emblema(civ, 'gigante'), h('div', {}, h('h2', {}, c.nombre), h('div', { class: 'chapas' }, chapa(bloqueDe(civ)), h('span', { class: 'chapa' }, c.estilo)), h('p', { class: 'lema' }, `«${c.lema}»`)), medidas(civ)),
+      h('p', { class: 'relato' }, c.historia),
+      h('div', { class: 'dos' },
+        h('div', { class: 'ficha', style: `border-color:${c.color}` }, dato('truco', 'Tu truco:', c.truco), dato('debil', 'Punto débil:', c.debil), dato('', `${b.rasgo}:`, b.regla)),
+        h('div', { class: 'ficha', style: `border-color:${c.color}` }, h('b', {}, 'Cómo se juega'), h('ol', {}, ...c.pasos.map((t) => h('li', {}, t))))),
+      h('details', { class: 'nota' }, h('summary', {}, c.base), h('p', {}, c.ficha)),
+      h('h3', { class: 'sub-t' }, 'Edificios, tropas y mejoras'),
+      h('div', { class: 'eras' }, ...eras), h('div', { class: 'pie' }, detalle, button('Volver', back, 'principal')));
   };
+  const render = (en: Pestaña) => root.replaceChildren(en === 'historia' ? historia() : faccion(en));
   render(inicial);
   return root;
 }
@@ -107,17 +147,7 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
     button('Volver', back, 'principal'));
 }
 
-export const installScreen = (back: () => void) => screen(
-  h('h2', {}, 'Instalar en el iPhone'),
-  h('ol', {},
-    h('li', {}, 'Abrí esta página en Safari.'),
-    h('li', {}, 'Tocá el botón Compartir (el cuadrado con una flecha hacia arriba).'),
-    h('li', {}, 'Elegí “Agregar a inicio” y confirmá.'),
-    h('li', {}, 'Abrí el juego desde el ícono nuevo. Después de la primera vez anda sin internet.')),
-  h('p', { class: 'nota' }, 'Instalalo antes de empezar a jugar: la app instalada no comparte la partida guardada con Safari.'),
-  button('Entendido', back, 'principal'));
-
-export const nombres = (s: State, mirando: boolean): [string, string] => (mirando || s.players[0].civ !== s.players[1].civ ? [0, 1].map((p) => CIVS[s.players[p].civ].nombre + (s.players[0].civ === s.players[1].civ ? (p ? ' (rojo)' : ' (azul)') : '')) as [string, string] : ['Vos', 'Rival']);
+export const nombres = (s: State, mirando: boolean): [string, string] => (mirando || s.players[0].civ !== s.players[1].civ ? [0, 1].map((p) => CIVS[s.players[p].civ].nombre + (s.players[0].civ === s.players[1].civ ? (p ? ' (blanco)' : '') : '')) as [string, string] : ['Vos', 'Rival']);
 
 export function statsTable(s: State, n: [string, string]) {
   const [a, b] = s.players.map((p) => p.stats);
@@ -131,9 +161,11 @@ export function statsTable(s: State, n: [string, string]) {
 export function endScreen(s: State, mirando: boolean, again: () => void, back: () => void) {
   const won = s.winner === 0, n = nombres(s, mirando), g = n[s.winner ?? 0];
   const reason = s.endReason === 'rendicion' ? 'Te rendiste.' : s.endReason === 'tiempo' ? 'Se cumplieron los 40 minutos: ganó la Sede con más vida.' : mirando ? 'Destruyó la Sede rival.' : won ? 'Destruiste la Sede rival.' : 'Perdiste la Sede.';
+  const gano = s.players[s.winner ?? 0].civ;
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja fin' },
-    h('h1', {}, mirando ? `Victoria de ${g}` : won ? '¡Ganaste!' : 'Perdiste'),
+    h('h1', {}, emblema(gano, '', COLOR_CSS[s.winner ?? 0]), mirando ? `Ganó: ${g}` : won ? '¡Ganaste!' : 'Perdiste'),
     h('p', { class: 'sub' }, `${reason} Duración: ${reloj(s.tick)}.`),
+    h('p', { class: 'relato' }, CIVS[gano].victoria),
     h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)),
     h('div', { class: 'fila pie' }, button('Menú', back), button(mirando ? 'Otra vez' : 'Otra partida', again, 'principal'))));
 }

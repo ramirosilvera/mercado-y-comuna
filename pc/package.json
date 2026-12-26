@@ -13,7 +13,9 @@
     "files": ["main.js", "preload.js", "www/**"],
     "electronLanguages": ["es", "es-419", "en-US"],
     "directories": { "output": "salida", "buildResources": "recursos" },
-    "win": { "target": ["portable"], "icon": "recursos/icon.png", "artifactName": "MercadoYComuna-Windows.${ext}" },
+    "win": { "target": ["nsis", "portable"], "icon": "recursos/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always", "shortcutName": "Mercado y Comuna", "installerLanguages": ["es_ES"], "language": "3082", "deleteAppDataOnUninstall": false, "artifactName": "MercadoYComuna-Instalar-Windows.${ext}" },
+    "portable": { "artifactName": "MercadoYComuna-Windows.${ext}" },
     "linux": { "target": ["AppImage"], "category": "Game", "icon": "recursos/icon.png", "artifactName": "MercadoYComuna-Linux.${ext}" }
   }
 }

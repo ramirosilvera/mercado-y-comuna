@@ -1,34 +1,151 @@
 {
-  "talleres": {
-    "nombre": "Los Talleres", "building": "manufactura", "color": "#d9a13b",
-    "base": "Adam Smith: división del trabajo",
-    "plus": "Con 3 o más trabajadores en la misma tarea, rinden 10% más.",
-    "minus": "Tras 3 minutos en la misma tarea se cansan (-10%) hasta que toques Rotar.",
-    "ficha": "En 1776, Adam Smith observó que repartir un trabajo en tareas especializadas multiplica lo que se produce, y advirtió que repetir siempre lo mismo embota al que lo hace. Acá es una simplificación: un bono por agruparse y un cansancio que se arregla rotando.",
-    "groupMin": 3, "groupBonus": 0.1, "tiredAfter": 180, "tiredPenalty": 0.1, "rotatePause": 5
+ "talleres": {
+  "nombre": "La Mano Invisible",
+  "building": "manufactura",
+  "color": "#4c8dff",
+  "base": "Inspirada en Adam Smith: la división del trabajo.",
+  "plus": "Con 3 o más trabajadores en la misma tarea, rinden 12% más. Sus Manufacturas aceleran todo lo que entrena.",
+  "minus": "Tras 3 minutos en la misma tarea se cansan (-10%) hasta que toques Rotar.",
+  "ficha": "En 1776, Adam Smith observó que repartir un trabajo en tareas especializadas multiplica lo que se produce, y advirtió que repetir siempre lo mismo embota al que lo hace. Acá es una simplificación: un bono por agruparse y un cansancio que se arregla rotando.",
+  "groupMin": 3,
+  "groupBonus": 0.12,
+  "tiredAfter": 180,
+  "tiredPenalty": 0.1,
+  "rotatePause": 5,
+  "corto": "Mano Invisible",
+  "bloque": "mercado",
+  "rgb": [
+   48,
+   116,
+   246
+  ],
+  "estilo": "Fábrica",
+  "lema": "Cada uno en lo suyo, y todo encaja.",
+  "historia": "Eran alfileteros. Uno estiraba el alambre, otro lo cortaba, otro sacaba la punta, y entre diez hacían lo que antes hacían cien. Cuando murió el rey, compraron los talleres uno por uno. Juran que nadie da las órdenes. Igual, cada mañana, todo encaja.",
+  "truco": "Juntá trabajadores en la misma tarea: de a 3 o más rinden 12% más. Si se cansan, tocá Rotar.",
+  "debil": "A los 3 minutos en lo mismo se cansan y rinden 10% menos.",
+  "pasos": [
+   "Poné de a 3 o más en cada recurso.",
+   "Levantá 2 Manufacturas: entrenás 24% más rápido.",
+   "Cuando aparezca Rotar, tocalo."
+  ],
+  "medidas": {
+   "Economía": 4,
+   "Ejército": 3,
+   "Velocidad": 5,
+   "Facilidad": 4
   },
-  "liga": {
-    "nombre": "Liga de Puertos", "building": "lonja", "color": "#3f9c8f",
-    "base": "David Ricardo: ventaja comparativa",
-    "plus": "Un recurso a elección rinde 33% más, y comercia con caravanas.",
-    "minus": "Los otros recursos rinden 10% menos y las caravanas se pueden atacar.",
-    "ficha": "Ricardo sostuvo que conviene especializarse en lo que se hace relativamente mejor e intercambiar por el resto. Acá es una simplificación: elegís tu especialidad y las rutas de caravanas hacen de comercio.",
-    "bonus": 0.33, "penalty": 0.1, "caravanPerTile": 0.55
+  "victoria": "Las máquinas del Valle arrancaron todas juntas a la mañana siguiente. Nadie dio la orden."
+ },
+ "liga": {
+  "nombre": "La Compañía de Ultramar",
+  "building": "lonja",
+  "color": "#2cc9ba",
+  "base": "Inspirada en David Ricardo: la ventaja comparativa.",
+  "plus": "Un recurso a elección rinde 30% más, y comercia con caravanas.",
+  "minus": "Los otros recursos rinden 10% menos y las caravanas se pueden atacar.",
+  "ficha": "Ricardo sostuvo que conviene especializarse en lo que se hace relativamente mejor e intercambiar por el resto. Acá es una simplificación: elegís tu especialidad y las rutas de caravanas hacen de comercio.",
+  "bonus": 0.3,
+  "penalty": 0.1,
+  "caravanPerTile": 0.55,
+  "corto": "Ultramar",
+  "bloque": "mercado",
+  "rgb": [
+   16,
+   164,
+   152
+  ],
+  "estilo": "Comercio",
+  "lema": "¿Para qué hacerlo, si se puede comprar?",
+  "historia": "Navegantes y contadores. Hacen una sola cosa mejor que nadie y el resto lo traen de afuera. Sus caravanas cruzan el Valle hasta las ferias, y donde el negocio es bueno aparece, tarde o temprano, un ancla pintada en la puerta.",
+  "truco": "Elegí un recurso que rinde 30% más y conseguí los otros con caravanas y en el Mercado.",
+  "debil": "Los demás recursos rinden 10% menos, y las caravanas se pueden asaltar.",
+  "pasos": [
+   "Elegí tu especialidad antes de empezar.",
+   "Construí una Lonja y mandá caravanas a la feria.",
+   "Escoltá las caravanas: son tu billetera."
+  ],
+  "medidas": {
+   "Economía": 5,
+   "Ejército": 3,
+   "Velocidad": 3,
+   "Facilidad": 2
   },
-  "comuna": {
-    "nombre": "La Comuna", "building": "comunal", "color": "#c4553d",
-    "base": "Karl Marx: propiedad colectiva",
-    "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 15% más.",
-    "minus": "En la era 1 entrena 10% más lento.",
-    "ficha": "Marx criticó la propiedad privada de los medios de producción y propuso que fueran comunes. Acá es una simplificación: el trabajo se reparte por prioridades compartidas y la organización tarda en arrancar.",
-    "gatherBonus": 0.15, "slowEra1": 0.1
+  "victoria": "El Valle amaneció con puerto, aduana y tarifa. El ancla ya estaba pintada."
+ },
+ "comuna": {
+  "nombre": "Los Sin Cadenas",
+  "building": "comunal",
+  "color": "#ff5a48",
+  "base": "Inspirada en Karl Marx: la propiedad colectiva.",
+  "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 15% más.",
+  "minus": "En la era 1 entrena 10% más lento.",
+  "ficha": "Marx criticó la propiedad privada de los medios de producción y propuso que fueran comunes. Acá es una simplificación: el trabajo se reparte por prioridades compartidas y la organización tarda en arrancar.",
+  "gatherBonus": 0.15,
+  "slowEra1": 0.1,
+  "corto": "Sin Cadenas",
+  "bloque": "comuna",
+  "rgb": [
+   214,
+   44,
+   36
+  ],
+  "estilo": "Reparto",
+  "lema": "Nada que perder. Todo por repartir.",
+  "historia": "Cosechaban la tierra de otro. La noche en que murió el rey abrieron el granero, y no lo volvieron a cerrar. Desde entonces nadie manda a nadie: la asamblea dice qué hace falta y cada uno va.",
+  "truco": "No repartas trabajadores uno por uno: marcá las prioridades y se acomodan solos.",
+  "debil": "Arrancan lento: en la primera era entrenan 10% más despacio.",
+  "pasos": [
+   "Abrí Prioridades y decidí qué hace falta.",
+   "Aguantá la primera era: después recolectás 15% más.",
+   "Levantá Casas Comunales: +14 de población cada una."
+  ],
+  "medidas": {
+   "Economía": 5,
+   "Ejército": 3,
+   "Velocidad": 2,
+   "Facilidad": 5
   },
-  "vanguardia": {
-    "nombre": "La Vanguardia", "building": "consejo", "color": "#8a6bbf",
-    "base": "León Trotsky: revolución permanente",
-    "plus": "Sus tropas cuestan 20% menos y sus puestos de influencia frenan la producción enemiga cercana.",
-    "minus": "Cada puesto cuesta mantenimiento y más de 3 generan burocracia.",
-    "ficha": "Trotsky defendió que la revolución no podía quedarse en un solo país y alertó contra la burocratización. Acá es una simplificación: extender la influencia da ventaja, pero sostenerla cuesta.",
-    "radius": 7, "slow": 0.45, "upkeep": 0.06, "discount": 0.2, "freePosts": 3, "bureaucracy": 0.08, "maxPosts": 6
-  }
+  "victoria": "Abrieron los graneros del Valle y sacaron las puertas, por las dudas."
+ },
+ "vanguardia": {
+  "nombre": "La Chispa Permanente",
+  "building": "consejo",
+  "color": "#ffa52e",
+  "base": "Inspirada en León Trotsky: la revolución permanente.",
+  "plus": "Sus tropas cuestan 22% menos y sus puestos de agitación frenan la producción enemiga cercana.",
+  "minus": "Cada puesto cuesta mantenimiento y más de 3 generan burocracia.",
+  "ficha": "Trotsky defendió que la revolución no podía quedarse en un solo país y alertó contra la burocratización. Acá es una simplificación: extender la influencia da ventaja, pero sostenerla cuesta.",
+  "radius": 7,
+  "slow": 0.45,
+  "upkeep": 0.06,
+  "discount": 0.22,
+  "freePosts": 3,
+  "bureaucracy": 0.08,
+  "maxPosts": 6,
+  "corto": "La Chispa",
+  "bloque": "comuna",
+  "rgb": [
+   250,
+   146,
+   16
+  ],
+  "estilo": "Asalto",
+  "lema": "Si se detiene, se apaga.",
+  "historia": "Para ellos, una revolución encerrada en un solo pueblo ya está perdida. Viajan livianos, reclutan en cada aldea y plantan un puesto de agitación frente a cada cuartel ajeno. No quieren ganar el Valle: quieren que no termine ahí.",
+  "truco": "Tropas 22% más baratas. Plantá puestos cerca del rival: su producción cae casi a la mitad.",
+  "debil": "Cada puesto gasta madera, y más de 3 traen burocracia: todo se frena.",
+  "pasos": [
+   "Atacá temprano: tus tropas salen más baratas.",
+   "Plantá un puesto de agitación al lado de su Sede o su cuartel.",
+   "No pases de 3 puestos sin un Consejo Obrero."
+  ],
+  "medidas": {
+   "Economía": 2,
+   "Ejército": 5,
+   "Velocidad": 4,
+   "Facilidad": 3
+  },
+  "victoria": "No hubo fiesta. Al alba ya estaban cruzando la montaña, hacia el valle siguiente."
+ }
 }

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<title>Instalar Mercado y Comuna</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Reconoce tu dispositivo e instala el juego. Gratis, sin cuenta y sin publicidad.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mercado y Comuna">
+<meta name="theme-color" content="#23221c">
+<!-- Al agregarla a inicio desde acá se abre el juego, no esta página: lo dice el manifiesto. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" href="icono-192.png">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% -10%, #5b4322, #1c140a 65%) fixed; color: #f6ead0; font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: max(18px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+main { max-width: 34rem; margin: 0 auto; text-align: center; }
+h1, h2 { font-family: Georgia, "Palatino Linotype", serif; color: #f0cf7c; margin: .3em 0; line-height: 1.15; } h1 { font-size: 1.9rem; } h2 { font-size: 1.25rem; }
+.icono { width: 96px; height: 96px; border-radius: 20px; box-shadow: 0 6px 20px rgba(0, 0, 0, .6); }
+.caja { background: rgba(38, 26, 11, .92); border: 1px solid #d8b25a; border-radius: 12px; padding: 16px 18px; margin: 16px 0; text-align: left; }
+.boton { display: block; width: 100%; min-height: 56px; padding: 14px; margin: 10px 0; border: 1px solid #1b1208; border-radius: 9px; background: linear-gradient(#c9973a, #8a6120); color: #fff8e6; font-family: inherit; font-weight: 700; font-size: 1.1rem; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
+.boton.otro { background: linear-gradient(#6b4c27, #46301a); font-size: 1rem; min-height: 48px; }
+.boton:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #8fc0ff; outline-offset: 2px; }
+ol { margin: 8px 0; padding: 0; list-style: none; counter-reset: p; } ol li { counter-increment: p; position: relative; padding: 5px 0 5px 42px; min-height: 40px; }
+ol li::before { content: counter(p); position: absolute; left: 0; top: 4px; width: 29px; height: 29px; border-radius: 50%; background: #d8b25a; color: #1c140a; font-weight: 800; display: grid; place-items: center; }
+li svg, .caja p svg { width: 1.35em; height: 1.35em; vertical-align: -.3em; } .estado { color: #a8e48c; font-weight: 700; } .nota { font-size: .88rem; color: #d9c9a4; }
+details { background: rgba(38, 26, 11, .7); border-radius: 10px; padding: 4px 16px; text-align: left; margin: 12px 0; } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; } details a { color: #ffd77a; display: block; min-height: 44px; padding: 10px 0; }
+code { display: block; background: #120c05; border-radius: 6px; padding: 10px; overflow-x: auto; font-size: .82rem; user-select: all; -webkit-user-select: all; }
+.qr { width: 168px; background: #fff; padding: 10px; border-radius: 10px; } .qr svg { display: block; width: 100%; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img class="icono" src="icono-192.png" alt="">
+  <h1>Mercado y Comuna</h1>
+  <p id="detectado">Buscando qué dispositivo tenés…</p>
+  <section class="caja" id="paso" aria-live="polite"></section>
+  <section id="telefono" hidden><h2>¿Lo querés en el teléfono?</h2><p class="nota">Apuntá la cámara a este código.</p><div class="qr" style="margin:auto">__QR__</div></section>
+  <details><summary>Elegir otro dispositivo</summary><div id="otros"></div></details>
+  <p class="nota">Gratis, sin cuenta y sin publicidad. Una vez instalado no usa internet.</p>
+</main>
+<script>
+(function () {
+  var BAJAR = 'https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/';
+  var AQUI = 'https://ramirosilvera.github.io/mercado-y-comuna/instalar.html';
+  var COMPARTIR = '<svg viewBox="0 0 24 24" fill="none" stroke="#8fc0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6.500 12 3l4 3.500M7 10H5v11h14V10h-2"/></svg>';
+  var MAS = '<svg viewBox="0 0 24 24" fill="none" stroke="#8fc0ff" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+  var D = {
+    windows: { nombre: 'Windows', archivo: 'MercadoYComuna-Instalar-Windows.exe', boton: 'Descargar para Windows', pasos: ['Abrí el archivo que se descargó. Se instala solo, crea el acceso directo y abre el juego.', 'Si aparece un aviso azul, tocá <b>Más información</b> y después <b>Ejecutar de todas formas</b>.'], nota: 'El aviso sale porque el juego no tiene una firma paga. No hace falta ser administrador.' },
+    android: { nombre: 'Android', archivo: 'mercado-y-comuna.apk', boton: 'Descargar para Android', pasos: ['Cuando termine la descarga, tocá <b>Abrir</b>.', 'Si te lo pide, permití instalar apps de este navegador y volvé atrás.', 'Tocá <b>Instalar</b> y después <b>Abrir</b>.'], nota: 'Si Play Protect avisa que no conoce la app, elegí <b>Más detalles</b> e <b>Instalar de todas formas</b>.' },
+    linux: { nombre: 'Linux', archivo: 'MercadoYComuna-Linux.AppImage', boton: 'Descargar para Linux', pasos: ['Clic derecho en el archivo → <b>Propiedades</b> → permitir ejecutarlo como programa.', 'Doble clic para jugar.'], nota: 'O pegá esto en una terminal, que lo descarga y lo abre:', codigo: 'cd ~ && curl -L -o MercadoYComuna.AppImage ' + BAJAR + 'MercadoYComuna-Linux.AppImage && chmod +x MercadoYComuna.AppImage && ./MercadoYComuna.AppImage' },
+    iphone: { nombre: 'iPhone o iPad', pasos: ['Tocá <b>Compartir</b> ' + COMPARTIR + ' en la barra de Safari. Si no lo ves, está dentro de <b>•••</b>.', 'Bajá y elegí <b>Agregar a inicio</b> ' + MAS + '.', 'Tocá <b>Agregar</b> y abrí el juego desde el ícono nuevo.'], nota: 'Apple no permite que una página instale apps por su cuenta: por eso son estos tres toques. Abrilo una vez con internet y después anda sin conexión.' },
+    mac: { nombre: 'Mac', pasos: ['En Safari: menú <b>Archivo</b> → <b>Agregar al Dock</b>.', 'En Chrome o Edge: tocá <b>Instalar</b> acá arriba o en la barra de direcciones.'], nota: 'También podés jugar directo en el navegador.' },
+    web: { nombre: 'tu dispositivo', pasos: ['Tocá <b>Instalar</b>, o buscá esa opción en el menú del navegador.'], nota: 'También podés jugar directo en el navegador.' }
+  };
+  var $ = function (id) { return document.getElementById(id); }, ua = navigator.userAgent, pedido = null, actual;
+  function detectar() {
+    if (/Windows NT/.test(ua)) return 'windows';
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'iphone';
+    if (/Android/.test(ua)) return 'android'; // antes que Linux: Android también dice Linux
+    if (/Macintosh/.test(ua)) return 'mac';
+    if (/CrOS/.test(ua)) return 'web';
+    if (/Linux/.test(ua) && !/aarch64|armv/.test(ua)) return 'linux';
+    return 'web';
+  }
+  // Los navegadores de adentro de WhatsApp, Instagram y otros no dejan descargar ni agregar a inicio.
+  var encerrado = /FBAN|FBAV|Instagram|WhatsApp|Line\/|TikTok|musical_ly|; wv\)/.test(ua) || (/iPhone|iPad/.test(ua) && !/Safari\//.test(ua) && !navigator.standalone);
+  function bajar(d) { var a = document.createElement('a'); a.href = BAJAR + d.archivo; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+  function boton(texto, clase, hacer, href) { var b = document.createElement(href ? 'a' : 'button'); b.className = 'boton ' + clase; b.textContent = texto; if (href) b.href = href; if (hacer) b.addEventListener('click', hacer); return b; }
+  function mostrar(cual, solo) {
+    actual = cual;
+    var d = D[cual], p = $('paso'), h = '';
+    $('detectado').innerHTML = solo ? 'Tenés <b>' + d.nombre + '</b>. Esto es lo que va:' : 'Para <b>' + d.nombre + '</b>:';
+    if (encerrado && solo) {
+      p.innerHTML = '<h2>Falta un paso</h2><p>Estás viendo esto adentro de otra app, que no deja instalar.</p>' + (cual === 'android' ? '' : '<p>Tocá <b>•••</b> o ' + COMPARTIR + ' y elegí <b>Abrir en Safari</b>. O copiá el enlace y pegalo ahí.</p>');
+      if (cual === 'android') p.appendChild(boton('Abrir en Chrome', '', null, 'intent://' + AQUI.slice(8) + '#Intent;scheme=https;package=com.android.chrome;end'));
+      p.appendChild(boton('Copiar el enlace', 'otro', function () { var b = this; (navigator.clipboard ? navigator.clipboard.writeText(AQUI) : Promise.reject()).then(function () { b.textContent = 'Copiado'; }, function () { b.textContent = AQUI; }); }));
+      return;
+    }
+    p.innerHTML = '<h2>' + (d.archivo ? 'Instalar en ' + d.nombre : cual === 'iphone' ? 'Tres toques y listo' : 'Instalar') + '</h2><p class="estado" hidden></p>';
+    if (d.archivo) p.appendChild(boton(d.boton, '', null, BAJAR + d.archivo));
+    if (pedido && !d.archivo) p.appendChild(boton('Instalar', '', function () { pedido.prompt(); }));
+    h = '<ol>' + d.pasos.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol><p class="nota">' + d.nota + '</p>' + (d.codigo ? '<code>' + d.codigo + '</code>' : '');
+    var c = document.createElement('div'); c.innerHTML = h; p.appendChild(c);
+    if (cual !== 'iphone') p.appendChild(boton('Jugar en el navegador', 'otro', null, './'));
+    // Una sola descarga automática por visita, para no repetirla al volver atrás.
+    var ya; try { ya = sessionStorage.getItem('bajado'); sessionStorage.setItem('bajado', '1'); } catch (e) { ya = null; }
+    if (solo && d.archivo && !ya) { var e = p.querySelector('.estado'); e.hidden = false; e.textContent = 'La descarga empieza sola…'; setTimeout(function () { bajar(d); e.textContent = 'Descargando. Si no empezó, tocá el botón.'; }, 1200); }
+  }
+  if (navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) { location.replace('./'); return; }
+  var mio = detectar();
+  document.documentElement.dataset.dispositivo = mio;
+  mostrar(mio, true);
+  $('telefono').hidden = !/^(windows|mac|linux)$/.test(mio);
+  Object.keys(D).forEach(function (k) { if (k === mio || k === 'web') return; var a = document.createElement('a'); a.href = '#' + k; a.textContent = D[k].nombre; a.addEventListener('click', function (e) { e.preventDefault(); mostrar(k, false); scrollTo(0, 0); }); $('otros').appendChild(a); });
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); pedido = e; if (!D[actual].archivo) mostrar(actual, actual === mio); });
+  window.addEventListener('appinstalled', function () { $('detectado').textContent = 'Listo: el juego quedó instalado.'; });
+  // Deja el juego guardado para que funcione sin conexión.
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body>
+</html>

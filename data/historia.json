@@ -1,0 +1,29 @@
+{
+ "prologo": [
+  "El último rey del Valle murió sin herederos. Quedaron la tierra, las minas y los talleres. Y una sola pregunta: ¿de quién son ahora?",
+  "«De quien los haga rendir», dijeron unos. «De todos los que los trabajan», dijeron otros. Esa noche, cada bando levantó su bandera."
+ ],
+ "cierre": "Las cuatro facciones son versiones de fantasía de ideas reales. Ninguna es la buena ni la mala: cada una tiene su ventaja y su precio.",
+ "bloques": {
+  "mercado": {
+   "nombre": "El Mercado",
+   "etiqueta": "Capitalistas",
+   "uno": "Capitalista",
+   "color": "#6fa8ff",
+   "idea": "La tierra y los talleres tienen dueño.",
+   "detalle": "Cada uno produce para vender, ahorra y vuelve a invertir.",
+   "rasgo": "El capital rinde",
+   "regla": "Cada 30 segundos ganás un interés del 5% del metal que tengas guardado, hasta 10."
+  },
+  "comuna": {
+   "nombre": "La Comuna",
+   "etiqueta": "Comunistas",
+   "uno": "Comunista",
+   "color": "#ff7a62",
+   "idea": "La tierra y los talleres son de todos.",
+   "detalle": "Se produce entre todos, se decide en asamblea y se reparte.",
+   "rasgo": "Nadie queda atrás",
+   "regla": "Cuando cae una unidad tuya, el fondo común te devuelve el 10% de lo que costó."
+  }
+ }
+}

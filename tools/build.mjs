@@ -1,6 +1,7 @@
 // Genera dist/ (web/PWA) y copia los archivos a los assets de Android.
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
+import qr from 'qrcode';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 rmSync('dist', { recursive: true, force: true });
@@ -14,6 +15,10 @@ await build({
 const uri = (f) => `data:image/webp;base64,${readFileSync(f).toString('base64')}`;
 const paginas = readdirSync('arte').filter((f) => /^atlas\d+\.webp$/.test(f)).sort();
 writeFileSync('dist/arte.js', `window.ARTE=${JSON.stringify({ indice: JSON.parse(readFileSync('arte/atlas.json', 'utf8')), atlas: paginas.map((f) => uri(`arte/${f}`)), terreno: uri('arte/terreno.webp') })};`);
+// El código para pasar de la computadora al teléfono se dibuja al compilar.
+const INSTALAR = 'https://ramirosilvera.github.io/mercado-y-comuna/instalar.html';
+const svg = await qr.toString(INSTALAR, { type: 'svg', margin: 0 });
+writeFileSync('dist/instalar.html', readFileSync('dist/instalar.html', 'utf8').replace('__QR__', () => svg.replace('<svg ', '<svg role="img" aria-label="Código para instalar en el teléfono" ')));
 // La versión de la caché sale del contenido: si cambia un archivo, cambia la caché.
 const files = readdirSync('dist').filter((f) => f !== 'sw.js').sort();
 const hash = createHash('sha256');
@@ -24,10 +29,10 @@ const sw = readFileSync('dist/sw.js', 'utf8')
   .replace('__ARCHIVOS__', JSON.stringify(['./', ...files]));
 writeFileSync('dist/sw.js', sw);
 
-// Las apps llevan los mismos archivos, sin el service worker.
+// Las apps llevan los mismos archivos, sin lo que solo sirve en la web.
 for (const assets of ['android/app/src/main/assets', 'ios/www', 'pc/www']) {
   rmSync(assets, { recursive: true, force: true });
   cpSync('dist', assets, { recursive: true });
-  rmSync(`${assets}/sw.js`);
+  rmSync(`${assets}/sw.js`); rmSync(`${assets}/instalar.html`);
 }
 console.log('dist listo, versión', version);

@@ -1,5 +1,5 @@
 /** Dibuja la partida en isométrico: terreno, edificios, unidades, efectos, niebla y minimapa. */
-import { BUILDINGS, CIVS, SIZE, UNITS, type BuildingType, type UnitType } from '../sim/data';
+import { BUILDINGS, CIVS, rgbDe, SIZE, UNITS, type BuildingType, type CivId, type UnitType } from '../sim/data';
 import { centerOf, entityVisible, isTired, sizeOf } from '../sim/state';
 import type { SimEvent } from '../sim/step';
 import type { Building, State, Unit } from '../sim/types';
@@ -15,8 +15,14 @@ export interface Vista extends Camara {
   /** Qué bando ve: 0 o 1. Con -1 se ve todo (espectador). */
   lado: number;
 }
+/** Colores de los dos bandos en juego. Salen de la facción: `pintar` los cambia al abrir una partida. */
 export const EQUIPO: RGB[] = [[48, 116, 246], [224, 58, 44]];
 export const COLOR_CSS = ['#4c8dff', '#ff5a48'];
+/** Cuando juegan dos facciones iguales, la segunda va de blanco. */
+export const GEMELO = { css: '#efece2', rgb: [226, 222, 208] as RGB };
+export function pintar(civs: readonly CivId[]) {
+  civs.forEach((c, p) => { const g = p === 1 && civs[0] === c; EQUIPO[p] = g ? GEMELO.rgb : rgbDe(c); COLOR_CSS[p] = g ? GEMELO.css : CIVS[c].color; });
+}
 const BLANCO: RGB = [255, 255, 255], VERDE: RGB = [110, 230, 100], ROJO: RGB = [240, 70, 55], NEGRO: RGB = [18, 14, 9];
 const HUMO: RGB = [90, 84, 78], VAPOR: RGB = [208, 203, 194], FUEGO: RGB = [255, 132, 34], BRASA: RGB = [255, 214, 96], POLVO: RGB = [176, 152, 112];
 const TAM = 0.86; // las personas, un poco más chicas que el modelo
@@ -62,6 +68,7 @@ export class Escena {
 
   /** Prepara el mapa de una partida nueva o cargada. */
   abrir(s: State) {
+    pintar(s.players.map((p) => p.civ));
     this.suelo = new Suelo(s.tiles);
     this.tiles = s.tiles.slice();
     this.natura = []; this.tocones = []; this.caidos = []; this.ruinas = []; this.chispas = []; this.tiros = [];
@@ -285,7 +292,11 @@ export class Escena {
       natura(o.k);
       if (o.b) {
         const b = o.b, n = sizeOf(b), nom = this.dibujo(s, b.type, b.owner, b.x, b.y), c = P(b.x + n / 2, b.y + n / 2);
-        if (b.done) lugar(nom, b.type, b.x, b.y, b.owner);
+        if (b.done) {
+          lugar(nom, b.type, b.x, b.y, b.owner);
+          // El monumento de la facción, en la esquina derecha de su Sede.
+          if (b.type === 'sede') { const civ = s.players[b.owner].civ, q = P(b.x + 3.05, b.y + 0.35); I.sprite(Q[F[`m_${civ}`]], q.x, q.y, k * 0.9, EQUIPO[b.owner]); if (civ === 'vanguardia') this.antorcha(q.x, q.y - tw * 0.66, tw); }
+        }
         else {
           if (b.progress > 0.12) lugar(nom, b.type, b.x, b.y, b.owner, 1, 0.12 + b.progress * 0.86);
           I.sprite(Q[F[`obra${n}`]], c.x, c.y, k, EQUIPO[b.owner], b.progress > 0.9 ? (1 - b.progress) * 10 : 1);
@@ -293,7 +304,7 @@ export class Escena {
         if (b.done) humos.push(b);
         const alto = (ALTURA[nom] ?? 1) * 0.612 * tw * (b.done ? 1 : b.progress);
         if (n > 1 || b.type === 'puerta') tapan.push({ k: o.k, x0: c.x - n * tw * 0.4, x1: c.x + n * tw * 0.4, y0: c.y - alto, y1: c.y + n * tw * 0.12 });
-      } else if (o.r) lugar(this.dibujo(s, o.r.type, o.r.owner, o.r.x, o.r.y), o.r.type, o.r.x, o.r.y, o.r.owner);
+      } else if (o.r) { const r = o.r; lugar(this.dibujo(s, r.type, r.owner, r.x, r.y), r.type, r.x, r.y, r.owner); if (r.type === 'sede') { const q = P(r.x + 3.05, r.y + 0.35); I.sprite(Q[F[`m_${s.players[r.owner].civ}`]], q.x, q.y, k * 0.9, EQUIPO[r.owner]); } }
       else if (o.f) { const p = P(o.f.x + 0.5, o.f.y + 0.5); if (enPant(p, tw * 4)) I.sprite(Q[F.feria], p.x, p.y, k, BLANCO); }
       else if (o.m) {
         const m = o.m, [ini, cant] = this.U[m.tipo].morir, p = P(m.x, m.y), dura = cant > 4 ? 9 : 5;
@@ -361,6 +372,9 @@ export class Escena {
     if (mio && b.queue.length && b.queue[0].total > 0) { const f = 1 - b.queue[0].left / b.queue[0].total, y2 = y + Math.max(5, tw * 0.1); this.iso.linea(c.x - w / 2 - 1, y2, c.x + w / 2 + 1, y2, 5, NEGRO, 0.75); this.iso.linea(c.x - w / 2, y2, c.x - w / 2 + w * f, y2, 3, [150, 205, 255]); }
   }
 
+  private antorcha(x: number, y: number, tw: number) {
+    for (let j = 0; j < 5; j++) { const t = (this.reloj * 1.3 + j / 5) % 1, r = tw * 0.26 * (1 - t * 0.7); this.iso.marca('suave', x + Math.sin(this.reloj * 6 + j * 2) * r * 0.2, y - t * r * 1.9, r, r * 1.3, t < 0.35 ? BRASA : FUEGO, (1 - t) * 0.6, 0.9); }
+  }
   private circulo(v: Vista, x: number, y: number, r: number, c: RGB, a: number) {
     let q = this.iso.aPantalla(v, x + r, y);
     for (let i = 1; i <= 48; i++) { const t = (i / 48) * Math.PI * 2, p = this.iso.aPantalla(v, x + Math.cos(t) * r, y + Math.sin(t) * r); if (i % 2) this.iso.linea(q.x, q.y, p.x, p.y, 2, c, a); q = p; }

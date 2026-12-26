@@ -1,6 +1,7 @@
 /** Íconos propios (SVG) y retratos recortados de los mismos dibujos del juego. */
 import type { Arte } from '../iso/arte';
-import type { BuildingType, Res, UnitType } from '../sim/data';
+import { EQUIPO } from '../iso/escena';
+import { CIVS, rgbDe, type BuildingType, type CivId, type Res, type UnitType } from '../sim/data';
 
 const T = 'stroke="#2a1c0c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"';
 const L = (d: string, c = '#f3e6c4', w = 2) => `<path d="${d}" fill="none" stroke="#2a1c0c" stroke-width="${w + 1.8}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -40,6 +41,13 @@ const DIBUJOS = {
   camara: R('M3 7h4l2-2.500h6L17 7h4v12H3z', '#c9bd9d') + `<circle cx="12" cy="13" r="3.600" fill="#4c8dff" ${T}/>`,
   grafico: L('M4 4v16h16', '#c9bd9d', 1.6) + L('M6.500 15l4-5 3.500 3 5-7', '#4c8dff'), ojo: R('M2 12c3-5 6.500-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7z', '#f3e6c4') + `<circle cx="12" cy="12" r="3.600" fill="#4c8dff" ${T}/>`,
   menu: L('M4 6.500h16M4 12h16M4 17.500h16'), oficio: L('M4 20L15 9', '#a5713c', 2.4) + R('M10 4c5-2 9 1 10.500 6-2-2.500-4-3.500-6-3.500l-2 2-3-3z', '#c3c9ce'),
+  // emblemas de las facciones y de los bloques
+  talleres: `<circle cx="12" cy="7" r="4.600" fill="#f4cc52" ${T}/>` + '<path d="M12 4.800v4.400" stroke="#9a6a14" stroke-width="1.800"/>' + R('M4.500 12.500c1.400-.800 2.700.400 3.500 2l1.500 1.200V13.200c0-1.300 1.900-1.300 1.900 0v-.600c0-1.300 1.900-1.300 1.900 0v.600c0-1.200 1.900-1.200 1.900 0v2.300l1.400-1.300c1.200-1 2.900.200 2 1.500L15.500 20v2h-7v-2z', '#f3e6c4'),
+  liga: L('M12 7v13.500M8 9.800h8M4.500 14c.300 4 3.500 6.500 7.500 6.500s7.200-2.500 7.500-6.500', '#f3e6c4', 2.2) + `<circle cx="12" cy="4.800" r="2.100" fill="none" stroke="#2a1c0c" stroke-width="3.600"/><circle cx="12" cy="4.800" r="2.100" fill="none" stroke="#f3e6c4" stroke-width="1.800"/>`,
+  comuna: R('M8 21v-5.500C6.300 14.500 5.800 12.500 6 10.500V6.200c0-1.500 2.500-1.500 2.500 0V5c0-1.600 2.600-1.600 2.600 0v-.600c0-1.600 2.600-1.600 2.600 0V5c0-1.500 2.500-1.500 2.500 0v5.500c0 2-.400 3.500-1.700 5V21z', '#f3e6c4') + '<path d="M8.500 6v4M11.100 5v5M13.700 5v5M6 11.500h6.500" stroke="#2a1c0c" stroke-width="1" fill="none" stroke-linecap="round"/>' + L('M7 18.500H4.800a1.900 1.900 0 0 1 0-3.800M15.500 18.500h3.200a1.900 1.900 0 0 0 0-3.800', '#c3c9ce', 1.6),
+  vanguardia: R('M12.500 2c.500 4 5.500 6 5.500 11.500A6 6 0 0 1 12 20a6 6 0 0 1-6-6.500c0-2.600 1.500-4 2.300-6 1.200.700 1.900 1.700 2.200 3C12 8.500 12.800 5.500 12.500 2z', '#f3e6c4') + R('M12 11.500c.500 1.600 2.500 2.300 2.500 4.500a2.500 2.500 0 0 1-5 0c0-1.700 1.800-2.500 2.500-4.500z', '#f0641c') + L('M8 22h8', '#c3c9ce', 1.6),
+  capital: `<circle cx="12" cy="12" r="8.500" fill="#f4cc52" ${T}/><circle cx="12" cy="12" r="6" fill="none" stroke="#b98320" stroke-width="1.300"/>` + '<path d="M12 7.500v9M14.500 9.300c-1-1-4.800-1.200-4.800 1 0 2.300 4.900 1.200 4.900 3.500 0 2.200-4.200 2-5.200.800" stroke="#7a5310" stroke-width="1.500" fill="none" stroke-linecap="round"/>',
+  comun: persona(6, '#e9a08f') + persona(18, '#e9a08f') + persona(12, '#f3e6c4'),
   // mejoras
   herramientas: L('M4 20L15 9', '#a5713c', 2.4) + R('M10 4c5-2 9 1 10.500 6-2-2.500-4-3.500-6-3.500l-2 2-3-3z', '#c3c9ce'),
   carros: R('M4 7h14l-3 8H8z', '#9a6433') + L('M18 7l3-2', '#a5713c') + `<circle cx="11" cy="18" r="3" fill="#e0b57c" ${T}/>`,
@@ -56,17 +64,19 @@ export const RES_ICONO: Record<Res, Icono> = { comida: 'comida', materiales: 'ma
 // ---------- retratos ----------
 let arte: Arte | null = null;
 const cache = new Map<string, string>();
+/** Emblema de una facción sobre su color. */
+export function emblema(c: CivId, cls = '', color = CIVS[c].color) { const e = icono(c, `emblema ${cls}`); e.style.setProperty('--c', color); return e; }
 export const usarArte = (a: Arte) => { arte = a; cache.clear(); };
-const EQ = [[48, 116, 246], [224, 58, 44]];
 const EDIF: Partial<Record<BuildingType, string>> = { muralla: 'muroC', puerta: 'puertaX' };
 
 /** Imagen de una unidad o edificio con el color de su bando, lista para usar en la interfaz. */
-export function retrato(tipo: UnitType | BuildingType, equipo = 0, era = 2): string {
+export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 0, era = 2): string {
   if (!arte) return '';
+  const q = typeof equipo === 'string' ? rgbDe(equipo) : EQUIPO[equipo];
   let nombre = EDIF[tipo as BuildingType] ?? tipo;
   if (tipo === 'sede') nombre = era === 1 ? 'sede1' : era === 3 ? 'sede3' : 'sede';
   if (tipo === 'vivienda' && era > 1) nombre = 'vivienda2';
-  const k = `${nombre}.${equipo}`, ya = cache.get(k);
+  const k = `${nombre}.${q}`, ya = cache.get(k);
   if (ya) return ya;
   const { cuadros, unidades, fijos } = arte.indice, u = unidades[tipo], c = document.createElement('canvas'), n = c.width = c.height = 112;
   const g = c.getContext('2d', { willReadFrequently: true })!;
@@ -82,7 +92,7 @@ export function retrato(tipo: UnitType | BuildingType, equipo = 0, era = 2): str
     const lado = Math.max(h, ox * 2) * 1.02, esc = n / lado;
     g.drawImage(arte.atlas[p], x, y, w, h, n / 2 - ox * esc, (n - h * esc) / 2, w * esc, h * esc);
   }
-  const im = g.getImageData(0, 0, n, n), d = im.data, q = EQ[equipo];
+  const im = g.getImageData(0, 0, n, n), d = im.data;
   for (let i = 0; i < d.length; i += 4) {
     const m = Math.max(0, Math.min(d[i], d[i + 2]) - d[i + 1]);
     if (m > 6) for (let j = 0; j < 3; j++) d[i + j] = Math.min(255, d[i + j] - (j === 1 ? 0 : m) + (m * q[j]) / 200);

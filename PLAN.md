@@ -76,7 +76,9 @@ Age of Empires II no es 3D en tiempo real: es vista **isométrica con sprites di
 **iOS:** app mínima con `WKWebView` que carga los archivos del paquete. Proyecto generado con XcodeGen y compilado en un runner `macos` de GitHub Actions, sin firma, empaquetado como `Payload/*.app` → `.ipa`.
 - Instalar ese `.ipa` en un iPhone requiere firmarlo. Gratis: Sideloadly, AltStore o SideStore con un Apple ID (según guías de terceros: vence cada 7 días, hasta 3 apps, hace falta una computadora al menos la primera vez). Pago: Apple Developer Program (unos US$99 por año). Verificar las condiciones vigentes antes de documentarlo.
 
-**PC:** Electron en `pc/`, con el mismo juego adentro y la red bloqueada. Windows: un `.exe` portable, sin instalar. Linux: un `.AppImage`. GitHub Actions compila cada uno en su sistema, lo abre y saca una captura. Sin firma paga, Windows muestra un aviso la primera vez. Mac queda afuera: sin firma, macOS bloquea las apps descargadas.
+**PC:** Electron en `pc/`, con el mismo juego adentro y la red bloqueada. Windows: un instalador de un clic y un `.exe` portable. Linux: un `.AppImage`. GitHub Actions compila cada uno en su sistema, lo abre y saca una captura. Sin firma paga, Windows muestra un aviso la primera vez. Mac queda afuera: sin firma, macOS bloquea las apps descargadas.
+
+**Instalador universal:** `web/instalar.html`, un solo enlace que reconoce el dispositivo y arranca la descarga o muestra los pasos. No puede haber un único archivo para todos los sistemas, y Apple no deja instalar apps desde una página.
 
 **Publicación:** un Release de GitHub con todos los archivos. `README.md` explica cómo instalar cada uno.
 
@@ -106,5 +108,8 @@ Si la fluidez no alcanza en el teléfono real: bajar primero la nitidez y el tam
 ## 10. Reglas de diseño que ya rigen
 - Las granjas no se agotan; sin trabajadores ni comida, la Sede entrena uno gratis.
 - Desde el minuto 25 los edificios reciben más daño; a los 40 gana la Sede con más vida.
-- Los efectos de los puestos no se acumulan. El recurso de la Liga se elige al empezar.
+- Los efectos de los puestos no se acumulan. El recurso de la Compañía de Ultramar se elige al empezar.
 - Las civilizaciones son simplificaciones de ideas económicas, con tono equilibrado: ninguna es "la buena".
+
+## Facciones (nombres e historia definitivos)
+Dos bloques: **capitalistas** (La Mano Invisible, `talleres`; La Compañía de Ultramar, `liga`) y **comunistas** (Los Sin Cadenas, `comuna`; La Chispa Permanente, `vanguardia`). Los nombres internos no cambian, así las partidas guardadas siguen sirviendo. Textos en `data/civs.json` y `data/historia.json`. Cada facción tiene color, emblema y monumento propios; cada bloque, una regla: interés sobre el metal guardado, o devolución de parte del costo de cada unidad caída.

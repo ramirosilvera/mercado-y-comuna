@@ -2,6 +2,7 @@ import units from '../../data/units.json';
 import buildings from '../../data/buildings.json';
 import rules from '../../data/rules.json';
 import civs from '../../data/civs.json';
+import historia from '../../data/historia.json';
 
 export type Res = 'comida' | 'materiales' | 'metal' | 'piedra';
 export const RESOURCES: Res[] = ['comida', 'materiales', 'metal', 'piedra'];
@@ -28,6 +29,11 @@ export const UNITS = units as unknown as Record<UnitType, UnitDef>;
 export const BUILDINGS = buildings as unknown as Record<BuildingType, BuildingDef>;
 export const RULES = rules as unknown as Omit<typeof rules, 'upgrades'> & { upgrades: Record<Upgrade, { nombre: string; era: number; cost: Cost; time: number; desc: string }> };
 export const CIVS = civs;
+/** Los dos bloques: capitalistas (mercado) y comunistas (comuna). */
+export type BloqueId = 'mercado' | 'comuna';
+export const HISTORIA = historia;
+export const bloqueDe = (c: CivId) => CIVS[c].bloque as BloqueId;
+export const rgbDe = (c: CivId) => CIVS[c].rgb as unknown as [number, number, number];
 export const CIV_IDS: CivId[] = ['talleres', 'liga', 'comuna', 'vanguardia'];
 export const DT = 1 / rules.tickRate;
 /** Lado del mapa en juego. Cambia con la partida: cada entrada al motor llama a `useSize`. */

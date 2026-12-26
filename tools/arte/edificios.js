@@ -468,6 +468,12 @@ export const EDIFICIOS = {
     return g;
   } },
 
+  // Monumento de cada facción, al lado de su Sede.
+  m_talleres: { n: 1, alto: 1.7, armar: () => monumento('mano') },
+  m_liga: { n: 1, alto: 1.8, armar: () => monumento('ancla') },
+  m_comuna: { n: 1, alto: 1.7, armar: () => monumento('puño') },
+  m_vanguardia: { n: 1, alto: 1.7, armar: () => monumento('fuego') },
+
   // Obras en construcción y ruinas, por tamaño.
   obra1: { n: 1, alto: 1.0, armar: () => obra(1) }, obra2: { n: 2, alto: 1.4, armar: () => obra(2) }, obra3: { n: 3, alto: 1.7, armar: () => obra(3) },
   ruina1: { n: 1, alto: 0.6, armar: () => ruina(1) }, ruina2: { n: 2, alto: 0.8, armar: () => ruina(2) }, ruina3: { n: 3, alto: 0.9, armar: () => ruina(3) },
@@ -509,5 +515,44 @@ function ruina(n) {
   for (let i = 0; i < 16 * n * n; i++) { const d = Math.sqrt(rnd(1)) * r, a = rnd(6.28), s = rnd(0.05, 0.17) * (1.15 - d / r * 0.5), o = caja(q(), s * 1.3, s * 0.8, s, Math.cos(a) * d, rnd(0, (1 - d / r) * 0.18 * n), Math.sin(a) * d); o.rotation.set(rnd(-0.5, 0.5), rnd(6), rnd(-0.5, 0.5)); g.add(o); }
   for (let i = 0; i < 5 * n; i++) { const a = rnd(6.28), d = rnd(r * 0.7), L = rnd(0.2, 0.45) * Math.sqrt(n), x = Math.cos(a) * d, z = Math.sin(a) * d, b = rnd(6.28); g.add(barra(carbon(), [x, 0.05, z], [x + Math.cos(b) * L, rnd(0.1, 0.22) * n * 0.8, z + Math.sin(b) * L], 0.028)); }
   if (n > 1) g.add(caja(M.piedra(), 0.12, 0.3 + n * 0.09, r * 0.8, -r * 0.8, 0, -r * 0.4), caja(M.piedra(), r * 0.7, 0.2 + n * 0.07, 0.12, -r * 0.4, 0, -r * 0.8));
+  return g;
+}
+
+/** Pedestal con el paño del bando y el emblema de la facción arriba. De frente a la cámara: el eje x del emblema cruza la pantalla. */
+function monumento(k) {
+  reseed(97);
+  const g = grupo(caja(M.piedraOsc(), 0.84, 0.1, 0.84), caja(M.piedra(), 0.62, 0.36, 0.62, 0, 0.1), caja(M.piedraOsc(), 0.72, 0.07, 0.72, 0, 0.46));
+  const pano = (x, z, ry) => { const o = poli(equipo(0.82), [[-0.17, 0.5, 0], [0.17, 0.5, 0], [0.17, 0.2, 0.012], [0, 0.11, 0.012], [-0.17, 0.2, 0.012]], [[0, 4, 3, 2, 1]]); return en(o, x, 0, z, ry); };
+  g.add(pano(0, 0.322, 0), pano(0.322, 0, R));
+  const e = new THREE.Group(), oro = metal('#e6b23a'), aro = (m, r, t, x, y, z, arco = Math.PI * 2, rz = 0) => { const o = malla(new THREE.TorusGeometry(r, t, 8, 22, arco), m, x, y, z); o.rotation.z = rz; return o; };
+  if (k === 'mano') {
+    // Una palma abierta que sostiene una moneda.
+    e.add(barra(oro, [0, 0.5, 0], [0, 0.74, 0], 0.085, 0.075, 10), bola(oro, 0.15, 0, 0.8, 0, 1.25, 0.5, 0.9));
+    [[-0.16, 0.1], [-0.06, 0.17], [0.05, 0.18], [0.15, 0.13]].forEach(([x, h]) => e.add(barra(oro, [x * 0.9, 0.8, -0.06], [x * 1.35, 0.86 + h, -0.12], 0.036, 0.028, 8), bola(oro, 0.028, x * 1.35, 0.86 + h, -0.12)));
+    e.add(barra(oro, [0.1, 0.8, 0.07], [0.24, 0.92, 0.1], 0.036, 0.028, 8));
+    const moneda = grupo(malla(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 26).rotateX(Math.PI / 2), metal('#f4cc52'), 0, 1.2, 0), aro(metal('#b98320'), 0.15, 0.014, 0, 1.2, 0.028), caja(metal('#b98320'), 0.03, 0.17, 0.03, 0, 1.115, 0.025));
+    e.add(moneda);
+  } else if (k === 'ancla') {
+    const m = metal('#4f5a63');
+    e.add(barra(m, [0, 0.62, 0], [0, 1.36, 0], 0.04, 0.035, 10), aro(m, 0.075, 0.024, 0, 1.44, 0), barra(M.maderaClara(), [-0.23, 1.24, 0], [0.23, 1.24, 0], 0.035), aro(m, 0.29, 0.042, 0, 0.9, 0, Math.PI * 0.86, Math.PI * 1.07));
+    for (const s of [-1, 1]) { const u = poli(m, [[s * 0.18, 0.9, 0.02], [s * 0.38, 0.86, 0.02], [s * 0.31, 1.06, 0.02], [s * 0.27, 0.9, 0.06]], [[0, 1, 2], [0, 3, 2], [1, 3, 2]]); e.add(u); }
+    for (let i = 0; i < 9; i++) { const t = i / 8; e.add(bola(metal('#c79a3c'), 0.024, Math.sin(t * 7) * 0.1, 1.36 - t * 0.78, 0.05 + Math.cos(t * 7) * 0.05, 1.3, 1, 1)); }
+  } else if (k === 'puño') {
+    // Un puño en alto con la cadena rota.
+    const m = liso('#9a5b34', 0.5, 0.25), c = metal('#5d6368');
+    e.add(barra(m, [0, 0.5, 0], [0, 0.98, 0], 0.115, 0.085, 12), bola(m, 0.16, 0, 1.12, 0, 1, 1, 0.85));
+    for (let i = 0; i < 4; i++) e.add(barra(m, [-0.115 + i * 0.077, 1.05, 0.115], [-0.115 + i * 0.077, 1.2, 0.11], 0.042, 0.042, 9), bola(m, 0.043, -0.115 + i * 0.077, 1.21, 0.09));
+    e.add(barra(m, [-0.15, 1.05, 0.12], [0.06, 1.03, 0.175], 0.042, 0.036, 9), malla(new THREE.CylinderGeometry(0.115, 0.12, 0.1, 16), c, 0, 0.88, 0));
+    const eslabon = (x, y, rz, plano) => { const o = aro(c, 0.055, 0.019, x, y, 0.03); o.scale.y = 1.45; o.rotation.z = rz; o.rotation.y = plano ? 1.2 : 0; return o; };
+    e.add(eslabon(0.17, 0.85, 1.1, 0), eslabon(0.26, 0.75, 0.4, 1), eslabon(0.29, 0.62, 0, 0), eslabon(-0.17, 0.85, -1.1, 0), eslabon(-0.27, 0.78, -0.6, 1));
+  } else {
+    const h = metal('#4a4642'), llama = (r, y, a, col, dx = 0, dz = 0) => { const o = malla(new THREE.ConeGeometry(r, a, 12), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, roughness: 1 }), dx, y + a / 2, dz); o.rotation.z = -dx * 1.2; return o; };
+    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; e.add(barra(h, [Math.cos(a) * 0.24, 0.52, Math.sin(a) * 0.24], [Math.cos(a) * 0.13, 0.86, Math.sin(a) * 0.13], 0.026)); }
+    e.add(malla(new THREE.CylinderGeometry(0.25, 0.12, 0.17, 18), h, 0, 0.88, 0), aro(oro, 0.25, 0.022, 0, 0, 0));
+    e.children[e.children.length - 1].rotation.x = Math.PI / 2; e.children[e.children.length - 1].position.y = 0.965;
+    e.add(llama(0.19, 0.94, 0.5, '#f0641c'), llama(0.1, 0.94, 0.36, '#f0641c', 0.13, 0.03), llama(0.1, 0.94, 0.32, '#f0641c', -0.13, 0.04), llama(0.12, 0.96, 0.34, '#ffc83c', 0, 0.09));
+  }
+  e.rotation.y = Math.PI / 4;
+  g.add(e);
   return g;
 }

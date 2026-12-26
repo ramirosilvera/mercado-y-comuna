@@ -12,11 +12,13 @@
     "gestos": "node tools/gestos.mjs",
     "espectador": "node tools/espectador.mjs",
     "mono": "node tools/mono.mjs",
+    "instalar": "node tools/instalar.mjs",
     "offline": "node tools/offline.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.6",
     "three": "^0.188.0",
     "typescript": "^7.1.2"

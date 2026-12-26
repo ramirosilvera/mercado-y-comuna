@@ -256,7 +256,7 @@ export const UNIDADES = {
       const f = malla(new THREE.CylinderGeometry(0.104, 0.146, 0.1, 14, 1, true), equipo(0.62), 0, -0.03, 0); f.scale.set(0.92, 1, 1.07); J.torso.add(f);
     },
   }) },
-  jinete: { montado: true, lado: 310, radio: 1.3, anims: montado, armar: () => { const J = persona({
+  jinete: { montado: true, lado: 336, radio: 1.3, anims: montado, armar: () => { const J = persona({
     manga: malla_(), pantalon: liso('#4c4a48'), gorro: casco, hombrera: metal('#9aa0a5'),
     extra: (K) => { const e = espada(); e.scale.setScalar(1.2); e.rotation.z = -PI / 2 + 0.5; K.manoD.add(e); const r = rodela(0.12); r.rotation.set(-PI / 2, 0, 0); r.position.set(0.01, -0.03, -0.045); K.codoI.add(r); },
   }); caballo(J); return J; } },

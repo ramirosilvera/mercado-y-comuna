@@ -1,7 +1,7 @@
 /** Las reglas propias de cada civilización. */
-import { BUILDINGS, CIVS, DT, RESOURCES, SIZE, type Res } from './data';
+import { bloqueDe, BUILDINGS, CIVS, DT, RESOURCES, RULES, SIZE, type Res } from './data';
 import { idx } from './map';
-import { setOrder, resOfTile } from './commands';
+import { setOrder, resOfTile, unitCost } from './commands';
 import { centerOf, distTo } from './state';
 import type { Building, State, Unit } from './types';
 
@@ -64,8 +64,22 @@ export function productionSpeed(s: State, b: Building): number {
   return v;
 }
 
-/** Mantenimiento de los puestos y reparto automático de La Comuna. */
-export function civTick(s: State) {
+/** Nadie queda atrás: el fondo común de los comunistas devuelve parte de lo que costó una unidad caída. */
+export function fondoComun(s: State, u: Unit, avisar: (p: number, res: Res, n: number) => void) {
+  const pl = s.players[u.owner];
+  if (bloqueDe(pl.civ) !== 'comuna') return;
+  const cost = unitCost(s, u.owner, u.type);
+  for (const r of RESOURCES) { const n = Math.round((cost[r] ?? 0) * RULES.bloques.devuelve); if (n > 0) { pl.res[r] += n; avisar(u.owner, r, n); } }
+}
+
+/** Interés, mantenimiento de los puestos y reparto automático. */
+export function civTick(s: State, avisar: (p: number, res: Res, n: number) => void) {
+  // El capital rinde: los capitalistas cobran interés por el metal guardado.
+  const B = RULES.bloques;
+  if (s.tick % (B.interesCada / DT) === 0) s.players.forEach((pl, p) => {
+    const n = bloqueDe(pl.civ) === 'mercado' ? Math.floor(Math.min(B.interesTope, pl.res.metal * B.interes)) : 0;
+    if (n > 0) { pl.res.metal += n; avisar(p, 'metal', n); }
+  });
   // Los precios del mercado vuelven de a poco a lo normal.
   if (s.tick % 100 === 0) for (const r of RESOURCES) s.market[r] += (1 - s.market[r]) * 0.03;
   for (let p = 0; p < s.players.length; p++) {

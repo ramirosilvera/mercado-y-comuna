@@ -81,7 +81,7 @@ export function wallLine(x0: number, y0: number, x1: number, y1: number): { x: n
   return out;
 }
 
-/** La Vanguardia moviliza: sus tropas cuestan menos. */
+/** La Chispa Permanente moviliza: sus tropas cuestan menos. */
 export function unitCost(s: State, p: number, type: UnitType): Cost {
   const cost = UNITS[type].cost;
   if (s.players[p].civ !== 'vanguardia' || !isTroop(type)) return cost;

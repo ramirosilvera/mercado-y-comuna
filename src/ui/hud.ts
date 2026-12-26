@@ -6,8 +6,8 @@ import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, UNITS, type BuildingTyp
 import { isTired, popCap, popUsed } from '../sim/state';
 import type { Building, Entity, Stance, State, Unit } from '../sim/types';
 import { h, poner, reloj } from './dom';
-import { icono, RES_ICONO, retrato, type Icono } from './iconos';
-import { RES_NAME } from './screens';
+import { emblema, icono, RES_ICONO, retrato, type Icono } from './iconos';
+import { fichaCorta, RES_NAME } from './screens';
 
 export type Mode =
   | { t: 'normal' | 'buildMenu' | 'priority' | 'patrol' | 'move' | 'garrison' }
@@ -82,16 +82,26 @@ export class Hud {
   private ayuda = h('div', { class: 'ayuda oculto' });
   private pagina = 0; private contexto = ''; private apretado = false; private vende: Res = 'materiales';
   private visibles: Btn[] = [];
+  private mia = h('div', { class: 'mia oculto' });
+  /** Fijo, fuera de la barra que se rearma: si no, el toque se pierde. */
+  private emblema = h('button', { class: 'mi-emblema', onclick: () => { this.mia.replaceChildren(fichaCorta(this.host.state().players[this.host.lado()].civ)); this.mia.classList.toggle('oculto'); } });
 
   constructor(private host: HudHost) {
     this.aviso.addEventListener('click', () => host.ultimoAviso());
     this.izquierda = h('div', { class: 'abajo-izq' }, this.mandos, this.grupos, this.guia, h('div', { class: 'panel' }, this.grilla, this.ficha));
-    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.barra, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.aviso, this.izquierda,
+    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.emblema, this.barra, this.mia, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.aviso, this.izquierda,
       h('div', { class: 'abajo-der' }, this.rapidos, h('div', { class: 'marco-mini' }, this.minimap)), this.ayuda);
     // Mientras se aprieta un botón no se rearma nada: si no, el toque se pierde.
     this.root.addEventListener('pointerdown', () => { this.apretado = true; });
     const soltar = () => { setTimeout(() => { this.apretado = false; }, 60); };
     window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
+  }
+
+  /** Muestra cuánto acaba de dar la regla del bloque, al lado del recurso. */
+  flotar(r: Res, n: number) {
+    const en = this.barra.querySelector(`[data-r=${r}]`); if (!en) return;
+    const c = en.getBoundingClientRect(), e = h('span', { class: 'flota', style: `left:${c.left + 14}px;top:${c.bottom + 2}px` }, `+${n}`);
+    this.root.append(e); setTimeout(() => e.remove(), 1600);
   }
 
   /** Atajo de teclado: devuelve si había un botón para esa tecla. */
@@ -102,7 +112,7 @@ export class Hud {
     return true;
   }
   private usar(b: Btn) { this.ayuda.classList.add('oculto'); if (b.off) this.host.toast(b.off); else b.run(); this.apretado = false; this.update(); }
-  reiniciar() { this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos]) delete e.dataset.k; }
+  reiniciar() { this.mia.classList.add('oculto'); this.emblema.classList.add('oculto'); this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos]) delete e.dataset.k; }
 
   /** Se llama varias veces por segundo; solo toca lo que cambió. */
   update() {
@@ -114,9 +124,11 @@ export class Hud {
   }
 
   private jugador(s: State, p: number) {
+    poner(this.emblema, s.players[p].civ + COLOR_CSS[p], () => [emblema(s.players[p].civ, '', COLOR_CSS[p])]);
+    this.emblema.setAttribute('aria-label', `Mi facción: ${CIVS[s.players[p].civ].nombre}`); this.emblema.classList.remove('oculto');
     const pl = s.players[p], cuenta = taskCounts(s)[p], usado = popUsed(s, p), tope = popCap(s, p), bur = bureaucracy(s, p);
     poner(this.barra, [RESOURCES.map((r) => `${Math.floor(pl.res[r])},${cuenta[r]}`), usado, tope, pl.era, Math.floor(s.tick / 10), bur].join('|'), () => [
-      ...RESOURCES.map((r) => h('span', { class: 'rec', title: `${RES_NAME[r]}: ${cuenta[r]} trabajando` }, icono(RES_ICONO[r]), h('b', {}, Math.floor(pl.res[r])), h('small', {}, cuenta[r]))),
+      ...RESOURCES.map((r) => h('span', { class: 'rec', 'data-r': r, title: `${RES_NAME[r]}: ${cuenta[r]} trabajando` }, icono(RES_ICONO[r]), h('b', {}, Math.floor(pl.res[r])), h('small', {}, cuenta[r]))),
       h('span', { class: `rec ${usado >= tope ? 'falta' : ''}`, title: 'Población' }, icono('poblacion'), h('b', {}, `${usado}/${tope}`)),
       h('span', { class: 'rec era', title: 'Era' }, icono('era'), h('b', {}, RULES.eras[pl.era - 1].nombre)),
       h('span', { class: 'rec', title: 'Tiempo' }, icono('reloj'), h('b', {}, reloj(s.tick))),
@@ -129,7 +141,7 @@ export class Hud {
       const b = (i: Icono, t: string, run: () => void, n = 0, cls = '') => h('button', { class: `rapido ${cls}`, title: t, 'aria-label': t, onclick: run }, icono(i), n > 0 && h('em', {}, n));
       return [
         cansados > 0 && b('rotar', 'Rotar a los cansados', () => { this.host.order({ t: 'rotate' }); }, cansados, 'llama'),
-        pl.civ === 'comuna' && b('prioridad', 'Prioridades de la Comuna', () => this.host.setMode({ t: 'priority' })),
+        pl.civ === 'comuna' && b('prioridad', 'Prioridades de la asamblea', () => this.host.setMode({ t: 'priority' })),
         b('ocioso', 'Trabajador inactivo', () => this.host.idleWorker(), quietos, quietos ? 'llama' : ''),
         b('ejercito', 'Todo el ejército', () => this.host.army()),
         b('base', 'Ir a la Sede', () => this.host.base()),
@@ -218,7 +230,7 @@ export class Hud {
         for (const x of RESOURCES) add(`Menos ${RES_NAME[x].toLowerCase()}`, () => host.order({ t: 'priority', weights: { ...w, [x]: Math.max(0, w[x] - 15) } }), { icono: RES_ICONO[x], cls: 'menos' });
       }
       add('Volver', normal, { icono: 'volver', fijo: true });
-      return r('Prioridades de la Comuna');
+      return r('Prioridades de la asamblea');
     }
     if (mode.t === 'buildMenu' && units.some((u) => u.type === 'trabajador')) {
       for (const type of CONSTRUIR) {
@@ -313,7 +325,7 @@ export class Hud {
     });
     poner(this.barra, filas.map((f) => [f.ej, f.tr, f.pop, f.pl.era, ...RESOURCES.map((r) => Math.floor(f.pl.res[r] / 5))].join()).join('|') + Math.floor(s.tick / 10), () => [
       h('div', { class: 'marcador' }, ...filas.map(({ pl, p, ej, tr, pop }) => h('div', { class: 'bando', style: `--c:${COLOR_CSS[p]}` },
-        h('b', { class: 'nombre' }, CIVS[pl.civ].nombre), ...RESOURCES.map((r) => h('span', { class: 'rec' }, icono(RES_ICONO[r]), Math.floor(pl.res[r]))),
+        h('b', { class: 'nombre' }, emblema(pl.civ, 'mini-e', COLOR_CSS[p]), CIVS[pl.civ].corto), ...RESOURCES.map((r) => h('span', { class: 'rec' }, icono(RES_ICONO[r]), Math.floor(pl.res[r]))),
         h('span', { class: 'rec', title: 'Población' }, icono('poblacion'), pop), h('span', { class: 'rec', title: 'Trabajadores' }, icono('oficio'), tr), h('span', { class: 'rec', title: 'Ejército' }, icono('ejercito'), ej), h('span', { class: 'rec', title: 'Era' }, icono('era'), pl.era)))),
       h('span', { class: 'rec' }, icono('reloj'), h('b', {}, reloj(s.tick))),]);
     poner(this.mandos, [E.velocidad(), E.pausado(), E.vista(), E.sigue(), s.players.map((p) => p.civ)].join('|'), () => {

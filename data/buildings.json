@@ -13,5 +13,5 @@
   "lonja": {"nombre": "Lonja", "size": 3, "hp": 600, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "liga", "desc": "Depósito. Entrena caravanas."},
   "comunal": {"nombre": "Casa Comunal", "size": 3, "hp": 700, "cost": {"materiales": 120}, "time": 25, "era": 1, "drop": true, "pop": 14, "civ": "comuna", "desc": "Depósito. +14 de población."},
   "consejo": {"nombre": "Consejo Obrero", "size": 3, "hp": 600, "cost": {"materiales": 130, "metal": 30}, "time": 25, "era": 2, "civ": "vanguardia", "desc": "Cada uno compensa un puesto de más (menos burocracia)."},
-  "puesto": {"nombre": "Puesto de influencia", "size": 1, "hp": 250, "cost": {"materiales": 35, "metal": 10}, "time": 12, "era": 1, "civ": "vanguardia", "sight": 6, "desc": "Frena la producción enemiga cercana. Cuesta mantenimiento."}
+  "puesto": {"nombre": "Puesto de agitación", "size": 1, "hp": 250, "cost": {"materiales": 35, "metal": 10}, "time": 12, "era": 1, "civ": "vanguardia", "sight": 6, "desc": "Frena la producción enemiga cercana. Cuesta mantenimiento."}
 }

@@ -135,6 +135,7 @@
     "rios": "Ríos",
     "bosque": "Bosque"
   },
+  "bloques": {"interes": 0.05, "interesTope": 10, "interesCada": 30, "devuelve": 0.1},
   "market": {
     "lot": 100,
     "fee": 0.3,

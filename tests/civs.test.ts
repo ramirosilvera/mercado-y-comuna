@@ -2,13 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { command, unitCost } from '../src/sim/commands';
 import { bureaucracy, gatherMultiplier, productionSpeed, taskCounts, workRes } from '../src/sim/civ';
-import { CIVS } from '../src/sim/data';
+import { bloqueDe, CIV_IDS, CIVS, RULES } from '../src/sim/data';
 import { addBuilding, addUnit, createGame } from '../src/sim/state';
 import { buildings, game, run, units } from './util';
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
 
-test('Los Talleres: bono por grupo, cansancio y rotación', () => {
+test('La Mano Invisible: bono por grupo, cansancio y rotación', () => {
   const s = game('talleres', 'liga');
   const [a, b, c] = units(s, 0);
   const work = () => gatherMultiplier(s, a, 'comida', taskCounts(s));
@@ -21,10 +21,10 @@ test('Los Talleres: bono por grupo, cansancio y rotación', () => {
   assert.ok(command(s, 0, { t: 'rotate' }));
   near(work(), 1 + CIVS.talleres.groupBonus);
   assert.equal(a.pause, CIVS.talleres.rotatePause);
-  assert.ok(!command(s, 1, { t: 'rotate' }), 'solo Los Talleres rotan');
+  assert.ok(!command(s, 1, { t: 'rotate' }), 'solo La Mano Invisible rota');
 });
 
-test('Liga de Puertos: especialidad y caravanas que comercian y se pueden atacar', () => {
+test('La Compañía de Ultramar: especialidad y caravanas que comercian y se pueden atacar', () => {
   const s = createGame(7, [{ civ: 'liga', bot: null, favorite: 'metal' }, { civ: 'talleres', bot: null }]);
   const u = units(s, 0)[0];
   near(gatherMultiplier(s, u, 'metal', taskCounts(s)), 1 + CIVS.liga.bonus);
@@ -45,7 +45,7 @@ test('Liga de Puertos: especialidad y caravanas que comercian y se pueden atacar
   assert.equal(units(s, 0, 'caravana').length, 0);
 });
 
-test('La Comuna: reparto por prioridades, bono desde la era 2 y arranque lento', () => {
+test('Los Sin Cadenas: reparto por prioridades, bono desde la era 2 y arranque lento', () => {
   const s = game('comuna', 'liga');
   s.players[0].explored.fill(1);
   command(s, 0, { t: 'priority', weights: { comida: 0, materiales: 100, metal: 0, piedra: 0 } });
@@ -64,14 +64,14 @@ test('La Comuna: reparto por prioridades, bono desde la era 2 y arranque lento',
   near(gatherMultiplier(s, units(s, 0)[0], 'comida', taskCounts(s)), 1 + CIVS.comuna.gatherBonus);
 });
 
-test('La Vanguardia: sus tropas cuestan menos', () => {
+test('La Chispa Permanente: sus tropas cuestan menos', () => {
   const s = game('vanguardia', 'liga');
   assert.equal(unitCost(s, 0, 'milicia').comida, Math.round(60 * (1 - CIVS.vanguardia.discount)));
   assert.equal(unitCost(s, 1, 'milicia').comida, 60);
   assert.equal(unitCost(s, 0, 'trabajador').comida, 50);
 });
 
-test('La Vanguardia: los puestos frenan, cuestan mantenimiento y generan burocracia', () => {
+test('La Chispa Permanente: los puestos frenan, cuestan mantenimiento y generan burocracia', () => {
   const s = game('vanguardia', 'liga');
   const enemy = buildings(s, 1, 'sede')[0];
   near(productionSpeed(s, enemy), 1);
@@ -88,4 +88,29 @@ test('La Vanguardia: los puestos frenan, cuestan mantenimiento y generan burocra
   near(bureaucracy(s, 0), 0.08);
   addBuilding(s, 0, 'consejo', 24, 24, true);
   near(bureaucracy(s, 0), 0);
+});
+
+test('Capitalistas: el metal guardado da interés, con tope', () => {
+  const s = game('talleres', 'vanguardia'), B = RULES.bloques;
+  s.players[0].res.metal = s.players[1].res.metal = 100;
+  run(s, B.interesCada);
+  assert.equal(s.players[0].res.metal, 100 + 100 * B.interes);
+  assert.equal(s.players[1].res.metal, 100, 'los comunistas no cobran interés');
+  s.players[0].res.metal = 5000;
+  run(s, B.interesCada);
+  assert.equal(s.players[0].res.metal, 5000 + B.interesTope);
+});
+
+test('Comunistas: el fondo común devuelve parte de cada unidad caída', () => {
+  const s = game('liga', 'comuna');
+  const a = units(s, 0, 'trabajador')[0], b = units(s, 1, 'trabajador')[0], antes = [s.players[0].res.comida, s.players[1].res.comida];
+  a.hp = 0; b.hp = 0;
+  run(s, 0.1);
+  assert.equal(s.players[0].res.comida, antes[0]);
+  assert.equal(s.players[1].res.comida, antes[1] + Math.round(50 * RULES.bloques.devuelve));
+});
+
+test('Hay dos facciones por bloque, con su historia completa', () => {
+  assert.deepEqual(CIV_IDS.map(bloqueDe), ['mercado', 'mercado', 'comuna', 'comuna']);
+  for (const c of CIV_IDS) for (const k of ['nombre', 'corto', 'lema', 'historia', 'truco', 'debil', 'victoria', 'estilo'] as const) assert.ok(CIVS[c][k].length > 3, `${c}.${k}`);
 });
