@@ -11,7 +11,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 </svg>`;
 const b = await chromium.launch();
 const p = await b.newPage();
-for (const [size, out] of [[180, 'web/icono-180.png'], [192, 'web/icono-192.png'], [512, 'web/icono-512.png'], [192, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png']]) {
+for (const [size, out] of [[180, 'web/icono-180.png'], [192, 'web/icono-192.png'], [512, 'web/icono-512.png'], [1024, 'ios/Assets.xcassets/AppIcon.appiconset/icono-1024.png'], [192, 'android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png']]) {
   await p.setViewportSize({ width: size, height: size });
   await p.setContent(`<style>body{margin:0}svg{display:block;width:${size}px}</style>${svg}`);
   writeFileSync(out, await p.screenshot());

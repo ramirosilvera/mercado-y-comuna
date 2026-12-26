@@ -1,0 +1,33 @@
+# Proyecto de iOS generado con XcodeGen (no se guarda el .xcodeproj).
+name: MercadoYComuna
+options:
+  bundleIdPrefix: ar.mercadoycomuna
+  deploymentTarget: { iOS: "16.0" }
+targets:
+  MercadoYComuna:
+    type: application
+    platform: iOS
+    sources:
+      - Fuentes
+      - Assets.xcassets
+      - { path: www, type: folder, buildPhase: resources }
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Mercado y Comuna
+        CFBundleDevelopmentRegion: es
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ar.mercadoycomuna.juego
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
+        MARKETING_VERSION: "2.0"
+        CURRENT_PROJECT_VERSION: "1"

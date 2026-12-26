@@ -6,6 +6,8 @@ on:
 concurrency:
   group: publicar-${{ github.ref }}
   cancel-in-progress: false
+permissions:
+  contents: read
 jobs:
   pruebas:
     runs-on: ubuntu-latest
@@ -23,8 +25,6 @@ jobs:
   apk:
     needs: pruebas
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,33 +52,110 @@ jobs:
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: gradle -p android --no-daemon assembleRelease
-      - name: Publicar Release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - run: |
+          mkdir salida
+          cp android/app/build/outputs/apk/release/app-release.apk salida/mercado-y-comuna.apk
+          if [ -n "$KEYSTORE_FILE" ]; then echo "APK firmado." > salida/nota.txt; else echo "APK con firma PROVISORIA: desinstalalo antes de instalar otra versión." > salida/nota.txt; fi
+      - name: Comprobar que no pide internet
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk mercado-y-comuna.apk
-          if [ -n "$KEYSTORE_FILE" ]; then NOTA="APK firmado."; else NOTA="APK con firma PROVISORIA: desinstalalo antes de instalar otra versión."; fi
-          gh release create "v1.0.${{ github.run_number }}" mercado-y-comuna.apk \
-            --title "Mercado y Comuna 1.0.${{ github.run_number }}" --notes "$NOTA" --target "$GITHUB_SHA" --latest
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
+          "$AAPT" dump permissions salida/mercado-y-comuna.apk
+          ! "$AAPT" dump permissions salida/mercado-y-comuna.apk | grep -q INTERNET
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: salida }
       - name: Borrar la clave
         if: always()
         run: rm -f "$RUNNER_TEMP/myc.keystore"
+
+  humo-android:
+    # Abre el APK en un emulador y guarda capturas.
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: salida }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash tools/humo-android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas-android, path: capturas }
+
+  ipa:
+    needs: pruebas
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - run: brew install xcodegen
+      - run: xcodebuild -version && cd ios && xcodegen
+      - name: Compilar sin firma
+        run: |
+          cd ios
+          xcodebuild -project MercadoYComuna.xcodeproj -scheme MercadoYComuna -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO -quiet build
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/MercadoYComuna.app Payload/
+          zip -qry mercado-y-comuna.ipa Payload && ls -l mercado-y-comuna.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: ipa, path: ios/mercado-y-comuna.ipa }
+      - name: Abrir en el simulador y sacar capturas
+        run: bash tools/humo-ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: capturas-ios, path: capturas }
+
+  release:
+    needs: [apk, ipa]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: . }
+      - uses: actions/download-artifact@v4
+        with: { name: ipa, path: . }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          printf '%s\n\nIPA sin firmar: se instala con Sideloadly, AltStore o SideStore.\n' "$(cat nota.txt)" > notas.md
+          gh release create "v2.0.${{ github.run_number }}" mercado-y-comuna.apk mercado-y-comuna.ipa \
+            --title "Mercado y Comuna 2.0.${{ github.run_number }}" --notes-file notas.md --target "$GITHUB_SHA" --latest
 
   web:
     needs: pruebas
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --jq .html_url; then echo "activo=si" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Pages no está activado. Settings → Pages → Source: GitHub Actions."; fi
       - uses: actions/download-artifact@v4
+        if: steps.pages.outputs.activo
         with: { name: web, path: dist }
-      - uses: actions/configure-pages@v5
-        with: { enablement: true }
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.activo
         with: { path: dist }
       - id: deploy
+        if: steps.pages.outputs.activo
         uses: actions/deploy-pages@v4

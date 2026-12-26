@@ -15,6 +15,7 @@ import { button, civsScreen, endScreen, installScreen, menu, optionsScreen, scre
 declare global {
   interface Window {
     Android?: { pantallaEncendida(on: boolean): void };
+    webkit?: { messageHandlers?: { pantalla?: { postMessage(on: boolean): void } } };
     juegoAtras?: () => boolean;
     juegoFondo?: () => void;
     juego?: unknown;
@@ -292,6 +293,7 @@ function show(el: HTMLElement | null, goBack: (() => void) | null = null) {
 
 function awake(on: boolean) {
   window.Android?.pantallaEncendida(on);
+  window.webkit?.messageHandlers?.pantalla?.postMessage(on);
   const nav = navigator as Navigator & { wakeLock?: { request(t: string): Promise<{ release(): Promise<void> }> } };
   if (on) nav.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {});
   else { lock?.release().catch(() => {}); lock = null; }
@@ -339,7 +341,7 @@ function leaveGame() {
 
 function showMenu() {
   leaveGame();
-  const ios = /iPhone|iPad/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone;
+  const ios = location.protocol.startsWith('http') && /iPhone|iPad/.test(navigator.userAgent) && !(navigator as { standalone?: boolean }).standalone;
   show(menu({
     canContinue: !!savedGame(), ios,
     play: () => show(setupScreen(setup, (s) => {

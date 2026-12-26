@@ -20,8 +20,10 @@ const sw = readFileSync('dist/sw.js', 'utf8')
   .replace('__ARCHIVOS__', JSON.stringify(['./', ...files]));
 writeFileSync('dist/sw.js', sw);
 
-const assets = 'android/app/src/main/assets';
-rmSync(assets, { recursive: true, force: true });
-cpSync('dist', assets, { recursive: true });
-rmSync(`${assets}/sw.js`);
+// Las apps llevan los mismos archivos, sin el service worker.
+for (const assets of ['android/app/src/main/assets', 'ios/www']) {
+  rmSync(assets, { recursive: true, force: true });
+  cpSync('dist', assets, { recursive: true });
+  rmSync(`${assets}/sw.js`);
+}
 console.log('dist listo, versión', version);

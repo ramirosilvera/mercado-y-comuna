@@ -1,0 +1,73 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import WebKit
+
+@main
+struct JuegoApp: App {
+    @Environment(\.scenePhase) private var fase
+
+    var body: some Scene {
+        WindowGroup {
+            Pantalla()
+                .ignoresSafeArea()
+                .statusBarHidden()
+                .persistentSystemOverlays(.hidden)
+                .background(Color.black)
+        }
+        .onChange(of: fase) { nueva in
+            // Al pasar a segundo plano, el juego guarda, pausa y se silencia.
+            if nueva != .active { Pantalla.web?.evaluateJavaScript("window.juegoFondo && window.juegoFondo()") }
+        }
+    }
+}
+
+struct Pantalla: UIViewRepresentable {
+    static weak var web: WKWebView?
+
+    func makeCoordinator() -> Puente { Puente() }
+
+    func makeUIView(context: Context) -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(ArchivosLocales(), forURLScheme: "juego")
+        config.userContentController.add(context.coordinator, name: "pantalla")
+        config.mediaTypesRequiringUserActionForPlayback = []
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.isOpaque = false
+        web.backgroundColor = .black
+        web.scrollView.isScrollEnabled = false
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.load(URLRequest(url: URL(string: "juego://app/index.html")!))
+        Pantalla.web = web
+        return web
+    }
+
+    func updateUIView(_ web: WKWebView, context: Context) {}
+}
+
+/// Mantiene la pantalla encendida durante la partida.
+final class Puente: NSObject, WKScriptMessageHandler {
+    func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        UIApplication.shared.isIdleTimerDisabled = (m.body as? Bool) ?? false
+    }
+}
+
+/// Entrega los archivos incluidos en la app. No hay ningún pedido de red.
+final class ArchivosLocales: NSObject, WKURLSchemeHandler {
+    func webView(_ web: WKWebView, start tarea: WKURLSchemeTask) {
+        guard let url = tarea.request.url,
+              let base = Bundle.main.resourceURL?.appendingPathComponent("www").standardizedFileURL else { return }
+        let archivo = base.appendingPathComponent(url.path).standardizedFileURL
+        guard archivo.path.hasPrefix(base.path), let datos = try? Data(contentsOf: archivo) else {
+            tarea.didFailWithError(URLError(.fileDoesNotExist))
+            return
+        }
+        let tipo = UTType(filenameExtension: archivo.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
+        tarea.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: [
+            "Content-Type": tipo, "Content-Length": String(datos.count),
+        ])!)
+        tarea.didReceive(datos)
+        tarea.didFinish()
+    }
+
+    func webView(_ web: WKWebView, stop tarea: WKURLSchemeTask) {}
+}

@@ -8,3 +8,10 @@ android/.gradle/
 android/build/
 android/app/build/
 android/app/src/main/assets/
+ios/www/
+ios/*.xcodeproj/
+ios/Info.plist
+ios/build/
+ios/build-sim/
+ios/Payload/
+*.ipa
