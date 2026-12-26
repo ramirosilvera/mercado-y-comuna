@@ -1,8 +1,9 @@
 /** Interfaz de la partida: barra de recursos, órdenes, ficha de lo elegido, minimapa y mandos del espectador. */
 import { COLOR_CSS } from '../iso/escena';
-import { bureaucracy, productionSpeed, taskCounts } from '../sim/civ';
+import { productionSpeed, taskCounts } from '../sim/civ';
 import { marketGain, unitCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
 import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { bureaucracy, RASGOS } from '../sim/rasgos';
 import { isTired, popCap, popUsed } from '../sim/state';
 import type { Building, Entity, Stance, State, Unit } from '../sim/types';
 import { h, poner, reloj } from './dom';
@@ -139,12 +140,12 @@ export class Hud {
     ]);
     const quietos = s.ents.filter((e) => e.kind === 'unit' && e.owner === p && e.type === 'trabajador' && e.order.t === 'idle').length;
     const refugio = s.ents.some((e) => e.kind === 'building' && e.owner === p && e.inside.some((u) => u.type === 'trabajador'));
-    const cansados = pl.civ === 'talleres' ? s.ents.filter((e) => e.kind === 'unit' && e.owner === p && isTired(s, e)).length : 0;
+    const cansados = RASGOS[pl.civ].cansancio ? s.ents.filter((e) => e.kind === 'unit' && e.owner === p && isTired(s, e)).length : 0;
     poner(this.rapidos, `${quietos}|${refugio}|${cansados}|${pl.civ}`, () => {
       const b = (i: Icono, t: string, run: () => void, n = 0, cls = '') => h('button', { class: `rapido ${cls}`, title: t, 'aria-label': t, onclick: run }, icono(i), n > 0 && h('em', {}, n));
       return [
         cansados > 0 && b('rotar', 'Rotar a los cansados', () => { this.host.order({ t: 'rotate' }); }, cansados, 'llama'),
-        pl.civ === 'comuna' && b('prioridad', 'Prioridades de la asamblea', () => this.host.setMode({ t: 'priority' })),
+        RASGOS[pl.civ].prioridades && b('prioridad', 'Prioridades de la asamblea', () => this.host.setMode({ t: 'priority' })),
         b('ocioso', 'Trabajador inactivo', () => this.host.idleWorker(), quietos, quietos ? 'llama' : ''),
         b('ejercito', 'Todo el ejército', () => this.host.army()),
         b('base', 'Ir a la Sede', () => this.host.base()),

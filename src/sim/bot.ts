@@ -5,12 +5,13 @@
 import levels from '../../data/bot.json';
 import { command, marketGain, unitCost, whyNot, whyNotBuild } from './commands';
 import { assignTo, nearestResource, workRes } from './civ';
-import { BUILDINGS, CIVS, DT, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
+import { BUILDINGS, DT, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
 import { FREE, idx, inMap } from './map';
+import { rasgosDe } from './rasgos';
 import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf } from './state';
 import type { Building, Entity, State, Unit } from './types';
 
-interface Memory {
+export interface Memory {
   mode: 'apertura' | 'expansion' | 'defensa' | 'ataque' | 'retirada';
   enemy: Record<string, { type: UnitType; tick: number }>;
   attackers: number[];
@@ -35,12 +36,12 @@ export function botStep(s: State, p: number) {
   new Bot(s, p).decide();
 }
 
-class Bot {
+export class Bot {
   pl; cfg; m: Memory; enemyP: number;
   own: Entity[]; workers: Unit[]; army: Unit[]; blds: Building[];
   sede: Building | undefined; home: { x: number; y: number };
 
-  constructor(private s: State, private p: number) {
+  constructor(readonly s: State, readonly p: number) {
     this.pl = s.players[p];
     this.cfg = levels[this.pl.bot!];
     this.enemyP = 1 - p;
@@ -63,7 +64,7 @@ class Bot {
     this.construct();
     this.economy();
     this.scout();
-    this.civic();
+    rasgosDe(this.s, this.p).bot.jugada?.(this);
     this.fight();
   }
 
@@ -75,7 +76,7 @@ class Bot {
     for (const [id, v] of Object.entries(this.m.enemy)) if ((this.s.tick - v.tick) * DT > 150) delete this.m.enemy[id];
   }
 
-  private count = (t: BuildingType) => this.blds.filter((b) => b.type === t).length;
+  count = (t: BuildingType) => this.blds.filter((b) => b.type === t).length;
   private queued = (t: UnitType) => this.blds.reduce((n, b) => n + b.queue.filter((j) => j.id === t).length, 0);
   private total = (t: UnitType) => this.own.filter((e) => e.type === t).length + this.queued(t);
 
@@ -87,7 +88,7 @@ class Bot {
     return enough && (this.pl.era === 1 || this.army.length >= this.cfg.wave) ? next.cost : {};
   }
 
-  private affordKeeping(cost: Partial<Record<Res, number>>, keep = this.saving()) {
+  affordKeeping(cost: Partial<Record<Res, number>>, keep = this.saving()) {
     return RESOURCES.every((r) => !cost[r] || this.pl.res[r] - cost[r]! >= (keep[r] ?? 0));
   }
 
@@ -157,18 +158,17 @@ class Bot {
     if (this.blds.some((b) => !b.done && b.type !== 'puesto' && b.type !== 'muralla' && b.type !== 'puerta')) return this.finishPending();
     const room = popCap(this.s, this.p) - popUsed(this.s, this.p);
     const w = this.workers.length;
-    const want: BuildingType[] = [];
+    const want: BuildingType[] = [], r = rasgosDe(this.s, this.p).bot;
+    const suma = (t?: BuildingType | null) => { if (t) want.push(t); };
     if (room <= 4 && popCap(this.s, this.p) < this.s.popMax) {
-      want.push(this.pl.civ === 'comuna' && !this.count('comunal') ? 'comunal' : 'vivienda');
+      want.push(r.casa && !this.count(r.casa) ? r.casa : 'vivienda');
     }
     if (w >= 8 && this.count('cuartel') < 1) want.push('cuartel');
-    if (this.pl.civ === 'talleres' && w >= 10 && this.count('manufactura') < (this.pl.era > 1 ? 2 : 1)) want.push('manufactura');
-    if (this.pl.civ === 'liga' && w >= 9 && !this.count('lonja')) want.push('lonja');
-    if (this.pl.civ === 'comuna' && w >= 10 && !this.count('comunal')) want.push('comunal');
+    suma(r.edificio?.(this));
     if (this.pl.era >= 2 && this.count('taller') < 1) want.push('taller');
     if (this.cfg.market && this.pl.era >= 2 && w >= 16 && this.count('taller') && !this.count('mercado')) want.push('mercado');
     if (this.pl.era >= 2 && this.count('torre') < this.cfg.towers) want.push('torre');
-    if (this.pl.civ === 'vanguardia' && this.pl.era >= 2 && this.count('consejo') < 1 && this.count('puesto') >= CIVS.vanguardia.freePosts && w >= 14) want.push('consejo');
+    suma(r.luego?.(this));
     if (w >= 14 && this.count('cuartel') < this.cfg.barracks && this.pl.res.materiales > 250) want.push('cuartel');
 
     for (const type of want) {
@@ -228,7 +228,7 @@ class Bot {
   }
 
   /** Busca lugar en anillos, dejando un pasillo libre alrededor para no encerrarse. */
-  private place(type: BuildingType, near: { x: number; y: number }, minR: number): boolean {
+  place(type: BuildingType, near: { x: number; y: number }, minR: number): boolean {
     const n = BUILDINGS[type].size;
     for (let r = minR; r < 16; r++) {
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -276,7 +276,7 @@ class Bot {
 
   private economy() {
     const weights = this.weights();
-    if (this.pl.civ === 'comuna') {
+    if (rasgosDe(this.s, this.p).prioridades) {
       command(this.s, this.p, { t: 'priority', weights: { comida: weights.comida * 100, materiales: weights.materiales * 100, metal: weights.metal * 100, piedra: weights.piedra * 100 } });
     }
     const gatherers = this.workers.filter((w) => w.id !== this.m.scout && (w.order.t === 'idle' || workRes(w)));
@@ -288,7 +288,7 @@ class Bot {
     for (const w of gatherers.filter((u) => u.order.t === 'idle' && !far.includes(u))) {
       for (const r of lacking()) if (assignTo(this.s, w, r)) { have[r]++; break; }
     }
-    if (this.pl.civ !== 'comuna' && this.m.turn % 5 === 0) {
+    if (!rasgosDe(this.s, this.p).prioridades && this.m.turn % 5 === 0) {
       const [need] = lacking();
       const over = RESOURCES.find((r) => have[r] - weights[r] * gatherers.length >= 2);
       if (over && over !== need) {
@@ -335,23 +335,6 @@ class Bot {
     if (!next) { this.m.scout = 0; return; }
     this.m.scoutAt++;
     command(this.s, this.p, { t: 'move', ids: [u.id], x: next.x, y: next.y });
-  }
-
-  // ---------- mecánicas propias ----------
-
-  private civic() {
-    if (this.pl.civ === 'talleres') command(this.s, this.p, { t: 'rotate' });
-    if (this.pl.civ !== 'vanguardia' || this.m.turn % 4 !== 0 || this.m.mode === 'defensa') return;
-    const limit = CIVS.vanguardia.freePosts + this.blds.filter((b) => b.type === 'consejo' && b.done).length;
-    if (this.count('puesto') >= limit || this.m.mode !== 'ataque' || whyNotBuild(this.s, this.p, 'puesto')) return;
-    if (!this.affordKeeping(BUILDINGS.puesto.cost)) return;
-    const targets = Object.values(this.pl.seen).filter((b) => b.type === 'sede' || b.type === 'cuartel' || b.type === 'taller');
-    const free = targets.find((t) => !this.blds.some((q) => q.type === 'puesto' && Math.hypot(q.x - t.x, q.y - t.y) < 10));
-    if (!free) return;
-    const d = Math.hypot(this.home.x - free.x, this.home.y - free.y);
-    // A 7 casillas del blanco: alcanza a frenarlo sin quedar bajo sus disparos.
-    const at = { x: Math.round(free.x + ((this.home.x - free.x) / d) * 8), y: Math.round(free.y + ((this.home.y - free.y) / d) * 8) };
-    this.place('puesto', at, 0);
   }
 
   // ---------- combate ----------

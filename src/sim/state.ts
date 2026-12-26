@@ -1,5 +1,6 @@
-import { BUILDINGS, CIVS, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type CivId, type MapKind, type MapSize, type Res, type UnitType } from './data';
+import { BUILDINGS, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type CivId, type MapKind, type MapSize, type Res, type UnitType } from './data';
 import { FREE, generateMap, idx, inMap } from './map';
+import { RASGOS, rasgosDe } from './rasgos';
 import type { Building, Entity, Player, Rect, State, Unit } from './types';
 
 export interface PlayerSetup { civ: CivId; bot: Player['bot']; favorite?: Res }
@@ -34,10 +35,11 @@ function newPlayer(p: PlayerSetup): Player {
     res: { comida: RULES.start.comida, materiales: RULES.start.materiales, metal: RULES.start.metal, piedra: RULES.start.piedra },
     era: 1, upgrades: [],
     favorite: p.favorite ?? 'comida',
-    priorities: p.civ === 'comuna' ? { comida: 45, materiales: 40, metal: 15, piedra: 0 } : null,
+    priorities: null,
     explored: new Array(SIZE * SIZE).fill(0), visible: new Array(SIZE * SIZE).fill(0),
     seen: {}, alert: null,
     stats: { gathered: 0, trained: 0, lost: 0, killed: 0, built: 0, razed: 0 },
+    ...RASGOS[p.civ].inicio?.(),
   };
 }
 
@@ -151,7 +153,7 @@ export const entityVisible = (pl: Player, e: Entity) =>
   e.kind === 'unit' ? !!pl.visible[idx(Math.floor(e.x), Math.floor(e.y))] : buildingVisible(pl, e);
 
 export const isTired = (s: State, u: Unit) =>
-  s.players[u.owner].civ === 'talleres' && u.taskTime >= CIVS.talleres.tiredAfter;
+  u.taskTime >= (rasgosDe(s, u.owner).cansancio ?? Infinity);
 
 export const serialize = (s: State) => JSON.stringify(s);
 export function deserialize(text: string): State {

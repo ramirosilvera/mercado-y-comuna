@@ -1,8 +1,8 @@
-/** Las reglas propias de cada civilización. */
-import { bloqueDe, BUILDINGS, CIVS, DT, RESOURCES, RULES, SIZE, type Res } from './data';
+/** Economía y reglas de los bloques. Lo propio de cada facción está en `rasgos.ts`. */
+import { bloqueDe, BUILDINGS, DT, RESOURCES, RULES, SIZE, type Res } from './data';
 import { idx } from './map';
 import { setOrder, resOfTile, unitCost } from './commands';
-import { centerOf, distTo } from './state';
+import { RASGOS, rasgosDe } from './rasgos';
 import type { Building, State, Unit } from './types';
 
 export const workRes = (u: Unit): Res | null => (u.order.t === 'gather' ? u.order.res : u.order.t === 'farm' ? 'comida' : null);
@@ -21,46 +21,13 @@ export function taskCounts(s: State): Record<Res, number>[] {
 export function gatherMultiplier(s: State, u: Unit, res: Res, counts: Record<Res, number>[]): number {
   const pl = s.players[u.owner];
   let m = pl.upgrades.includes('herramientas') ? 1.15 : 1;
-  if (pl.civ === 'talleres') {
-    if (counts[u.owner][res] >= CIVS.talleres.groupMin) m *= 1 + CIVS.talleres.groupBonus;
-    if (u.taskTime >= CIVS.talleres.tiredAfter) m *= 1 - CIVS.talleres.tiredPenalty;
-  } else if (pl.civ === 'liga') {
-    m *= pl.favorite === res ? 1 + CIVS.liga.bonus : 1 - CIVS.liga.penalty;
-  } else if (pl.civ === 'comuna' && pl.era >= 2) {
-    m *= 1 + CIVS.comuna.gatherBonus;
-  }
-  return m;
-}
-
-export const postsOf = (s: State, p: number) =>
-  s.ents.filter((e): e is Building => e.kind === 'building' && e.owner === p && e.type === 'puesto' && e.done);
-
-/** Los puestos funcionan solo si se puede pagar el mantenimiento. */
-export const postsActive = (s: State, p: number) => s.players[p].res.materiales > 0;
-
-export function bureaucracy(s: State, p: number): number {
-  if (s.players[p].civ !== 'vanguardia') return 0;
-  const consejos = s.ents.filter((e) => e.kind === 'building' && e.owner === p && e.type === 'consejo' && e.done).length;
-  const extra = postsOf(s, p).length - CIVS.vanguardia.freePosts - consejos;
-  return Math.max(0, extra) * CIVS.vanguardia.bureaucracy;
+  return RASGOS[pl.civ].recolecta?.(s, u, res, counts, m) ?? m;
 }
 
 /** Velocidad de producción de un edificio (1 = normal). */
 export function productionSpeed(s: State, b: Building): number {
-  const pl = s.players[b.owner];
-  let v = 1;
-  if (pl.civ === 'talleres') {
-    const n = s.ents.filter((e) => e.kind === 'building' && e.owner === b.owner && e.type === 'manufactura' && e.done).length;
-    v *= 1 + 0.12 * Math.min(2, n);
-  }
-  if (pl.civ === 'comuna' && pl.era === 1) v /= 1 + CIVS.comuna.slowEra1;
-  v *= 1 - bureaucracy(s, b.owner);
-  const c = centerOf(b);
-  for (let p = 0; p < s.players.length; p++) {
-    if (p === b.owner || s.players[p].civ !== 'vanguardia' || !postsActive(s, p)) continue;
-    // No se acumula: con uno alcanza.
-    if (postsOf(s, p).some((q) => distTo(c.x, c.y, q) <= CIVS.vanguardia.radius)) v *= 1 - CIVS.vanguardia.slow;
-  }
+  let v = rasgosDe(s, b.owner).produccion?.(s, b, 1) ?? 1;
+  for (let p = 0; p < s.players.length; p++) if (p !== b.owner) v = rasgosDe(s, p).frena?.(s, p, b, v) ?? v;
   return v;
 }
 
@@ -82,41 +49,7 @@ export function civTick(s: State, avisar: (p: number, res: Res, n: number) => vo
   });
   // Los precios del mercado vuelven de a poco a lo normal.
   if (s.tick % 100 === 0) for (const r of RESOURCES) s.market[r] += (1 - s.market[r]) * 0.03;
-  for (let p = 0; p < s.players.length; p++) {
-    const pl = s.players[p];
-    if (pl.civ === 'vanguardia') {
-      pl.res.materiales = Math.max(0, pl.res.materiales - postsOf(s, p).length * CIVS.vanguardia.upkeep * DT);
-    }
-    if (pl.civ === 'comuna' && pl.priorities && s.tick % 20 === p * 10) redistribute(s, p);
-  }
-}
-
-function redistribute(s: State, p: number) {
-  const weights = s.players[p].priorities!;
-  const total = RESOURCES.reduce((a, r) => a + weights[r], 0);
-  if (total <= 0) return;
-  const workers = s.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === p && e.type === 'trabajador'
-    && (e.order.t === 'idle' || e.order.t === 'gather' || e.order.t === 'farm'));
-  const want = { comida: 0, materiales: 0, metal: 0, piedra: 0 };
-  const rest = RESOURCES.map((r) => ({ r, f: (weights[r] / total) * workers.length }));
-  let used = 0;
-  for (const q of rest) { want[q.r] = Math.floor(q.f); used += want[q.r]; }
-  rest.sort((a, b) => (b.f % 1) - (a.f % 1));
-  for (let i = 0; used < workers.length; i++, used++) want[rest[i % rest.length].r]++;
-
-  const have = { comida: 0, materiales: 0, metal: 0, piedra: 0 };
-  const free: Unit[] = [];
-  for (const u of workers) {
-    const r = workRes(u);
-    if (r && have[r] < want[r]) have[r]++;
-    else free.push(u);
-  }
-  for (const u of free) {
-    const needed = RESOURCES.filter((r) => have[r] < want[r]).sort((a, b) => want[b] - have[b] - (want[a] - have[a]));
-    for (const r of needed) {
-      if (assignTo(s, u, r)) { have[r]++; break; }
-    }
-  }
+  s.players.forEach((_, p) => rasgosDe(s, p).tick?.(s, p));
 }
 
 /** Manda un trabajador a la fuente conocida más cercana de un recurso. */

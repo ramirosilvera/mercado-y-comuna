@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { command, unitCost } from '../src/sim/commands';
-import { bureaucracy, gatherMultiplier, productionSpeed, taskCounts, workRes } from '../src/sim/civ';
+import { bureaucracy } from '../src/sim/rasgos';
+import { gatherMultiplier, productionSpeed, taskCounts, workRes } from '../src/sim/civ';
 import { bloqueDe, CIV_IDS, CIVS, RULES } from '../src/sim/data';
 import { addBuilding, addUnit, createGame } from '../src/sim/state';
 import { buildings, game, run, units } from './util';

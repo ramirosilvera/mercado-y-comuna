@@ -1,6 +1,7 @@
 /** Menús y pantallas fuera de la partida. */
 import { COLOR_CSS, GEMELO } from '../iso/escena';
 import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, HISTORIA, RESOURCES, RULES, UNITS, type BloqueId, type BuildingType, type CivId, type Cost, type MapKind, type MapSize, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { RASGOS } from '../sim/rasgos';
 import { popUsed } from '../sim/state';
 import type { Player, State } from '../sim/types';
 import { h, reloj } from './dom';
@@ -70,7 +71,7 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
       h('h3', {}, s.mirar ? (p ? 'Segundo bot' : 'Primer bot') : p ? 'Tu rival' : 'Vos'),
       h('div', { class: 'cuatro' }, ...BLOQUES.map((b) => h('div', { class: 'col-bloque' }, chapa(b, true), ...CIV_IDS.filter((c) => bloqueDe(c) === b).map(tarjeta)))),
       h('div', { class: 'resumen' }, laIdea(civ), h('p', { class: 'lema' }, `«${C.lema}»`), dato('truco', 'Truco:', C.truco), dato('debil', 'Punto débil:', C.debil)),
-      civ === 'liga' && choices('Qué recurso rinde más', RESOURCES.map((r) => [r, RES_NAME[r]] as [Res, string]), p ? s.favoriteB : s.favorite, (v) => { if (p) s.favoriteB = v; else s.favorite = v; }),
+      RASGOS[civ].especialidad && choices('Qué recurso rinde más', RESOURCES.map((r) => [r, RES_NAME[r]] as [Res, string]), p ? s.favoriteB : s.favorite, (v) => { if (p) s.favoriteB = v; else s.favorite = v; }),
       bot && choices('Dificultad', NIVELES, p ? s.level : s.nivelA, (v) => { if (p) s.level = v; else s.nivelA = v; }));
   };
   const semilla = h('input', { type: 'text', inputmode: 'numeric', maxlength: 9, placeholder: 'al azar', 'aria-label': 'Semilla del mapa', value: s.semilla });
@@ -116,7 +117,7 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia') {
       return h('div', { class: 'era-col' }, h('h3', {}, `${n}. ${e.nombre}`), e.cost ? costo(e.cost) : h('span', { class: 'costo' }, 'Desde el principio'),
         h('div', { class: 'piezas' },
           ...(Object.entries(BUILDINGS) as [BuildingType, typeof BUILDINGS[BuildingType]][]).filter(([, d]) => d.era === n && (!d.civ || d.civ === civ)).sort((x, y) => +!!y[1].civ - +!!x[1].civ).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, d.civ ? `Solo de ${c.nombre}. ${d.desc}` : d.desc, !!d.civ)),
-          ...(Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]).filter(([t, d]) => d.era === n && (t !== 'caravana' || civ === 'liga')).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, `${d.desc} Vida ${d.hp}, ataque ${d.dmg}.`, t === 'caravana')),
+          ...(Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]).filter(([t, d]) => d.era === n && (t !== 'caravana' || CIVS[civ].building === UNITS.caravana.at)).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, `${d.desc} Vida ${d.hp}, ataque ${d.dmg}.`, t === 'caravana')),
           ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => d.era === n).map(([t, d]) => pieza(icono(t as Icono, 'ico grande'), d.nombre, d.cost, `${d.desc} Se investiga en el Taller.`))));
     });
     return h('div', { class: 'caja arbol' }, pestañas(civ),

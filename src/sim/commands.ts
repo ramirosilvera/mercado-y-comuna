@@ -1,6 +1,7 @@
 /** Órdenes: la única forma de influir en la partida. La usan igual el jugador y el bot. */
 import { BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from './data';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
+import { rasgosDe } from './rasgos';
 import { addBuilding, blockedGrid, canAfford, canPlace, pay, popCap, popUsed } from './state';
 import type { Building, Entity, Job, Order, Stance, State, Unit } from './types';
 
@@ -81,11 +82,11 @@ export function wallLine(x0: number, y0: number, x1: number, y1: number): { x: n
   return out;
 }
 
-/** La Revolución Permanente moviliza: sus tropas cuestan menos. */
+/** Lo que paga este jugador por una unidad. */
 export function unitCost(s: State, p: number, type: UnitType): Cost {
-  const cost = UNITS[type].cost;
-  if (s.players[p].civ !== 'vanguardia' || !isTroop(type)) return cost;
-  return Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.round(n * (1 - CIVS.vanguardia.discount))]));
+  const cost = UNITS[type].cost, k = rasgosDe(s, p).costo?.(type) ?? 1;
+  if (k === 1) return cost;
+  return Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.round(n * k)]));
 }
 
 export function jobCost(s: State, p: number, job: Pick<Job, 't' | 'id'>): Cost {
@@ -127,8 +128,8 @@ export function whyNotBuild(s: State, p: number, type: BuildingType): string | n
   if (type === 'sede') return 'No se puede construir otra Sede';
   if (def.civ && def.civ !== pl.civ) return 'Es de otra civilización';
   if (def.era > pl.era) return `Necesita la era ${RULES.eras[def.era - 1].nombre}`;
-  if (type === 'puesto' && s.ents.filter((e) => e.kind === 'building' && e.owner === p && e.type === 'puesto').length >= CIVS.vanguardia.maxPosts)
-    return 'Llegaste al máximo de puestos';
+  const { tope } = rasgosDe(s, p);
+  if (tope?.type === type && s.ents.filter((e) => e.kind === 'building' && e.owner === p && e.type === type).length >= tope.max) return tope.motivo;
   if (!canAfford(pl, def.cost)) return 'No alcanzan los recursos';
   return null;
 }
@@ -146,8 +147,8 @@ const workOrder = (u: Unit): Order | null => (['gather', 'farm', 'build'].includ
 
 /** Cuánto se recibe por vender un lote en el mercado. */
 export function marketGain(s: State, p: number, sell: Res, buy: Res): number {
-  const { lot, fee, feeLiga } = RULES.market;
-  return Math.round(lot * (s.market[sell] / s.market[buy]) * (1 - (s.players[p].civ === 'liga' ? feeLiga : fee)));
+  const { lot, fee } = RULES.market;
+  return Math.round(lot * (s.market[sell] / s.market[buy]) * (1 - (rasgosDe(s, p).comision ?? fee)));
 }
 
 export function command(s: State, p: number, c: Command): boolean {
@@ -322,10 +323,11 @@ export function command(s: State, p: number, c: Command): boolean {
       for (const u of units) setOrder(u, { t: 'idle' });
       return true;
     case 'rotate': {
-      if (pl.civ !== 'talleres') return false;
+      const { cansancio } = rasgosDe(s, p);
+      if (!cansancio) return false;
       let n = 0;
       for (const e of s.ents) {
-        if (e.kind !== 'unit' || e.owner !== p || e.taskTime < CIVS.talleres.tiredAfter) continue;
+        if (e.kind !== 'unit' || e.owner !== p || e.taskTime < cansancio) continue;
         e.taskTime = 0;
         e.pause = CIVS.talleres.rotatePause;
         n++;
@@ -333,7 +335,7 @@ export function command(s: State, p: number, c: Command): boolean {
       return n > 0;
     }
     case 'priority': {
-      if (pl.civ !== 'comuna') return false;
+      if (!rasgosDe(s, p).prioridades) return false;
       if (c.weights && RESOURCES.some((r) => !(c.weights![r] >= 0))) return false;
       pl.priorities = c.weights ? { ...c.weights } : null;
       return true;
