@@ -1,0 +1,84 @@
+name: compilar y publicar
+on:
+  push:
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+concurrency:
+  group: publicar-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: dist }
+
+  apk:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Preparar firma
+        env:
+          ANDROID_SIGNING: ${{ secrets.ANDROID_SIGNING }}
+        run: |
+          if [ -n "$ANDROID_SIGNING" ]; then
+            # Formato: clave:keystore-en-base64
+            PASS="${ANDROID_SIGNING%%:*}"
+            echo "::add-mask::$PASS"
+            printf '%s' "${ANDROID_SIGNING#*:}" | base64 -d > "$RUNNER_TEMP/myc.keystore"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/myc.keystore" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Falta el secreto ANDROID_SIGNING: el APK sale con firma provisoria y no se podrá actualizar."
+          fi
+      - name: Compilar APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle -p android --no-daemon assembleRelease
+      - name: Publicar Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk mercado-y-comuna.apk
+          if [ -n "$KEYSTORE_FILE" ]; then NOTA="APK firmado."; else NOTA="APK con firma PROVISORIA: desinstalalo antes de instalar otra versión."; fi
+          gh release create "v1.0.${{ github.run_number }}" mercado-y-comuna.apk \
+            --title "Mercado y Comuna 1.0.${{ github.run_number }}" --notes "$NOTA" --target "$GITHUB_SHA" --latest
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/myc.keystore"
+
+  web:
+    needs: pruebas
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: dist }
+      - uses: actions/configure-pages@v5
+        with: { enablement: true }
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4

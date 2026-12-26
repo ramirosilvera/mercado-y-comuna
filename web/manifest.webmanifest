@@ -1,0 +1,15 @@
+{
+  "name": "Mercado y Comuna",
+  "short_name": "Mercado y Comuna",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#23221c",
+  "theme_color": "#23221c",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

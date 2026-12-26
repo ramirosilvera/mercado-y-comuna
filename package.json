@@ -1,0 +1,18 @@
+{
+  "name": "mercado-y-comuna",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node tools/test.mjs",
+    "sim": "node tools/sim.mjs",
+    "shots": "node tools/shots.mjs",
+    "perf": "node tools/perf.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+// La firma llega por variables de entorno desde el secreto de Actions; nunca está en el repositorio.
+def keystore = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'ar.mercadoycomuna'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'ar.mercadoycomuna'
+        minSdk 24
+        targetSdk 36
+        versionCode((System.getenv('VERSION_CODE') ?: '1') as int)
+        versionName "1.0.${System.getenv('VERSION_CODE') ?: '1'}"
+    }
+    signingConfigs {
+        if (keystore) {
+            release {
+                storeFile file(keystore)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'myc'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
