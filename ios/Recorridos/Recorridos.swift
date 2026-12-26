@@ -30,6 +30,10 @@ final class Recorridos: XCTestCase {
     func boton(_ t: String) -> XCUIElement {
         let exacto = app.webViews.buttons.matching(NSPredicate(format: "label == %@", t)).firstMatch
         if exacto.exists { return exacto }
+        // Los botones que quedan marcados (facción, dificultad) aparecen como interruptores.
+        let tipos = [XCUIElement.ElementType.button, .switch, .toggle, .checkBox].map { NSNumber(value: $0.rawValue) }
+        let marcable = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ AND elementType IN %@", t, tipos)).firstMatch
+        if marcable.exists { return marcable }
         return app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", t)).firstMatch
     }
     @discardableResult func tocar(_ t: String, obligatorio: Bool = true, espera: Double = 8) -> Bool {
