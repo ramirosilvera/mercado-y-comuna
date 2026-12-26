@@ -18,7 +18,7 @@ function build(s: State, type: BuildingType) {
 
 test('el tutorial se puede completar paso por paso', () => {
   const s = createTutorial();
-  const ctx = { panned: 0, selection: new Set<number>() };
+  const ctx = { panned: 0, selection: new Set<number>(), grupos: new Map() };
   const actions: (() => void)[] = [
     () => { ctx.panned = 200; },
     () => { ctx.selection = new Set([units(s, 0)[0].id]); },
@@ -32,13 +32,14 @@ test('el tutorial se puede completar paso por paso', () => {
     () => { build(s, 'cuartel'); run(s, 60); },
     () => {
       const b = buildings(s, 0, 'cuartel')[0];
-      for (let i = 0; i < 2; i++) assert.ok(command(s, 0, { t: 'train', building: b.id, unit: 'milicia' }));
+      for (let i = 0; i < 2; i++) assert.ok(command(s, 0, { t: 'train', building: b.id, unit: 'lancero' }));
       run(s, 60);
     },
     () => {
-      command(s, 0, { t: 'attack', ids: units(s, 0, 'milicia').map((u) => u.id), target: units(s, 1, 'jinete')[0].id });
+      command(s, 0, { t: 'attack', ids: units(s, 0, 'lancero').map((u) => u.id), target: units(s, 1, 'jinete')[0].id });
       run(s, 40);
     },
+    () => { const st = s.starts[0]; assert.ok(command(s, 0, { t: 'wall', ids: units(s, 0).filter((u) => u.type === 'trabajador').map((w) => w.id), x0: st.x - 3, y0: st.y + 5, x1: st.x + 3, y1: st.y + 5 })); },
   ];
   actions.forEach((act, i) => {
     STEPS[i].enter?.(s);

@@ -52,11 +52,11 @@ void main(){
 }`;
 const VS_SPR = 'attribute vec2 p; attribute vec2 uv; attribute vec4 col; attribute vec4 ext; uniform vec2 pant; varying vec2 u; varying vec4 c; varying vec4 e; void main(){ u = uv; c = col; e = ext; gl_Position = vec4(p.x / pant.x * 2.0 - 1.0, 1.0 - p.y / pant.y * 2.0, 0.0, 1.0); }';
 // Lo que en el atlas es magenta se tiñe con el color del bando.
-const FS_SPR = 'precision mediump float; varying vec2 u; varying vec4 c; varying vec4 e; uniform sampler2D t0, t1, t2, t3; void main(){ float k = e.x * 255.0; vec4 s; if (k < 0.5) s = texture2D(t0, u); else if (k < 1.5) s = texture2D(t1, u); else if (k < 2.5) s = texture2D(t2, u); else s = texture2D(t3, u); float m = max(0.0, min(s.r, s.b) - s.g); s.rgb = vec3(s.r - m, s.g, s.b - m) + m * c.rgb * 1.25; s.rgb = mix(s.rgb, vec3(s.a), e.z); gl_FragColor = s * e.y; }';
+const FS_SPR = 'precision mediump float; varying vec2 u; varying vec4 c; varying vec4 e; uniform sampler2D t0, t1, t2, t3; void main(){ float k = e.x * 255.0; vec4 s; if (k < 0.5) s = texture2D(t0, u); else if (k < 1.5) s = texture2D(t1, u); else if (k < 2.5) s = texture2D(t2, u); else s = texture2D(t3, u); float m = max(0.0, min(s.r, s.b) - s.g); s.rgb = vec3(s.r - m, s.g, s.b - m) + m * c.rgb * 1.25; if (e.z > 0.99) { s.a *= smoothstep(0.6, 0.95, s.a); s.rgb = c.rgb * s.a; } else s.rgb = mix(s.rgb, vec3(s.a), e.z); s *= e.y; s.a *= 1.0 - e.w; gl_FragColor = s; }';
 
 const MAX = 4096, PASO = 24;
 /** Página con marcas simples: se dibuja al arrancar. */
-const MARCAS = { aro: [0, 0, 128, 64], rombo: [128, 0, 128, 64], punto: [0, 64, 64, 64], lleno: [72, 72, 8, 8], suave: [128, 64, 64, 64] } as const;
+const MARCAS = { aro: [0, 0, 128, 64], rombo: [128, 0, 128, 64], punto: [0, 64, 64, 64], lleno: [72, 72, 8, 8], suave: [128, 64, 64, 64], losa: [192, 64, 64, 32] } as const;
 export type Marca = keyof typeof MARCAS;
 
 export class Iso {
@@ -134,6 +134,13 @@ export class Iso {
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   }
   terreno(p: Uint8Array) { this.pesosData = p; this.mapa(this.pes, SIZE * POR_CASILLA, this.gl.RGBA, p); }
+  /** Vuelve a subir un pedazo del terreno que cambió. Medidas en puntos del mapa de pesos. */
+  terrenoParcial(x: number, y: number, w: number, h: number) {
+    const n = SIZE * POR_CASILLA, gl = this.gl, parte = new Uint8Array(w * h * 4);
+    for (let j = 0; j < h; j++) parte.set(this.pesosData!.subarray(((y + j) * n + x) * 4, ((y + j) * n + x + w) * 4), j * w * 4);
+    gl.bindTexture(gl.TEXTURE_2D, this.pes); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, parte);
+  }
   /** Un byte por casilla: 0 sin explorar, 128 explorado, 255 a la vista. */
   verNiebla(p: Uint8Array) { this.nieblaData = p; this.mapa(this.nie, SIZE, this.gl.LUMINANCE, p); }
 
@@ -144,6 +151,7 @@ export class Iso {
     doble(() => { g.beginPath(); g.ellipse(64, 32, 57, 26, 0, 0, 7); });
     doble(() => { g.beginPath(); g.moveTo(192, 5); g.lineTo(249, 32); g.lineTo(192, 59); g.lineTo(135, 32); g.closePath(); });
     g.fillStyle = '#f0f'; g.beginPath(); g.arc(32, 96, 26, 0, 7); g.fill(); g.fillRect(66, 66, 20, 20);
+    g.beginPath(); g.moveTo(224, 65); g.lineTo(255, 80); g.lineTo(224, 95); g.lineTo(193, 80); g.closePath(); g.fill();
     const s = g.createRadialGradient(160, 96, 0, 160, 96, 30); s.addColorStop(0, 'rgba(255,0,255,.9)'); s.addColorStop(1, 'rgba(255,0,255,0)');
     g.fillStyle = s; g.fillRect(128, 64, 64, 64);
     return c;
@@ -202,22 +210,23 @@ export class Iso {
   taparConNiebla(c: Camara, t: number) { this.vaciar(); this.pantallaCompleta(this.niebla, this.nie, 'nie', c, t % 3600); }
 
   /** Dibuja un cuadro del atlas con su base en (x, y) de pantalla. */
-  sprite(q: Cuadro, x: number, y: number, k: number, color: RGB, alfa = 1, brillo = 0) {
-    const x0 = x - q[5] * k, y0 = y - q[6] * k, x1 = x0 + q[3] * k, y1 = y0 + q[4] * k;
+  sprite(q: Cuadro, x: number, y: number, k: number, color: RGB, alfa = 1, brillo = 0, /** qué parte se ve, desde abajo */ corte = 1) {
+    const x0 = x - q[5] * k, x1 = x0 + q[3] * k, y1 = y - q[6] * k + q[4] * k, falta = q[4] * (1 - corte), y0 = y - q[6] * k + falta * k;
     if (x1 < 0 || y1 < 0 || x0 > this.w || y0 > this.h) return;
-    const P = this.arte.atlas[q[0]].width;
-    this.cuatro(x0, y0, x1, y0, x0, y1, x1, y1, q[1] / P, q[2] / P, (q[1] + q[3]) / P, (q[2] + q[4]) / P, q[0], color, alfa, brillo);
+    const { width: P, height: A } = this.arte.atlas[q[0]];
+    this.cuatro(x0, y0, x1, y0, x0, y1, x1, y1, q[1] / P, (q[2] + falta) / A, (q[1] + q[3]) / P, (q[2] + q[4]) / A, q[0], color, alfa, brillo);
   }
-  marca(m: Marca, x: number, y: number, w: number, h: number, color: RGB, alfa = 1) {
+  marca(m: Marca, x: number, y: number, w: number, h: number, color: RGB, alfa = 1, /** 1: suma luz, como el fuego */ luz = 0) {
+    if (x + w < 0 || y + h < 0 || x - w > this.w || y - h > this.h) return;
     const [a, b, c, d] = MARCAS[m];
-    this.cuatro(x - w / 2, y - h / 2, x + w / 2, y - h / 2, x - w / 2, y + h / 2, x + w / 2, y + h / 2, a / 256, b / 128, (a + c) / 256, (b + d) / 128, 3, color, alfa, 0);
+    this.cuatro(x - w / 2, y - h / 2, x + w / 2, y - h / 2, x - w / 2, y + h / 2, x + w / 2, y + h / 2, a / 256, b / 128, (a + c) / 256, (b + d) / 128, 3, color, alfa, 0, luz);
   }
   linea(x0: number, y0: number, x1: number, y1: number, g: number, color: RGB, alfa = 1) {
     const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / l) * g / 2, ny = ((x1 - x0) / l) * g / 2, [a, b, c, d] = MARCAS.lleno;
     this.cuatro(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x0 - nx, y0 - ny, x1 - nx, y1 - ny, a / 256, b / 128, (a + c) / 256, (b + d) / 128, 3, color, alfa, 0);
   }
 
-  private cuatro(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number, u0: number, v0: number, u1: number, v1: number, tex: number, col: RGB, alfa: number, brillo: number) {
+  private cuatro(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number, u0: number, v0: number, u1: number, v1: number, tex: number, col: RGB, alfa: number, brillo: number, luz = 0) {
     if (this.n === MAX) this.vaciar();
     const f = this.f, b = this.b;
     let i = this.n * PASO, j = this.n * PASO * 4 + 16;
@@ -225,7 +234,7 @@ export class Iso {
     f[i] = bx; f[i + 1] = by; f[i + 2] = u1; f[i + 3] = v0; i += 6;
     f[i] = cx; f[i + 1] = cy; f[i + 2] = u0; f[i + 3] = v1; i += 6;
     f[i] = dx; f[i + 1] = dy; f[i + 2] = u1; f[i + 3] = v1;
-    for (let k = 0; k < 4; k++, j += PASO) { b[j] = col[0]; b[j + 1] = col[1]; b[j + 2] = col[2]; b[j + 3] = 255; b[j + 4] = tex; b[j + 5] = alfa * 255; b[j + 6] = brillo * 255; }
+    for (let k = 0; k < 4; k++, j += PASO) { b[j] = col[0]; b[j + 1] = col[1]; b[j + 2] = col[2]; b[j + 3] = 255; b[j + 4] = tex; b[j + 5] = alfa * 255; b[j + 6] = brillo * 255; b[j + 7] = luz * 255; }
     this.n++; this.cuadros++;
   }
 

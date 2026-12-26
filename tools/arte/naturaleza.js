@@ -73,4 +73,7 @@ export const NATURALEZA = {
   metal1: { n: 1, alto: 0.8, armar: () => pepitas(roca(73, '#6f6a62', 4, 0.25), '#e2a93a', 34, 0.3, 0.55) },
   roca0: { n: 1, alto: 1.1, armar: () => roca(83, '#8d877b', 3, 0.42) },
   roca1: { n: 1, alto: 1.1, armar: () => roca(89, '#857f74', 4, 0.36) },
+  piedra0: { n: 1, alto: 0.9, armar: () => { const g = roca(97, '#c4bba6', 3, 0.3); reseed(98); for (let i = 0; i < 6; i++) { const o = malla(new THREE.BoxGeometry(0.16, 0.12, 0.13), mat('tierra', '#d2c9b4', 1.8, 1.5), rnd(-0.36, 0.36), 0.06, 0.28 + rnd(-0.1, 0.12)); o.rotation.y = rnd(3); g.add(o); } return g; } },
+  piedra1: { n: 1, alto: 0.9, armar: () => { const g = roca(101, '#bfb6a2', 4, 0.27); reseed(102); for (let i = 0; i < 5; i++) { const o = malla(new THREE.BoxGeometry(0.15, 0.13, 0.12), mat('tierra', '#d2c9b4', 1.8, 1.5), 0.3 + rnd(-0.1, 0.1), 0.06, rnd(-0.32, 0.36)); o.rotation.y = rnd(3); g.add(o); } return g; } },
+  tocon: { n: 1, alto: 0.4, armar: () => { reseed(103); const g = grupo(barra(tronco(), [0, 0, 0], [0.01, 0.17, 0], 0.095, 0.08, 10), malla(new THREE.CylinderGeometry(0.076, 0.08, 0.012, 14), liso('#d2ab72'), 0.01, 0.175, 0)); for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; g.add(barra(tronco(), [Math.cos(a) * 0.17, 0, Math.sin(a) * 0.17], [0, 0.1, 0], 0.025, 0.045)); } return g; } },
 };

@@ -197,4 +197,317 @@ export const EDIFICIOS = {
     g.add(barril(0.35, 0.02), barril(0.17, 0.08), cajon(1.12, 0.12, 0, 0.18));
     return g;
   } },
+  sede1: { n: 3, alto: 2.4, armar() {
+    reseed(12);
+    const g = grupo();
+    // Primera era: salón de troncos con techo de paja, mástil y fogón.
+    g.add(caja(M.piedraOsc(), 2.3, 0.14, 1.75, -0.1, 0, -0.35), caja(M.madera(), 2.1, 0.62, 1.5, -0.1, 0.14, -0.35));
+    for (let i = 0; i < 7; i++) g.add(cil(M.viga(), 0.06, 0.055, 0.5, -1.13 + i * 0.343, 0.1, 0.42, 9));
+    for (let i = 0; i < 5; i++) g.add(cil(M.viga(), 0.06, 0.055, 0.55, 0.97, 0.1, -1.06 + i * 0.36, 9));
+    g.add(techo(M.paja(), 2.1, 1.5, 1.0, { x: -0.1, y: 0.8, z: -0.35, alero: 0.2, grosor: 0.15, hundido: 0.06 }));
+    g.add(hastial(M.madera(), 1.5, 0.95, 0.955, 0.74, -0.35), barra(M.viga(), [0.97, 0.75, -0.35], [0.97, 1.7, -0.35], 0.03), barra(M.viga(), [0.97, 1.05, -0.8], [0.97, 1.05, 0.1], 0.026));
+    for (const s of [-1, 1]) g.add(barra(M.viga(), [1.13, 0.68, -0.35 + s * 1.0], [1.13, 1.98, -0.35 - s * 0.1], 0.035), barra(M.viga(), [-1.33, 0.68, -0.35 + s * 1.0], [-1.33, 1.98, -0.35 - s * 0.1], 0.035));
+    g.add(barra(M.viga(), [-1.35, 1.82, -0.35], [1.15, 1.82, -0.35], 0.045));
+    g.add(puerta(0.42, 0.56, -0.1, 0.1, 0.42), caja(M.piedra(), 0.6, 0.08, 0.26, -0.1, 0, 0.58), escudo(0.3, 0.52, 0.47), escudo(-0.5, 0.52, 0.47));
+    g.add(ventana(-0.85, 0.36, 0.42, 0, 0.14, 0.17), ventana(0.65, 0.36, 0.42, 0, 0.14, 0.17), ventana(0.98, 0.36, -0.35, R, 0.16, 0.18));
+    g.add(bandera(M.viga(), equipo(0.85), 1.18, 0, 1.02, 1.75, 0.66, 0.36));
+    // Fogón con olla y bancos.
+    for (let i = 0; i < 9; i++) g.add(bola(M.piedraOsc(), 0.055, 0.42 + Math.cos(i * 0.7) * 0.19, 0.03, 1.02 + Math.sin(i * 0.7) * 0.19));
+    for (let i = 0; i < 3; i++) g.add(barra(M.viga(), [0.42 + Math.cos(i * 2.1) * 0.13, 0.02, 1.02 + Math.sin(i * 2.1) * 0.13], [0.42, 0.1, 1.02], 0.028), barra(M.viga(), [0.42 + Math.cos(i * 2.1) * 0.24, 0, 1.02 + Math.sin(i * 2.1) * 0.24], [0.42, 0.48, 1.02], 0.014));
+    g.add(bola(liso('#ff9a30', 0.6), 0.055, 0.42, 0.1, 1.02), bola(M.hierro(), 0.085, 0.42, 0.24, 1.02, 1, 0.85, 1));
+    g.add(caja(M.maderaClara(), 0.42, 0.09, 0.11, 0.42, 0.06, 1.36), lena(-0.9, 0.86, 0.1), barril(-0.5, 0.95), barril(-0.33, 1.05), sacoG(1.25, 0.3), cajon(1.25, 0.05, 0, 0.2));
+    return g;
+  } },
+
+  sede3: { n: 3, alto: 3.7, armar() {
+    reseed(13);
+    const g = grupo(), l = () => mat('ladrillo', '#a5583c', 1.2, 1.4), bl = () => mat('revoque', '#e8dcc0', 0.8, 0.4), pz = () => mat('tejas', '#4d5c66', 1.1, 2);
+    // Tercera era: palacio de ladrillo y piedra clara, techo de pizarra y torre alta.
+    g.add(caja(M.piedraOsc(), 2.7, 0.1, 2.5, 0, 0, -0.05), caja(M.piedra(), 2.55, 0.1, 2.32, 0, 0.1, -0.08));
+    g.add(caja(l(), 2.0, 1.12, 1.35, 0.15, 0.2, -0.2), caja(bl(), 2.08, 0.07, 1.43, 0.15, 0.72, -0.2), caja(bl(), 2.12, 0.09, 1.47, 0.15, 1.3, -0.2));
+    for (const x of [-0.83, -0.35, 0.65, 1.13]) g.add(caja(bl(), 0.1, 1.1, 0.06, x, 0.2, 0.49));
+    for (const z of [-0.85, -0.2, 0.45]) g.add(caja(bl(), 0.06, 1.1, 0.1, 1.16, 0.2, z));
+    g.add(techo(pz(), 2.0, 1.35, 0.66, { x: 0.15, y: 1.42, z: -0.2, borde: bl(), hundido: 0.01 }), hastial(l(), 1.35, 0.64, 1.16, 1.38, -0.2), malla(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 20), bl(), 1.17, 1.62, -0.2).rotateZ(R), malla(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 20), M.oscuro(), 1.175, 1.62, -0.2).rotateZ(R));
+    for (const y of [0.34, 0.88]) { for (const x of [-0.6, 0.9]) g.add(ventana(x, y, 0.485, 0, 0.17, 0.27)); for (const z of [-0.53, 0.12]) g.add(ventana(1.16, y, z, R, 0.17, 0.27)); }
+    // Pórtico con columnas y frontón.
+    g.add(caja(M.piedra(), 0.95, 0.12, 0.55, 0.15, 0.1, 0.78), caja(M.piedraOsc(), 1.1, 0.06, 0.24, 0.15, 0.03, 1.14), caja(M.piedraOsc(), 1.22, 0.04, 0.24, 0.15, 0, 1.24));
+    for (let i = 0; i < 4; i++) g.add(cil(bl(), 0.05, 0.042, 0.7, -0.22 + i * 0.247, 0.22, 0.98, 14));
+    g.add(caja(bl(), 0.95, 0.09, 0.52, 0.15, 0.92, 0.78), techo(pz(), 0.5, 0.9, 0.27, { x: 0.15, y: 1.03, z: 0.78, ry: R, borde: bl(), alero: 0.04 }), hastial(bl(), 0.86, 0.24, 0.15, 1.02, 1.03, -R), escudo(0.15, 1.12, 1.05, 0, 0.075), puerta(0.32, 0.55, 0.15, 0.22, 0.49));
+    // Torre del reloj.
+    g.add(caja(l(), 0.8, 2.1, 0.8, -0.95, 0.18, -0.72), caja(bl(), 0.9, 0.09, 0.9, -0.95, 1.35, -0.72), caja(bl(), 0.94, 0.12, 0.94, -0.95, 2.25, -0.72));
+    for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(caja(bl(), 0.12, 0.42, 0.12, -0.95 + a * 0.32, 2.36, -0.72 + b * 0.32));
+    g.add(cil(metal('#c79a3c'), 0.17, 0.09, 0.22, -0.95, 2.44, -0.72), techoPiramide(pz(), 0.78, 0.78, 0.85, -0.95, 2.8, -0.72, 0.1), bandera(M.viga(), equipo(0.85), -0.95, 3.5, -0.72, 0.62, 0.66, 0.34));
+    for (const [x, z, ry] of [[-0.95, -0.31, 0], [-0.54, -0.72, R]]) g.add(en(grupo(malla(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 24), liso('#f4ead0')).rotateX(R), malla(new THREE.TorusGeometry(0.2, 0.024, 6, 24), metal('#c79a3c')), barra(M.oscuro(), [0, 0, 0.025], [0, 0.14, 0.025], 0.011), barra(M.oscuro(), [0, 0, 0.025], [0.1, 0.03, 0.025], 0.011)), x, 1.83, z, ry));
+    const pano = (x, y, z, ry) => en(poli(equipo(0.75), [[-0.12, 0, 0], [0.12, 0, 0], [0.12, -0.52, 0.01], [0, -0.62, 0.01], [-0.12, -0.52, 0.01]], [[0, 4, 3, 2, 1]]), x, y, z, ry);
+    g.add(pano(-0.95, 1.3, -0.31, 0), pano(-0.53, 1.3, -0.72, R));
+    // Jardín al frente.
+    for (const [x, z] of [[-0.75, 0.75], [-1.1, 0.35], [1.1, 0.85], [-1.1, 0.8]]) g.add(cil(M.piedra(), 0.11, 0.13, 0.1, x, 0.1, z), bola(liso('#4c7430'), 0.13, x, 0.28, z, 1, 1.15, 1));
+    return g;
+  } },
+
+  vivienda2: { n: 2, alto: 2.0, armar() {
+    reseed(24);
+    const g = grupo(), l = () => mat('ladrillo', '#a9694a', 1.3, 1.2);
+    g.add(caja(M.piedraOsc(), 1.4, 0.1, 1.08, -0.08, 0, -0.18), caja(l(), 1.28, 0.44, 0.96, -0.08, 0.1, -0.18), entramado(-0.08, 0.54, -0.18, 1.36, 0.36, 1.04));
+    g.add(techo(M.tejas(), 1.36, 1.04, 0.66, { x: -0.08, y: 0.96, z: -0.18, borde: M.viga(), hundido: 0.02 }), hastial(M.revoque(), 1.04, 0.62, 0.605, 0.9, -0.18), barra(M.viga(), [0.615, 0.9, -0.18], [0.615, 1.45, -0.18], 0.022), ventana(0.61, 1.02, -0.18, R, 0.12, 0.16, false));
+    g.add(puerta(0.23, 0.38, 0.05, 0.08, 0.3), caja(M.piedra(), 0.36, 0.06, 0.17, 0.05, 0, 0.4), ventana(-0.42, 0.22, 0.3, 0, 0.16, 0.18), ventana(0.565, 0.22, -0.18, R, 0.16, 0.18));
+    for (const x of [-0.5, -0.05, 0.38]) g.add(ventana(x, 0.62, 0.345, 0, 0.12, 0.16));
+    for (const z of [-0.45, 0.08]) g.add(ventana(0.605, 0.62, z, R, 0.12, 0.16));
+    g.add(chimenea(-0.5, 1.15, -0.42, 0.62, 0.2), cerca([[-0.86, 0.44], [-0.86, 0.9], [0.0, 0.9]], 0.2), barril(0.78, 0.2), lena(0.8, -0.35, R));
+    for (let i = 0; i < 9; i++) g.add(bola(liso(['#d9534a', '#e8c14a', '#e9dcbc'][i % 3], 0.6), 0.032, -0.74 + (i % 5) * 0.15, 0.13, 0.56 + (i >> 2) * 0.1), bola(liso('#5a8433'), 0.05, -0.74 + (i % 5) * 0.15, 0.05, 0.56 + (i >> 2) * 0.1));
+    g.add(toldo(0.5, 0.26, 0.56, 0.46, 0.05, 0.31));
+    return g;
+  } },
+
+  deposito: { n: 2, alto: 1.6, armar() {
+    reseed(41);
+    const g = grupo();
+    g.add(caja(M.tablasPiso?.() ?? M.maderaClara(), 1.55, 0.08, 1.35, -0.05, 0, -0.12));
+    for (const x of [-0.72, 0.62]) for (const z of [-0.68, -0.1, 0.46]) g.add(cil(M.viga(), 0.05, 0.045, 0.78, x, 0.06, z, 9));
+    g.add(caja(M.madera(), 1.4, 0.62, 0.05, -0.05, 0.08, -0.7), caja(M.madera(), 0.05, 0.42, 1.1, -0.74, 0.08, -0.12));
+    for (const z of [-0.68, 0.46]) g.add(barra(M.viga(), [-0.82, 0.82, z], [0.72, 0.82, z], 0.035));
+    g.add(techo(M.paja(), 1.42, 1.2, 0.58, { x: -0.05, y: 0.9, z: -0.11, alero: 0.14, grosor: 0.11, hundido: 0.04 }), barra(M.viga(), [0.62, 0.84, -0.11], [0.62, 1.42, -0.11], 0.025));
+    // Mercadería a la vista: troncos, sacos, cajones, lingotes.
+    g.add(lena(-0.42, 0.18, R), sacoG(0.0, 0.2, 0.08), sacoG(0.17, 0.26, 0.08), sacoG(0.08, 0.2, 0.22, 0.95), cajon(0.42, 0.18, 0.08, 0.22), cajon(0.4, -0.12, 0.08, 0.24, 0.6), barril(0.1, -0.2, 0.08, 1.1), barril(-0.12, -0.25, 0.08, 1.1), cajon(0.44, 0.17, 0.27, 0.16, 0.7));
+    g.add(sacoG(0.82, 0.25), sacoG(0.8, 0.48, 0, 0.9), barril(-0.62, 0.78), cajon(-0.36, 0.78, 0, 0.2));
+    for (let i = 0; i < 5; i++) g.add(caja(metal('#c8a04a'), 0.09, 0.045, 0.05, 0.2 + (i % 3) * 0.1 + (i > 2 ? 0.05 : 0), i > 2 ? 0.045 : 0, 0.8));
+    g.add(bandera(M.viga(), equipo(0.85), -0.72, 0.8, 0.46, 0.72, 0.42, 0.25));
+    return g;
+  } },
+
+  granja: { n: 2, alto: 0.9, armar() {
+    reseed(43);
+    const g = grupo();
+    g.add(caja(mat('tierra', '#7a5834', 0.9, 2), 1.84, 0.02, 1.84));
+    for (let i = 0; i < 9; i++) {
+      const z = -0.8 + i * 0.2;
+      g.add(barra(mat('tierra', '#66472a', 1.4, 2), [-0.86, 0.012, z], [0.86, 0.012, z], 0.045));
+      const trigo = i < 5;
+      for (let k = 0; k < 22; k++) {
+        const x = -0.84 + k * 0.08 + rnd(-0.02, 0.02), h = trigo ? rnd(0.15, 0.22) : rnd(0.05, 0.08);
+        if (trigo) g.add(barra(liso(['#c9a13f', '#d8b65a', '#b98f35'][k % 3]), [x, 0.02, z], [x + rnd(-0.03, 0.03), h, z + rnd(-0.03, 0.03)], 0.012, 0.02, 5));
+        else if (k % 2) g.add(bola(liso(['#5b8a30', '#6e9c3c', '#4c7a2a'][k % 3]), 0.05, x, h, z, 1, 0.75, 1));
+      }
+    }
+    g.add(cerca([[-0.94, -0.94], [0.94, -0.94]], 0.2), cerca([[-0.94, -0.94], [-0.94, 0.94]], 0.2));
+    // Espantapájaros con el color del bando.
+    g.add(barra(M.viga(), [0.05, 0, 0.15], [0.05, 0.62, 0.15], 0.02), barra(M.viga(), [-0.14, 0.44, 0.15], [0.24, 0.44, 0.15], 0.016), caja(equipo(0.7), 0.2, 0.22, 0.09, 0.05, 0.26, 0.15), bola(M.saco(), 0.062, 0.05, 0.56, 0.15), malla(new THREE.ConeGeometry(0.11, 0.12, 12), mat('paja', '#caa04c', 3), 0.05, 0.67, 0.15));
+    return g;
+  } },
+
+  torre: { n: 2, alto: 3.0, armar() {
+    reseed(47);
+    const g = grupo();
+    g.add(cil(M.piedraOsc(), 0.74, 0.66, 0.3, 0, 0, 0, 20), cil(M.piedra(), 0.6, 0.5, 1.45, 0, 0.3, 0, 20), cil(M.piedraOsc(), 0.55, 0.55, 0.08, 0, 1.02, 0, 20));
+    // Galería de madera volada.
+    for (let i = 0; i < 12; i++) { const a = i * 0.5236; g.add(barra(M.viga(), [Math.cos(a) * 0.48, 1.52, Math.sin(a) * 0.48], [Math.cos(a) * 0.68, 1.76, Math.sin(a) * 0.68], 0.03)); }
+    g.add(cil(M.maderaClara(), 0.7, 0.7, 0.07, 0, 1.75, 0, 12), cil(M.madera(), 0.66, 0.66, 0.24, 0, 1.8, 0, 12));
+    for (let i = 0; i < 12; i++) { const a = i * 0.5236; g.add(cil(M.viga(), 0.032, 0.032, 0.55, Math.cos(a) * 0.63, 1.8, Math.sin(a) * 0.63, 7)); }
+    g.add(malla(new THREE.CylinderGeometry(0.02, 0.86, 0.62, 12), M.tejas(), 0, 2.64, 0), cil(M.viga(), 0.84, 0.84, 0.03, 0, 2.32, 0, 12));
+    g.add(bandera(M.viga(), equipo(0.85), 0, 2.9, 0, 0.6, 0.5, 0.28));
+    for (const a of [0.35, 1.25, 2.1]) g.add(en(caja(M.oscuro(), 0.07, 0.26, 0.05), Math.sin(a) * 0.55, 0.82, Math.cos(a) * 0.55, a));
+    g.add(en(puerta(0.26, 0.46, 0, 0, 0), Math.sin(0.3) * 0.63, 0.12, Math.cos(0.3) * 0.63, 0.3), caja(M.piedra(), 0.36, 0.1, 0.24, 0.24, 0, 0.76));
+    const pano = (a) => en(poli(equipo(0.75), [[-0.1, 0, 0], [0.1, 0, 0], [0.1, -0.4, 0.02], [0, -0.5, 0.02], [-0.1, -0.4, 0.02]], [[0, 4, 3, 2, 1]]), Math.sin(a) * 0.72, 1.95, Math.cos(a) * 0.72, a);
+    g.add(pano(0.0), pano(R), cajon(-0.72, 0.55, 0, 0.2), barril(0.78, 0.4), barril(0.82, 0.18));
+    return g;
+  } },
+
+  taller: { n: 3, alto: 2.4, armar() {
+    reseed(53);
+    const g = grupo();
+    // Nave abierta al frente, fragua y chimenea; una pieza a medio armar en el patio.
+    g.add(caja(M.piedraOsc(), 2.55, 0.08, 1.6, 0, 0, -0.55), caja(M.piedra(), 2.4, 0.95, 0.12, 0, 0.08, -1.25), caja(M.madera(), 0.12, 0.95, 1.3, -1.15, 0.08, -0.6));
+    for (const x of [-1.12, -0.38, 0.38, 1.12]) g.add(cil(M.viga(), 0.07, 0.065, 0.98, x, 0.06, 0.12, 9));
+    g.add(cil(M.viga(), 0.07, 0.065, 0.98, 1.12, 0.06, -0.55, 9), barra(M.viga(), [-1.2, 1.02, 0.12], [1.2, 1.02, 0.12], 0.05), barra(M.viga(), [1.12, 1.02, -1.25], [1.12, 1.02, 0.15], 0.05));
+    g.add(techo(M.tejas(), 2.35, 1.4, 0.7, { x: 0, y: 1.1, z: -0.56, borde: M.viga(), hundido: 0.03 }), hastial(M.madera(), 1.4, 0.68, 1.17, 1.05, -0.56));
+    g.add(chimenea(-0.62, 0.1, -0.95, 2.1, 0.34), caja(M.piedraOsc(), 0.6, 0.5, 0.42, -0.62, 0.08, -0.72), caja(liso('#ff8a2a', 0.5), 0.3, 0.14, 0.03, -0.62, 0.24, -0.5));
+    // Yunque, banco de trabajo, ruedas.
+    const rueda = (x, y, z, r, ry = 0, incl = 0) => { const c = grupo(malla(new THREE.TorusGeometry(r, 0.03, 8, 22), M.viga()), cil(M.hierro(), 0.04, 0.04, 0.07).rotateX(R)); for (let i = 0; i < 4; i++) { const a = i * 0.785; c.add(barra(M.maderaClara(), [Math.cos(a) * r, Math.sin(a) * r, 0], [-Math.cos(a) * r, -Math.sin(a) * r, 0], 0.016)); } c.rotation.set(incl, ry, 0, 'YXZ'); c.position.set(x, y, z); return c; };
+    g.add(cil(M.viga(), 0.09, 0.1, 0.2, -0.1, 0.08, -0.35), caja(M.hierro(), 0.26, 0.09, 0.1, -0.1, 0.28, -0.35), caja(M.maderaClara(), 0.7, 0.06, 0.32, 0.72, 0.36, -0.75), caja(M.viga(), 0.06, 0.3, 0.28, 0.45, 0.08, -0.75), caja(M.viga(), 0.06, 0.3, 0.28, 0.98, 0.08, -0.75));
+    g.add(rueda(1.27, 0.24, -0.1, 0.23, R, 0.18), rueda(1.32, 0.22, -0.45, 0.2, R, 0.2));
+    // Cañón en armado.
+    g.add(caja(M.maderaClara(), 0.95, 0.1, 0.3, 0.1, 0.26, 0.85), rueda(0.0, 0.22, 1.05, 0.22), rueda(0.0, 0.22, 0.65, 0.22), barra(metal('#6d5a30'), [-0.35, 0.42, 0.85], [0.62, 0.55, 0.85], 0.1, 0.075, 16), malla(new THREE.TorusGeometry(0.085, 0.02, 8, 18), metal('#6d5a30'), 0.6, 0.547, 0.85).rotateY(R));
+    g.add(caja(M.viga(), 0.07, 0.07, 0.6, -0.8, 0, 0.8), lena(-0.95, 0.62, 0.3), cajon(-0.62, 1.12, 0, 0.22), barril(0.85, 1.05, 0, 1.15), barril(1.05, 0.95, 0, 1.15));
+    for (let i = 0; i < 6; i++) g.add(bola(M.hierro(), 0.065, 1.0 + (i % 3) * 0.12 - (i > 2 ? -0.06 : 0), i > 2 ? 0.16 : 0.06, 0.55));
+    g.add(bandera(M.viga(), equipo(0.85), 1.12, 1.5, -1.2, 0.95, 0.55, 0.3), escudo(-0.75, 0.75, 0.18, 0, 0.13), escudo(0.75, 0.75, 0.18, 0, 0.13));
+    return g;
+  } },
+
+  mercado: { n: 3, alto: 1.9, armar() {
+    reseed(59);
+    const g = grupo();
+    g.add(caja(M.piedraOsc(), 2.6, 0.06, 2.6), caja(M.piedra(), 2.45, 0.05, 2.45, 0, 0.04));
+    // Tres puestos con toldo y una fuente en el medio.
+    const puesto = (x, z, ry, frutas) => {
+      const p = grupo(caja(M.madera(), 0.95, 0.3, 0.36, 0, 0, 0.12), caja(M.maderaClara(), 1.02, 0.04, 0.44, 0, 0.3, 0.12), toldo(1.1, 0.72, 1.0, 0.72, 0, -0.3));
+      p.add(barra(M.viga(), [-0.5, 0, -0.3], [-0.5, 1.0, -0.3], 0.028), barra(M.viga(), [0.5, 0, -0.3], [0.5, 1.0, -0.3], 0.028));
+      for (let i = 0; i < 4; i++) { p.add(caja(M.viga(), 0.2, 0.05, 0.28, -0.36 + i * 0.24, 0.34, 0.12)); for (let k = 0; k < 9; k++) p.add(bola(liso(frutas[i % frutas.length], 0.6), 0.036, -0.42 + i * 0.24 + (k % 3) * 0.06, 0.41, 0.03 + ((k / 3) | 0) * 0.08)); }
+      return en(p, x, 0.09, z, ry);
+    };
+    g.add(puesto(-0.62, -0.92, 0, ['#d9534a', '#e8a13a', '#7ea33c', '#c9b04a']), puesto(0.68, -0.92, 0, ['#8a5a9c', '#e8c14a', '#d9534a']), puesto(-0.98, 0.35, R * 0.98, ['#caa04c', '#9c5a30', '#e9dcbc']));
+    g.add(cil(M.piedra(), 0.4, 0.4, 0.2, 0.35, 0.08, 0.3, 20), cil(liso('#4f8fa8', 0.2), 0.34, 0.34, 0.02, 0.35, 0.27, 0.3, 20), cil(M.piedra(), 0.07, 0.06, 0.45, 0.35, 0.2, 0.3), cil(M.piedra(), 0.08, 0.19, 0.08, 0.35, 0.6, 0.3), bola(M.piedra(), 0.07, 0.35, 0.72, 0.3));
+    g.add(cajon(0.98, 0.95, 0.08, 0.22), cajon(1.0, 0.7, 0.08, 0.2, 0.7), cajon(0.98, 0.94, 0.27, 0.17, 0.5), sacoG(0.68, 1.05, 0.08), sacoG(0.5, 1.1, 0.08, 0.9), barril(-0.35, 1.05, 0.08), barril(-0.16, 1.1, 0.08));
+    g.add(bandera(M.viga(), equipo(0.85), 1.18, 0.05, -0.3, 1.6, 0.6, 0.32), bandera(M.viga(), equipo(0.7), -1.18, 0.05, 1.18, 1.05, 0.42, 0.24));
+    // Balanza.
+    g.add(barra(metal('#c79a3c'), [0.95, 0.08, 0.25], [0.95, 0.55, 0.25], 0.018), barra(metal('#c79a3c'), [0.95, 0.52, 0.08], [0.95, 0.52, 0.42], 0.012), cil(metal('#c79a3c'), 0.03, 0.07, 0.03, 0.95, 0.34, 0.08), cil(metal('#c79a3c'), 0.03, 0.07, 0.03, 0.95, 0.34, 0.42));
+    return g;
+  } },
+
+  manufactura: { n: 3, alto: 3.0, armar() {
+    reseed(61);
+    const g = grupo(), l = () => mat('ladrillo', '#9c4f36', 1.15, 1.4);
+    g.add(caja(M.piedraOsc(), 2.6, 0.1, 2.0, 0, 0, -0.3), caja(l(), 2.4, 0.95, 1.75, 0, 0.1, -0.35), caja(M.piedra(), 2.48, 0.07, 1.83, 0, 1.02, -0.35));
+    // Techo en dientes de sierra, con vidrios.
+    for (let i = 0; i < 3; i++) {
+      const x0 = -1.2 + i * 0.8, x1 = x0 + 0.8, z0 = -1.25, z1 = 0.55, y = 1.08, h = 0.5;
+      g.add(poli(mat('tejas', '#5a5f66', 1.1, 2), [[x0, y, z0], [x0, y, z1], [x1, y + h, z1], [x1, y + h, z0]], [[0, 1, 2, 3]]), poli(liso('#a9cfd8', 0.25), [[x1, y, z0 + 0.06], [x1, y, z1 - 0.06], [x1, y + h - 0.05, z1 - 0.06], [x1, y + h - 0.05, z0 + 0.06]], [[0, 3, 2, 1]]), poli(l(), [[x0, y, z1], [x1, y, z1], [x1, y + h, z1]], [[0, 1, 2]]));
+      for (let k = 0; k < 6; k++) g.add(barra(M.viga(), [x1 + 0.01, y, z0 + 0.06 + k * 0.336], [x1 + 0.01, y + h, z0 + 0.06 + k * 0.336], 0.014));
+      g.add(barra(M.viga(), [x1, y + h, z0], [x1, y + h, z1], 0.03));
+    }
+    g.add(cil(l(), 0.22, 0.15, 2.7, -1.0, 0.1, -1.0, 16), cil(M.piedra(), 0.18, 0.18, 0.09, -1.0, 2.72, -1.0, 16));
+    for (const x of [-0.95, -0.5, 0.55, 0.98]) g.add(ventana(x, 0.4, 0.54, 0, 0.24, 0.38, false));
+    for (const z of [-0.95, -0.35, 0.22]) g.add(ventana(1.21, 0.4, z, R, 0.26, 0.38, false));
+    g.add(puerta(0.5, 0.7, 0.03, 0.08, 0.54), caja(equipo(0.75), 1.15, 0.2, 0.05, 0.03, 0.82, 0.56), malla(new THREE.TorusGeometry(0.075, 0.028, 6, 8), metal('#d9a13b'), 0.03, 0.92, 0.6));
+    // Engranaje, carbón y cajones de producción.
+    const eng = grupo(malla(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 20), M.hierro()).rotateX(R)); for (let i = 0; i < 10; i++) { const a = i * 0.628; eng.add(en(caja(M.hierro(), 0.09, 0.09, 0.08), Math.cos(a) * 0.29, Math.sin(a) * 0.29 - 0.045, 0)); } eng.add(cil(M.viga(), 0.05, 0.05, 0.1).rotateX(R)); en(eng, -0.72, 0.34, 0.95, 0.35); g.add(eng);
+    for (let i = 0; i < 26; i++) g.add(bola(liso('#25211e', 0.7), rnd(0.05, 0.085), -1.1 + rnd(-0.17, 0.17), rnd(0.03, 0.12), 1.05 + rnd(-0.15, 0.15)));
+    g.add(cajon(0.6, 0.95, 0, 0.26), cajon(0.9, 1.0, 0, 0.26, 0.5), cajon(0.72, 0.96, 0.22, 0.22, 0.9), cajon(1.15, 0.8, 0, 0.22), barril(0.2, 1.1), bandera(M.viga(), equipo(0.85), 1.18, 1.05, 0.5, 0.85, 0.52, 0.3));
+    return g;
+  } },
+
+  lonja: { n: 3, alto: 2.7, armar() {
+    reseed(67);
+    const g = grupo(), b = () => mat('revoque', '#ece2c6', 0.8, 0.4), cu = () => metal('#4d9a8a');
+    g.add(caja(M.piedraOsc(), 2.6, 0.1, 2.3, 0, 0, -0.15), caja(M.piedra(), 2.42, 0.08, 2.1, 0, 0.1, -0.15));
+    g.add(caja(b(), 1.9, 0.95, 1.3, -0.1, 0.18, -0.42), caja(M.piedra(), 2.02, 0.09, 1.42, -0.1, 1.13, -0.42));
+    // Recova con arcos al frente y al costado.
+    const arco = (x, z, ry) => { const c = grupo(cil(M.piedra(), 0.055, 0.05, 0.5, -0.24, 0, 0), malla(new THREE.TorusGeometry(0.24, 0.05, 8, 14, Math.PI), M.piedra(), 0, 0.5, 0)); return en(c, x, 0.18, z, ry); };
+    for (let i = 0; i < 4; i++) g.add(arco(-0.82 + i * 0.48, 0.5, 0));
+    g.add(cil(M.piedra(), 0.055, 0.05, 0.5, 0.86, 0.18, 0.5), caja(b(), 1.98, 0.12, 0.12, -0.1, 0.96, 0.5), poli(M.tejas(), [[-1.1, 1.26, 0.2], [0.9, 1.26, 0.2], [0.98, 1.04, 0.64], [-1.18, 1.04, 0.64]], [[0, 3, 2, 1]]));
+    g.add(puerta(0.32, 0.55, -0.1, 0.18, 0.24), ventana(-0.7, 0.42, 0.24, 0, 0.18, 0.28), ventana(0.5, 0.42, 0.24, 0, 0.18, 0.28), ventana(0.86, 0.48, -0.7, R, 0.18, 0.3), ventana(0.86, 0.48, -0.15, R, 0.18, 0.3));
+    g.add(almenas(b(), 1.98, 1.38, -0.1, 1.2, -0.42, 6));
+    // Cúpula de cobre.
+    g.add(cil(b(), 0.46, 0.46, 0.38, -0.1, 1.24, -0.42, 20), malla(new THREE.SphereGeometry(0.5, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), cu(), -0.1, 1.62, -0.42), cil(b(), 0.09, 0.08, 0.2, -0.1, 2.08, -0.42), malla(new THREE.ConeGeometry(0.12, 0.2, 12), cu(), -0.1, 2.38, -0.42));
+    for (let i = 0; i < 8; i++) g.add(en(caja(M.oscuro(), 0.1, 0.2, 0.03), -0.1 + Math.sin(i * 0.785 + 0.4) * 0.46, 1.32, -0.42 + Math.cos(i * 0.785 + 0.4) * 0.46, i * 0.785 + 0.4));
+    // Grúa de puerto y fardos.
+    g.add(barra(M.viga(), [1.1, 0.1, 0.55], [1.1, 1.35, 0.55], 0.05), barra(M.viga(), [1.1, 1.3, 0.55], [0.85, 1.55, 1.1], 0.035), barra(M.viga(), [1.1, 0.85, 0.55], [0.97, 1.42, 0.85], 0.025), barra(liso('#d9cda8'), [0.86, 1.53, 1.08], [0.86, 0.62, 1.08], 0.008), cajon(0.86, 1.08, 0.44, 0.2), malla(new THREE.TorusGeometry(0.13, 0.025, 6, 16), M.viga(), 1.16, 0.55, 0.55).rotateY(R));
+    g.add(sacoG(0.4, 0.98, 0.08), sacoG(0.24, 1.02, 0.08), sacoG(0.32, 0.98, 0.21), barril(-0.35, 0.98, 0.08), barril(-0.55, 1.0, 0.08), barril(-0.45, 0.8, 0.08), cajon(-0.95, 0.88, 0.08, 0.26));
+    for (let i = 0; i < 4; i++) g.add(barra(mat('tela', ['#c2a878', '#9c4a3a', '#4a7a8a', '#d8b65a'][i], 3), [-1.18 + i * 0.1, 0.16, 0.6], [-1.18 + i * 0.1, 0.16, 0.95 - i * 0.02], 0.05));
+    g.add(bandera(M.viga(), equipo(0.85), -0.98, 1.2, 0.14, 0.95, 0.55, 0.3), bandera(M.viga(), equipo(0.85), 0.78, 1.2, 0.14, 0.95, 0.55, 0.3));
+    return g;
+  } },
+
+  comunal: { n: 3, alto: 2.2, armar() {
+    reseed(71);
+    const g = grupo();
+    // Dos alas en L alrededor de un patio con mesa larga.
+    g.add(caja(M.piedraOsc(), 2.6, 0.12, 1.05, 0, 0, -0.8), caja(M.piedraOsc(), 0.98, 0.12, 1.6, -0.82, 0, 0.45));
+    g.add(entramado(0, 0.12, -0.8, 2.45, 0.6, 0.92), entramado(-0.82, 0.12, 0.42, 0.86, 0.6, 1.52));
+    g.add(techo(M.paja(), 2.45, 0.92, 0.72, { x: 0, y: 0.82, z: -0.8, alero: 0.15, grosor: 0.12, hundido: 0.05 }), techo(M.paja(), 1.62, 0.86, 0.66, { x: -0.82, y: 0.82, z: 0.38, ry: R, alero: 0.15, grosor: 0.12, hundido: 0.04 }));
+    g.add(hastial(M.revoque(), 0.92, 0.7, 1.235, 0.72, -0.8), hastial(M.revoque(), 0.86, 0.62, -0.82, 0.72, 1.185, -R), barra(M.viga(), [1.25, 0.72, -0.8], [1.25, 1.35, -0.8], 0.024), barra(M.viga(), [-0.82, 0.72, 1.2], [-0.82, 1.3, 1.2], 0.024));
+    g.add(puerta(0.36, 0.48, 0.3, 0.05, -0.33), puerta(0.26, 0.44, -0.82, 0.05, 1.19), ventana(-0.15, 0.32, -0.33, 0, 0.16, 0.2), ventana(0.85, 0.32, -0.33, 0, 0.16, 0.2), ventana(1.235, 0.32, -0.8, R, 0.17, 0.2), ventana(-0.38, 0.32, 0.25, R, 0.16, 0.2), ventana(-0.38, 0.32, 0.8, R, 0.16, 0.2));
+    g.add(chimenea(0.75, 0.95, -1.05, 0.95, 0.22), chimenea(-0.45, 0.95, -1.05, 0.9, 0.2));
+    g.add(caja(M.maderaClara(), 1.05, 0.05, 0.32, 0.45, 0.24, 0.42), caja(M.viga(), 0.06, 0.24, 0.26, 0.05, 0, 0.42), caja(M.viga(), 0.06, 0.24, 0.26, 0.85, 0, 0.42), caja(M.madera(), 1.0, 0.04, 0.11, 0.45, 0.13, 0.7), caja(M.madera(), 1.0, 0.04, 0.11, 0.45, 0.13, 0.14));
+    for (let i = 0; i < 5; i++) g.add(cil(liso('#e9dcbc'), 0.045, 0.055, 0.02, 0.05 + i * 0.2, 0.29, 0.5), cil(M.viga(), 0.02, 0.024, 0.06, 0.12 + i * 0.2, 0.29, 0.34));
+    // Huerta compartida y pozo.
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 7; k++) g.add(bola(liso(k % 3 ? '#4f7a2c' : '#7ea33c'), 0.05, 0.1 + k * 0.15, 0.05, 0.98 + i * 0.14, 1, 0.9, 1));
+    g.add(cerca([[-0.02, 1.38], [1.15, 1.38], [1.15, 0.88]], 0.18), cil(M.piedra(), 0.17, 0.17, 0.2, 1.12, 0, 0.1), cil(M.oscuro(), 0.12, 0.12, 0.01, 1.12, 0.2, 0.1), barra(M.viga(), [1.12, 0, -0.06], [1.12, 0.5, -0.06], 0.02), barra(M.viga(), [1.12, 0, 0.26], [1.12, 0.5, 0.26], 0.02), techo(M.paja(), 0.3, 0.3, 0.14, { x: 1.12, y: 0.52, z: 0.1, alero: 0.06, grosor: 0.05 }));
+    g.add(bandera(M.viga(), equipo(0.85), -0.2, 0, 0.02, 1.95, 0.7, 0.38), escudo(0.3, 0.66, -0.31, 0, 0.09));
+    return g;
+  } },
+
+  consejo: { n: 3, alto: 2.5, armar() {
+    reseed(73);
+    const g = grupo(), h = () => mat('revoque', '#cfc4ae', 0.7, 0.6), l = () => mat('ladrillo', '#8f4234', 1.2, 1.3);
+    g.add(caja(M.piedraOsc(), 2.6, 0.12, 2.0, 0, 0, -0.35), caja(l(), 2.3, 0.85, 1.35, 0, 0.12, -0.55), caja(h(), 2.4, 0.1, 1.45, 0, 0.97, -0.55), caja(l(), 1.5, 0.42, 1.0, 0, 1.07, -0.6), caja(h(), 1.6, 0.1, 1.1, 0, 1.49, -0.6));
+    for (const x of [-1.05, -0.63, 0.63, 1.05]) g.add(caja(h(), 0.12, 0.85, 0.08, x, 0.12, 0.14));
+    for (const z of [-1.1, -0.55, 0.0]) g.add(caja(h(), 0.08, 0.85, 0.12, 1.16, 0.12, z));
+    for (const x of [-0.84, 0.84]) g.add(ventana(x, 0.36, 0.13, 0, 0.18, 0.4, false)); for (const z of [-0.82, -0.27]) g.add(ventana(1.155, 0.36, z, R, 0.18, 0.4, false));
+    for (const x of [-0.5, 0, 0.5]) g.add(ventana(x, 1.15, -0.1, 0, 0.2, 0.22, false));
+    // Entrada con pilares y gran paño del bando.
+    for (const x of [-0.42, -0.2, 0.2, 0.42]) g.add(caja(h(), 0.1, 0.85, 0.1, x, 0.12, 0.34));
+    g.add(caja(h(), 1.1, 0.12, 0.42, 0, 0.97, 0.26), puerta(0.3, 0.55, 0, 0.12, 0.13), caja(M.piedra(), 1.2, 0.07, 0.3, 0, 0.05, 0.6), caja(M.piedraOsc(), 1.34, 0.05, 0.26, 0, 0, 0.75));
+    const pano = (x, y, z, ry, w = 0.2, L = 0.62) => en(poli(equipo(0.78), [[-w, 0, 0], [w, 0, 0], [w, -L, 0.01], [-w, -L, 0.01]], [[0, 3, 2, 1]]), x, y, z, ry);
+    g.add(pano(-0.63, 0.98, 0.19, 0, 0.11), pano(0.63, 0.98, 0.19, 0, 0.11), pano(1.21, 0.98, -0.55, R, 0.15));
+    g.add(bandera(M.viga(), equipo(0.9), 0, 1.58, -0.6, 1.0, 0.85, 0.46));
+    // Tribuna de asamblea con bancos.
+    g.add(caja(M.maderaClara(), 0.5, 0.22, 0.4, -0.85, 0, 0.95), caja(equipo(0.7), 0.4, 0.26, 0.05, -0.85, 0.22, 1.12), caja(M.madera(), 0.24, 0.28, 0.12, -0.85, 0.22, 1.02), caja(M.madera(), 0.5, 0.04, 0.14, -0.85, 0.08, 1.25));
+    for (let i = 0; i < 3; i++) g.add(caja(M.madera(), 0.75, 0.04, 0.12, 0.45, 0.13, 0.95 + i * 0.2), caja(M.viga(), 0.05, 0.13, 0.1, 0.15, 0, 0.95 + i * 0.2), caja(M.viga(), 0.05, 0.13, 0.1, 0.75, 0, 0.95 + i * 0.2));
+    g.add(cajon(1.2, 0.75, 0, 0.22), barril(1.15, 1.05));
+    return g;
+  } },
+
+  puesto: { n: 1, alto: 2.0, armar() {
+    reseed(79);
+    const g = grupo();
+    for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(barra(M.viga(), [a * 0.34, 0, b * 0.34], [a * 0.22, 0.95, b * 0.22], 0.035));
+    for (const [a, b] of [[[-0.31, 0.24, 0.31], [0.25, 0.72, 0.25]], [[0.31, 0.24, 0.31], [-0.25, 0.72, 0.25]], [[0.31, 0.24, 0.31], [0.25, 0.72, -0.25]], [[0.31, 0.24, -0.31], [0.25, 0.72, 0.25]]]) g.add(barra(M.madera(), a, b, 0.018));
+    g.add(caja(M.maderaClara(), 0.64, 0.05, 0.64, 0, 0.94), caja(M.madera(), 0.6, 0.18, 0.04, 0, 0.99, 0.29), caja(M.madera(), 0.04, 0.18, 0.6, 0.29, 0.99, 0));
+    for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(barra(M.viga(), [a * 0.28, 0.95, b * 0.28], [a * 0.28, 1.4, b * 0.28], 0.022));
+    g.add(techoPiramide(M.paja(), 0.56, 0.56, 0.3, 0, 1.42, 0, 0.09), bola(metal('#c79a3c'), 0.075, 0.02, 1.22, 0.02, 1, 1.15, 1), cil(metal('#c79a3c'), 0.1, 0.05, 0.06, 0.02, 1.12, 0.02), bandera(M.viga(), equipo(0.88), 0, 1.65, 0, 0.6, 0.5, 0.3));
+    g.add(poli(equipo(0.75), [[-0.16, 0.92, 0.335], [0.16, 0.92, 0.335], [0.16, 0.5, 0.36], [0, 0.42, 0.365], [-0.16, 0.5, 0.36]], [[0, 4, 3, 2, 1]]), cajon(0.36, 0.3, 0, 0.14));
+    for (let i = 0; i < 7; i++) g.add(barra(M.viga(), [0.1, i * 0.135 + 0.05, 0.42 - i * 0.016], [-0.1, i * 0.135 + 0.05, 0.42 - i * 0.016], 0.013));
+    return g;
+  } },
+
+  // Muros: tramo a lo largo de x, a lo largo de z, y pilar para esquinas y puntas.
+  muroX: { n: 1, alto: 1.1, armar: () => muro(false) },
+  muroY: { n: 1, alto: 1.1, armar: () => muro(true) },
+  muroC: { n: 1, alto: 1.2, armar() { reseed(83); return grupo(caja(M.piedraOsc(), 0.9, 0.14, 0.9), caja(M.piedra(), 0.8, 0.72, 0.8, 0, 0.14), almenas(M.piedra(), 0.92, 0.92, 0, 0.84, 0, 3)); } },
+  puertaX: { n: 1, alto: 1.7, armar: () => porton(false) },
+  puertaY: { n: 1, alto: 1.7, armar: () => porton(true) },
+
+  feria: { n: 3, alto: 2.0, armar() {
+    reseed(89);
+    const g = grupo(), c = (k) => mat('tela', k, 1.4, 0.5);
+    const carpa = (x, z, r, h, a, b) => { const o = new THREE.Group(), n = 12; for (let i = 0; i < n; i++) { const t0 = (i / n) * 6.2832, t1 = ((i + 1) / n) * 6.2832, m = c(i % 2 ? a : b), p = (t, q, y) => [Math.cos(t) * q, y, Math.sin(t) * q]; o.add(poli(m, [p(t0, r, h * 0.5), p(t1, r, h * 0.5), [0, h, 0]], [[1, 0, 2]]), poli(m, [p(t0, r, h * 0.5), p(t1, r, h * 0.5), p(t1, r * 1.02, h * 0.5 - 0.1), p((t0 + t1) / 2, r * 1.02, h * 0.5 - 0.15), p(t0, r * 1.02, h * 0.5 - 0.1)], [[0, 1, 2, 3, 4]])); o.add(barra(M.viga(), [Math.cos(t0) * r * 0.95, 0, Math.sin(t0) * r * 0.95], [Math.cos(t0) * r * 0.95, h * 0.5, Math.sin(t0) * r * 0.95], 0.02)); } o.add(barra(M.viga(), [0, 0, 0], [0, h + 0.12, 0], 0.025), bola(metal('#c79a3c'), 0.045, 0, h + 0.14, 0), cil(M.maderaClara(), r * 0.6, r * 0.6, 0.25, 0, 0, 0, 16)); return en(o, x, 0, z); };
+    g.add(carpa(-0.25, -0.45, 0.78, 1.7, '#e0b43f', '#f0e6cc'), carpa(0.88, 0.45, 0.46, 1.1, '#5f9c57', '#f0e6cc'), carpa(-0.85, 0.75, 0.42, 1.0, '#8a5aa0', '#f0e6cc'));
+    g.add(cajon(0.1, 0.75, 0, 0.24), cajon(0.3, 0.95, 0, 0.2, 0.7), sacoG(0.0, 1.05), sacoG(-0.2, 0.95, 0, 0.9), barril(0.95, -0.5), barril(1.12, -0.38), barril(1.0, -0.25), lena(0.7, 1.12, 0.2));
+    for (let i = 0; i < 9; i++) { const t = i / 8, x = -0.9 + t * 1.8, y = 1.15 - Math.sin(t * Math.PI) * 0.18; g.add(poli(c(['#d9534a', '#e0b43f', '#5f9c57', '#4a7a8a'][i % 4]), [[x - 0.06, y, 1.2 - t * 0.35], [x + 0.06, y, 1.2 - t * 0.35], [x, y - 0.14, 1.2 - t * 0.35]], [[0, 2, 1]])); }
+    g.add(barra(M.viga(), [-0.95, 0, 1.22], [-0.95, 1.18, 1.22], 0.022), barra(M.viga(), [0.95, 0, 0.86], [0.95, 1.18, 0.86], 0.022));
+    return g;
+  } },
+
+  // Obras en construcción y ruinas, por tamaño.
+  obra1: { n: 1, alto: 1.0, armar: () => obra(1) }, obra2: { n: 2, alto: 1.4, armar: () => obra(2) }, obra3: { n: 3, alto: 1.7, armar: () => obra(3) },
+  ruina1: { n: 1, alto: 0.6, armar: () => ruina(1) }, ruina2: { n: 2, alto: 0.8, armar: () => ruina(2) }, ruina3: { n: 3, alto: 0.9, armar: () => ruina(3) },
 };
+
+function muro(girado) {
+  reseed(girado ? 81 : 82);
+  const g = grupo(caja(M.piedraOsc(), 1.0, 0.12, 0.62), caja(M.piedra(), 1.0, 0.62, 0.48, 0, 0.12), caja(M.piedraOsc(), 1.0, 0.05, 0.56, 0, 0.74));
+  for (const z of [-0.23, 0.23]) for (const x of [-0.36, 0, 0.36]) g.add(caja(M.piedra(), 0.2, 0.15, 0.1, x, 0.79, z));
+  if (girado) g.rotation.y = R;
+  return grupo(g);
+}
+function porton(girado) {
+  reseed(85);
+  const g = grupo();
+  for (const s of [-1, 1]) g.add(caja(M.piedraOsc(), 0.24, 0.12, 0.84, s * 0.38, 0, 0), caja(M.piedra(), 0.22, 0.9, 0.76, s * 0.39, 0.1, 0));
+  g.add(caja(M.piedra(), 1.0, 0.24, 0.76, 0, 0.78, 0), almenas(M.piedra(), 1.02, 0.86, 0, 1.02, 0, 3), caja(M.oscuro(), 0.56, 0.68, 0.3, 0, 0.1, 0));
+  const lado = girado ? 1 : 1;
+  for (let i = 0; i < 5; i++) g.add(barra(M.hierro(), [-0.22 + i * 0.11, 0.02, 0.2 * lado], [-0.22 + i * 0.11, 0.78, 0.2 * lado], 0.013));
+  for (let i = 0; i < 4; i++) g.add(barra(M.hierro(), [-0.28, 0.14 + i * 0.18, 0.2 * lado], [0.28, 0.14 + i * 0.18, 0.2 * lado], 0.013));
+  g.add(poli(equipo(0.78), [[-0.11, 1.0, 0.395], [0.11, 1.0, 0.395], [0.11, 0.7, 0.4], [0, 0.62, 0.4], [-0.11, 0.7, 0.4]], [[0, 4, 3, 2, 1]]));
+  if (girado) g.rotation.y = R;
+  return grupo(g, bandera(M.viga(), equipo(0.85), 0, 1.1, 0, 0.55, 0.4, 0.24));
+}
+function obra(n) {
+  reseed(90 + n);
+  const g = grupo(), r = n / 2 - 0.12, h = 0.5 + n * 0.3, k = n + 1;
+  for (let i = 0; i < n * 9; i++) g.add(bola(M.piedraOsc(), rnd(0.03, 0.06), rnd(-r, r), 0.02, rnd(-r, r), 1.3, 0.6, 1));
+  for (let i = 0; i <= k; i++) { const t = -r + (2 * r * i) / k; g.add(cil(M.viga(), 0.032, 0.03, h, t, 0, r), cil(M.viga(), 0.032, 0.03, h, r, 0, t), cil(M.viga(), 0.03, 0.028, h, t, 0, -r)); }
+  for (const y of [h * 0.48, h * 0.92]) g.add(barra(M.maderaClara(), [-r - 0.06, y, r], [r + 0.06, y, r], 0.024), barra(M.maderaClara(), [r, y, -r - 0.06], [r, y, r + 0.06], 0.024), barra(M.maderaClara(), [-r - 0.06, y, -r], [r, y, -r], 0.02));
+  g.add(caja(M.maderaClara(), r * 1.4, 0.03, 0.16, -r * 0.3, h * 0.5, r - 0.02), caja(M.maderaClara(), 0.16, 0.03, r * 1.2, r - 0.02, h * 0.5, -r * 0.3), barra(M.viga(), [-r, 0, r], [-r + 0.5 * r, h * 0.9, r], 0.018), barra(M.viga(), [r, 0, r], [r, h * 0.9, r * 0.3], 0.018));
+  g.add(lena(-r * 0.4, 0, 0.4), cajon(r * 0.45, r * 0.3, 0, 0.12 + n * 0.03));
+  for (let i = 0; i < n * 4; i++) g.add(caja(M.piedra(), 0.13, 0.08, 0.09, r * 0.1 + (i % 4) * 0.14, ((i / 4) | 0) * 0.08, -r * 0.35));
+  return g;
+}
+function ruina(n) {
+  reseed(95 + n);
+  const g = grupo(), r = n / 2 - 0.1, q = () => rnd() < 0.5 ? M.piedra() : M.piedraOsc(), carbon = () => liso('#2b221b');
+  for (let i = 0; i < 16 * n * n; i++) { const d = Math.sqrt(rnd(1)) * r, a = rnd(6.28), s = rnd(0.05, 0.17) * (1.15 - d / r * 0.5), o = caja(q(), s * 1.3, s * 0.8, s, Math.cos(a) * d, rnd(0, (1 - d / r) * 0.18 * n), Math.sin(a) * d); o.rotation.set(rnd(-0.5, 0.5), rnd(6), rnd(-0.5, 0.5)); g.add(o); }
+  for (let i = 0; i < 5 * n; i++) { const a = rnd(6.28), d = rnd(r * 0.7), L = rnd(0.2, 0.45) * Math.sqrt(n), x = Math.cos(a) * d, z = Math.sin(a) * d, b = rnd(6.28); g.add(barra(carbon(), [x, 0.05, z], [x + Math.cos(b) * L, rnd(0.1, 0.22) * n * 0.8, z + Math.sin(b) * L], 0.028)); }
+  if (n > 1) g.add(caja(M.piedra(), 0.12, 0.3 + n * 0.09, r * 0.8, -r * 0.8, 0, -r * 0.4), caja(M.piedra(), r * 0.7, 0.2 + n * 0.07, 0.12, -r * 0.4, 0, -r * 0.8));
+  return g;
+}

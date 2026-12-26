@@ -1,194 +1,327 @@
-/** Barra de recursos, botones rápidos, panel de acciones y minimapa. */
-import { unitCost, whyNot, whyNotBuild, type Command } from '../sim/commands';
+/** Interfaz de la partida: barra de recursos, órdenes, ficha de lo elegido, minimapa y mandos del espectador. */
+import { COLOR_CSS } from '../iso/escena';
 import { bureaucracy, productionSpeed, taskCounts } from '../sim/civ';
-import { BUILDINGS, CIVS, DT, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { marketGain, unitCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
+import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { isTired, popCap, popUsed } from '../sim/state';
-import type { Building, State, Unit } from '../sim/types';
-import { h } from './dom';
+import type { Building, Entity, Stance, State, Unit } from '../sim/types';
+import { h, poner, reloj } from './dom';
+import { icono, RES_ICONO, retrato, type Icono } from './iconos';
 import { RES_NAME } from './screens';
 
-export type Mode = { t: 'normal' } | { t: 'buildMenu' } | { t: 'place' } | { t: 'rally'; building: number } | { t: 'priority' };
+export type Mode =
+  | { t: 'normal' | 'buildMenu' | 'priority' | 'patrol' | 'move' | 'garrison' }
+  | { t: 'place'; type: BuildingType }
+  | { t: 'rally'; building: number };
 
 export interface HudHost {
   state(): State;
+  /** Bando propio, o -1 si está mirando. */
+  lado(): number;
   selection(): Set<number>;
   mode(): Mode;
   setMode(m: Mode): void;
   order(c: Command): boolean;
   startPlacing(type: BuildingType): void;
   confirmPlacing(): void;
+  /** Cuánto falta decidir de lo que se está ubicando: tramos de muralla trazados. */
+  tramos(): number;
   idleWorker(): void;
   army(): void;
   base(): void;
   pause(): void;
-  deselect(): void;
+  select(ids: number[]): void;
   focus(x: number, y: number): void;
   toast(text: string): void;
+  formacion: Formation;
+  grupos: Map<number, number[]>;
+  grupo(n: number, asignar: boolean): void;
+  ultimoAviso(): void;
+  espectador: {
+    velocidad(): number; cambiar(paso: number): void; pausado(): boolean; pausar(): void;
+    vista(): number; ver(lado: number): void; sigue(): boolean; seguir(): void; estadisticas(): void;
+  };
 }
 
-const COST_ICON: Record<Res, string> = { comida: '🍎', materiales: '🪵', metal: '⚙️' };
-const costText = (c: Cost) => RESOURCES.filter((r) => c[r]).map((r) => `${COST_ICON[r]}${c[r]}`).join(' ');
-const BUILD_ORDER: BuildingType[] = ['vivienda', 'deposito', 'granja', 'cuartel', 'torre', 'taller', 'manufactura', 'lonja', 'comunal', 'consejo', 'puesto'];
+interface Btn {
+  label: string; run: () => void;
+  icono?: Icono; img?: string;
+  cost?: Cost; off?: string; cls?: string; desc?: string; n?: string;
+  /** Los que no cierran el menú ni se cuentan para la página. */
+  fijo?: boolean;
+}
+
+const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'puesto', 'torre', 'taller', 'mercado', 'muralla', 'puerta'];
+const TECLAS = 'QWERTASDFGZXCVB';
+const ACTITUD: Record<Stance, [string, string, Stance]> = {
+  agresiva: ['Agresiva', 'Persiguen a lo que ven.', 'defensiva'],
+  defensiva: ['Defensiva', 'Pelean cerca y vuelven a su lugar.', 'quieta'],
+  quieta: ['Quietos', 'No se mueven: solo pegan a lo que alcanzan.', 'agresiva'],
+};
+const FORMACION: Record<Formation, [string, string, Formation]> = {
+  cuadro: ['Cuadro', 'Avanzan juntos y compactos.', 'linea'],
+  linea: ['Línea', 'Frente ancho, buena para tiradores.', 'suelta'],
+  suelta: ['Suelta', 'Separados: la artillería les pega menos.', 'cuadro'],
+};
+const jobName = (id: string) => UNITS[id as UnitType]?.nombre ?? RULES.upgrades[id as Upgrade]?.nombre ?? 'Era nueva';
+export const costo = (c: Cost, tengo?: Record<Res, number>) =>
+  h('span', { class: 'costo' }, ...RESOURCES.filter((r) => c[r]).map((r) => h('span', { class: tengo && tengo[r] < c[r]! ? 'falta' : '' }, icono(RES_ICONO[r]), c[r])));
 
 export class Hud {
   root: HTMLElement;
-  minimap = h('canvas', { class: 'mini', width: 256, height: 256 });
-  private res = h('div', { class: 'recursos' });
-  private info = h('div', { class: 'info' });
-  private actions = h('div', { class: 'acciones' });
-  private alert = h('button', { class: 'alerta oculto' }, '⚠ ¡Te atacan!');
-  private idle: HTMLButtonElement;
-  private signature = '';
+  minimap = h('canvas', { class: 'mini', width: 400, height: 200, 'aria-label': 'Minimapa' });
+  private barra = h('div', { class: 'barra' });
+  private grilla = h('div', { class: 'grilla' });
+  private guia = h('div', { class: 'guia oculto' });
+  private ficha = h('div', { class: 'ficha-sel oculto' });
+  private izquierda: HTMLElement;
+  private rapidos = h('div', { class: 'rapidos' });
+  private grupos = h('div', { class: 'grupos' });
+  private mandos = h('div', { class: 'mandos' });
+  private aviso = h('button', { class: 'aviso-ataque oculto' }, icono('campana'), '¡Te atacan!');
+  private ayuda = h('div', { class: 'ayuda oculto' });
+  private pagina = 0; private contexto = ''; private apretado = false; private vende: Res = 'materiales';
+  private visibles: Btn[] = [];
 
   constructor(private host: HudHost) {
-    this.idle = h('button', { class: 'rapido', 'aria-label': 'Trabajador inactivo', onclick: () => host.idleWorker() }, '💤');
-    this.alert.addEventListener('click', () => {
-      const a = host.state().players[0].alert;
-      if (a) host.focus(a.x, a.y);
-    });
-    this.root = h('div', { class: 'hud' },
-      h('div', { class: 'arriba' }, this.res, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, '⏸')),
-      this.alert,
-      h('div', { class: 'izquierda' },
-        h('div', { class: 'rapidos' }, this.idle,
-          h('button', { class: 'rapido', 'aria-label': 'Todo el ejército', onclick: () => host.army() }, '⚔️'),
-          h('button', { class: 'rapido', 'aria-label': 'Ir a la base', onclick: () => host.base() }, '🏠')),
-        this.minimap),
-      h('div', { class: 'derecha' }, this.info, this.actions));
+    this.aviso.addEventListener('click', () => host.ultimoAviso());
+    this.izquierda = h('div', { class: 'abajo-izq' }, this.mandos, this.grupos, this.guia, h('div', { class: 'panel' }, this.grilla, this.ficha));
+    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.barra, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.aviso, this.izquierda,
+      h('div', { class: 'abajo-der' }, this.rapidos, h('div', { class: 'marco-mini' }, this.minimap)), this.ayuda);
+    // Mientras se aprieta un botón no se rearma nada: si no, el toque se pierde.
+    this.root.addEventListener('pointerdown', () => { this.apretado = true; });
+    const soltar = () => { setTimeout(() => { this.apretado = false; }, 60); };
+    window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
   }
 
-  /** Se llama varias veces por segundo; solo rearma los botones si algo cambió. */
-  update() {
-    const s = this.host.state();
-    const pl = s.players[0];
-    const secs = Math.floor(s.tick * DT);
-    const bur = bureaucracy(s, 0);
-    this.res.replaceChildren(
-      ...RESOURCES.map((r) => h('span', { title: RES_NAME[r] }, `${COST_ICON[r]} ${Math.floor(pl.res[r])}`)),
-      h('span', {}, `👥 ${popUsed(s, 0)}/${popCap(s, 0)}`),
-      h('span', {}, RULES.eras[pl.era - 1].nombre),
-      h('span', {}, `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`),
-      bur > 0 ? h('span', { class: 'mal' }, `📋 -${Math.round(bur * 100)}%`) : '');
-    const idle = s.ents.filter((e) => e.kind === 'unit' && e.owner === 0 && e.type === 'trabajador' && e.order.t === 'idle').length;
-    this.idle.textContent = idle ? `💤 ${idle}` : '💤';
-    this.idle.classList.toggle('aviso', idle > 0);
-    this.alert.classList.toggle('oculto', !(pl.alert && s.tick - pl.alert.tick < 50));
+  /** Atajo de teclado: devuelve si había un botón para esa tecla. */
+  tecla(k: string) {
+    const i = TECLAS.indexOf(k.toUpperCase()), b = i >= 0 ? this.visibles[i] : undefined;
+    if (!b) return false;
+    this.usar(b);
+    return true;
+  }
+  private usar(b: Btn) { this.ayuda.classList.add('oculto'); if (b.off) this.host.toast(b.off); else b.run(); this.apretado = false; this.update(); }
+  reiniciar() { this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos]) delete e.dataset.k; }
 
-    const { info, buttons } = this.panel(s);
-    if (this.info.textContent !== info) this.info.textContent = info;
-    this.info.classList.toggle('oculto', !info);
-    const signature = buttons.map((b) => `${b.label}|${b.sub}|${b.off ?? ''}|${b.cls ?? ''}`).join('~');
-    if (signature === this.signature) return;
-    this.signature = signature;
-    this.actions.replaceChildren(...buttons.map((b) => {
-      const el = h('button', { class: `accion ${b.cls ?? ''} ${b.off ? 'apagado' : ''}` },
-        h('b', {}, b.label), b.sub ? h('small', {}, b.sub) : '');
-      el.addEventListener('click', () => { if (b.off) this.host.toast(b.off); else b.run(); this.signature = ''; this.update(); });
+  /** Se llama varias veces por segundo; solo toca lo que cambió. */
+  update() {
+    if (this.apretado) return;
+    const s = this.host.state(), lado = this.host.lado();
+    this.root.classList.toggle('mirando', lado < 0);
+    if (lado < 0) this.espectador(s); else this.jugador(s, lado);
+    this.fichaDe(s, s.ents.filter((e) => this.host.selection().has(e.id)));
+  }
+
+  private jugador(s: State, p: number) {
+    const pl = s.players[p], cuenta = taskCounts(s)[p], usado = popUsed(s, p), tope = popCap(s, p), bur = bureaucracy(s, p);
+    poner(this.barra, [RESOURCES.map((r) => `${Math.floor(pl.res[r])},${cuenta[r]}`), usado, tope, pl.era, Math.floor(s.tick / 10), bur].join('|'), () => [
+      ...RESOURCES.map((r) => h('span', { class: 'rec', title: `${RES_NAME[r]}: ${cuenta[r]} trabajando` }, icono(RES_ICONO[r]), h('b', {}, Math.floor(pl.res[r])), h('small', {}, cuenta[r]))),
+      h('span', { class: `rec ${usado >= tope ? 'falta' : ''}`, title: 'Población' }, icono('poblacion'), h('b', {}, `${usado}/${tope}`)),
+      h('span', { class: 'rec era', title: 'Era' }, icono('era'), h('b', {}, RULES.eras[pl.era - 1].nombre)),
+      h('span', { class: 'rec', title: 'Tiempo' }, icono('reloj'), h('b', {}, reloj(s.tick))),
+      bur > 0 && h('span', { class: 'rec falta' }, `Burocracia −${Math.round(bur * 100)}%`),
+    ]);
+    const quietos = s.ents.filter((e) => e.kind === 'unit' && e.owner === p && e.type === 'trabajador' && e.order.t === 'idle').length;
+    const refugio = s.ents.some((e) => e.kind === 'building' && e.owner === p && e.inside.some((u) => u.type === 'trabajador'));
+    const cansados = pl.civ === 'talleres' ? s.ents.filter((e) => e.kind === 'unit' && e.owner === p && isTired(s, e)).length : 0;
+    poner(this.rapidos, `${quietos}|${refugio}|${cansados}|${pl.civ}`, () => {
+      const b = (i: Icono, t: string, run: () => void, n = 0, cls = '') => h('button', { class: `rapido ${cls}`, title: t, 'aria-label': t, onclick: run }, icono(i), n > 0 && h('em', {}, n));
+      return [
+        cansados > 0 && b('rotar', 'Rotar a los cansados', () => { this.host.order({ t: 'rotate' }); }, cansados, 'llama'),
+        pl.civ === 'comuna' && b('prioridad', 'Prioridades de la Comuna', () => this.host.setMode({ t: 'priority' })),
+        b('ocioso', 'Trabajador inactivo', () => this.host.idleWorker(), quietos, quietos ? 'llama' : ''),
+        b('ejercito', 'Todo el ejército', () => this.host.army()),
+        b('base', 'Ir a la Sede', () => this.host.base()),
+        b('campana', refugio ? 'Que vuelvan al trabajo' : 'Refugiar a los trabajadores', () => { if (this.host.order({ t: 'bell' })) this.host.toast(refugio ? 'Vuelven al trabajo' : 'Los trabajadores se refugian'); }, 0, refugio ? 'llama' : ''),
+      ];
+    });
+    const tropa = s.ents.some((e) => e.kind === 'unit' && e.owner === p && this.host.selection().has(e.id) && isTroop(e.type));
+    const g = [1, 2, 3, 4].filter((n) => tropa || this.host.grupos.get(n)?.length);
+    poner(this.grupos, g.map((n) => `${n}:${this.host.grupos.get(n)?.length ?? 0}`).join() + tropa, () => g.map((n) => {
+      const cant = this.host.grupos.get(n)?.length ?? 0;
+      const b = h('button', { class: `grupo-n ${cant ? '' : 'vacio'}`, 'aria-label': `Grupo ${n}` }, n, cant > 0 && h('em', {}, cant));
+      this.mantener(b, () => this.host.grupo(n, true), () => (cant ? this.host.grupo(n, false) : this.host.grupo(n, true)));
+      return b;
+    }));
+    this.aviso.classList.toggle('oculto', !(pl.alert && s.tick - pl.alert.tick < 50));
+    this.mandos.replaceChildren(); delete this.mandos.dataset.k;
+    this.ordenes(s, p);
+  }
+
+  /** Toque corto o mantenido sobre un botón. */
+  private mantener(b: HTMLElement, largo: () => void, corto: () => void) {
+    let t = 0, hecho = false;
+    b.addEventListener('pointerdown', () => { hecho = false; t = window.setTimeout(() => { hecho = true; largo(); }, 420); });
+    const fin = () => clearTimeout(t);
+    b.addEventListener('pointerup', fin); b.addEventListener('pointerleave', fin); b.addEventListener('pointercancel', fin);
+    b.addEventListener('click', () => { if (!hecho) corto(); });
+  }
+
+  // ---------- grilla de órdenes ----------
+  private ordenes(s: State, p: number) {
+    const { titulo, botones, contexto } = this.panel(s, p);
+    if (contexto !== this.contexto) { this.contexto = contexto; this.pagina = 0; }
+    const lugar = window.innerHeight < 480 ? 10 : 15;
+    let lista = botones;
+    if (botones.length > lugar) {
+      const fijos = botones.filter((b) => b.fijo), sueltos = botones.filter((b) => !b.fijo), k = lugar - fijos.length - 1, n = Math.ceil(sueltos.length / k);
+      this.pagina %= n;
+      lista = [...sueltos.slice(this.pagina * k, (this.pagina + 1) * k), { label: `Más ${this.pagina + 1}/${n}`, icono: 'mas', run: () => { this.pagina = (this.pagina + 1) % n; } }, ...fijos];
+    }
+    this.visibles = lista;
+    this.guia.classList.toggle('oculto', !titulo); if (this.guia.textContent !== titulo) this.guia.textContent = titulo;
+    const pl = s.players[p];
+    const clave = lista.map((b) => `${b.label}|${b.off ?? ''}|${b.cls ?? ''}|${b.n ?? ''}|${b.cost ? RESOURCES.map((r) => +(pl.res[r] < (b.cost![r] ?? 0))).join('') : ''}`).join('~') + (retrato('sede', p) ? 1 : 0);
+    this.grilla.classList.toggle('oculto', !lista.length);
+    this.grilla.style.setProperty('--n', String(Math.min(5, lista.length)));
+    poner(this.grilla, clave, () => lista.map((b, i) => {
+      const el = h('button', { class: `orden ${b.cls ?? ''} ${b.off ? 'apagado' : ''}`, 'aria-label': b.label, 'aria-disabled': b.off ? 'true' : undefined },
+        b.img ? h('img', { src: b.img, alt: '', draggable: 'false' }) : b.icono ? icono(b.icono) : '',
+        h('span', { class: 'rotulo' }, b.label), b.cost && Object.keys(b.cost).length ? costo(b.cost, pl.res) : '',
+        b.n ? h('em', {}, b.n) : '', h('kbd', {}, TECLAS[i]));
+      const mostrar = () => {
+        this.ayuda.replaceChildren(h('b', {}, b.label), b.cost ? costo(b.cost, pl.res) : '', b.desc ? h('p', {}, b.desc) : '', b.off ? h('p', { class: 'falta' }, b.off) : '');
+        this.ayuda.classList.remove('oculto');
+        const r = el.getBoundingClientRect(); this.ayuda.style.left = `${Math.max(8, Math.min(innerWidth - this.ayuda.offsetWidth - 8, r.left))}px`; this.ayuda.style.bottom = `${innerHeight - r.top + 8}px`;
+      };
+      const ocultar = () => this.ayuda.classList.add('oculto');
+      el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mostrar(); });
+      el.addEventListener('pointerleave', ocultar); el.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') ocultar(); });
+      this.mantener(el, mostrar, () => this.usar(b));
       return el;
     }));
   }
 
-  private panel(s: State): { info: string; buttons: Btn[] } {
-    const host = this.host;
-    const pl = s.players[0];
-    const mode = host.mode();
-    const sel = s.ents.filter((e) => host.selection().has(e.id));
-    const units = sel.filter((e): e is Unit => e.kind === 'unit');
-    const building = sel.find((e): e is Building => e.kind === 'building');
-    const buttons: Btn[] = [];
-    const add = (label: string, run: () => void, extra: Partial<Btn> = {}) => buttons.push({ label, sub: '', run, ...extra });
-    const back = () => host.setMode({ t: 'normal' });
+  private panel(s: State, p: number): { titulo: string; botones: Btn[]; contexto: string } {
+    const host = this.host, pl = s.players[p], mode = host.mode(), botones: Btn[] = [];
+    const mios = s.ents.filter((e) => e.owner === p && host.selection().has(e.id));
+    const units = mios.filter((e): e is Unit => e.kind === 'unit'), b = mios.find((e): e is Building => e.kind === 'building');
+    const ids = units.map((u) => u.id), add = (label: string, run: () => void, extra: Partial<Btn> = {}) => botones.push({ label, run, ...extra });
+    const normal = () => host.setMode({ t: 'normal' }), dar = (c: Command) => { if (!host.order(c)) host.toast('No se pudo'); };
+    const r = (titulo: string) => ({ titulo, botones, contexto: `${mode.t}|${b?.id ?? ''}|${[...new Set(units.map((u) => u.type))].join()}` });
 
     if (mode.t === 'place') {
-      add('✓ Construir', () => host.confirmPlacing(), { cls: 'si' });
-      add('✗ Cancelar', back, { cls: 'no' });
-      return { info: 'Arrastrá el edificio a su lugar.', buttons };
+      const muro = mode.type === 'muralla', n = host.tramos();
+      if (!muro) add('Construir', () => host.confirmPlacing(), { icono: 'aceptar', cls: 'si' });
+      add(muro ? 'Listo' : 'Cancelar', normal, { icono: muro ? 'aceptar' : 'cancelar', cls: muro ? 'si' : 'no' });
+      return r(muro ? (n ? `${n} tramos: ${n * BUILDINGS.muralla.cost.piedra!} de piedra` : 'Arrastrá sobre el mapa para trazar la muralla.') : `${BUILDINGS[mode.type].nombre}: arrastralo a su lugar y confirmá.`);
     }
-    if (mode.t === 'rally') {
-      add('✗ Cancelar', back, { cls: 'no' });
-      return { info: 'Tocá el punto de reunión.', buttons };
-    }
+    const pide = { rally: 'Elegí el punto de reunión.', patrol: 'Elegí hasta dónde patrullar.', move: 'Elegí a dónde ir sin pelear.', garrison: 'Elegí la Sede o una Torre para refugiarse.' } as Record<string, string>;
+    if (pide[mode.t]) { add('Cancelar', normal, { icono: 'cancelar', cls: 'no' }); return r(pide[mode.t]); }
     if (mode.t === 'priority') {
       const w = pl.priorities;
-      add(w ? 'Automático ✓' : 'Manual', () => host.order({ t: 'priority', weights: w ? null : { comida: 45, materiales: 40, metal: 15 } }), { cls: w ? 'si' : '' });
+      add(w ? 'Reparto solo' : 'A mano', () => host.order({ t: 'priority', weights: w ? null : { comida: 45, materiales: 35, metal: 12, piedra: 8 } }), { icono: w ? 'aceptar' : 'frenar', cls: w ? 'si' : '', desc: 'Con el reparto solo, los trabajadores se distribuyen según estas prioridades.' });
       if (w) {
-        for (const r of RESOURCES) {
-          add(`${COST_ICON[r]} +`, () => host.order({ t: 'priority', weights: { ...w, [r]: w[r] + 15 } }), { sub: `${Math.round(w[r])}` });
-          add(`${COST_ICON[r]} −`, () => host.order({ t: 'priority', weights: { ...w, [r]: Math.max(0, w[r] - 15) } }));
-        }
+        const total = RESOURCES.reduce((a, x) => a + w[x], 0) || 1;
+        for (const x of RESOURCES) add(`Más ${RES_NAME[x].toLowerCase()}`, () => host.order({ t: 'priority', weights: { ...w, [x]: w[x] + 15 } }), { icono: RES_ICONO[x], n: `${Math.round((w[x] / total) * 100)}%` });
+        for (const x of RESOURCES) add(`Menos ${RES_NAME[x].toLowerCase()}`, () => host.order({ t: 'priority', weights: { ...w, [x]: Math.max(0, w[x] - 15) } }), { icono: RES_ICONO[x], cls: 'menos' });
       }
-      add('Listo', back);
-      return { info: 'Prioridades de la Comuna: los trabajadores se reparten solos.', buttons };
+      add('Volver', normal, { icono: 'volver', fijo: true });
+      return r('Prioridades de la Comuna');
     }
     if (mode.t === 'buildMenu' && units.some((u) => u.type === 'trabajador')) {
-      for (const type of BUILD_ORDER) {
-        const def = BUILDINGS[type];
-        if (def.civ && def.civ !== pl.civ) continue;
-        add(def.nombre, () => host.startPlacing(type), { sub: costText(def.cost), off: whyNotBuild(s, 0, type) ? `${whyNotBuild(s, 0, type)}. ${def.desc}` : undefined });
+      for (const type of CONSTRUIR) {
+        const d = BUILDINGS[type];
+        if (d.civ && d.civ !== pl.civ) continue;
+        add(d.nombre, () => host.startPlacing(type), { img: retrato(type, p, pl.era), cost: d.cost, off: whyNotBuild(s, p, type) ?? undefined, desc: d.desc });
       }
-      add('Volver', back);
-      return { info: '', buttons };
+      add('Volver', normal, { icono: 'volver', fijo: true });
+      return r('');
     }
 
-    let info = '';
-    if (building) {
-      const def = BUILDINGS[building.type];
-      info = `${def.nombre} · ${Math.ceil(building.hp)}/${def.hp}`;
-      if (!building.done) info += ` · en obra ${Math.floor(building.progress * 100)}%`;
-      if (building.queue.length) {
-        const speed = productionSpeed(s, building);
-        info += ` · cola: ${building.queue.map((j) => jobName(j.id)).join(', ')} (${Math.ceil(building.queue[0].left / speed)} s)`;
-        if (speed < 0.999) info += ' · frenado';
-      }
-      if (building.done) {
-        const act = (label: string, t: 'unit' | 'age' | 'upgrade', id: string, cost: Cost, c: Command) => {
-          const why = whyNot(s, 0, building, t, id);
-          add(label, () => { if (!host.order(c)) host.toast('No se pudo'); }, { sub: costText(cost), off: why ?? undefined });
-        };
-        for (const [id, u] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) {
-          if (u.at === building.type) act(u.nombre, 'unit', id, unitCost(s, 0, id), { t: 'train', building: building.id, unit: id });
+    if (b) {
+      const act = (label: string, t: 'unit' | 'age' | 'upgrade', id: string, cost: Cost, c: Command, extra: Partial<Btn>) => add(label, () => dar(c), { cost, off: whyNot(s, p, b, t, id) ?? undefined, ...extra });
+      if (b.done) {
+        for (const [id, u] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) if (u.at === b.type) {
+          const n = b.queue.filter((j) => j.id === id).length;
+          act(u.nombre, 'unit', id, unitCost(s, p, id), { t: 'train', building: b.id, unit: id }, { img: retrato(id, p), desc: u.desc, n: n ? String(n) : '' });
         }
-        if (building.type === 'sede') {
-          const next = RULES.eras[pl.era];
-          if (next) act(`Era ${next.nombre}`, 'age', 'era', next.cost!, { t: 'age' });
+        const sig = RULES.eras[pl.era];
+        if (b.type === 'sede' && sig) act(`Era ${sig.nombre}`, 'age', 'era', sig.cost!, { t: 'age' }, { icono: 'era', cls: 'dorado', desc: 'Abre edificios, tropas y mejoras nuevas.' });
+        if (b.type === 'taller') for (const [id, u] of Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]) if (!pl.upgrades.includes(id)) act(u.nombre, 'upgrade', id, u.cost, { t: 'upgrade', id }, { icono: id, desc: u.desc });
+        if (b.type === 'mercado') {
+          const { lot } = RULES.market;
+          for (const x of RESOURCES) add(RES_NAME[x], () => { this.vende = x; }, { icono: RES_ICONO[x], cls: x === this.vende ? 'elegido' : '', n: '−', desc: `Vender ${RES_NAME[x].toLowerCase()} de a ${lot}.` });
+          for (const x of RESOURCES) if (x !== this.vende) add(RES_NAME[x], () => dar({ t: 'market', sell: this.vende, buy: x }), { icono: RES_ICONO[x], cls: 'si', n: `+${marketGain(s, p, this.vende, x)}`, off: pl.res[this.vende] < lot ? `Necesitás ${lot} de ${RES_NAME[this.vende].toLowerCase()}` : undefined });
         }
-        if (building.type === 'taller') {
-          for (const [id, u] of Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]) {
-            if (!pl.upgrades.includes(id)) act(u.nombre, 'upgrade', id, u.cost, { t: 'upgrade', id });
-          }
-        }
-        if (['sede', 'cuartel', 'taller'].includes(building.type)) add('🚩 Reunión', () => host.setMode({ t: 'rally', building: building.id }));
+        if (['sede', 'cuartel', 'taller', 'lonja'].includes(b.type)) add('Reunión', () => host.setMode({ t: 'rally', building: b.id }), { icono: 'reunion', desc: 'Punto al que van las unidades nuevas.' });
+        if (b.inside.length) add('Que salgan', () => dar({ t: 'leave', building: b.id }), { icono: 'salir', n: String(b.inside.length) });
       }
-      if (building.queue.length) add('Cancelar último', () => host.order({ t: 'cancel', building: building.id }), { cls: 'no' });
-      else if (!building.done) add('Cancelar obra', () => host.order({ t: 'cancel', building: building.id }), { cls: 'no' });
-      add('Cerrar', () => host.deselect());
-    } else if (units.length) {
-      if (units.length === 1) {
-        const u = units[0];
-        const def = UNITS[u.type];
-        info = `${def.nombre} · ${Math.ceil(u.hp)}/${def.hp} · ${isTired(s, u) ? 'cansado: rotá' : def.desc}`;
-      } else {
-        const n: Record<string, number> = {};
-        for (const u of units) n[u.type] = (n[u.type] ?? 0) + 1;
-        info = Object.entries(n).map(([t, k]) => `${k} ${UNITS[t as UnitType].nombre}`).join(' · ');
-      }
-      if (units.some((u) => u.type === 'trabajador')) add('🔨 Construir', () => host.setMode({ t: 'buildMenu' }), { cls: 'principal' });
-      add('✋ Frenar', () => host.order({ t: 'stop', ids: units.map((u) => u.id) }));
-      add('Soltar', () => host.deselect());
+      if (b.queue.length) add('Cancelar último', () => dar({ t: 'cancel', building: b.id }), { icono: 'cancelar', cls: 'no', desc: 'Devuelve lo que costó.' });
+      else if (!b.done) add('Cancelar obra', () => dar({ t: 'cancel', building: b.id }), { icono: 'cancelar', cls: 'no', desc: 'Devuelve lo que costó.' });
+      return r(b.type === 'mercado' && b.done ? `Vendés 100 de ${RES_NAME[this.vende].toLowerCase()} y comprás:` : '');
     }
+    if (units.length) {
+      const tropas = units.filter((u) => isTroop(u.type)), obreros = units.some((u) => u.type === 'trabajador');
+      if (obreros) add('Construir', () => host.setMode({ t: 'buildMenu' }), { icono: 'construir', cls: 'dorado' });
+      if (tropas.length) {
+        add('Patrullar', () => host.setMode({ t: 'patrol' }), { icono: 'patrulla', desc: 'Van y vienen entre dos puntos, atacando lo que ven.' });
+        const [n, d, sig] = ACTITUD[tropas[0].stance];
+        add(n, () => dar({ t: 'stance', ids, stance: sig }), { icono: tropas[0].stance, desc: `${d} Tocá para cambiar.` });
+        const [fn, fd, fsig] = FORMACION[host.formacion];
+        add(fn, () => { host.formacion = fsig; }, { icono: host.formacion, desc: `Formación. ${fd} Tocá para cambiar.` });
+      }
+      add('Ir sin pelear', () => host.setMode({ t: 'move' }), { icono: 'mover', desc: 'Se mueven sin frenar a pelear: sirve para retirarse.' });
+      add('Frenar', () => dar({ t: 'stop', ids }), { icono: 'frenar' });
+      add('Refugiar', () => host.setMode({ t: 'garrison' }), { icono: 'guarnecer', desc: 'Entran a la Sede o a una Torre. Adentro se curan y la Torre tira más.' });
+      add('Soltar', () => host.select([]), { icono: 'cancelar' });
+    }
+    return r('');
+  }
 
-    if (pl.civ === 'talleres') {
-      const tired = s.ents.filter((e) => e.kind === 'unit' && e.owner === 0 && isTired(s, e)).length;
-      if (tired) add(`🔄 Rotar (${tired})`, () => host.order({ t: 'rotate' }), { cls: 'aviso' });
-      if (building?.type === 'sede') {
-        const c = taskCounts(s)[0];
-        info += ` · por tarea: ${RESOURCES.map((r) => `${COST_ICON[r]}${c[r]}${c[r] >= CIVS.talleres.groupMin ? '★' : ''}`).join(' ')}`;
-      }
+  // ---------- ficha de lo elegido ----------
+  private fichaDe(s: State, sel: Entity[]) {
+    this.ficha.classList.toggle('oculto', !sel.length);
+    if (!sel.length) return;
+    const e = sel[0], era = s.players[e.owner].era;
+    const barra = (f: number, cls = '') => h('div', { class: `vida ${cls}` }, h('i', { style: `width:${Math.round(f * 100)}%` }));
+    if (sel.length > 1) {
+      const n = new Map<UnitType, Unit[]>();
+      for (const u of sel) if (u.kind === 'unit') n.set(u.type, [...(n.get(u.type) ?? []), u]);
+      const hp = sel.reduce((a, u) => a + u.hp, 0), max = sel.reduce((a, u) => a + (u.kind === 'unit' ? UNITS[u.type].hp : 0), 0);
+      poner(this.ficha, `g|${[...n].map(([t, l]) => t + l.length).join()}|${Math.round((hp / max) * 40)}`, () => [
+        h('div', { class: 'varios' }, ...[...n].map(([t, l]) => h('button', { class: 'tipo', title: UNITS[t].nombre, 'aria-label': `Solo ${UNITS[t].nombre}`, onclick: () => this.host.select(l.map((u) => u.id)) }, h('img', { src: retrato(t, e.owner), alt: '' }), h('em', {}, l.length)))),
+        barra(hp / max), h('small', {}, `${sel.length} unidades`)]);
+      return;
     }
-    if (pl.civ === 'comuna') add('📊 Prioridades', () => host.setMode({ t: 'priority' }));
-    return { info, buttons };
+    if (e.kind === 'unit') {
+      const d = UNITS[e.type], cansa = isTired(s, e), lleva = e.carry >= 1 && e.carryRes ? `Lleva ${Math.floor(e.carry)} de ${RES_NAME[e.carryRes].toLowerCase()}` : '';
+      poner(this.ficha, `u|${e.id}|${Math.ceil(e.hp)}|${cansa}|${lleva}`, () => [
+        h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner), alt: '' }), h('div', {}, h('b', {}, d.nombre), barra(e.hp / d.hp), h('small', {}, `${Math.ceil(e.hp)}/${d.hp}`))),
+        h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), d.dmg), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : ''),
+        h('small', { class: cansa ? 'falta' : 'desc' }, cansa ? 'Cansado: tocá Rotar' : lleva || d.desc)]);
+      return;
+    }
+    const d = BUILDINGS[e.type], j = e.queue[0], ritmo = j ? productionSpeed(s, e) : 1, falta = j ? Math.ceil(j.left / Math.max(0.05, ritmo)) : 0;
+    poner(this.ficha, `b|${e.id}|${Math.ceil(e.hp)}|${e.done || Math.floor(e.progress * 50)}|${e.queue.map((q) => q.id).join()}|${falta}|${e.inside.length}|${era}`, () => [
+      h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner, era), alt: '' }), h('div', {}, h('b', {}, d.nombre), barra(e.hp / d.hp), h('small', {}, `${Math.ceil(e.hp)}/${d.hp}`))),
+      !e.done ? h('div', {}, barra(e.progress, 'obra'), h('small', {}, `En obra: ${Math.floor(e.progress * 100)}%`))
+        : j ? h('div', {}, h('div', { class: 'cola' }, ...e.queue.map((q) => (UNITS[q.id as UnitType] ? h('img', { src: retrato(q.id as UnitType, e.owner), alt: q.id }) : icono(q.t === 'age' ? 'era' : (q.id as Upgrade), 'ico cola-i')))),
+          barra(1 - j.left / j.total, 'obra'), h('small', { class: ritmo < 0.999 ? 'falta' : '' }, `${jobName(j.id)}: ${falta} s${ritmo < 0.999 ? ' (frenado)' : ''}`))
+          : h('small', { class: 'desc' }, d.hold ? `${e.inside.length}/${d.hold} adentro. ${d.desc}` : d.desc)]);
+  }
+
+  // ---------- espectador ----------
+  private espectador(s: State) {
+    const E = this.host.espectador;
+    this.grilla.classList.add('oculto'); this.guia.classList.add('oculto'); this.aviso.classList.add('oculto');
+    this.visibles = []; this.grupos.replaceChildren(); this.rapidos.replaceChildren(); delete this.grupos.dataset.k; delete this.rapidos.dataset.k;
+    const filas = [0, 1].map((p) => {
+      const pl = s.players[p], ej = s.ents.reduce((n, e) => n + (e.kind === 'unit' && e.owner === p && isTroop(e.type) ? 1 : 0), 0), tr = s.ents.reduce((n, e) => n + (e.kind === 'unit' && e.owner === p && e.type === 'trabajador' ? 1 : 0), 0);
+      return { pl, p, ej, tr, pop: `${popUsed(s, p)}/${popCap(s, p)}` };
+    });
+    poner(this.barra, filas.map((f) => [f.ej, f.tr, f.pop, f.pl.era, ...RESOURCES.map((r) => Math.floor(f.pl.res[r] / 5))].join()).join('|') + Math.floor(s.tick / 10), () => [
+      h('div', { class: 'marcador' }, ...filas.map(({ pl, p, ej, tr, pop }) => h('div', { class: 'bando', style: `--c:${COLOR_CSS[p]}` },
+        h('b', { class: 'nombre' }, CIVS[pl.civ].nombre), ...RESOURCES.map((r) => h('span', { class: 'rec' }, icono(RES_ICONO[r]), Math.floor(pl.res[r]))),
+        h('span', { class: 'rec', title: 'Población' }, icono('poblacion'), pop), h('span', { class: 'rec', title: 'Trabajadores' }, icono('oficio'), tr), h('span', { class: 'rec', title: 'Ejército' }, icono('ejercito'), ej), h('span', { class: 'rec', title: 'Era' }, icono('era'), pl.era)))),
+      h('span', { class: 'rec' }, icono('reloj'), h('b', {}, reloj(s.tick))),]);
+    poner(this.mandos, [E.velocidad(), E.pausado(), E.vista(), E.sigue(), s.players.map((p) => p.civ)].join('|'), () => {
+      const b = (t: string, run: () => void, cls = '', ...c: (Node | string)[]) => h('button', { class: cls, 'aria-label': t, title: t, onclick: () => { run(); this.apretado = false; this.update(); } }, ...c);
+      return [
+        h('div', { class: 'juntos' }, b(E.pausado() ? 'Seguir' : 'Pausar', E.pausar, '', icono(E.pausado() ? 'seguir' : 'pausa')), b('Más lento', () => E.cambiar(-1), '', '−'), h('output', {}, `${String(E.velocidad()).replace('.', ',')}×`), b('Más rápido', () => E.cambiar(1), '', '+')),
+        h('div', { class: 'juntos' }, icono('ojo'), ...[-1, 0, 1].map((l) => b(l < 0 ? 'Ver todo' : `Ver como ${CIVS[s.players[l].civ].nombre}`, () => E.ver(l), E.vista() === l ? 'elegido' : '', l < 0 ? 'Todo' : h('i', { class: 'punto', style: `background:${COLOR_CSS[l]}` })))),
+        b('Seguir la acción', E.seguir, E.sigue() ? 'elegido' : '', icono('camara'), 'Seguir la acción'), b('Estadísticas', E.estadisticas, '', icono('grafico'))];
+    });
   }
 }
-
-interface Btn { label: string; sub: string; run: () => void; off?: string; cls?: string }
-const jobName = (id: string) => UNITS[id as UnitType]?.nombre ?? RULES.upgrades[id as Upgrade]?.nombre ?? 'Era nueva';

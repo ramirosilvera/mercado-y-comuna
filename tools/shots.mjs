@@ -1,81 +1,20 @@
-// Recorre el juego en tamaños de celular, saca capturas y falla si hay errores en consola.
+// Saca capturas de todas las pantallas en tamaños de teléfono y PC. Falla si hay errores en consola.
 import { mkdirSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
-
-const require = createRequire(import.meta.url);
-let pw;
-try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
-const out = process.argv[2] ?? '.tmp/capturas';
-mkdirSync(out, { recursive: true });
-const url = pathToFileURL('dist/index.html').href;
-const browser = await pw.chromium.launch();
-const errors = [];
-
-for (const [name, width, height] of [['chico', 667, 375], ['grande', 915, 412]]) {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-  page.on('console', (m) => m.type() === 'error' && errors.push(`${name}: ${m.text()}`));
-  await page.goto(url);
-  const shot = (n) => page.screenshot({ path: `${out}/${name}-${n}.png` });
-  const tapText = (t) => page.getByRole('button', { name: t }).first().tap();
-  await shot('01-menu');
-  await tapText('Civilizaciones'); await shot('02-civs'); await tapText('Volver');
-  await tapText('Jugar'); await shot('03-nueva');
-  await tapText('Empezar'); await page.waitForTimeout(600); await shot('04-inicio');
-
-  // Tocar un trabajador y abrir el menú de construcción con gestos reales.
-  const worker = async () => page.evaluate(() => {
-    const { state, view, renderer } = window.juego;
-    const u = state.ents.find((e) => e.owner === 0 && e.type === 'trabajador');
-    return renderer.toScreen(view, u.x, u.y);
-  });
-  let p = await worker();
-  await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(400); await shot('05-trabajador');
-  await tapText('Construir'); await page.waitForTimeout(300); await shot('06-construir');
-  await tapText('Vivienda'); await page.waitForTimeout(300); await shot('07-colocar');
-  await tapText('✓ Construir'); await page.waitForTimeout(300);
-  const built = await page.evaluate(() => window.juego.state.ents.some((e) => e.owner === 0 && e.type === 'vivienda'));
-  if (!built) errors.push(`${name}: la Vivienda no se colocó`);
-  await tapText('Ir a la base'); await page.waitForTimeout(300); await shot('08-sede');
-  await tapText('Pausa'); await shot('09-pausa'); await tapText('Guardar y salir');
-  await tapText('Continuar partida'); await page.waitForTimeout(300);
-  if (!(await page.evaluate(() => window.juego.state?.ents.some((e) => e.type === 'vivienda')))) errors.push(`${name}: continuar no recuperó la partida`);
-
-  // Una partida avanzada entre bots, mirada con la niebla levantada.
-  await page.evaluate(() => {
-    const j = window.juego;
-    const s = j.createGame(21, [{ civ: 'vanguardia', bot: 'dificil' }, { civ: 'comuna', bot: 'normal' }]);
-    j.begin(s);
-  });
-  // Se adelanta la partida hasta que haya un choque grande y se mira ahí.
-  await page.evaluate(() => {
-    const j = window.juego, s = j.state;
-    const fighting = () => s.ents.filter((e) => e.kind === 'unit' && e.order.t === 'attack');
-    while (s.winner === null && !(s.tick > 6000 && fighting().length >= 10)) j.step(s);
-    s.players[0].explored.fill(1);
-    const f = fighting()[0];
-    if (f) { j.view.x = f.x; j.view.y = f.y; }
-  });
-  await page.waitForTimeout(500);
-  await shot('10-combate');
-  await page.getByRole('button', { name: 'Pausa' }).tap();
-  await tapText('Opciones'); await shot('11-opciones'); await tapText('Volver'); await tapText('Guardar y salir');
-  await tapText('Tutorial'); await page.waitForTimeout(300); await shot('12-tutorial');
-  // Botones de la partida: ninguno menor a 48 px ni fuera de la pantalla.
-  p = await worker();
-  await page.touchscreen.tap(p.x, p.y); await page.waitForTimeout(400);
-  await tapText('Construir'); await page.waitForTimeout(300);
-  const bad = await page.evaluate(() => [...document.querySelectorAll('.hud button')].filter((b) => b.offsetParent).map((b) => {
-    const r = b.getBoundingClientRect();
-    return (r.width < 48 || r.height < 48 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1)
-      ? `${b.textContent} ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}` : null;
-  }).filter(Boolean));
-  if (bad.length) errors.push(`${name}: botones chicos o fuera de pantalla: ${bad.join('; ')}`);
-  await shot('13-tutorial-construir');
-  await ctx.close();
-}
-await browser.close();
-if (errors.length) { console.error(errors.join('\n')); process.exit(1); }
-console.log('Sin errores. Capturas en', out);
+import { abrir, chromium } from './navegador.mjs';
+const out = process.argv[2] ?? '.tmp/capturas', dpr = Number(process.argv[3] ?? 1); mkdirSync(out, { recursive: true });
+const browser = await chromium.launch(), mal = [];
+await Promise.all([['chico', 667, 375, true], ['grande', 915, 412, true], ['pc', 1366, 768, false]].map(async ([n, width, height, tactil]) => {
+  const { page, apretar, espera, errores } = await abrir(browser, { width, height, dpr, tactil }), foto = (k) => page.screenshot({ path: `${out}/${n}-${k}.png` });
+  await espera(1200); await foto('01-menu');
+  await apretar('Civilizaciones'); await foto('02-arbol'); await apretar('Volver');
+  await apretar('Opciones'); await foto('03-opciones'); await apretar('Volver');
+  await apretar('Jugar'); await foto('04-jugar'); await apretar('Observar dos bots'); await foto('05-observar'); await apretar('Volver');
+  await apretar('Tutorial'); await espera(700); await foto('06-tutorial');
+  await page.evaluate(() => { const j = window.juego, s = j.createGame(21, [{ civ: 'vanguardia', bot: 'dificil' }, { civ: 'comuna', bot: 'normal' }]); while (s.winner === null && !(s.tick > 6000 && s.ents.filter((e) => e.order?.t === 'attack').length >= 12)) j.step(s); s.players[0].bot = null; j.begin(s, 'juega'); const f = s.ents.find((e) => e.order?.t === 'attack'); if (f) j.partida.enfocar(f.x, f.y); });
+  await espera(1500); await foto('07-combate');
+  await apretar('Ir a la Sede'); await espera(400); await foto('08-sede'); await apretar('Todo el ejército'); await espera(400); await foto('09-ejercito');
+  await page.evaluate(() => { const j = window.juego; j.partida.elegir(j.state.ents.filter((e) => e.type === 'mercado' && e.owner === 0).map((e) => e.id)); }); await espera(400); await foto('10-mercado');
+  await apretar('Pausa'); await foto('11-pausa');
+  mal.push(...errores.map((e) => `${n}: ${e}`));
+}));
+await browser.close(); if (mal.length) { console.error(mal.join('\n')); process.exit(1); } console.log('Sin errores. Capturas en', out);

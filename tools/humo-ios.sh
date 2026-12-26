@@ -17,7 +17,7 @@ xcrun simctl launch "$ID" ar.mercadoycomuna.juego
 sleep 25
 xcrun simctl io "$ID" screenshot capturas/ios-menu.png
 xcrun simctl terminate "$ID" ar.mercadoycomuna.juego
-xcrun simctl launch "$ID" ar.mercadoycomuna.juego -vista muestra
-sleep 25
-xcrun simctl io "$ID" screenshot capturas/ios-muestra.png
+xcrun simctl launch "$ID" ar.mercadoycomuna.juego -vista observar
+sleep 40
+xcrun simctl io "$ID" screenshot capturas/ios-partida.png
 xcrun simctl spawn "$ID" launchctl list | grep mercadoycomuna

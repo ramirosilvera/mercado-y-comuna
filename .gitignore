@@ -15,3 +15,7 @@ ios/build/
 ios/build-sim/
 ios/Payload/
 *.ipa
+pc/www/
+pc/salida/
+*.exe
+*.AppImage

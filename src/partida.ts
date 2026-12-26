@@ -1,0 +1,406 @@
+/** Una partida en pantalla: cámara, selección, órdenes, ritmo del juego y modo espectador. */
+import { eventoSonoro, musicaDeBatalla, play } from './audio/audio';
+import { bindInput, type Caja } from './input/input';
+import type { Arte } from './iso/arte';
+import { Escena, type Vista } from './iso/escena';
+import type { RGB } from './iso/gl';
+import { command, resOfTile, wallLine, type Command, type Formation } from './sim/commands';
+import { BUILDINGS, DT, isTroop, SIZE, UNITS, type BuildingType } from './sim/data';
+import { idx, inMap } from './sim/map';
+import { canPlace, centerOf, entityVisible, sizeOf } from './sim/state';
+import { events, step } from './sim/step';
+import type { Building, Entity, State, Unit } from './sim/types';
+import { STEPS } from './tutorial';
+import { h } from './ui/dom';
+import { Hud, type Mode } from './ui/hud';
+import { button, type Options } from './ui/screens';
+
+export const VELOCIDADES = [0.5, 1, 2, 4, 8];
+const BLANCO: RGB = [255, 255, 255], VERDE: RGB = [130, 225, 110], ROJO: RGB = [255, 96, 74], ORO: RGB = [255, 211, 90];
+const ZOOM = [40, 170];
+/** Alto aproximado de los edificios, para poder tocarlos también por el techo. */
+const ALTOS: Partial<Record<BuildingType, number>> = { sede: 2.2, torre: 2.3, granja: 0, vivienda: 1.3, puesto: 1.4, muralla: 0.8, puerta: 1.2 };
+
+export interface Avisos { pausa(): void; fin(s: State): void; estadisticas(): void; terminarTutorial(): void }
+export type Papel = 'juega' | 'mira' | 'tutorial' | 'demo';
+
+export class Partida {
+  state: State | null = null;
+  papel: Papel = 'demo';
+  vista: Vista;
+  escena: Escena;
+  hud: Hud;
+  pausada = false;
+  /** Tapada por un menú: no recibe toques. */
+  tapada = false;
+  private mode: Mode = { t: 'normal' };
+  private prev = new Map<number, { x: number; y: number }>();
+  private acc = 0; private last = 0; private hudAt = 0; private miniAt = 0;
+  private velocidad = 1; private sigue = true; private foco = { x: 0, y: 0, hasta: 0 };
+  private calor: { x: number; y: number; t: number; p: number }[] = [];
+  private tut: { i: number; panned: number; dichos: number } | null = null;
+  private visto = { units: new Set<number>(), era: 1, alert: -999 };
+  private teclas = new Set<string>(); private mouse = { x: -1, y: -1, en: false };
+  private toastT = 0; private toastBox = h('div', { class: 'brindis oculto', role: 'status' }); private tutBox = h('div', { class: 'tutorial oculto' });
+  private ritmo = { n: 0, desde: 0, cpu: 0 }; medicion = { fps: 0, cpu: 0 };
+  private turno = 0; private arrastre = { x: 0, y: 0 }; private muro: { x0: number; y0: number; x1: number; y1: number } | null = null;
+
+  constructor(lienzo: HTMLCanvasElement, arte: Arte, private ui: HTMLElement, public op: Options, private avisos: Avisos) {
+    this.escena = new Escena(lienzo, arte);
+    this.vista = this.nuevaVista();
+    const yo = this;
+    this.hud = new Hud({
+      state: () => this.state!, lado: () => (this.papel === 'mira' || this.papel === 'demo' ? -1 : 0), selection: () => this.vista.selection, mode: () => this.mode,
+      setMode: (m) => this.modo(m), order: (c) => this.ordenar(c), startPlacing: (t) => this.ubicar(t), confirmPlacing: () => this.confirmar(false), tramos: () => this.vista.ghost?.cells?.filter((c) => c.ok).length ?? 0,
+      idleWorker: () => this.inactivo(), army: () => this.elegirDonde((u) => isTroop(u.type), true), base: () => this.base(), pause: () => avisos.pausa(),
+      select: (ids) => this.elegir(ids), focus: (x, y) => this.enfocar(x, y), toast: (t) => this.toast(t),
+      formacion: 'cuadro' as Formation, grupos: new Map(), grupo: (n, a) => this.grupo(n, a), ultimoAviso: () => this.irAlAviso(),
+      espectador: {
+        velocidad: () => yo.velocidad, cambiar: (d) => { yo.velocidad = VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, VELOCIDADES.indexOf(yo.velocidad) + d))]; },
+        pausado: () => yo.pausada, pausar: () => { yo.pausada = !yo.pausada; }, vista: () => yo.vista.lado, ver: (l) => { yo.vista.lado = l; yo.vista.selection.clear(); },
+        sigue: () => yo.sigue, seguir: () => { yo.sigue = !yo.sigue; }, estadisticas: () => avisos.estadisticas(),
+      },
+    });
+    this.entradas(lienzo);
+    requestAnimationFrame((t) => this.cuadro(t));
+  }
+  private get host() { return (this.hud as unknown as { host: { formacion: Formation; grupos: Map<number, number[]> } }).host; }
+  private get mirando() { return this.papel === 'mira' || this.papel === 'demo'; }
+
+  private nuevaVista(): Vista { return { x: 10, y: 10, tw: Math.max(58, Math.min(96, window.innerHeight / 6)), selection: new Set(), ghost: null, box: null, marker: null, lado: 0 }; }
+
+  abrir(s: State, papel: Papel) {
+    this.cerrar();
+    this.state = s; this.papel = papel; this.vista = this.nuevaVista(); this.mode = { t: 'normal' }; this.pausada = false; this.tapada = papel === 'demo';
+    this.acc = 0; this.hudAt = 0; this.prev.clear(); this.calor = []; this.host.grupos.clear(); this.host.formacion = 'cuadro'; this.velocidad = papel === 'demo' ? 1 : this.op.speed >= 1 ? 1 : 0.5; this.sigue = true; this.foco.hasta = 0; this.muro = null;
+    this.vista.lado = this.mirando ? -1 : 0;
+    this.escena.abrir(s);
+    const sede = s.ents.find((e) => e.owner === 0 && e.type === 'sede');
+    if (sede) { const c = centerOf(sede); this.enfocar(c.x, c.y); }
+    if (papel === 'demo') { this.vista.tw = Math.max(76, Math.min(130, window.innerHeight / 5)); this.vista.lado = -1; }
+    this.visto = { units: new Set(s.ents.map((e) => e.id)), era: s.players[0].era, alert: -999 };
+    this.toastBox.classList.add('oculto'); this.tutBox.classList.add('oculto');
+    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.hud.root, this.toastBox, this.tutBox); this.hud.update(); }
+    this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
+    if (this.tut) this.mostrarPaso();
+  }
+  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); }
+
+  toast(t: string) { this.toastBox.textContent = t; this.toastBox.classList.remove('oculto'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastBox.classList.add('oculto'), 2600); }
+
+  // ---------- cámara ----------
+  enfocar(x: number, y: number) { this.vista.x = Math.max(1, Math.min(SIZE - 1, x)); this.vista.y = Math.max(1, Math.min(SIZE - 1, y)); }
+  private correr(dx: number, dy: number) {
+    const a = (-dx / this.vista.tw) * 2, b = (-dy / this.vista.tw) * 4;
+    this.enfocar(this.vista.x + (a + b) / 2, this.vista.y + (b - a) / 2);
+    if (this.tut) this.tut.panned += Math.abs(dx) + Math.abs(dy);
+    if (this.mirando) this.sigue = false;
+  }
+  private acercar(f: number, x: number, y: number) {
+    const a = this.escena.aMundo(this.vista, x, y);
+    this.vista.tw = Math.max(ZOOM[0], Math.min(ZOOM[1], this.vista.tw * f));
+    const b = this.escena.aMundo(this.vista, x, y); this.enfocar(this.vista.x + a.x - b.x, this.vista.y + a.y - b.y);
+  }
+  private enPantalla(x: number, y: number) { const p = this.escena.aPantalla(this.vista, x, y); return p.x > 0 && p.y > 0 && p.x < this.escena.w && p.y < this.escena.h; }
+  private base() { const e = this.state!.ents.find((x) => x.owner === 0 && x.type === 'sede'); if (e) { const c = centerOf(e); this.enfocar(c.x, c.y); this.elegir([e.id]); } }
+  private irAlAviso() { const a = this.state?.players[0].alert; if (a) this.enfocar(a.x, a.y); }
+
+  // ---------- selección ----------
+  elegir(ids: number[]) { this.vista.selection = new Set(ids); this.modo({ t: 'normal' }); }
+  modo(m: Mode) { this.mode = m; if (m.t !== 'place') { this.vista.ghost = null; this.muro = null; } }
+  private elegirDonde(pred: (u: Unit) => boolean, mover = false) {
+    const l = this.state!.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === 0 && pred(e));
+    if (!l.length) return this.toast('No tenés unidades de ese tipo');
+    this.elegir(l.map((u) => u.id)); play('toque');
+    if (mover && !l.some((u) => this.enPantalla(u.x, u.y))) this.enfocar(l[0].x, l[0].y);
+  }
+  private inactivo() {
+    const l = this.state!.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === 0 && e.type === 'trabajador' && e.order.t === 'idle');
+    if (!l.length) return this.toast('Nadie está inactivo');
+    const u = l[this.turno++ % l.length]; this.elegir([u.id]); this.enfocar(u.x, u.y); play('toque');
+  }
+  private ultimoGrupo = { n: 0, t: 0 };
+  grupo(n: number, asignar: boolean) {
+    const g = this.host.grupos, s = this.state!;
+    if (asignar) {
+      const ids = s.ents.filter((e) => e.kind === 'unit' && e.owner === 0 && this.vista.selection.has(e.id)).map((e) => e.id);
+      if (!ids.length) return;
+      g.set(n, ids); play('orden'); return this.toast(`Grupo ${n}: ${ids.length} unidades`);
+    }
+    const l = s.ents.filter((e): e is Unit => e.kind === 'unit' && !!g.get(n)?.includes(e.id));
+    if (!l.length) return;
+    this.elegir(l.map((u) => u.id)); play('toque');
+    const ya = performance.now(); // dos veces seguidas: va hasta el grupo
+    if (this.ultimoGrupo.n === n && ya - this.ultimoGrupo.t < 500) this.enfocar(l.reduce((a, u) => a + u.x, 0) / l.length, l.reduce((a, u) => a + u.y, 0) / l.length);
+    this.ultimoGrupo = { n, t: ya };
+  }
+
+  ordenar(c: Command) { if (this.mirando || !this.state) return false; const ok = command(this.state, 0, c); play(ok ? 'orden' : 'error'); return ok; }
+  private marcar(x: number, y: number, color: RGB) { this.vista.marker = { x, y, color, t: performance.now() }; }
+
+  /** Lo que hay bajo un punto de la pantalla: primero unidades, después el edificio de más adelante. */
+  bajo(sx: number, sy: number): Entity | null {
+    const s = this.state!, v = this.vista, pl = v.lado < 0 ? null : s.players[v.lado], tw = v.tw, alcance = Math.max(24, tw * 0.33);
+    const ve = (e: Entity) => !pl || e.owner === v.lado || entityVisible(pl, e);
+    let mejor: Entity | null = null, md = alcance;
+    for (const e of s.ents) if (e.kind === 'unit' && ve(e)) { const p = this.escena.aPantalla(v, e.x, e.y), d = Math.hypot(p.x - sx, (p.y - tw * 0.24 - sy) * 0.8); if (d < md) { md = d; mejor = e; } }
+    if (mejor) return mejor;
+    let k = -1;
+    for (const e of s.ents) if (e.kind === 'building' && e.x + e.y > k && ve(e)) {
+      const n = sizeOf(e), alto = ALTOS[e.type] ?? 1.5;
+      for (let z = 0; z <= alto; z += 0.25) { const w = this.escena.aMundo(v, sx, sy + z * 0.612 * tw); if (w.x >= e.x && w.x <= e.x + n && w.y >= e.y && w.y <= e.y + n) { mejor = e; k = e.x + e.y; break; } }
+    }
+    return mejor;
+  }
+
+  // ---------- construir ----------
+  private moverFantasma(x: number, y: number) {
+    const g = this.vista.ghost; if (!g || !this.state) return;
+    const n = BUILDINGS[g.type].size; g.x = Math.round(x - n / 2); g.y = Math.round(y - n / 2); g.ok = canPlace(this.state, 0, g.type, g.x, g.y);
+  }
+  private ubicar(type: BuildingType) {
+    this.modo({ t: 'place', type }); const s = this.state!, v = this.vista;
+    v.ghost = { type, x: 0, y: 0, ok: false, cells: type === 'muralla' ? [] : undefined };
+    if (type === 'muralla') return;
+    if (this.mouse.en) { const w = this.escena.aMundo(v, this.mouse.x, this.mouse.y); return this.moverFantasma(w.x, w.y); }
+    // Con el dedo arranca en el primer lugar libre cerca del centro de la pantalla.
+    const n = BUILDINGS[type].size, c = this.escena.aMundo(v, this.escena.w * 0.5, this.escena.h * 0.42), cx = Math.round(c.x - n / 2), cy = Math.round(c.y - n / 2);
+    for (let r = 0; r < 9; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && canPlace(s, 0, type, cx + dx, cy + dy)) { Object.assign(v.ghost, { x: cx + dx, y: cy + dy, ok: true }); return; }
+    this.moverFantasma(c.x, c.y);
+  }
+  private trabajadores() { return this.state!.ents.filter((e) => e.owner === 0 && e.type === 'trabajador' && this.vista.selection.has(e.id)).map((e) => e.id); }
+  private confirmar(otra: boolean) {
+    const g = this.vista.ghost, s = this.state; if (!g || !s) return;
+    if (!g.ok) { play('error'); return this.toast('Ahí no entra'); }
+    if (!command(s, 0, { t: 'build', ids: this.trabajadores(), type: g.type, x: g.x, y: g.y })) { play('error'); return this.toast('No se pudo construir'); }
+    play('obra'); if (!otra) this.modo({ t: 'normal' }); else g.ok = false;
+  }
+
+  // ---------- toques y clics ----------
+  /** Los modos que esperan un punto del mapa. Devuelve si el toque ya se usó. */
+  private punto(x: number, y: number): boolean {
+    const w = this.escena.aMundo(this.vista, x, y), m = this.mode, ids = [...this.vista.selection], f = this.host.formacion;
+    if (m.t === 'rally') this.ordenar({ t: 'rally', building: m.building, x: w.x, y: w.y });
+    else if (m.t === 'patrol') this.ordenar({ t: 'patrol', ids, x: w.x, y: w.y });
+    else if (m.t === 'move') this.ordenar({ t: 'move', ids, x: w.x, y: w.y, f });
+    else if (m.t === 'garrison') { const b = this.bajo(x, y); if (!b || !this.ordenar({ t: 'garrison', ids, target: b.id })) this.toast('Ahí no se pueden refugiar'); }
+    else return false;
+    this.marcar(w.x, w.y, m.t === 'garrison' ? VERDE : BLANCO); this.modo({ t: 'normal' });
+    return true;
+  }
+  /** Orden según lo que hay en el lugar. Devuelve si hizo algo. */
+  private ordenEn(x: number, y: number, derecho: boolean): boolean {
+    const s = this.state!, w = this.escena.aMundo(this.vista, x, y), en = this.bajo(x, y), f = this.host.formacion;
+    const mias = s.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === 0 && this.vista.selection.has(e.id)), ids = mias.map((u) => u.id), obreros = mias.filter((u) => u.type === 'trabajador').map((u) => u.id);
+    const tx = Math.floor(w.x), ty = Math.floor(w.y);
+    if (en?.owner === 0) {
+      if (en.kind === 'unit') {
+        const med = mias.filter((u) => UNITS[u.type].heal).map((u) => u.id);
+        if (med.length && med.length === mias.length && en.hp < UNITS[en.type].hp) { this.ordenar({ t: 'heal', ids: med, target: en.id }); this.marcar(en.x, en.y, VERDE); return true; }
+        return false;
+      }
+      const d = BUILDINGS[en.type];
+      if (obreros.length && (!en.done || en.hp < d.hp || (d.farm && (derecho || obreros.length === 1))) && this.ordenar({ t: 'work', ids: obreros, target: en.id })) { this.marcar(w.x, w.y, VERDE); return true; }
+      if (derecho && ids.length && d.hold && this.ordenar({ t: 'garrison', ids, target: en.id })) { this.marcar(w.x, w.y, VERDE); return true; }
+      return false;
+    }
+    if (en && ids.length) { this.ordenar({ t: 'attack', ids, target: en.id }); this.marcar(w.x, w.y, ROJO); return true; }
+    if (!ids.length || !inMap(tx, ty)) return false;
+    if (obreros.length && s.players[0].explored[idx(tx, ty)] && resOfTile(s.tiles[idx(tx, ty)])) {
+      this.ordenar({ t: 'gather', ids: obreros, x: tx, y: ty }); this.marcar(tx + 0.5, ty + 0.5, ORO);
+      if (obreros.length === ids.length) return true;
+    }
+    const resto = ids.filter((i) => !obreros.includes(i));
+    // Las tropas avanzan atacando lo que encuentran; los trabajadores solo caminan.
+    if (this.ordenar({ t: 'amove', ids: resto.length ? resto : ids, x: w.x, y: w.y, f })) this.marcar(w.x, w.y, BLANCO);
+    return true;
+  }
+  private elegirEn(x: number, y: number, doble: boolean, mas: boolean) {
+    const en = this.bajo(x, y), propio = en && (this.mirando || en.owner === 0);
+    if (en && propio && en.kind === 'unit' && doble && !this.mirando) return this.elegirDonde((u) => u.type === en.type && this.enPantalla(u.x, u.y));
+    if (en && mas && propio && en.kind === 'unit') { const n = new Set(this.vista.selection); if (!n.delete(en.id)) n.add(en.id); this.elegir([...n]); }
+    else if (en) this.elegir([en.id]); else if (!mas) this.elegir([]);
+    if (en) play('toque');
+  }
+  private get listo() { return !!this.state && !this.tapada; }
+
+  private entradas(lienzo: HTMLCanvasElement) {
+    const v = () => this.vista;
+    bindInput(lienzo, {
+      tap: (x, y, doble) => {
+        this.mouse.en = false;
+        if (!this.listo) return;
+        if (this.mode.t === 'place') { const w = this.escena.aMundo(v(), x, y); return this.moverFantasma(w.x, w.y); }
+        if (this.punto(x, y)) return;
+        if (this.mode.t !== 'normal') this.modo({ t: 'normal' });
+        if (this.mirando || !this.ordenEn(x, y, false)) this.elegirEn(x, y, doble, false);
+      },
+      click: (x, y, doble, mas) => {
+        if (!this.listo) return;
+        if (this.mode.t === 'place') { const w = this.escena.aMundo(v(), x, y); this.moverFantasma(w.x, w.y); return this.confirmar(mas); }
+        if (this.punto(x, y)) return;
+        this.elegirEn(x, y, doble, mas);
+      },
+      orden: (x, y) => {
+        if (!this.listo || this.mirando) return;
+        if (this.mode.t !== 'normal' && this.mode.t !== 'buildMenu') return this.modo({ t: 'normal' });
+        const b = this.state!.ents.find((e): e is Building => e.kind === 'building' && e.owner === 0 && v().selection.has(e.id));
+        if (b) { const w = this.escena.aMundo(v(), x, y); if (['sede', 'cuartel', 'taller', 'lonja'].includes(b.type) && this.ordenar({ t: 'rally', building: b.id, x: w.x, y: w.y })) this.marcar(w.x, w.y, BLANCO); return; }
+        this.ordenEn(x, y, true);
+      },
+      sobre: (x, y) => { this.mouse = { x, y, en: true }; if (this.listo && this.mode.t === 'place' && !v().ghost?.cells) { const w = this.escena.aMundo(v(), x, y); this.moverFantasma(w.x, w.y); } },
+      pan: (dx, dy) => {
+        if (!this.listo) return;
+        const g = v().ghost;
+        if (this.mode.t === 'place' && g && !g.cells) {
+          // El dedo arrastra el edificio; con dos dedos se mueve la cámara… y el edificio va con ella.
+          const n = BUILDINGS[g.type].size, A = this.arrastre, a = (dx / v().tw) * 2, b = (dy / v().tw) * 4;
+          A.x += (a + b) / 2; A.y += (b - a) / 2; const mx = Math.trunc(A.x), my = Math.trunc(A.y);
+          if (mx || my) {
+            A.x -= mx; A.y -= my; this.moverFantasma(g.x + mx + n / 2, g.y + my + n / 2);
+            const p = this.escena.aPantalla(v(), g.x + n / 2, g.y + n / 2), W = this.escena.w, H = this.escena.h;
+            if (p.x < W * 0.15 || p.x > W * 0.85 || p.y < H * 0.18 || p.y > H * 0.68) this.enfocar(v().x + mx, v().y + my);
+          }
+          return;
+        }
+        this.correr(dx, dy);
+      },
+      zoom: (f, x, y) => { if (this.listo) this.acercar(f, x, y); },
+      trazo: (x, y, fase) => {
+        const g = v().ghost; if (!this.listo || this.mode.t !== 'place' || !g?.cells) return false;
+        const w = this.escena.aMundo(v(), x, y), cx = Math.max(0, Math.min(SIZE - 1, Math.floor(w.x))), cy = Math.max(0, Math.min(SIZE - 1, Math.floor(w.y)));
+        if (fase === 'corta') { this.muro = null; g.cells = []; return true; }
+        if (fase === 'empieza') this.muro = { x0: cx, y0: cy, x1: cx, y1: cy }; else if (this.muro) { this.muro.x1 = cx; this.muro.y1 = cy; }
+        if (!this.muro) return true;
+        const { x0, y0, x1, y1 } = this.muro, s = this.state!; let queda = Math.floor(s.players[0].res.piedra / BUILDINGS.muralla.cost.piedra!);
+        g.cells = wallLine(x0, y0, x1, y1).map((c) => ({ ...c, ok: canPlace(s, 0, 'muralla', c.x, c.y) && queda-- > 0 }));
+        if (fase === 'termina') { if (command(s, 0, { t: 'wall', ids: this.trabajadores(), ...this.muro })) play('obra'); else { play('error'); this.toast('Ahí no se puede levantar la muralla'); } this.muro = null; g.cells = []; }
+        this.hud.update();
+        return true;
+      },
+      box: (b, fin, mas) => {
+        if (!this.listo || this.mode.t === 'place' || this.mirando) { v().box = null; return; }
+        v().box = fin ? null : b; if (!fin || !b) return;
+        const dentro = this.state!.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === 0 && this.enCaja(e, b));
+        // Si hay tropas en el recuadro, se eligen solo ellas.
+        const tropas = dentro.filter((u) => isTroop(u.type)), l = (tropas.length ? tropas : dentro).map((u) => u.id);
+        this.elegir(mas ? [...new Set([...v().selection, ...l])] : l); if (dentro.length) play('toque');
+      },
+    });
+    const mini = (e: PointerEvent) => {
+      e.preventDefault(); if (!e.buttons && e.type === 'pointermove') return;
+      const r = this.hud.minimap.getBoundingClientRect(), p = this.escena.desdeMinimapa((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+      if (e.button === 2 && !this.mirando) { const ids = [...v().selection]; if (ids.length) this.ordenar({ t: 'amove', ids, x: Math.max(0.5, Math.min(SIZE - 0.5, p.x)), y: Math.max(0.5, Math.min(SIZE - 0.5, p.y)), f: this.host.formacion }); return; }
+      this.enfocar(p.x, p.y); this.sigue = false;
+    };
+    this.hud.minimap.addEventListener('pointerdown', mini); this.hud.minimap.addEventListener('pointermove', mini); this.hud.minimap.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => this.tecla(e)); window.addEventListener('keyup', (e) => this.teclas.delete(e.key));
+    window.addEventListener('blur', () => { this.teclas.clear(); this.mouse.en = false; }); document.addEventListener('pointerleave', () => { this.mouse.en = false; });
+    window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.en = true; } });
+  }
+  private enCaja(e: Unit, b: Caja) { const p = this.escena.aPantalla(this.vista, e.x, e.y), y = p.y - this.vista.tw * 0.2; return p.x >= b.x0 && p.x <= b.x1 && y >= b.y0 && y <= b.y1; }
+
+  private tecla(e: KeyboardEvent) {
+    if (!this.listo || (e.target as Element)?.tagName === 'INPUT') return;
+    const k = e.key;
+    if (k.startsWith('Arrow')) { this.teclas.add(k); return e.preventDefault(); }
+    if (k === '+' || k === '=') return this.acercar(1.15, this.escena.w / 2, this.escena.h / 2);
+    if (k === '-') return this.acercar(1 / 1.15, this.escena.w / 2, this.escena.h / 2);
+    if (e.repeat) return;
+    if (this.mirando) { const E = VELOCIDADES[+k - 1]; if (E) this.velocidad = E; else if (k === ' ') this.pausada = !this.pausada; else if (k.toLowerCase() === 'f') this.sigue = !this.sigue; else return; e.preventDefault(); return this.hud.update(); }
+    if (/^[1-9]$/.test(k)) { this.grupo(+k, e.ctrlKey || e.metaKey); return e.preventDefault(); }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (k === '.') this.inactivo(); else if (k === ',') this.elegirDonde((u) => isTroop(u.type), true); else if (k.toLowerCase() === 'h') this.base(); else if (k === ' ') this.irAlAviso();
+    else if (!this.hud.tecla(k)) return;
+    e.preventDefault(); this.hud.update();
+  }
+  /** Escape o botón atrás: devuelve si canceló algo. */
+  atras() { if (this.mode.t !== 'normal') { this.modo({ t: 'normal' }); this.hud.update(); return true; } return false; }
+
+  // ---------- ritmo ----------
+  private cuadro(ahora: number) {
+    requestAnimationFrame((t) => this.cuadro(t));
+    const dt = Math.min(0.25, (ahora - this.last) / 1000 || 0); this.last = ahora;
+    const s = this.state; if (!s || document.hidden) return;
+    const t0 = performance.now(), v = this.vista;
+    if (!this.pausada) {
+      this.acc += dt * (this.mirando ? this.velocidad : this.op.speed);
+      const tope = performance.now() + 28;
+      while (this.acc >= DT) {
+        this.prev.clear(); for (const e of s.ents) if (e.kind === 'unit') this.prev.set(e.id, { x: e.x, y: e.y });
+        step(s); this.acc -= DT;
+        this.escena.sucesos(s, v, events); this.sonar(s);
+        if (this.papel !== 'demo') this.novedades(s);
+        if (s.winner !== null) return this.avisos.fin(s);
+        if (performance.now() > tope) { this.acc = Math.min(this.acc, DT); break; }
+      }
+    }
+    if (this.listo) this.moverCamara(dt);
+    if (this.mirando && this.sigue) this.seguirAccion(s, dt, ahora);
+    for (const id of v.selection) if (!s.ents.some((e) => e.id === id)) v.selection.delete(id);
+    this.escena.barras = this.op.barras;
+    this.escena.dibujar(s, v, this.prev, Math.min(1, this.acc / DT), dt, ahora);
+    if (this.papel !== 'demo') {
+      if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.tutorial(s); }
+      if (ahora - this.miniAt > 330) { this.miniAt = ahora; this.escena.minimapa(this.hud.minimap, s, v, ahora); }
+    }
+    const R = this.ritmo; R.cpu += performance.now() - t0; R.n++;
+    if (ahora - R.desde > 1000) {
+      if (R.desde) { this.medicion = { fps: (R.n * 1000) / (ahora - R.desde), cpu: R.cpu / R.n }; this.escena.iso.aliviar(this.medicion.fps); if (location.hash === '#observar') console.log(`RITMO ${this.medicion.fps.toFixed(1)} cuadros por segundo, ${this.medicion.cpu.toFixed(2)} ms de procesador, ${s.ents.length} cosas`); }
+      this.ritmo = { n: 0, desde: ahora, cpu: 0 };
+    }
+  }
+  private moverCamara(dt: number) {
+    const k = this.teclas, m = this.mouse, W = this.escena.w, H = this.escena.h, b = this.op.bordes && m.en && document.hasFocus();
+    const dx = +(k.has('ArrowLeft') || (b && m.x <= 3)) - +(k.has('ArrowRight') || (b && m.x >= W - 4)), dy = +(k.has('ArrowUp') || (b && m.y <= 3)) - +(k.has('ArrowDown') || (b && m.y >= H - 4));
+    if (dx || dy) this.correr(dx * dt * 1000, dy * dt * 800);
+  }
+
+  // ---------- espectador: seguir la acción ----------
+  private seguirAccion(s: State, dt: number, ahora: number) {
+    const T = s.tick; this.calor = this.calor.filter((c) => T - c.t < 35);
+    if (ahora > this.foco.hasta) {
+      let mejor: { x: number; y: number } | null = null, top = 3;
+      for (const c of this.calor) { let n = 0, x = 0, y = 0; for (const q of this.calor) if (Math.hypot(q.x - c.x, q.y - c.y) < 6) { n += q.p; x += q.x * q.p; y += q.y * q.p; } if (n > top) { top = n; mejor = { x: x / n, y: y / n }; } }
+      if (!mejor) {
+        // Sin pelea: el ejército que avanza, una obra o la gente trabajando, una vez de cada bando.
+        const p = this.turno++ % 2, prop = s.ents.filter((e) => e.owner === p), va = prop.filter((e): e is Unit => e.kind === 'unit' && isTroop(e.type) && e.order.t === 'amove');
+        const obra = prop.find((e) => e.kind === 'building' && !e.done), gente = prop.filter((e) => e.type === 'trabajador'), g = va.length > 3 ? va[va.length >> 1] : obra ?? gente[(this.turno * 7) % Math.max(1, gente.length)] ?? prop[0];
+        if (g) mejor = centerOf(g);
+      }
+      if (mejor) { const cerca = top > 3; if (!cerca || Math.hypot(mejor.x - this.foco.x, mejor.y - this.foco.y) > 2.5) Object.assign(this.foco, mejor); this.foco.hasta = ahora + (cerca ? 2500 : 9000) / Math.max(1, this.velocidad * 0.7); }
+    }
+    const lejos = Math.hypot(this.foco.x - this.vista.x, this.foco.y - this.vista.y), f = 1 - Math.exp(-dt * (lejos > 26 ? 3 : 1.3));
+    this.vista.x += (this.foco.x - this.vista.x) * f; this.vista.y += (this.foco.y - this.vista.y) * f;
+  }
+
+  private sonar(s: State) {
+    const v = this.vista, pl = v.lado < 0 ? null : s.players[v.lado]; let pelea = 0;
+    for (const e of events) {
+      const q = e.t === 'cae' ? centerOf(e.e) : e.t === 'tiro' ? { x: e.x0, y: e.y0 } : e;
+      if (e.t === 'golpe' || e.t === 'tiro' || e.t === 'cae') { this.calor.push({ x: q.x, y: q.y, t: s.tick, p: e.t === 'cae' ? 4 : 1 }); pelea++; }
+      if (this.papel === 'demo' || (pl && !pl.visible[idx(Math.min(SIZE - 1, q.x | 0), Math.min(SIZE - 1, q.y | 0))])) continue;
+      const p = this.escena.aPantalla(v, q.x, q.y), dx = (p.x / this.escena.w) * 2 - 1, dy = (p.y / this.escena.h) * 2 - 1, d = Math.max(Math.abs(dx), Math.abs(dy));
+      if (d < 1.5) eventoSonoro(e.t === 'cae' ? (e.e.kind === 'unit' ? 'caida' : 'derrumbe') : e.t === 'tiro' ? e.tipo : e.t === 'golpe' && e.edificio ? 'golpeEdificio' : e.t, Math.min(1, 1.5 - d) * Math.min(1, v.tw / 90), dx);
+    }
+    if (pelea && this.papel !== 'demo' && this.calor.length > 12) musicaDeBatalla();
+  }
+
+  private novedades(s: State) {
+    if (this.mirando) return;
+    for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit' && !this.visto.units.has(e.id)) { this.visto.units.add(e.id); play('unidad'); }
+    for (const e of events) if (e.t === 'lista' && e.owner === 0) play('listo');
+    const pl = s.players[0];
+    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); this.toast('¡Avanzaste de era!'); }
+    if (pl.alert && s.tick - pl.alert.tick < 5 && s.tick - this.visto.alert > 150) { if (!this.enPantalla(pl.alert.x, pl.alert.y)) play('alerta'); this.visto.alert = s.tick; }
+  }
+
+  // ---------- tutorial ----------
+  private mostrarPaso() {
+    const t = this.tut!, P = STEPS[t.i]; P.enter?.(this.state!); t.panned = 0; this.tutBox.classList.remove('oculto');
+    const fin = t.i === STEPS.length - 1, tactil = !this.mouse.en;
+    this.tutBox.replaceChildren(h('b', {}, `${t.i + 1}/${STEPS.length}`), h('span', {}, tactil ? P.text : P.pc ?? P.text), button(fin ? 'Terminar' : 'Saltar', () => { if (fin) return this.avisos.terminarTutorial(); t.i++; this.mostrarPaso(); }));
+  }
+  private tutorial(s: State) { const t = this.tut; if (t && STEPS[t.i].done(s, { panned: t.panned, selection: this.vista.selection, grupos: this.host.grupos })) { t.i++; play('listo'); this.mostrarPaso(); } }
+  get pasoTutorial() { return this.tut?.i ?? -1; }
+}

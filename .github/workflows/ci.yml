@@ -134,7 +134,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          printf '%s\n\nEl IPA se agrega cuando termina de compilar. Va sin firmar: se instala con Sideloadly, AltStore o SideStore.\n' "$(cat nota.txt)" > notas.md
+          printf '%s\n\nEl IPA y los programas de PC se agregan cuando terminan de compilar. El IPA va sin firmar: se instala con Sideloadly, AltStore o SideStore. En Windows puede salir un aviso azul porque el programa no tiene firma paga: Más información, Ejecutar de todas formas.\n' "$(cat nota.txt)" > notas.md
           gh release create "v2.0.${{ github.run_number }}" mercado-y-comuna.apk android-*.png \
             --title "Mercado y Comuna 2.0.${{ github.run_number }}" --notes-file notas.md --target "$GITHUB_SHA" --latest
 
@@ -152,6 +152,54 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release upload "v2.0.${{ github.run_number }}" mercado-y-comuna.ipa ios-*.png
+
+  pc:
+    # Programa de escritorio para Windows y Linux. Cada uno se compila, se abre y se prueba en su sistema.
+    needs: pruebas
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { so: windows-latest, nombre: windows, archivo: MercadoYComuna-Windows.exe }
+          - { so: ubuntu-latest, nombre: linux, archivo: MercadoYComuna-Linux.AppImage }
+    runs-on: ${{ matrix.so }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build
+      - run: cd pc && npm ci && npm version --no-git-tag-version --allow-same-version 2.0.${{ github.run_number }} && npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Abrir el programa y sacar una captura
+        run: |
+          mkdir -p capturas
+          if [ "$RUNNER_OS" = Windows ]; then
+            "pc/salida/win-unpacked/Mercado y Comuna.exe" --prueba="$(cygpath -w "$PWD/capturas/pc-windows.png")" --vista=observar
+          else
+            xvfb-run -a pc/salida/linux-unpacked/mercado-y-comuna --no-sandbox --prueba="$PWD/capturas/pc-linux.png" --vista=observar
+          fi
+        timeout-minutes: 3
+      - uses: actions/upload-artifact@v4
+        with: { name: "pc-${{ matrix.nombre }}", path: "pc/salida/${{ matrix.archivo }}", if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "capturas-pc-${{ matrix.nombre }}", path: capturas }
+
+  release-pc:
+    needs: [release, pc]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: '*pc-*', merge-multiple: true, path: . }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "v2.0.${{ github.run_number }}" MercadoYComuna-* pc-*.png
 
   web:
     needs: pruebas

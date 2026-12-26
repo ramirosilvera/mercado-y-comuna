@@ -108,12 +108,12 @@ function unidad(def, N) {
   const w = def.lado ?? (def.montado ? 256 : 208), h = w, cx = w >> 1, cy = Math.round(h * 0.66), anims = {}, frames = [];
   for (const [nombre, [n, postura]] of Object.entries(def.anims)) {
     anims[nombre] = [frames.length, n];
-    const J = def.armar(), caja = new THREE.Group();
+    const J = def.armar(nombre), caja = new THREE.Group();
     caja.add(J.raiz); caja.scale.setScalar(def.escala ?? 1);
     for (let d = 0; d < 8; d++) for (let i = 0; i < n; i++) {
-      postura(J, nombre === 'morir' ? i / (n - 1) : i / n);
+      postura(J, nombre === 'morir' ? i / Math.max(1, n - 1) : i / n);
       caja.rotation.y = (-d * Math.PI) / 4;
-      frames.push(recortar(retratar(caja, w, h, cx, cy, 1.1, N, 512), cx, cy));
+      frames.push(recortar(retratar(caja, w, h, cx, cy, def.radio ?? 1.1, N, 512), cx, cy));
     }
     liberar(caja);
   }
@@ -161,7 +161,10 @@ window.juntar = async (modelos, P, vista) => {
   }
   const { paginas, usado } = empaquetar(cuadros, P);
   indice.cuadros = cuadros.map((f) => f.r);
-  return { indice, usado, paginas: paginas.map((c) => c.toDataURL(vista ? 'image/png' : 'image/webp', 1)) };
+  // La última página se recorta a la potencia de 2 que alcance: es memoria de video que se ahorra.
+  const alto = [512, 1024, 2048, 4096].find((h) => h >= Math.min(usado, P)), u = paginas[paginas.length - 1];
+  if (alto < P) { const c = document.createElement('canvas'); c.width = P; c.height = alto; c.getContext('2d').drawImage(u, 0, 0); paginas[paginas.length - 1] = c; }
+  return { indice, usado, paginas: paginas.map((c) => c.toDataURL('image/png')) };
 };
 window.terreno = () => texturaTerreno();
 

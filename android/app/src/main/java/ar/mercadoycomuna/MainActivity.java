@@ -18,6 +18,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        // El mapa llega hasta el borde, también al lado de la cámara; la interfaz se corre sola.
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(p);
+        }
         web = new WebView(this);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -25,7 +31,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Puente(), "Android");
-        // La prueba automática abre una pantalla puntual: am start ... --es vista muestra
+        // La prueba automática abre una pantalla puntual: am start ... --es vista observar
         String vista = getIntent().getStringExtra("vista");
         boolean valida = vista != null && vista.matches("[a-z]{1,20}");
         web.loadUrl("file:///android_asset/index.html" + (valida ? "#" + vista : ""));

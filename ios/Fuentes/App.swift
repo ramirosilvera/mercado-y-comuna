@@ -36,7 +36,7 @@ struct Pantalla: UIViewRepresentable {
         web.backgroundColor = .black
         web.scrollView.isScrollEnabled = false
         web.scrollView.contentInsetAdjustmentBehavior = .never
-        // La prueba automática abre una pantalla puntual con el argumento "-vista muestra".
+        // La prueba automática abre una pantalla puntual con el argumento "-vista observar".
         let vista = (UserDefaults.standard.string(forKey: "vista") ?? "").filter { $0.isLetter && $0.isASCII }
         web.load(URLRequest(url: URL(string: "juego://app/index.html" + (vista.isEmpty ? "" : "#" + vista))!))
         Pantalla.web = web

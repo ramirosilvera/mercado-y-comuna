@@ -5,6 +5,7 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
+import sharp from 'sharp';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 let pw;
@@ -46,7 +47,12 @@ await Promise.all(Array.from({ length: Math.min(4, faltan.length) }, async () =>
   await b.close();
 }));
 const r = await p0.evaluate(([m, P, v]) => window.juntar(m, P, v), [lista.map(([k, f]) => [k, JSON.parse(readFileSync(f))]), solo ? 2048 : 4096, !!solo]);
-r.paginas.forEach((d, i) => { const ext = d.slice(11, d.indexOf(';')), b = Buffer.from(d.split(',')[1], 'base64'); writeFileSync(`${out}/atlas${i}.${ext}`, b); console.log(`atlas${i}.${ext}`, (b.length / 1e6).toFixed(2), 'MB'); });
+for (const [i, d] of r.paginas.entries()) {
+  let b = Buffer.from(d.split(',')[1], 'base64');
+  // Casi sin pérdida: no toca los bordes de color de equipo y pesa un tercio menos.
+  if (!solo) b = await sharp(b).webp({ nearLossless: true, quality: 60, effort: 5 }).toBuffer();
+  const f = `atlas${i}.${solo ? 'png' : 'webp'}`; writeFileSync(`${out}/${f}`, b); console.log(f, (b.length / 1e6).toFixed(2), 'MB');
+}
 writeFileSync(`${out}/atlas.json`, JSON.stringify(r.indice));
 writeFileSync(`${out}/terreno.webp`, Buffer.from((await p0.evaluate(() => window.terreno())).split(',')[1], 'base64'));
 console.log('alto usado en la última página:', r.usado);

@@ -1,0 +1,19 @@
+{
+  "name": "mercado-y-comuna",
+  "productName": "Mercado y Comuna",
+  "version": "2.0.0",
+  "description": "Juego de estrategia en tiempo real. Funciona sin internet.",
+  "author": "Mercado y Comuna",
+  "private": true,
+  "main": "main.js",
+  "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "ar.mercadoycomuna.pc",
+    "files": ["main.js", "preload.js", "www/**"],
+    "electronLanguages": ["es", "es-419", "en-US"],
+    "directories": { "output": "salida", "buildResources": "recursos" },
+    "win": { "target": ["portable"], "icon": "recursos/icon.png", "artifactName": "MercadoYComuna-Windows.${ext}" },
+    "linux": { "target": ["AppImage"], "category": "Game", "icon": "recursos/icon.png", "artifactName": "MercadoYComuna-Linux.${ext}" }
+  }
+}
