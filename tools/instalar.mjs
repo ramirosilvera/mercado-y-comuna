@@ -11,7 +11,8 @@ const server = createServer(async (req, res) => {
   const f = req.url.split('?')[0].slice(1) || 'index.html';
   try { const b = await readFile(`dist/${f}`); res.writeHead(200, { 'content-type': types[f.split('.').pop()] ?? 'application/octet-stream' }); res.end(b); } catch { res.writeHead(404); res.end(); }
 }).listen(0);
-const url = `http://localhost:${server.address().port}/instalar.html`;
+// Con URL_INSTALAR se prueba la página ya publicada en lugar de la compilada acá.
+const url = process.env.URL_INSTALAR ?? `http://localhost:${server.address().port}/instalar.html`;
 const M = 'Mozilla/5.0 ', K = ' AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 ', S = ' AppleWebKit/605.1.15 (KHTML, like Gecko) ';
 const CASOS = [
   ['windows', `${M}(Windows NT 10.0; Win64; x64)${K}Safari/537.36`, 'windows', 'ManoContraPuno-Instalar-Windows.exe'],

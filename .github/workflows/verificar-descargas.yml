@@ -1,0 +1,112 @@
+# Baja cada instalador desde el mismo enlace que usa la gente, lo instala y lo abre en su sistema.
+name: verificar descargas
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  BAJAR: https://github.com/${{ github.repository }}/releases/latest/download
+  PAGINA: https://ramirosilvera.github.io/mercado-y-comuna
+
+jobs:
+  enlaces:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Bajar los cinco archivos y compararlos con los publicados
+        run: |
+          mkdir bajado && cd bajado
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' > ../version
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[]|"\(.digest|ltrimstr("sha256:"))  \(.name)"' > ../publicados
+          for f in ManoContraPuno-Instalar-Windows.exe ManoContraPuno-Windows.exe ManoContraPuno-Linux.AppImage mano-contra-puno.apk mano-contra-puno.ipa; do
+            curl -fsSL --retry 3 -o "$f" "$BAJAR/$f"
+            grep -F "  $f" ../publicados | sha256sum -c -
+            echo "::notice title=Descarga $f::$(cat ../version), $(stat -c %s "$f") bytes, igual al publicado"
+          done
+      - name: Revisar el APK y el IPA
+        run: |
+          B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$B/apksigner" verify --print-certs bajado/mano-contra-puno.apk | grep -i 'SHA-256'
+          "$B/aapt2" dump badging bajado/mano-contra-puno.apk | grep -E "^package|^application-label:|minSdkVersion|targetSdkVersion" | tee apk.txt
+          echo "::notice title=APK::$(tr '\n' ' ' < apk.txt)"
+          unzip -q bajado/mano-contra-puno.ipa -d ipa
+          python3 -I - <<'PY'
+          import glob, os, plistlib
+          app, = glob.glob('ipa/Payload/*.app')
+          p = plistlib.load(open(app + '/Info.plist', 'rb'))
+          assert os.path.getsize(app + '/' + p['CFBundleExecutable']) > 0 and os.path.exists(app + '/www/index.html')
+          print(f"::notice title=IPA::{p['CFBundleDisplayName']}, {p['CFBundleIdentifier']}, iOS {p.get('MinimumOSVersion')} o más. Va sin firma: no se puede instalar desde acá.")
+          PY
+      - name: Abrir la página de instalación publicada en nueve dispositivos simulados
+        run: |
+          curl -fsSL "$PAGINA/instalar.html" | grep -q 'Mano contra Puño'
+          curl -fsSL -o /dev/null "$PAGINA/portada.jpg"
+          curl -fsSL -o /dev/null "$PAGINA/index.html"
+          npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          URL_INSTALAR="$PAGINA/instalar.html" node tools/instalar.mjs | tee paginas.txt
+          echo "::notice title=Página de instalación::$(sed ':a;N;$!ba;s/\n/%0A/g' paginas.txt)"
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Instalar desde el enlace y abrir lo instalado
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest "$env:BAJAR/ManoContraPuno-Instalar-Windows.exe" -OutFile instalar.exe
+          $i = Start-Process ./instalar.exe -ArgumentList '/S' -Wait -PassThru
+          if ($i.ExitCode -ne 0) { throw "El instalador terminó con código $($i.ExitCode)" }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'mano-contra-puno.exe' | Select-Object -First 1
+          $lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'Mano contra Pu*.lnk'
+          if (-not $exe -or -not $lnk) { throw 'No quedó instalado o falta el acceso directo' }
+          $p = Start-Process $exe.FullName -ArgumentList "--prueba=$PWD/instalado.png", '--vista=observar' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Lo instalado no abrió bien' }
+          "::notice title=Windows con instalador::Se instaló, creó el acceso directo y la partida corrió"
+      - name: Abrir la versión sin instalar
+        shell: pwsh
+        timeout-minutes: 8
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest "$env:BAJAR/ManoContraPuno-Windows.exe" -OutFile portable.exe
+          $p = Start-Process ./portable.exe -ArgumentList "--prueba=$PWD/portable.png", '--vista=observar' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path portable.png)) { throw "La versión sin instalar no abrió bien ($($p.ExitCode))" }
+          "::notice title=Windows sin instalar::Abrió y la partida corrió"
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bajar y abrir como lo hace un jugador
+        timeout-minutes: 8
+        run: |
+          # Un Ubuntu nuevo no trae libfuse2: se saca para probar en esas condiciones.
+          sudo apt-get remove -y -q libfuse2 libfuse2t64 >/dev/null 2>&1 || true
+          sudo apt-get install -y -q fuse3 xvfb >/dev/null
+          ! ldconfig -p | grep -q 'libfuse\.so\.2'
+          curl -fsSL -o juego.AppImage "$BAJAR/ManoContraPuno-Linux.AppImage"
+          chmod +x juego.AppImage
+          xvfb-run -a ./juego.AppImage --prueba="$PWD/linux.png" --vista=observar
+          echo "::notice title=Linux::Abrió sin libfuse2 y sin opciones especiales, y la partida corrió"
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir salida && curl -fsSL -o salida/mano-contra-puno.apk "$BAJAR/mano-contra-puno.apk"
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash tools/humo-android.sh
+      - run: echo "::notice title=Android::El APK publicado se instaló, abrió y corrió una partida en el emulador (API 34)"

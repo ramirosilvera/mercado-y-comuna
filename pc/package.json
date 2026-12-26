@@ -13,6 +13,7 @@
     "executableName": "mano-contra-puno",
     "files": ["main.js", "preload.js", "www/**"],
     "electronLanguages": ["es", "es-419", "en-US"],
+    "toolsets": { "appimage": "1.0.3" },
     "directories": { "output": "salida", "buildResources": "recursos" },
     "win": { "target": ["nsis", "portable"], "icon": "recursos/icon.png" },
     "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always", "shortcutName": "Mano contra Puño", "installerLanguages": ["es_ES"], "language": "3082", "deleteAppDataOnUninstall": false, "artifactName": "ManoContraPuno-Instalar-Windows.${ext}" },
