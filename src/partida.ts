@@ -164,9 +164,13 @@ export class Partida {
     v.ghost = { type, x: 0, y: 0, ok: false, cells: type === 'muralla' ? [] : undefined };
     if (type === 'muralla') return;
     if (this.mouse.en) { const w = this.escena.aMundo(v, this.mouse.x, this.mouse.y); return this.moverFantasma(w.x, w.y); }
-    // Con el dedo arranca en el primer lugar libre cerca del centro de la pantalla.
+    // Con el dedo arranca en el primer lugar libre cerca del centro, donde no lo tapen ni el cartel ni los botones.
+    const a_la_vista = (x: number, y: number) => { const p = this.escena.aPantalla(v, x, y), w = this.escena.w, h = this.escena.h; return p.x > w * 0.15 && p.x < w * 0.8 && p.y > h * 0.34 && p.y < h * 0.62; };
     const n = BUILDINGS[type].size, c = this.escena.aMundo(v, this.escena.w * 0.5, this.escena.h * 0.42), cx = Math.round(c.x - n / 2), cy = Math.round(c.y - n / 2);
-    for (let r = 0; r < 9; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === r && canPlace(s, 0, type, cx + dx, cy + dy)) { Object.assign(v.ghost, { x: cx + dx, y: cy + dy, ok: true }); return; }
+    for (const vale of [a_la_vista, () => true]) for (let r = 0; r < 9; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const x = cx + dx, y = cy + dy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) === r && vale(x + n / 2, y + n / 2) && canPlace(s, 0, type, x, y)) { Object.assign(v.ghost, { x, y, ok: true }); return; }
+    }
     this.moverFantasma(c.x, c.y);
   }
   private trabajadores() { return this.state!.ents.filter((e) => e.owner === 0 && e.type === 'trabajador' && this.vista.selection.has(e.id)).map((e) => e.id); }

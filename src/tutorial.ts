@@ -22,7 +22,7 @@ export const STEPS: Step[] = [
   { text: 'Ahora construí un Cuartel. Te dimos recursos de regalo.',
     enter: (s) => { s.players[0].res.materiales += 200; s.players[0].res.comida += 250; s.players[0].res.piedra += 60; },
     done: (s) => listo(s, 'cuartel') },
-  { text: 'Tocá el Cuartel y entrená dos Lanceros. Si mantenés apretado un botón, ves qué hace.', pc: 'Elegí el Cuartel y entrená dos Lanceros. Dejando el mouse sobre un botón ves qué hace.', done: (s) => mine(s, 'lancero').length >= 2 },
+  { enter: (s) => { const c = mine(s, 'cuartel')[0]; return c && { x: c.x + 1.5, y: c.y + 1.5 }; }, text: 'Tocá el Cuartel y entrená dos Lanceros. Si mantenés apretado un botón, ves qué hace.', pc: 'Elegí el Cuartel y entrená dos Lanceros. Dejando el mouse sobre un botón ves qué hace.', done: (s) => mine(s, 'lancero').length >= 2 },
   { text: 'Hay un Jinete rival merodeando: ahí lo tenés. Tocá las espadas cruzadas para elegir a tu ejército y después tocá al enemigo.', pc: 'Hay un Jinete rival merodeando: ahí lo tenés. Hacé clic en las espadas cruzadas para elegir a tu ejército y clic derecho en el enemigo.',
     enter: (s) => {
       const st = s.starts[0];

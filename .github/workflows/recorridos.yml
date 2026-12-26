@@ -5,7 +5,7 @@ on:
   push:
     paths: ['.github/workflows/recorridos.yml', 'tools/recorrido-*', 'ios/Recorridos/**']
 permissions:
-  contents: read
+  contents: write # solo para dejar las capturas en un borrador privado
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -33,6 +33,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: recorrido-android, path: capturas }
+      - name: Dejar el informe y las capturas a mano
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f capturas/android.txt ] && echo "::notice title=informe android::$(sed 's/%/%25/g' capturas/android.txt | awk '{printf "%s%%0A", $0}')"
+          (cd capturas && zip -qr ../recorrido-android.zip .) && gh release create "recorrido-android-${{ github.run_id }}" recorrido-android.zip --draft --title "Capturas android (borrador de pruebas)" --notes "Uso interno de las pruebas."
 
   ios:
     # Las Mac ARM de GitHub suelen no tener lugar; las Intel van por otra cola.
@@ -49,3 +56,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: recorrido-ios, path: capturas }
+      - name: Dejar el informe y las capturas a mano
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f capturas/ios.txt ] && echo "::notice title=informe ios::$(sed 's/%/%25/g' capturas/ios.txt | awk '{printf "%s%%0A", $0}')"
+          (cd capturas && zip -qr ../recorrido-ios.zip .) && gh release create "recorrido-ios-${{ github.run_id }}" recorrido-ios.zip --draft --title "Capturas ios (borrador de pruebas)" --notes "Uso interno de las pruebas."
