@@ -5,7 +5,7 @@ El juego se llama **Mano contra Puño** (ver `MARKETING.md`). Se mantienen los i
 
 | Parte | Estado |
 |---|---|
-| Android | Compila, no pide internet y juega en un emulador (API 34) |
+| Android | Firmado con la clave propia; compila, no pide internet y juega en un emulador (API 34) |
 | Windows | Instalador de un clic y portable; los dos se compilan en GitHub, que además instala y abre el juego |
 | Linux | AppImage; abre y juega en GitHub |
 | iPhone | IPA sin firma y versión web que funciona sin conexión |
@@ -33,5 +33,4 @@ El juego se llama **Mano contra Puño** (ver `MARKETING.md`). Se mantienen los i
 - Plan para dos facciones más por sistema: `PLAN-CIVILIZACIONES.md`. Sin implementar.
 
 ## Pendiente del usuario
-- Cargar el secreto `ANDROID_SIGNING`: Settings → Secrets and variables → Actions. Sin eso, cada APK nuevo obliga a desinstalar el anterior.
 - Probar en el teléfono.
