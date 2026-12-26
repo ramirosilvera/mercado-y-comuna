@@ -484,7 +484,8 @@ document.addEventListener('dblclick', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (!(e.target as Element).closest('.caja, .acciones, input')) e.preventDefault(); }, { passive: false });
 
 // Actualizaciones de la versión web.
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+function actualizaciones() {
+  if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
   let reloading = false;
   const offer = (w: ServiceWorker) => {
     const bar = h('div', { class: 'version' }, 'Hay una versión nueva. ',
@@ -500,6 +501,9 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     });
   }).catch(() => {});
 }
+
+// Dentro de un marco aislado el navegador lo prohíbe con un error: el juego sigue igual.
+try { actualizaciones(); } catch { /* sin modo sin conexión */ }
 
 // Para las pruebas automáticas en el navegador.
 window.juego = { get state() { return state; }, get view() { return view; }, renderer, begin, createGame, command, step };

@@ -18,8 +18,8 @@
   "comuna": {
     "nombre": "La Comuna", "building": "comunal", "color": "#c4553d",
     "base": "Karl Marx: propiedad colectiva",
-    "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 10% más.",
-    "minus": "En la era 1 entrena 15% más lento.",
+    "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 18% más.",
+    "minus": "En la era 1 entrena 10% más lento.",
     "ficha": "Marx criticó la propiedad privada de los medios de producción y propuso que fueran comunes. Acá es una simplificación: el trabajo se reparte por prioridades compartidas y la organización tarda en arrancar.",
     "gatherBonus": 0.18, "slowEra1": 0.1
   },
