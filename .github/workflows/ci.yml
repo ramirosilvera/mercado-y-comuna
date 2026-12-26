@@ -57,13 +57,13 @@ jobs:
         run: gradle -p android --no-daemon assembleRelease
       - run: |
           mkdir salida
-          cp android/app/build/outputs/apk/release/app-release.apk salida/mercado-y-comuna.apk
+          cp android/app/build/outputs/apk/release/app-release.apk salida/mano-contra-puno.apk
           if [ -n "$KEYSTORE_FILE" ]; then echo "APK firmado." > salida/nota.txt; else echo "APK con firma PROVISORIA: desinstalalo antes de instalar otra versión." > salida/nota.txt; fi
       - name: Comprobar que no pide internet
         run: |
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)
-          "$AAPT" dump permissions salida/mercado-y-comuna.apk
-          ! "$AAPT" dump permissions salida/mercado-y-comuna.apk | grep -q INTERNET
+          "$AAPT" dump permissions salida/mano-contra-puno.apk
+          ! "$AAPT" dump permissions salida/mano-contra-puno.apk | grep -q INTERNET
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: salida }
       - name: Borrar la clave
@@ -110,9 +110,9 @@ jobs:
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} CODE_SIGNING_ALLOWED=NO -quiet build
           mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/MercadoYComuna.app Payload/
-          zip -qry mercado-y-comuna.ipa Payload && ls -l mercado-y-comuna.ipa
+          zip -qry mano-contra-puno.ipa Payload && ls -l mano-contra-puno.ipa
       - uses: actions/upload-artifact@v4
-        with: { name: ipa, path: ios/mercado-y-comuna.ipa }
+        with: { name: ipa, path: ios/mano-contra-puno.ipa }
       - name: Abrir en el simulador y sacar capturas
         run: bash tools/humo-ios.sh
       - uses: actions/upload-artifact@v4
@@ -137,9 +137,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          printf '%s\n\nWindows: MercadoYComuna-Instalar-Windows.exe se instala solo; MercadoYComuna-Windows.exe se usa sin instalar. El IPA se agrega cuando termina de compilar y va sin firmar: se instala con Sideloadly, AltStore o SideStore. En Windows puede salir un aviso azul porque el programa no tiene firma paga: Más información, Ejecutar de todas formas.\n' "$(cat nota.txt)" > notas.md
-          gh release create "v2.0.${{ github.run_number }}" mercado-y-comuna.apk MercadoYComuna-* android-*.png pc-*.png \
-            --title "Mercado y Comuna 2.0.${{ github.run_number }}" --notes-file notas.md --target "$GITHUB_SHA" --latest
+          printf '%s\n\nWindows: ManoContraPuno-Instalar-Windows.exe se instala solo; ManoContraPuno-Windows.exe se usa sin instalar. El IPA se agrega cuando termina de compilar y va sin firmar: se instala con Sideloadly, AltStore o SideStore. En Windows puede salir un aviso azul porque el programa no tiene firma paga: Más información, Ejecutar de todas formas.\n' "$(cat nota.txt)" > notas.md
+          gh release create "v2.0.${{ github.run_number }}" mano-contra-puno.apk ManoContraPuno-* android-*.png pc-*.png \
+            --title "Mano contra Puño 2.0.${{ github.run_number }}" --notes-file notas.md --target "$GITHUB_SHA" --latest
 
   release-ipa:
     needs: [release, ipa]
@@ -154,7 +154,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "v2.0.${{ github.run_number }}" mercado-y-comuna.ipa ios-*.png
+        run: gh release upload "v2.0.${{ github.run_number }}" mano-contra-puno.ipa ios-*.png
 
   pc:
     # Programa de escritorio para Windows y Linux. Cada uno se compila, se abre y se prueba en su sistema.
@@ -163,8 +163,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { so: windows-latest, nombre: windows, archivo: 'MercadoYComuna-*.exe' }
-          - { so: ubuntu-latest, nombre: linux, archivo: MercadoYComuna-Linux.AppImage }
+          - { so: windows-latest, nombre: windows, archivo: 'ManoContraPuno-*.exe' }
+          - { so: ubuntu-latest, nombre: linux, archivo: ManoContraPuno-Linux.AppImage }
     runs-on: ${{ matrix.so }}
     defaults:
       run: { shell: bash }
@@ -180,9 +180,9 @@ jobs:
         run: |
           mkdir -p capturas
           if [ "$RUNNER_OS" = Windows ]; then
-            "pc/salida/win-unpacked/Mercado y Comuna.exe" --prueba="$(cygpath -w "$PWD/capturas/pc-windows.png")" --vista=observar
+            "pc/salida/win-unpacked/mano-contra-puno.exe" --prueba="$(cygpath -w "$PWD/capturas/pc-windows.png")" --vista=observar
           else
-            xvfb-run -a pc/salida/linux-unpacked/mercado-y-comuna --no-sandbox --prueba="$PWD/capturas/pc-linux.png" --vista=observar
+            xvfb-run -a pc/salida/linux-unpacked/mano-contra-puno --no-sandbox --prueba="$PWD/capturas/pc-linux.png" --vista=observar
           fi
         timeout-minutes: 3
       - name: Instalar como lo hace un jugador y abrir lo instalado
@@ -190,11 +190,11 @@ jobs:
         shell: pwsh
         timeout-minutes: 6
         run: |
-          $i = Start-Process "pc/salida/MercadoYComuna-Instalar-Windows.exe" -ArgumentList '/S' -Wait -PassThru
+          $i = Start-Process "pc/salida/ManoContraPuno-Instalar-Windows.exe" -ArgumentList '/S' -Wait -PassThru
           if ($i.ExitCode -ne 0) { throw "El instalador terminó con código $($i.ExitCode)" }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Mercado y Comuna.exe' | Select-Object -First 1
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'mano-contra-puno.exe' | Select-Object -First 1
           if (-not $exe) { throw 'No quedó instalado' }
-          $lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')), "$env:APPDATA/Microsoft/Windows/Start Menu/Programs" -Recurse -Filter 'Mercado y Comuna.lnk'
+          $lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')), "$env:APPDATA/Microsoft/Windows/Start Menu/Programs" -Recurse -Filter 'Mano contra Pu*.lnk'
           if (-not $lnk) { throw 'Faltan los accesos directos' }
           $lnk.FullName
           $p = Start-Process $exe.FullName -ArgumentList "--prueba=$PWD/capturas/pc-instalado.png", '--vista=observar' -Wait -PassThru
@@ -206,7 +206,8 @@ jobs:
         with: { name: "capturas-pc-${{ matrix.nombre }}", path: capturas }
 
   web:
-    needs: pruebas
+    # Después de la versión: instalar.html nunca apunta a archivos que todavía no existen.
+    needs: [pruebas, release]
     runs-on: ubuntu-latest
     permissions:
       contents: read

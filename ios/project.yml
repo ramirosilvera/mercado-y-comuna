@@ -14,7 +14,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Mercado y Comuna
+        CFBundleDisplayName: Mano contra Puño
         CFBundleDevelopmentRegion: es
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

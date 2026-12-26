@@ -2,6 +2,7 @@ import { play, setVolumen, suspendAudio, unlockAudio } from './audio/audio';
 import { cargarArte } from './iso/arte';
 import { Partida, type Papel } from './partida';
 import { command } from './sim/commands';
+import { bloqueDe } from './sim/data';
 import { createGame, deserialize, serialize } from './sim/state';
 import { step } from './sim/step';
 import type { State } from './sim/types';
@@ -23,7 +24,7 @@ declare global {
   }
 }
 
-const SAVE = 'myc.partida', PREFS = 'myc.opciones', ARMADO = 'myc.armado';
+const SAVE = 'myc.partida', PREFS = 'myc.opciones', ARMADO = 'myc.armado', MARCADOR = 'myc.marcador';
 const store = {
   get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* sin espacio o en modo privado */ } },
@@ -92,7 +93,7 @@ function showMenu() {
   // En la web, sin instalar: ofrece la página que instala según el dispositivo.
   const web = location.protocol.startsWith('http') && !!document.querySelector('link[rel=manifest]') && !(navigator as { standalone?: boolean }).standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   show(menu({
-    canContinue: !!savedGame(), web, pc: !!window.escritorio,
+    canContinue: !!savedGame(), marcador: marcador(), web, pc: !!window.escritorio,
     play: () => armar(false), observe: () => armar(true),
     resume: () => { const s = savedGame(); if (s) begin(s); else showMenu(); },
     tutorial: () => begin(createTutorial(), 'tutorial'),
@@ -101,6 +102,14 @@ function showMenu() {
     install: () => { location.href = 'instalar.html'; },
     quit: () => window.escritorio!.salir(),
   }));
+}
+
+/** Partidas ganadas por cada sistema contra el otro, en este aparato. */
+function marcador(): { mercado: number; comuna: number } { return { mercado: 0, comuna: 0, ...store.leer(MARCADOR) }; }
+function anotarGanador(s: State) {
+  const bando = s.players.map((p) => bloqueDe(p.civ)), g = s.winner;
+  if (g === null || bando[0] === bando[1]) return; // entre facciones del mismo sistema no se discute nada
+  const m = marcador(); m[bando[g]]++; store.set(MARCADOR, JSON.stringify(m));
 }
 
 function armar(mirar: boolean) { show(setupScreen({ ...setup, mirar }, empezar, showMenu), showMenu); }
@@ -144,6 +153,7 @@ function finish(s: State) {
   if (p.papel === 'demo') return demo();
   const mira = p.papel === 'mira';
   if (p.papel === 'juega') store.del(SAVE);
+  if (p.papel === 'juega' || mira) anotarGanador(s);
   play(mira || s.winner === 0 ? 'victoria' : 'derrota');
   p.pausada = true; awake(false);
   show(endScreen(s, mira, () => armar(mira), showMenu), showMenu);
@@ -190,7 +200,7 @@ try { actualizaciones(); } catch { /* sin modo sin conexión */ }
 window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, command, step };
 
 async function arrancar() {
-  show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, h('h1', {}, 'Mercado y Comuna'), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));
+  show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, h('h1', {}, 'Mano contra Puño'), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));
   try {
     const arte = await cargarArte();
     usarArte(arte);

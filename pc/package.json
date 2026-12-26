@@ -1,21 +1,22 @@
 {
   "name": "mercado-y-comuna",
-  "productName": "Mercado y Comuna",
+  "productName": "Mano contra Puño",
   "version": "2.0.0",
   "description": "Juego de estrategia en tiempo real. Funciona sin internet.",
-  "author": "Mercado y Comuna",
+  "author": "Mano contra Puño",
   "private": true,
   "main": "main.js",
   "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
   "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
   "build": {
     "appId": "ar.mercadoycomuna.pc",
+    "executableName": "mano-contra-puno",
     "files": ["main.js", "preload.js", "www/**"],
     "electronLanguages": ["es", "es-419", "en-US"],
     "directories": { "output": "salida", "buildResources": "recursos" },
     "win": { "target": ["nsis", "portable"], "icon": "recursos/icon.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always", "shortcutName": "Mercado y Comuna", "installerLanguages": ["es_ES"], "language": "3082", "deleteAppDataOnUninstall": false, "artifactName": "MercadoYComuna-Instalar-Windows.${ext}" },
-    "portable": { "artifactName": "MercadoYComuna-Windows.${ext}" },
-    "linux": { "target": ["AppImage"], "category": "Game", "icon": "recursos/icon.png", "artifactName": "MercadoYComuna-Linux.${ext}" }
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always", "shortcutName": "Mano contra Puño", "installerLanguages": ["es_ES"], "language": "3082", "deleteAppDataOnUninstall": false, "artifactName": "ManoContraPuno-Instalar-Windows.${ext}" },
+    "portable": { "artifactName": "ManoContraPuno-Windows.${ext}" },
+    "linux": { "target": ["AppImage"], "category": "Game", "icon": "recursos/icon.png", "artifactName": "ManoContraPuno-Linux.${ext}" }
   }
 }

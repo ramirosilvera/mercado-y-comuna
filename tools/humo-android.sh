@@ -2,7 +2,7 @@
 # Instala el APK en el emulador, lo abre y comprueba que no se cierre.
 set -eu
 mkdir -p capturas
-adb install -r salida/mercado-y-comuna.apk
+adb install -r salida/mano-contra-puno.apk
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb logcat -c
 adb shell am start -W -n ar.mercadoycomuna/.MainActivity

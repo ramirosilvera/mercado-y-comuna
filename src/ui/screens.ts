@@ -42,10 +42,12 @@ export function presentacion(s: State, mirando: boolean) {
   return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
 }
 
-export function menu(o: { canContinue: boolean; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void; quit(): void }) {
+export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void; quit(): void }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
-    h('h1', {}, 'Mercado y Comuna'),
-    h('p', { class: 'sub' }, 'Murió el rey. ¿De quién es el Valle? Dos facciones capitalistas, dos comunistas y una sola tierra.'),
+    h('h1', {}, 'Mano contra Puño'),
+    h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
+    h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: dos facciones capitalistas contra dos comunistas.'),
+    o.marcador && o.marcador.mercado + o.marcador.comuna > 0 && h('p', { class: 'marca-discusion' }, 'La discusión va: ', h('b', { class: 'mercado' }, `Mercado ${o.marcador.mercado}`), ' · ', h('b', { class: 'comuna' }, `Comuna ${o.marcador.comuna}`)),
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
       button('Jugar', o.play, o.canContinue ? '' : 'principal'),

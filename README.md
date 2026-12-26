@@ -1,4 +1,9 @@
-# Mercado y Comuna
+# Mano contra Puño
+
+![Mano contra Puño](web/portada.jpg)
+
+**La discusión de siempre. Ahora con lanceros.** ¿Mercado o Comuna? Estrategia en tiempo real para PC, Android y iPhone: gratis, sin cuenta y sin internet.
+
 Estrategia en tiempo real, en español. Juntás recursos, levantás una ciudad y peleás contra un bot, o mirás una partida entre dos bots. Corre entero en tu dispositivo: sin servidores, cuentas, pagos ni internet.
 
 ## Instalar
@@ -8,12 +13,12 @@ También se puede bajar cada archivo directamente:
 
 | Dispositivo | Archivo | Cómo |
 |---|---|---|
-| **Windows** | [`MercadoYComuna-Instalar-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/MercadoYComuna-Instalar-Windows.exe) | Abrirlo: se instala solo y abre el juego. Si aparece un aviso azul, *Más información* → *Ejecutar de todas formas*: sale porque no tiene firma paga. |
-| **Windows, sin instalar** | [`MercadoYComuna-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/MercadoYComuna-Windows.exe) | Doble clic. |
-| **Linux** | [`MercadoYComuna-Linux.AppImage`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/MercadoYComuna-Linux.AppImage) | Permitir que se ejecute y doble clic. |
-| **Android** | [`mercado-y-comuna.apk`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/mercado-y-comuna.apk) | Abrirlo y permitir instalar apps de ese origen. |
+| **Windows** | [`ManoContraPuno-Instalar-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/ManoContraPuno-Instalar-Windows.exe) | Abrirlo: se instala solo y abre el juego. Si aparece un aviso azul, *Más información* → *Ejecutar de todas formas*: sale porque no tiene firma paga. |
+| **Windows, sin instalar** | [`ManoContraPuno-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/ManoContraPuno-Windows.exe) | Doble clic. |
+| **Linux** | [`ManoContraPuno-Linux.AppImage`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/ManoContraPuno-Linux.AppImage) | Permitir que se ejecute y doble clic. |
+| **Android** | [`mano-contra-puno.apk`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/mano-contra-puno.apk) | Abrirlo y permitir instalar apps de ese origen. |
 | **iPhone y iPad** | — | Abrir el enlace en Safari → Compartir → *Agregar a inicio*. Después anda sin conexión. |
-| **iPhone, como app** | `mercado-y-comuna.ipa` | Va sin firma. Se instala gratis desde una computadora con Sideloadly, AltStore o SideStore y un Apple ID; hay que renovarla cada 7 días. |
+| **iPhone, como app** | `mano-contra-puno.ipa` | Va sin firma. Se instala gratis desde una computadora con Sideloadly, AltStore o SideStore y un Apple ID; hay que renovarla cada 7 días. |
 
 ## Las facciones
 Murió el rey del Valle, sin herederos. ¿De quién son ahora la tierra, las minas y los talleres?

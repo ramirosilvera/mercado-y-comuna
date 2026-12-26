@@ -20,7 +20,7 @@ const INSTALAR = 'https://ramirosilvera.github.io/mercado-y-comuna/instalar.html
 const svg = await qr.toString(INSTALAR, { type: 'svg', margin: 0 });
 writeFileSync('dist/instalar.html', readFileSync('dist/instalar.html', 'utf8').replace('__QR__', () => svg.replace('<svg ', '<svg role="img" aria-label="Código para instalar en el teléfono" ')));
 // La versión de la caché sale del contenido: si cambia un archivo, cambia la caché.
-const files = readdirSync('dist').filter((f) => f !== 'sw.js').sort();
+const files = readdirSync('dist').filter((f) => f !== 'sw.js' && f !== 'portada.jpg').sort();
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(`dist/${f}`));
 const version = hash.digest('hex').slice(0, 12);
@@ -33,6 +33,6 @@ writeFileSync('dist/sw.js', sw);
 for (const assets of ['android/app/src/main/assets', 'ios/www', 'pc/www']) {
   rmSync(assets, { recursive: true, force: true });
   cpSync('dist', assets, { recursive: true });
-  rmSync(`${assets}/sw.js`); rmSync(`${assets}/instalar.html`);
+  rmSync(`${assets}/sw.js`); rmSync(`${assets}/instalar.html`); rmSync(`${assets}/portada.jpg`);
 }
 console.log('dist listo, versión', version);

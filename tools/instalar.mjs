@@ -14,10 +14,10 @@ const server = createServer(async (req, res) => {
 const url = `http://localhost:${server.address().port}/instalar.html`;
 const M = 'Mozilla/5.0 ', K = ' AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 ', S = ' AppleWebKit/605.1.15 (KHTML, like Gecko) ';
 const CASOS = [
-  ['windows', `${M}(Windows NT 10.0; Win64; x64)${K}Safari/537.36`, 'windows', 'MercadoYComuna-Instalar-Windows.exe'],
-  ['android', `${M}(Linux; Android 15; SM-A556E)${K}Mobile Safari/537.36`, 'android', 'mercado-y-comuna.apk', 5],
+  ['windows', `${M}(Windows NT 10.0; Win64; x64)${K}Safari/537.36`, 'windows', 'ManoContraPuno-Instalar-Windows.exe'],
+  ['android', `${M}(Linux; Android 15; SM-A556E)${K}Mobile Safari/537.36`, 'android', 'mano-contra-puno.apk', 5],
   ['android-instagram', `${M}(Linux; Android 15; SM-A556E; wv)${K}Mobile Safari/537.36 Instagram 350.0`, 'android', null, 5, 'Abrir en Chrome'],
-  ['linux', `${M}(X11; Linux x86_64)${K}Safari/537.36`, 'linux', 'MercadoYComuna-Linux.AppImage'],
+  ['linux', `${M}(X11; Linux x86_64)${K}Safari/537.36`, 'linux', 'ManoContraPuno-Linux.AppImage'],
   ['iphone', `${M}(iPhone; CPU iPhone OS 18_5 like Mac OS X)${S}Version/18.5 Mobile/15E148 Safari/604.1`, 'iphone', null, 5, 'Agregar a inicio'],
   ['iphone-whatsapp', `${M}(iPhone; CPU iPhone OS 18_5 like Mac OS X)${S}Mobile/15E148`, 'iphone', null, 5, 'Abrir en Safari'],
   ['ipad', `${M}(Macintosh; Intel Mac OS X 10_15_7)${S}Version/18.5 Safari/605.1.15`, 'iphone', null, 5, 'Agregar a inicio'],

@@ -2,11 +2,19 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<title>Instalar Mercado y Comuna</title>
+<title>Instalar Mano contra Puño</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Reconoce tu dispositivo e instala el juego. Gratis, sin cuenta y sin publicidad.">
+<meta name="description" content="¿Mercado o Comuna? Estrategia en tiempo real, gratis, sin cuenta y sin internet. La discusión de siempre, ahora con lanceros.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Mano contra Puño: ¿de qué lado estás?">
+<meta property="og:description" content="La discusión de siempre. Ahora con lanceros. Gratis, sin cuenta y sin internet.">
+<meta property="og:image" content="https://ramirosilvera.github.io/mercado-y-comuna/portada.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://ramirosilvera.github.io/mercado-y-comuna/instalar.html">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mercado y Comuna">
+<meta name="apple-mobile-web-app-title" content="Mano contra Puño">
 <meta name="theme-color" content="#23221c">
 <!-- Al agregarla a inicio desde acá se abre el juego, no esta página: lo dice el manifiesto. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -34,7 +42,8 @@ code { display: block; background: #120c05; border-radius: 6px; padding: 10px; o
 <body>
 <main>
   <img class="icono" src="icono-192.png" alt="">
-  <h1>Mercado y Comuna</h1>
+  <h1>Mano contra Puño</h1>
+  <p><i>La discusión de siempre. Ahora con lanceros.</i></p>
   <p id="detectado">Buscando qué dispositivo tenés…</p>
   <section class="caja" id="paso" aria-live="polite"></section>
   <section id="telefono" hidden><h2>¿Lo querés en el teléfono?</h2><p class="nota">Apuntá la cámara a este código.</p><div class="qr" style="margin:auto">__QR__</div></section>
@@ -48,9 +57,9 @@ code { display: block; background: #120c05; border-radius: 6px; padding: 10px; o
   var COMPARTIR = '<svg viewBox="0 0 24 24" fill="none" stroke="#8fc0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 6.500 12 3l4 3.500M7 10H5v11h14V10h-2"/></svg>';
   var MAS = '<svg viewBox="0 0 24 24" fill="none" stroke="#8fc0ff" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
   var D = {
-    windows: { nombre: 'Windows', archivo: 'MercadoYComuna-Instalar-Windows.exe', boton: 'Descargar para Windows', pasos: ['Abrí el archivo que se descargó. Se instala solo, crea el acceso directo y abre el juego.', 'Si aparece un aviso azul, tocá <b>Más información</b> y después <b>Ejecutar de todas formas</b>.'], nota: 'El aviso sale porque el juego no tiene una firma paga. No hace falta ser administrador.' },
-    android: { nombre: 'Android', archivo: 'mercado-y-comuna.apk', boton: 'Descargar para Android', pasos: ['Cuando termine la descarga, tocá <b>Abrir</b>.', 'Si te lo pide, permití instalar apps de este navegador y volvé atrás.', 'Tocá <b>Instalar</b> y después <b>Abrir</b>.'], nota: 'Si Play Protect avisa que no conoce la app, elegí <b>Más detalles</b> e <b>Instalar de todas formas</b>.' },
-    linux: { nombre: 'Linux', archivo: 'MercadoYComuna-Linux.AppImage', boton: 'Descargar para Linux', pasos: ['Clic derecho en el archivo → <b>Propiedades</b> → permitir ejecutarlo como programa.', 'Doble clic para jugar.'], nota: 'O pegá esto en una terminal, que lo descarga y lo abre:', codigo: 'cd ~ && curl -L -o MercadoYComuna.AppImage ' + BAJAR + 'MercadoYComuna-Linux.AppImage && chmod +x MercadoYComuna.AppImage && ./MercadoYComuna.AppImage' },
+    windows: { nombre: 'Windows', archivo: 'ManoContraPuno-Instalar-Windows.exe', boton: 'Descargar para Windows', pasos: ['Abrí el archivo que se descargó. Se instala solo, crea el acceso directo y abre el juego.', 'Si aparece un aviso azul, tocá <b>Más información</b> y después <b>Ejecutar de todas formas</b>.'], nota: 'El aviso sale porque el juego no tiene una firma paga. No hace falta ser administrador.' },
+    android: { nombre: 'Android', archivo: 'mano-contra-puno.apk', boton: 'Descargar para Android', pasos: ['Cuando termine la descarga, tocá <b>Abrir</b>.', 'Si te lo pide, permití instalar apps de este navegador y volvé atrás.', 'Tocá <b>Instalar</b> y después <b>Abrir</b>.'], nota: 'Si Play Protect avisa que no conoce la app, elegí <b>Más detalles</b> e <b>Instalar de todas formas</b>.' },
+    linux: { nombre: 'Linux', archivo: 'ManoContraPuno-Linux.AppImage', boton: 'Descargar para Linux', pasos: ['Clic derecho en el archivo → <b>Propiedades</b> → permitir ejecutarlo como programa.', 'Doble clic para jugar.'], nota: 'O pegá esto en una terminal, que lo descarga y lo abre:', codigo: 'cd ~ && curl -L -o MercadoYComuna.AppImage ' + BAJAR + 'ManoContraPuno-Linux.AppImage && chmod +x MercadoYComuna.AppImage && ./MercadoYComuna.AppImage' },
     iphone: { nombre: 'iPhone o iPad', pasos: ['Tocá <b>Compartir</b> ' + COMPARTIR + ' en la barra de Safari. Si no lo ves, está dentro de <b>•••</b>.', 'Bajá y elegí <b>Agregar a inicio</b> ' + MAS + '.', 'Tocá <b>Agregar</b> y abrí el juego desde el ícono nuevo.'], nota: 'Apple no permite que una página instale apps por su cuenta: por eso son estos tres toques. Abrilo una vez con internet y después anda sin conexión.' },
     mac: { nombre: 'Mac', pasos: ['En Safari: menú <b>Archivo</b> → <b>Agregar al Dock</b>.', 'En Chrome o Edge: tocá <b>Instalar</b> acá arriba o en la barra de direcciones.'], nota: 'También podés jugar directo en el navegador.' },
     web: { nombre: 'tu dispositivo', pasos: ['Tocá <b>Instalar</b>, o buscá esa opción en el menú del navegador.'], nota: 'También podés jugar directo en el navegador.' }

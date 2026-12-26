@@ -28,7 +28,7 @@ em { font-style: normal; }
   padding: calc(8px + var(--t)) calc(8px + var(--r)) calc(8px + var(--b)) calc(8px + var(--l)); }
 .portada { background: radial-gradient(ellipse at center, rgba(16, 11, 5, .62), rgba(16, 11, 5, .28) 70%, rgba(16, 11, 5, .7)); }
 .caja { margin: auto; max-height: 100%; width: min(48rem, 100%); overflow-y: auto; touch-action: pan-y; text-align: center; padding: 10px 14px; background: linear-gradient(rgba(74, 52, 27, .96), rgba(43, 29, 14, .97)); border: 1px solid var(--borde); border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(216, 178, 90, .4), 0 8px 30px rgba(0, 0, 0, .6); scrollbar-width: thin; scrollbar-color: #8a6a3a transparent; }
-.portada .caja { background: none; border: 0; box-shadow: none; width: min(40rem, 100%); }
+.marca-discusion { margin: 2px 0 6px; font-size: .9rem; text-shadow: 0 1px 3px #000; } .marca-discusion .mercado { color: #8fc0ff; } .marca-discusion .comuna { color: #ff8b78; } .portada .lema { font-size: 1.05rem; margin: 0; text-shadow: 0 1px 3px #000; } .portada .caja { background: none; border: 0; box-shadow: none; width: min(40rem, 100%); }
 .sub, .nota, .base, .resumen { opacity: .88; font-size: .82rem; } .portada .sub { text-shadow: 0 1px 3px #000; }
 .cargando { animation: late 1.2s ease-in-out infinite alternate; } @keyframes late { to { opacity: .4; } }
 .columna { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; } .columna button { width: min(19rem, 46%); }

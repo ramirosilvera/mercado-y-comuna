@@ -6,6 +6,8 @@ const path = require('node:path');
 // --prueba=archivo.png [--vista=observar]: abre, saca una captura y se cierra. Lo usa la compilación automática.
 const arg = (n) => process.argv.find((a) => a.startsWith(`--${n}=`))?.split('=').slice(1).join('=');
 const prueba = arg('prueba'), vista = (arg('vista') ?? '').replace(/[^a-z]/g, '');
+// La carpeta de datos conserva el nombre anterior del juego, para no perder partidas ni opciones.
+app.setPath('userData', path.join(app.getPath('appData'), 'Mercado y Comuna'));
 if (!prueba && !app.requestSingleInstanceLock()) app.quit();
 if (prueba) app.setPath('userData', path.join(app.getPath('temp'), `myc-prueba-${process.pid}`));
 
@@ -18,7 +20,7 @@ app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest((d, seguir) => seguir({ cancel: !/^(file|data|blob|devtools):/.test(d.url) }));
   session.defaultSession.setPermissionRequestHandler((_w, permiso, dar) => dar(permiso === 'screen-wake-lock' || permiso === 'fullscreen'));
   const v = new BrowserWindow({
-    width: 1280, height: 760, minWidth: 900, minHeight: 540, backgroundColor: '#14100a', title: 'Mercado y Comuna', show: false,
+    width: 1280, height: 760, minWidth: 900, minHeight: 540, backgroundColor: '#14100a', title: 'Mano contra Puño', show: false,
     icon: path.join(__dirname, 'www', 'icono-512.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
   });

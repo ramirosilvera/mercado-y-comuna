@@ -367,6 +367,7 @@ export class Escena {
   }
 
   private barraEdificio(v: Vista, b: Building, sel: boolean, mio: boolean, vida: (x: number, y: number, w: number, f: number) => void, s: State) {
+    if (this.sinBarras) return;
     const n = sizeOf(b), c = this.iso.aPantalla(v, b.x + n / 2, b.y + n / 2), max = BUILDINGS[b.type].hp, tw = v.tw, w = tw * (0.35 + n * 0.32);
     const y = c.y - (ALTURA[this.dibujo(s, b.type, b.owner, b.x, b.y)] ?? 1) * 0.612 * tw - tw * 0.16;
     if (!b.done) { const g = Math.max(3, tw * 0.055); this.iso.linea(c.x - w / 2 - 1, y, c.x + w / 2 + 1, y, g + 2, NEGRO, 0.8); this.iso.linea(c.x - w / 2, y, c.x - w / 2 + w * b.progress, y, g, [250, 236, 200]); return; }
