@@ -18,13 +18,13 @@ Este documento reemplaza a la versión 1 (queda en el historial de git). Está e
 | `data/*.json` (balance) | Ajustado | Ampliar |
 | App Android (`android/`), CI | El APK compila en GitHub Actions | Conservar |
 | `src/render/`, `src/ui/`, estilos | Vista cenital con fichas planas | **Rehacer** |
-| PWA y GitHub Pages | Pages sin activar; ese paso del CI falla | Sacar del CI |
+| PWA y GitHub Pages | La web se conserva para usarla en iPhone; falta que el usuario active Pages | Conservar |
 | App iOS | No existe | Crear |
 
 Rendimiento actual: **9 a 10 fps** con 120 unidades y CPU frenada 4x (Chromium sin GPU). No cumple.
 
 ## 2. Requisitos que no se negocian
-1. **Entregables:** un `.apk` (Android) y un `.ipa` (iOS).
+1. **Entregables:** un `.apk` (Android), un `.ipa` (iOS) y la **versión web instalable** (para iPhone sin firmar nada; después de la primera carga anda sin conexión).
 2. **Todo corre en el teléfono.** Sin servidores, base de datos, cuentas, analíticas, publicidad ni ningún servicio en la nube. Android sin permiso `INTERNET`; en iOS, sin pedidos de red. Dibujos, sonidos y datos van dentro del paquete. Las partidas se guardan en el teléfono. GitHub se usa solo para compilar y descargar el instalador.
 3. **Juego original** inspirado en los clásicos de estrategia de la era de Age of Empires II. No se copian nombres, arte, sonidos, mapas, textos, civilizaciones ni valores de ese juego.
 4. Español rioplatense, horizontal, táctil, un jugador o espectador. Sin multijugador, campaña ni editor.
@@ -33,8 +33,8 @@ Rendimiento actual: **9 a 10 fps** con 120 unidades y CPU frenada 4x (Chromium s
 Age of Empires II no es 3D en tiempo real: es vista **isométrica con sprites dibujados a partir de modelos 3D**. Ese es el objetivo, y es lo que un teléfono mueve con fluidez.
 
 - Proyección isométrica 2:1, renderizador **WebGL** con sprites en atlas y dibujo por lotes (PixiJS o propio).
-- Los atlas se generan **al compilar**: modelos 3D → render con three.js en Chromium sin pantalla → PNG + índice.
-- **Fuente de modelos:** paquetes libres CC0 (KayKit u otros). La licencia se verifica al descargar y se guarda en `assets/licencias/`. Lo que no exista (caballería, artillería, caravana, puesto) se modela en código con el mismo estilo. Si un host está bloqueado, pedir que lo habiliten.
+- Los atlas se generan con `node tools/arte.mjs`: modelos 3D → render con three.js en Chromium sin pantalla → WebP + índice en `arte/`, que **se guarda en el repositorio** (compilar el juego no necesita navegador).
+- **Modelos propios**, hechos en código (`tools/arte/`). Reemplaza la idea inicial de usar paquetes libres: el estilo queda parejo, no hay licencias de terceros y cada edificio o unidad nueva se arma con las mismas piezas.
 - Unidades: 8 direcciones; animaciones de quieto, caminar, atacar, trabajar y morir; color de equipo por máscara; sombra.
 - Edificios: aspecto distinto por era, etapas de obra, daño con humo y fuego, ruinas.
 - Terreno: pasto, tierra, arena y agua con transiciones suaves (sin efecto de damero), agua animada, árboles que se talan, niebla suave, proyectiles visibles.
@@ -87,7 +87,7 @@ Age of Empires II no es 3D en tiempo real: es vista **isométrica con sprites di
 ## 9. Fases
 | Fase | Contenido | Se aprueba si |
 |---|---|---|
-| 0 | Sacar Pages del CI; compilar APK e IPA de la versión actual | Los dos archivos quedan adjuntos a un Release |
+| 0 | Compilar APK e IPA de la versión actual; la web sigue | Los dos archivos quedan adjuntos a un Release |
 | 1 | **Muestra gráfica:** una escena isométrica con terreno, 3 edificios, 120 unidades animadas, dentro del APK | ⛔ El usuario la prueba en su teléfono y aprueba el estilo y la fluidez |
 | 2 | Todos los sprites y el terreno; el renderizador nuevo reemplaza al viejo | Juego completo jugable en isométrico; capturas revisadas |
 | 3 | Interfaz nueva | Recorrido táctil sin errores |

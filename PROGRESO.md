@@ -14,7 +14,22 @@ Medido:
 No probado: pellizco, mantener y arrastrar, ningún teléfono real.
 
 ## Versión 2
-Plan en `PLAN.md`: isométrico con sprites de modelos 3D, APK e IPA, modo espectador y más mecánicas. Sin empezar.
+### Fase 0: paquetes
+- Android: compila, no pide permiso de internet y abre en un emulador (API 34).
+- iOS: proyecto y compilación armados. **Sin verificar:** el runner de Mac todavía no tomó el trabajo.
+- Web: se conserva como tercera vía, para iPhone. Falta activar Pages.
+- El Release sale con el APK apenas pasa el emulador; el IPA se agrega cuando termina.
+
+### Fase 1: muestra gráfica (⛔ espera la aprobación del usuario)
+- Menú → "Muestra gráfica nueva": terreno con río, playa, bosque y niebla; Sede, Cuartel, Vivienda; 120 unidades en 8 direcciones que caminan, trabajan, pelean y mueren.
+- `tools/arte/`: modelos, texturas e iluminación. `arte/`: resultado (8,7 MB). `src/iso/`: renderizador WebGL propio.
+- `npm run muestra`: pellizco, arrastre, mantener y arrastrar, pérdida de la placa de video, botón atrás. Todo pasa en 667×375 y 915×412.
+- Costo con CPU frenada 4x: 1,5 ms de procesador por cuadro y 4 llamadas de dibujo (antes, 9 a 10 fps). Los cuadros por segundo reales **no se pueden medir acá**: no hay placa de video (13 fps con placa simulada). Se mide en el teléfono.
+- Si el teléfono no llega a 45 fps durante 3 segundos, la nitidez baja sola.
+
+Para la fase 2: el atlas completo va a ocupar 2 o 3 páginas de 4096 px (unos 85 MB de memoria de video cada una); vigilar la memoria. Falta mostrar la silueta de las unidades tapadas por edificios.
 
 ## Pendiente del usuario
-- Cargar el secreto `ANDROID_SIGNING` en GitHub (Settings → Secrets and variables → Actions).
+- Probar la muestra gráfica en el teléfono.
+- Activar Pages: Settings → Pages → Source: GitHub Actions.
+- Cargar el secreto `ANDROID_SIGNING`: Settings → Secrets and variables → Actions.

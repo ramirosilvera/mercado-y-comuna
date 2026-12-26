@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: publicar-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,9 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
+      - name: Comprobar que no hay direcciones externas
+        run: |
+          ! grep -aoE "https?://[a-zA-Z0-9.-]+" dist/juego.js dist/index.html dist/estilo.css
       - uses: actions/upload-artifact@v4
         with: { name: web, path: dist }
 
@@ -116,7 +119,8 @@ jobs:
         with: { name: capturas-ios, path: capturas }
 
   release:
-    needs: [apk, ipa]
+    # Solo se publica si la app abrió bien en el emulador. No espera al IPA, que puede demorar.
+    needs: [apk, humo-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -124,14 +128,29 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: apk, path: . }
       - uses: actions/download-artifact@v4
-        with: { name: ipa, path: . }
+        with: { name: capturas-android, path: . }
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          printf '%s\n\nIPA sin firmar: se instala con Sideloadly, AltStore o SideStore.\n' "$(cat nota.txt)" > notas.md
-          gh release create "v2.0.${{ github.run_number }}" mercado-y-comuna.apk mercado-y-comuna.ipa \
+          printf '%s\n\nEl IPA se agrega cuando termina de compilar. Va sin firmar: se instala con Sideloadly, AltStore o SideStore.\n' "$(cat nota.txt)" > notas.md
+          gh release create "v2.0.${{ github.run_number }}" mercado-y-comuna.apk android-*.png \
             --title "Mercado y Comuna 2.0.${{ github.run_number }}" --notes-file notas.md --target "$GITHUB_SHA" --latest
+
+  release-ipa:
+    needs: [release, ipa]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: ipa, path: . }
+      - uses: actions/download-artifact@v4
+        with: { name: capturas-ios, path: . }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "v2.0.${{ github.run_number }}" mercado-y-comuna.ipa ios-*.png
 
   web:
     needs: pruebas

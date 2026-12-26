@@ -13,13 +13,14 @@ const LEVELS: [NonNullable<Player['bot']>, string][] = [['facil', 'Fácil'], ['n
 export const screen = (...children: (Node | null | false)[]) => h('div', { class: 'pantalla' }, h('div', { class: 'caja' }, ...children));
 export const button = (text: string, onclick: () => void, cls = '') => h('button', { class: cls, onclick }, text);
 
-export function menu(o: { canContinue: boolean; ios: boolean; play(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void }) {
+export function menu(o: { canContinue: boolean; ios: boolean; play(): void; resume(): void; tutorial(): void; civs(): void; options(): void; sample(): void; install(): void }) {
   return screen(
     h('h1', {}, 'Mercado y Comuna'),
     h('p', { class: 'sub' }, 'Cuatro ideas sobre cómo organizar el trabajo, en el campo de batalla.'),
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
       button('Jugar', o.play, o.canContinue ? '' : 'principal'),
+      button('Muestra gráfica nueva', o.sample),
       button('Tutorial', o.tutorial),
       button('Civilizaciones', o.civs),
       button('Opciones', o.options),

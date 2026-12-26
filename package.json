@@ -9,11 +9,13 @@
     "sim": "node tools/sim.mjs",
     "shots": "node tools/shots.mjs",
     "perf": "node tools/perf.mjs",
+    "muestra": "node tools/muestra.mjs",
     "offline": "node tools/offline.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
+    "three": "^0.188.0",
     "typescript": "^7.1.2"
   }
 }

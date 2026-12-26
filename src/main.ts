@@ -1,3 +1,4 @@
+import { abrirMuestra } from './iso/muestra';
 import { play, setVolume, suspendAudio, unlockAudio } from './audio/audio';
 import { bindInput } from './input/input';
 import { Renderer, type View } from './render/render';
@@ -355,8 +356,16 @@ function showMenu() {
     tutorial: () => begin(createTutorial(), true),
     civs: () => show(civsScreen(showMenu), showMenu),
     options: () => show(optionsScreen(options, applyOptions, showMenu), showMenu),
+    sample: showSample,
     install: () => show(installScreen(showMenu), showMenu),
   }));
+}
+
+function showSample() {
+  let cerrar: (() => void) | undefined, cancelada = false;
+  show(h('div', {}), () => { cancelada = true; cerrar?.(); });
+  awake(true);
+  void abrirMuestra(ui, showMenu).then((f) => { cerrar = f; if (cancelada) f(); });
 }
 
 function applyOptions() {
@@ -496,4 +505,5 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 window.juego = { get state() { return state; }, get view() { return view; }, renderer, begin, createGame, command, step };
 
 showMenu();
+if (location.hash === '#muestra') showSample();
 requestAnimationFrame(frame);

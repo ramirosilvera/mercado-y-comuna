@@ -25,7 +25,10 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Puente(), "Android");
-        web.loadUrl("file:///android_asset/index.html");
+        // La prueba automática abre una pantalla puntual: am start ... --es vista muestra
+        String vista = getIntent().getStringExtra("vista");
+        boolean valida = vista != null && vista.matches("[a-z]{1,20}");
+        web.loadUrl("file:///android_asset/index.html" + (valida ? "#" + vista : ""));
         setContentView(web);
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(

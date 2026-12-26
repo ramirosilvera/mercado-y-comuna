@@ -10,6 +10,10 @@ await build({
   entryPoints: ['src/main.ts'], bundle: true, format: 'iife', target: 'es2019',
   outfile: 'dist/juego.js', minify: true, legalComments: 'none',
 });
+// Los dibujos van como texto dentro de un script: abiertos como archivo suelto, WebGL los rechaza en Android.
+const uri = (f) => `data:image/webp;base64,${readFileSync(f).toString('base64')}`;
+const paginas = readdirSync('arte').filter((f) => /^atlas\d+\.webp$/.test(f)).sort();
+writeFileSync('dist/arte.js', `window.ARTE=${JSON.stringify({ indice: JSON.parse(readFileSync('arte/atlas.json', 'utf8')), atlas: paginas.map((f) => uri(`arte/${f}`)), terreno: uri('arte/terreno.webp') })};`);
 // La versión de la caché sale del contenido: si cambia un archivo, cambia la caché.
 const files = readdirSync('dist').filter((f) => f !== 'sw.js').sort();
 const hash = createHash('sha256');

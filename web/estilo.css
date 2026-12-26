@@ -70,3 +70,8 @@ label.grupo { display: flex; flex-direction: column; align-items: center; }
   .nueva .grupo.titulada > span { display: block; font-size: 11px; }
   .nueva .resumen { margin: 2px 0; font-size: 12px; }
 }
+
+.muestra-caja { position: fixed; inset: 0; z-index: 30; background: #14120e; pointer-events: auto; }
+.muestra { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.muestra-info { position: absolute; top: calc(10px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); padding: 8px 12px; background: rgba(20, 18, 14, .78); border-radius: 6px; font-weight: 600; pointer-events: none; }
+.muestra-volver { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); min-height: 48px; }
