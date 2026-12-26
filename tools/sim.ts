@@ -2,6 +2,7 @@
  * Partidas bot contra bot.
  *   node tools/sim.mjs dificultad N   (Difícil vs Fácil)
  *   node tools/sim.mjs civs N         (cruce de civilizaciones, bot Normal)
+ *   node tools/sim.mjs normal N       (Normal vs Fácil, por facción del Normal)
  *   node tools/sim.mjs una civA civB nivelA nivelB semilla
  */
 import { fork } from 'node:child_process';
@@ -53,6 +54,11 @@ function matches(mode: string, n: number): Match[] {
       const a = i % 2; // Difícil alterna de lado.
       const bot: [Level, Level] = a ? ['facil', 'dificil'] : ['dificil', 'facil'];
       out.push({ civ: a ? [other, civ] : [civ, other], bot, seed: 1000 + i, key: 'dificil-vs-facil', a });
+    }
+  } else if (mode === 'normal') {
+    for (let i = 0; i < 4; i++) for (let k = 0; k < n; k++) {
+      const civ = CIV_IDS[i], other = CIV_IDS[k % 4], a = (k >> 2) % 2; // El Normal alterna de lado.
+      out.push({ civ: a ? [other, civ] : [civ, other], bot: a ? ['facil', 'normal'] : ['normal', 'facil'], seed: 3000 + k, key: `normal con ${civ}`, a });
     }
   } else {
     for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
