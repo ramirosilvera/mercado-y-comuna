@@ -24,7 +24,7 @@ test('La Mano Invisible: bono por grupo, cansancio y rotación', () => {
   assert.ok(!command(s, 1, { t: 'rotate' }), 'solo La Mano Invisible rota');
 });
 
-test('La Compañía de Ultramar: especialidad y caravanas que comercian y se pueden atacar', () => {
+test('La Ventaja Comparativa: especialidad y caravanas que comercian y se pueden atacar', () => {
   const s = createGame(7, [{ civ: 'liga', bot: null, favorite: 'metal' }, { civ: 'talleres', bot: null }]);
   const u = units(s, 0)[0];
   near(gatherMultiplier(s, u, 'metal', taskCounts(s)), 1 + CIVS.liga.bonus);
@@ -45,7 +45,7 @@ test('La Compañía de Ultramar: especialidad y caravanas que comercian y se pue
   assert.equal(units(s, 0, 'caravana').length, 0);
 });
 
-test('Los Sin Cadenas: reparto por prioridades, bono desde la era 2 y arranque lento', () => {
+test('La Conciencia de Clase: reparto por prioridades, bono desde la era 2 y arranque lento', () => {
   const s = game('comuna', 'liga');
   s.players[0].explored.fill(1);
   command(s, 0, { t: 'priority', weights: { comida: 0, materiales: 100, metal: 0, piedra: 0 } });
@@ -64,14 +64,14 @@ test('Los Sin Cadenas: reparto por prioridades, bono desde la era 2 y arranque l
   near(gatherMultiplier(s, units(s, 0)[0], 'comida', taskCounts(s)), 1 + CIVS.comuna.gatherBonus);
 });
 
-test('La Chispa Permanente: sus tropas cuestan menos', () => {
+test('La Revolución Permanente: sus tropas cuestan menos', () => {
   const s = game('vanguardia', 'liga');
   assert.equal(unitCost(s, 0, 'milicia').comida, Math.round(60 * (1 - CIVS.vanguardia.discount)));
   assert.equal(unitCost(s, 1, 'milicia').comida, 60);
   assert.equal(unitCost(s, 0, 'trabajador').comida, 50);
 });
 
-test('La Chispa Permanente: los puestos frenan, cuestan mantenimiento y generan burocracia', () => {
+test('La Revolución Permanente: los puestos frenan, cuestan mantenimiento y generan burocracia', () => {
   const s = game('vanguardia', 'liga');
   const enemy = buildings(s, 1, 'sede')[0];
   near(productionSpeed(s, enemy), 1);

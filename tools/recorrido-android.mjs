@@ -154,8 +154,8 @@ async function partida() {
   ver((await texto()).includes('Comunista') || (await texto()).includes('Comunistas'), 'la ficha de facciones dice quién es quién');
   await sh('input keyevent KEYCODE_BACK'); await dormir(1); ver(!!(await donde('Jugar')), 'el botón atrás vuelve al menú');
   await boton('Jugar'); await dormir(1); await foto('armar');
-  await boton('Sin Cadenas'); await foto('armar-sin-cadenas'); await boton('Empezar'); await dormir(2.5); await foto('presentacion');
-  ver(await js(`window.juego.state.players[0].civ === 'comuna'`), 'empezó con Los Sin Cadenas');
+  await boton('Conciencia de Clase'); await foto('armar-conciencia'); await boton('Empezar'); await dormir(2.5); await foto('presentacion');
+  ver(await js(`window.juego.state.players[0].civ === 'comuna'`), 'empezó con La Conciencia de Clase');
   const antes = await js('window.juego.partida.vista.x');
   await boton('Ir a la Sede'); ver((await elegidas()).includes('sede'), 'la casita elige la Sede');
   await boton('Trabajador'); ver(await js(`window.juego.state.ents.find((e) => e.type === 'sede' && e.owner === 0).queue.length === 1`), 'entrenar un trabajador'); await foto('sede');

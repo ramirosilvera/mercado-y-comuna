@@ -21,9 +21,9 @@ Murió el rey del Valle, sin herederos. ¿De quién son ahora la tierra, las min
 | | Facción | Inspirada en | Estilo |
 |---|---|---|---|
 | **Capitalistas** | La Mano Invisible | Adam Smith | Fábrica: grupos que rinden más y producción rápida |
-| **Capitalistas** | La Compañía de Ultramar | David Ricardo | Comercio: una especialidad y caravanas |
-| **Comunistas** | Los Sin Cadenas | Karl Marx | Reparto: la gente se organiza sola por prioridades |
-| **Comunistas** | La Chispa Permanente | León Trotsky | Asalto: tropas baratas y puestos que frenan al rival |
+| **Capitalistas** | La Ventaja Comparativa | David Ricardo | Comercio: una especialidad y caravanas |
+| **Comunistas** | La Conciencia de Clase | Karl Marx | Reparto: la gente se organiza sola por prioridades |
+| **Comunistas** | La Revolución Permanente | León Trotsky | Asalto: tropas baratas y puestos que frenan al rival |
 
 Los capitalistas cobran interés por el metal guardado. Los comunistas recuperan parte de lo que costó cada unidad caída.
 

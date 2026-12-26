@@ -108,8 +108,8 @@ Si la fluidez no alcanza en el teléfono real: bajar primero la nitidez y el tam
 ## 10. Reglas de diseño que ya rigen
 - Las granjas no se agotan; sin trabajadores ni comida, la Sede entrena uno gratis.
 - Desde el minuto 25 los edificios reciben más daño; a los 40 gana la Sede con más vida.
-- Los efectos de los puestos no se acumulan. El recurso de la Compañía de Ultramar se elige al empezar.
+- Los efectos de los puestos no se acumulan. El recurso de la Ventaja Comparativa se elige al empezar.
 - Las civilizaciones son simplificaciones de ideas económicas, con tono equilibrado: ninguna es "la buena".
 
 ## Facciones (nombres e historia definitivos)
-Dos bloques: **capitalistas** (La Mano Invisible, `talleres`; La Compañía de Ultramar, `liga`) y **comunistas** (Los Sin Cadenas, `comuna`; La Chispa Permanente, `vanguardia`). Los nombres internos no cambian, así las partidas guardadas siguen sirviendo. Textos en `data/civs.json` y `data/historia.json`. Cada facción tiene color, emblema y monumento propios; cada bloque, una regla: interés sobre el metal guardado, o devolución de parte del costo de cada unidad caída.
+Dos bloques: **capitalistas** (La Mano Invisible, `talleres`; La Ventaja Comparativa, `liga`) y **comunistas** (La Conciencia de Clase, `comuna`; La Revolución Permanente, `vanguardia`). Los nombres internos no cambian, así las partidas guardadas siguen sirviendo. Textos en `data/civs.json` y `data/historia.json`. Cada facción tiene color, emblema y monumento propios; cada bloque, una regla: interés sobre el metal guardado, o devolución de parte del costo de cada unidad caída.

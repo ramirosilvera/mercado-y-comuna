@@ -27,16 +27,18 @@ export const chapa = (b: BloqueId, plural = false) => h('span', { class: `chapa 
 const dato = (clase: string, titulo: string, texto: string) => h('p', { class: `dato ${clase}` }, h('b', {}, titulo), ' ', texto);
 const medidas = (c: CivId) => h('div', { class: 'medidas' }, ...Object.entries(CIVS[c].medidas).map(([k, n]) => h('div', { title: `${k}: ${n} de 5` }, h('span', {}, k), h('i', { style: `--n:${n}`, role: 'img', 'aria-label': `${n} de 5` }))));
 
+const laIdea = (c: CivId) => h('p', { class: 'idea' }, h('b', {}, `Idea de ${CIVS[c].autor}: `), CIVS[c].idea);
+
 /** Lo mínimo para jugar con una facción: se ve al tocar el emblema durante la partida. */
 export function fichaCorta(c: CivId) {
   const C = CIVS[c], b = HISTORIA.bloques[bloqueDe(c)];
-  return h('div', {}, h('div', { class: 'titulo-f' }, emblema(c), h('div', {}, h('b', {}, C.nombre), chapa(bloqueDe(c)))),
+  return h('div', {}, h('div', { class: 'titulo-f' }, emblema(c), h('div', {}, h('b', {}, C.nombre), chapa(bloqueDe(c)))), laIdea(c),
     dato('truco', 'Tu truco:', C.truco), dato('debil', 'Cuidado:', C.debil), dato('', `${b.rasgo}:`, b.regla));
 }
 
 /** Presentación al empezar: quién es quién. Se va sola. */
 export function presentacion(s: State, mirando: boolean) {
-  const lado = (p: number) => { const c = s.players[p].civ, C = CIVS[c]; return h('div', { class: 'contra', style: `--c:${COLOR_CSS[p]}` }, emblema(c, 'gigante', COLOR_CSS[p]), h('div', {}, h('small', {}, mirando ? '' : p ? 'Rival' : 'Vos'), h('h3', {}, C.nombre), chapa(bloqueDe(c)), h('p', { class: 'lema' }, `«${C.lema}»`))); };
+  const lado = (p: number) => { const c = s.players[p].civ, C = CIVS[c]; return h('div', { class: 'contra', style: `--c:${COLOR_CSS[p]}` }, emblema(c, 'gigante', COLOR_CSS[p]), h('div', {}, h('small', {}, mirando ? '' : p ? 'Rival' : 'Vos'), h('h3', {}, C.nombre), chapa(bloqueDe(c)), laIdea(c))); };
   return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
 }
 
@@ -61,11 +63,11 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
     h('div', { class: 'grupo' }, h('span', {}, title), h('div', { class: 'juntos ancho' }, ...items.map(([v, label]) => h('button', { class: v === value ? 'elegido' : '', 'aria-pressed': String(v === value), onclick: () => { set(v); render(); } }, label))));
   const bando = (p: 0 | 1) => {
     const civ = p ? s.rival : s.civ, bot = p === 1 || s.mirar, C = CIVS[civ], color = p && s.civ === s.rival ? GEMELO.css : C.color;
-    const tarjeta = (id: CivId) => h('button', { class: `tarjeta ${id === civ ? 'elegida' : ''}`, 'aria-pressed': String(id === civ), 'aria-label': CIVS[id].nombre, style: `--c:${CIVS[id].color}`, onclick: () => { if (p) s.rival = id; else s.civ = id; render(); } }, emblema(id), h('span', {}, h('b', {}, CIVS[id].corto), h('small', {}, CIVS[id].estilo)));
+    const tarjeta = (id: CivId) => h('button', { class: `tarjeta ${id === civ ? 'elegida' : ''}`, 'aria-pressed': String(id === civ), 'aria-label': CIVS[id].nombre, style: `--c:${CIVS[id].color}`, onclick: () => { if (p) s.rival = id; else { if (s.rival === id) s.rival = s.civ; s.civ = id; } render(); } }, emblema(id), h('span', {}, h('b', {}, CIVS[id].corto), h('small', {}, CIVS[id].estilo)));
     return h('div', { class: 'bando-caja', style: `--c:${color}` },
       h('h3', {}, s.mirar ? (p ? 'Segundo bot' : 'Primer bot') : p ? 'Tu rival' : 'Vos'),
       h('div', { class: 'cuatro' }, ...BLOQUES.map((b) => h('div', { class: 'col-bloque' }, chapa(b, true), ...CIV_IDS.filter((c) => bloqueDe(c) === b).map(tarjeta)))),
-      h('div', { class: 'resumen' }, h('p', { class: 'lema' }, `${C.nombre}: «${C.lema}»`), dato('truco', 'Truco:', C.truco), dato('debil', 'Punto débil:', C.debil)),
+      h('div', { class: 'resumen' }, laIdea(civ), h('p', { class: 'lema' }, `«${C.lema}»`), dato('truco', 'Truco:', C.truco), dato('debil', 'Punto débil:', C.debil)),
       civ === 'liga' && choices('Qué recurso rinde más', RESOURCES.map((r) => [r, RES_NAME[r]] as [Res, string]), p ? s.favoriteB : s.favorite, (v) => { if (p) s.favoriteB = v; else s.favorite = v; }),
       bot && choices('Dificultad', NIVELES, p ? s.level : s.nivelA, (v) => { if (p) s.level = v; else s.nivelA = v; }));
   };
@@ -98,7 +100,7 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia') {
     h('h2', {}, '¿De quién es el Valle?'), ...HISTORIA.prologo.map((t) => h('p', { class: 'relato' }, t)),
     h('div', { class: 'dos bloques' }, ...BLOQUES.map((b) => { const B = HISTORIA.bloques[b]; return h('div', { class: `bloque ${b}` }, h('h3', {}, B.nombre), chapa(b, true), h('p', {}, h('b', {}, B.idea), ' ', B.detalle), dato('truco', `${B.rasgo}.`, B.regla)); })),
     h('h2', {}, 'En qué se diferencian'),
-    h('div', { class: 'cuadro' }, ...CIV_IDS.map((c) => h('button', { class: 'comparar', style: `--c:${CIVS[c].color}`, onclick: () => render(c) }, emblema(c), h('b', {}, CIVS[c].nombre), chapa(bloqueDe(c)), h('em', {}, CIVS[c].estilo), medidas(c), h('small', {}, CIVS[c].truco)))),
+    h('div', { class: 'cuadro' }, ...CIV_IDS.map((c) => h('button', { class: 'comparar', style: `--c:${CIVS[c].color}`, onclick: () => render(c) }, emblema(c), h('b', {}, CIVS[c].nombre), chapa(bloqueDe(c)), h('em', {}, `${CIVS[c].estilo} · ${CIVS[c].autor}`), medidas(c), h('small', {}, CIVS[c].truco)))),
     h('p', { class: 'nota' }, HISTORIA.cierre),
     h('div', { class: 'pie' }, h('span', { class: 'detalle' }, 'Tocá una facción para conocerla.'), button('Volver', back, 'principal')));
 
@@ -116,7 +118,7 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia') {
           ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => d.era === n).map(([t, d]) => pieza(icono(t as Icono, 'ico grande'), d.nombre, d.cost, `${d.desc} Se investiga en el Taller.`))));
     });
     return h('div', { class: 'caja arbol' }, pestañas(civ),
-      h('div', { class: 'portada-f', style: `--c:${c.color}` }, emblema(civ, 'gigante'), h('div', {}, h('h2', {}, c.nombre), h('div', { class: 'chapas' }, chapa(bloqueDe(civ)), h('span', { class: 'chapa' }, c.estilo)), h('p', { class: 'lema' }, `«${c.lema}»`)), medidas(civ)),
+      h('div', { class: 'portada-f', style: `--c:${c.color}` }, emblema(civ, 'gigante'), h('div', {}, h('h2', {}, c.nombre), h('div', { class: 'chapas' }, chapa(bloqueDe(civ)), h('span', { class: 'chapa' }, c.estilo)), laIdea(civ), h('p', { class: 'lema' }, `«${c.lema}»`)), medidas(civ)),
       h('p', { class: 'relato' }, c.historia),
       h('div', { class: 'dos' },
         h('div', { class: 'ficha', style: `border-color:${c.color}` }, dato('truco', 'Tu truco:', c.truco), dato('debil', 'Punto débil:', c.debil), dato('', `${b.rasgo}:`, b.regla)),
