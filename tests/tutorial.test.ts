@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { command } from '../src/sim/commands';
 import { nearestResource } from '../src/sim/civ';
-import { canPlace } from '../src/sim/state';
+import { addUnit, canPlace } from '../src/sim/state';
+import { porRecuadro } from '../src/seleccion';
 import type { BuildingType } from '../src/sim/data';
 import type { State } from '../src/sim/types';
 import { createTutorial, STEPS } from '../src/tutorial';
@@ -36,6 +37,8 @@ test('el tutorial se puede completar paso por paso', () => {
       run(s, 60);
     },
     () => {
+      run(s, 20);
+      assert.ok(!STEPS[6].done(s, ctx), 'el jinete no muere solo: hay tiempo de leer el paso');
       command(s, 0, { t: 'attack', ids: units(s, 0, 'lancero').map((u) => u.id), target: units(s, 1, 'jinete')[0].id });
       run(s, 40);
     },
@@ -46,4 +49,11 @@ test('el tutorial se puede completar paso por paso', () => {
     act();
     assert.ok(STEPS[i].done(s, ctx), `paso ${i + 1}`);
   });
+});
+
+test('el recuadro sobre los trabajadores iniciales no elige solo al Explorador', () => {
+  const s = createTutorial();
+  assert.deepEqual(porRecuadro(units(s, 0)).map((u) => u.type), Array(units(s, 0, 'trabajador').length).fill('trabajador'));
+  const lancero = addUnit(s, 0, 'lancero', s.starts[0].x + 2, s.starts[0].y + 2);
+  assert.ok(porRecuadro(units(s, 0)).includes(lancero) && porRecuadro(units(s, 0)).every((u) => u.type !== 'trabajador'), 'con tropas, gana la tropa');
 });

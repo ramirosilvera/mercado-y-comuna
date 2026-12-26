@@ -10,6 +10,7 @@ import { idx, inMap } from './sim/map';
 import { canPlace, centerOf, entityVisible, sizeOf } from './sim/state';
 import { events, step } from './sim/step';
 import type { Building, Entity, State, Unit } from './sim/types';
+import { porRecuadro } from './seleccion';
 import { STEPS } from './tutorial';
 import { h } from './ui/dom';
 import { Hud, type Mode } from './ui/hud';
@@ -282,8 +283,7 @@ export class Partida {
         if (!this.listo || this.mode.t === 'place' || this.mirando) { v().box = null; return; }
         v().box = fin ? null : b; if (!fin || !b) return;
         const dentro = this.state!.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === 0 && this.enCaja(e, b));
-        // Si hay tropas en el recuadro, se eligen solo ellas.
-        const tropas = dentro.filter((u) => isTroop(u.type)), l = (tropas.length ? tropas : dentro).map((u) => u.id);
+        const l = porRecuadro(dentro).map((u) => u.id);
         this.elegir(mas ? [...new Set([...v().selection, ...l])] : l); if (dentro.length) play('toque');
       },
     });
@@ -338,7 +338,7 @@ export class Partida {
     if (this.listo) this.moverCamara(dt);
     if (this.mirando && this.sigue) this.seguirAccion(s, dt, ahora);
     for (const id of v.selection) if (!s.ents.some((e) => e.id === id)) v.selection.delete(id);
-    this.escena.barras = this.op.barras;
+    this.escena.barras = this.op.barras; this.escena.sinBarras = this.papel === 'demo';
     this.escena.dibujar(s, v, this.prev, Math.min(1, this.acc / DT), dt, ahora);
     if (this.papel !== 'demo') {
       if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.tutorial(s); }
@@ -398,7 +398,7 @@ export class Partida {
 
   // ---------- tutorial ----------
   private mostrarPaso() {
-    const t = this.tut!, P = STEPS[t.i]; P.enter?.(this.state!); t.panned = 0; this.tutBox.classList.remove('oculto');
+    const t = this.tut!, P = STEPS[t.i], mirar = P.enter?.(this.state!); if (mirar) this.enfocar(mirar.x, mirar.y); t.panned = 0; this.tutBox.classList.remove('oculto');
     const fin = t.i === STEPS.length - 1, tactil = !this.mouse.en;
     this.tutBox.replaceChildren(h('b', {}, `${t.i + 1}/${STEPS.length}`), h('span', {}, tactil ? P.text : P.pc ?? P.text), button(fin ? 'Terminar' : 'Saltar', () => { if (fin) return this.avisos.terminarTutorial(); t.i++; this.mostrarPaso(); }));
   }

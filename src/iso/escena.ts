@@ -60,6 +60,8 @@ export class Escena {
   private reloj = 0;
   /** Barras de vida siempre a la vista (opción). */
   barras = false;
+  /** El fondo del menú no lleva barras: se dibujaban encima del título. */
+  sinBarras = false;
 
   constructor(canvas: HTMLCanvasElement, arte: Arte) {
     this.iso = new Iso(canvas, arte);
@@ -326,7 +328,7 @@ export class Escena {
     if (pl) { this.niebla(pl.visible, pl.explored, dt, ahora); I.taparConNiebla(v, this.reloj); }
 
     // ---- por encima de la niebla: ayudas para jugar ----
-    const vida = (x: number, y: number, w: number, f: number) => { const g = Math.max(2.5, tw * 0.05); I.linea(x - w / 2 - 1, y, x + w / 2 + 1, y, g + 2, NEGRO, 0.8); if (f > 0) I.linea(x - w / 2, y, x - w / 2 + w * f, y, g, f > 0.6 ? VERDE : f > 0.3 ? [238, 196, 60] : ROJO); };
+    const vida = (x: number, y: number, w: number, f: number) => { if (this.sinBarras) return; const g = Math.max(2.5, tw * 0.05); I.linea(x - w / 2 - 1, y, x + w / 2 + 1, y, g + 2, NEGRO, 0.8); if (f > 0) I.linea(x - w / 2, y, x - w / 2 + w * f, y, g, f > 0.6 ? VERDE : f > 0.3 ? [238, 196, 60] : ROJO); };
     for (const o of orden) {
       if (o.u) {
         const u = o.u, max = UNITS[u.type].hp, p = pos.get(u.id)!, y = p.y - tw * (ALTO[u.type] ?? 0.66);

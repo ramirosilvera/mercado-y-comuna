@@ -260,7 +260,7 @@ export class Hud {
         if (['sede', 'cuartel', 'taller', 'lonja'].includes(b.type)) add('Reunión', () => host.setMode({ t: 'rally', building: b.id }), { icono: 'reunion', desc: 'Punto al que van las unidades nuevas.' });
         if (b.inside.length) add('Que salgan', () => dar({ t: 'leave', building: b.id }), { icono: 'salir', n: String(b.inside.length) });
       }
-      if (b.queue.length) add('Cancelar último', () => dar({ t: 'cancel', building: b.id }), { icono: 'cancelar', cls: 'no', desc: 'Devuelve lo que costó.' });
+      if (b.queue.length) add('Cancelar', () => dar({ t: 'cancel', building: b.id }), { icono: 'cancelar', cls: 'no', desc: 'Saca lo último de la fila y devuelve lo que costó.' });
       else if (!b.done) add('Cancelar obra', () => dar({ t: 'cancel', building: b.id }), { icono: 'cancelar', cls: 'no', desc: 'Devuelve lo que costó.' });
       return r(b.type === 'mercado' && b.done ? `Vendés 100 de ${RES_NAME[this.vende].toLowerCase()} y comprás:` : '');
     }
