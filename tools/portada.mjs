@@ -17,7 +17,9 @@ await espera(1500);
 await page.addStyleTag({ content: '#ui, .hud, .presentacion, .brindis { display: none !important; }' });
 await page.evaluate(() => {
   const j = window.juego, s = j.state, v = j.partida.vista, sede = s.ents.find((e) => e.type === 'sede' && e.owner === 0);
-  j.partida.pausada = true; j.partida.sigue = false; j.partida.papel = 'demo'; // sin barras de vida j.partida.enfocar(sede.x + 1.5, sede.y + 1.5); v.tw = 108;
+  j.partida.pausada = true; j.partida.sigue = false;
+  Object.defineProperty(j.partida.escena, 'sinBarras', { get: () => true, set: () => {} }); // sin barras de vida
+  j.partida.enfocar(sede.x + 1.5, sede.y + 1.5); v.tw = 108;
 });
 await espera(800);
 const fondo = (await page.screenshot()).toString('base64');
