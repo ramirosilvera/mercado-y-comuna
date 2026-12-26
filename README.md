@@ -1,15 +1,39 @@
 # Mercado y Comuna
-Estrategia en tiempo real para celular. Corre entera en el teléfono: sin servidores, cuentas ni internet.
+Estrategia en tiempo real, en español. Juntás recursos, levantás una ciudad y peleás contra un bot, o mirás una partida entre dos bots. Corre entero en tu dispositivo: sin servidores, cuentas, pagos ni internet.
 
-- Plan vigente: `PLAN.md`. Estado: `PROGRESO.md`.
-- **Android:** `mercado-y-comuna.apk`, en *Releases*.
-- **iPhone, sin firmar nada:** abrir la versión web en Safari → Compartir → Agregar a inicio. Después anda sin conexión.
-- **iPhone, como app:** `mercado-y-comuna.ipa`, en *Releases*. Va sin firma: se instala con Sideloadly, AltStore o SideStore.
+## Instalar
+Los archivos están en [*Releases*](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest).
 
+| Dispositivo | Archivo | Cómo |
+|---|---|---|
+| **Windows** | `MercadoYComuna-Windows.exe` | Doble clic; no se instala. Si aparece un aviso azul: *Más información* → *Ejecutar de todas formas*. Sale porque el programa no tiene firma paga. |
+| **Linux** | `MercadoYComuna-Linux.AppImage` | Permitir que se ejecute y doble clic. |
+| **Android** | `mercado-y-comuna.apk` | Abrirlo y permitir instalar apps de ese origen. |
+| **iPhone, versión web** | — | Abrirla en Safari → Compartir → *Agregar a inicio*. Después anda sin conexión. |
+| **iPhone, como app** | `mercado-y-comuna.ipa` | Va sin firma. Se instala gratis desde una computadora con Sideloadly, AltStore o SideStore y un Apple ID; hay que renovarla cada 7 días. |
+
+## Controles
+| | Dedo | Mouse y teclado |
+|---|---|---|
+| Mover el mapa | Arrastrar | Flechas o botón del medio |
+| Acercar | Pellizcar | Rueda |
+| Elegir varios | Mantener y arrastrar | Arrastrar un recuadro |
+| Dar una orden | Tocar el destino | Clic derecho |
+| Grupos | Mantener apretado 1 a 4 para guardar | Ctrl+1 a 9 para guardar, 1 a 9 para elegir |
+| Botones de la grilla | Tocar | Q W E R T / A S D F G / Z X C V B |
+
+En PC, además: `H` va a la Sede, `.` al próximo trabajador inactivo, `,` elige el ejército, espacio va al último aviso, `F11` pantalla completa.
+
+## Desarrollo
+Plan: `PLAN.md`. Estado y mediciones: `PROGRESO.md`.
 ```
 npm ci && npm test && npm run build
-npm run muestra                      # gestos y costo por cuadro
-node tools/arte.mjs                  # vuelve a generar los dibujos a partir de los modelos
+npm run gestos        # dedo, mouse y teclado reales en Chromium
+npm run espectador    # una partida completa de dos bots
+npm run perf          # costo por cuadro
+npm run shots         # capturas de todas las pantallas
+node tools/arte.mjs   # vuelve a generar los dibujos a partir de los modelos
 node tools/sim.mjs dificultad 200
 node tools/sim.mjs civs 200
+cd pc && npm ci && npm start
 ```

@@ -18,17 +18,17 @@
   "comuna": {
     "nombre": "La Comuna", "building": "comunal", "color": "#c4553d",
     "base": "Karl Marx: propiedad colectiva",
-    "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 18% más.",
+    "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 15% más.",
     "minus": "En la era 1 entrena 10% más lento.",
     "ficha": "Marx criticó la propiedad privada de los medios de producción y propuso que fueran comunes. Acá es una simplificación: el trabajo se reparte por prioridades compartidas y la organización tarda en arrancar.",
-    "gatherBonus": 0.18, "slowEra1": 0.1
+    "gatherBonus": 0.15, "slowEra1": 0.1
   },
   "vanguardia": {
     "nombre": "La Vanguardia", "building": "consejo", "color": "#8a6bbf",
     "base": "León Trotsky: revolución permanente",
-    "plus": "Sus tropas cuestan 15% menos y sus puestos de influencia frenan la producción enemiga cercana.",
+    "plus": "Sus tropas cuestan 20% menos y sus puestos de influencia frenan la producción enemiga cercana.",
     "minus": "Cada puesto cuesta mantenimiento y más de 3 generan burocracia.",
     "ficha": "Trotsky defendió que la revolución no podía quedarse en un solo país y alertó contra la burocratización. Acá es una simplificación: extender la influencia da ventaja, pero sostenerla cuesta.",
-    "radius": 7, "slow": 0.45, "upkeep": 0.08, "discount": 0.15, "freePosts": 3, "bureaucracy": 0.08, "maxPosts": 6
+    "radius": 7, "slow": 0.45, "upkeep": 0.06, "discount": 0.2, "freePosts": 3, "bureaucracy": 0.08, "maxPosts": 6
   }
 }

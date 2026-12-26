@@ -3,7 +3,7 @@
 Este documento reemplaza a la versión 1 (queda en el historial de git). Está escrito para retomar el trabajo sin conocer las conversaciones anteriores.
 
 ## 0. Cómo trabajar
-- Implementá por fases, en orden, sin pedir confirmación entre fases, **salvo en las dos compuertas marcadas con ⛔**.
+- Implementá por fases, en orden, sin pedir confirmación entre fases, salvo en la compuerta marcada con ⛔. La de la fase 1 quedó levantada: el usuario pidió seguir con todo de una vez.
 - Partí del código que ya existe (ver sección 1). No reescribas lo que funciona y está probado.
 - Después de cada fase: pruebas, commit, push y actualizar `PROGRESO.md`.
 - Usá la skill `/consejo` al cerrar las fases 1, 4 y 7.
@@ -24,10 +24,11 @@ Este documento reemplaza a la versión 1 (queda en el historial de git). Está e
 Rendimiento actual: **9 a 10 fps** con 120 unidades y CPU frenada 4x (Chromium sin GPU). No cumple.
 
 ## 2. Requisitos que no se negocian
-1. **Entregables:** un `.apk` (Android), un `.ipa` (iOS) y la **versión web instalable** (para iPhone sin firmar nada; después de la primera carga anda sin conexión).
+1. **Entregables:** un `.apk` (Android), un `.ipa` (iOS), un **programa para PC** (Windows y Linux) y la **versión web instalable** (para iPhone sin firmar nada; después de la primera carga anda sin conexión).
 2. **Todo corre en el teléfono.** Sin servidores, base de datos, cuentas, analíticas, publicidad ni ningún servicio en la nube. Android sin permiso `INTERNET`; en iOS, sin pedidos de red. Dibujos, sonidos y datos van dentro del paquete. Las partidas se guardan en el teléfono. GitHub se usa solo para compilar y descargar el instalador.
 3. **Juego original** inspirado en los clásicos de estrategia de la era de Age of Empires II. No se copian nombres, arte, sonidos, mapas, textos, civilizaciones ni valores de ese juego.
-4. Español rioplatense, horizontal, táctil, un jugador o espectador. Sin multijugador, campaña ni editor.
+4. **Nada pago ni con suscripción**, ni para jugar ni para compilar. Lo que solo existe pagando (firma de Apple, firma de Windows) se reemplaza por la vía gratuita y se explica.
+5. Español rioplatense, horizontal, táctil (en PC, mouse y teclado), un jugador o espectador. Sin multijugador, campaña ni editor.
 
 ## 3. Gráficos
 Age of Empires II no es 3D en tiempo real: es vista **isométrica con sprites dibujados a partir de modelos 3D**. Ese es el objetivo, y es lo que un teléfono mueve con fluidez.
@@ -75,7 +76,9 @@ Age of Empires II no es 3D en tiempo real: es vista **isométrica con sprites di
 **iOS:** app mínima con `WKWebView` que carga los archivos del paquete. Proyecto generado con XcodeGen y compilado en un runner `macos` de GitHub Actions, sin firma, empaquetado como `Payload/*.app` → `.ipa`.
 - Instalar ese `.ipa` en un iPhone requiere firmarlo. Gratis: Sideloadly, AltStore o SideStore con un Apple ID (según guías de terceros: vence cada 7 días, hasta 3 apps, hace falta una computadora al menos la primera vez). Pago: Apple Developer Program (unos US$99 por año). Verificar las condiciones vigentes antes de documentarlo.
 
-**Publicación:** un Release de GitHub con los dos archivos. `README.md` explica cómo instalar cada uno.
+**PC:** Electron en `pc/`, con el mismo juego adentro y la red bloqueada. Windows: un `.exe` portable, sin instalar. Linux: un `.AppImage`. GitHub Actions compila cada uno en su sistema, lo abre y saca una captura. Sin firma paga, Windows muestra un aviso la primera vez. Mac queda afuera: sin firma, macOS bloquea las apps descargadas.
+
+**Publicación:** un Release de GitHub con todos los archivos. `README.md` explica cómo instalar cada uno.
 
 ## 8. Calidad
 - Pruebas unitarias de cada mecánica nueva; guardar y cargar da el mismo estado.
@@ -88,17 +91,17 @@ Age of Empires II no es 3D en tiempo real: es vista **isométrica con sprites di
 | Fase | Contenido | Se aprueba si |
 |---|---|---|
 | 0 | Compilar APK e IPA de la versión actual; la web sigue | Los dos archivos quedan adjuntos a un Release |
-| 1 | **Muestra gráfica:** una escena isométrica con terreno, 3 edificios, 120 unidades animadas, dentro del APK | ⛔ El usuario la prueba en su teléfono y aprueba el estilo y la fluidez |
+| 1 | **Muestra gráfica:** una escena isométrica con terreno, 3 edificios, 120 unidades animadas, dentro del APK | Capturas y gestos revisados. La fluidez en un teléfono real se comprueba al final |
 | 2 | Todos los sprites y el terreno; el renderizador nuevo reemplaza al viejo | Juego completo jugable en isométrico; capturas revisadas |
 | 3 | Interfaz nueva | Recorrido táctil sin errores |
 | 4 | Modo espectador | Una partida entera se puede mirar de principio a fin |
 | 5 | Piedra, murallas, unidades, órdenes, mercado, mapas | Cada mecánica con su prueba; el bot las usa |
 | 6 | Sonido, música, tutorial | Tutorial completable por prueba automática |
 | 7 | Equilibrio, rendimiento, QA | Criterios de la sección 8 |
-| 8 | Release final | APK firmado, IPA, README |
+| 8 | Release final | APK, IPA, PC y web en un Release; README |
 | — | Prueba del usuario | ⛔ Lista corta: instalar, jugar, observar, cerrar y continuar en modo avión |
 
-Si en la fase 1 la fluidez no alcanza en el teléfono real, evaluar pasar a **Godot** (motor local, exporta APK e IPA, sin nube) antes de producir el resto del arte. Implica reescribir el motor, así que la decisión se toma ahí y no después.
+Si la fluidez no alcanza en el teléfono real: bajar primero la nitidez y el tamaño de los atlas. Pasar a **Godot** (motor local, sin nube) implica reescribir el juego y es el último recurso.
 
 ## 10. Reglas de diseño que ya rigen
 - Las granjas no se agotan; sin trabajadores ni comida, la Sede entrena uno gratis.

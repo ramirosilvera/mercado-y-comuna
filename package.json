@@ -10,6 +10,8 @@
     "shots": "node tools/shots.mjs",
     "perf": "node tools/perf.mjs",
     "gestos": "node tools/gestos.mjs",
+    "espectador": "node tools/espectador.mjs",
+    "mono": "node tools/mono.mjs",
     "offline": "node tools/offline.mjs"
   },
   "devDependencies": {

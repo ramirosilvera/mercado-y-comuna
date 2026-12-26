@@ -132,7 +132,7 @@ export function endScreen(s: State, mirando: boolean, again: () => void, back: (
   const won = s.winner === 0, n = nombres(s, mirando), g = n[s.winner ?? 0];
   const reason = s.endReason === 'rendicion' ? 'Te rendiste.' : s.endReason === 'tiempo' ? 'Se cumplieron los 40 minutos: ganó la Sede con más vida.' : mirando ? 'Destruyó la Sede rival.' : won ? 'Destruiste la Sede rival.' : 'Perdiste la Sede.';
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja fin' },
-    h('h1', {}, mirando ? `Ganó ${g}` : won ? '¡Ganaste!' : 'Perdiste'),
+    h('h1', {}, mirando ? `Victoria de ${g}` : won ? '¡Ganaste!' : 'Perdiste'),
     h('p', { class: 'sub' }, `${reason} Duración: ${reloj(s.tick)}.`),
     h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)),
     h('div', { class: 'fila pie' }, button('Menú', back), button(mirando ? 'Otra vez' : 'Otra partida', again, 'principal'))));
