@@ -1,6 +1,7 @@
 /** Avance de la partida en pasos fijos de 1/10 de segundo. */
 import { BUILDINGS, CIVS, DT, RESOURCES, RULES, SIZE, UNITS, type Res, type Upgrade, type UnitType } from './data';
 import { resOfTile, setOrder } from './commands';
+import { botStep } from './bot';
 import { civTick, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
 import { findPath } from './path';
@@ -16,6 +17,8 @@ let byId = new Map<number, Entity>();
 export function step(s: State) {
   if (s.winner !== null) return;
   s.tick++;
+  botStep(s, 0);
+  botStep(s, 1);
   byId = new Map(s.ents.map((e) => [e.id, e]));
   blockedGrid(s, blocked);
   const counts = taskCounts(s);

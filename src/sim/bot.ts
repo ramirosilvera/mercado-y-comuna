@@ -1,0 +1,438 @@
+/**
+ * Bot: máquina de estados más puntajes simples. Juega con las mismas órdenes que
+ * una persona y solo mira lo que su niebla le muestra.
+ */
+import levels from '../../data/bot.json';
+import { command, whyNot, whyNotBuild } from './commands';
+import { assignTo, nearestResource, workRes } from './civ';
+import { BUILDINGS, CIVS, DT, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
+import { FREE, idx, inMap } from './map';
+import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf } from './state';
+import type { Building, Entity, State, Unit } from './types';
+
+interface Memory {
+  mode: 'apertura' | 'expansion' | 'defensa' | 'ataque' | 'retirada';
+  enemy: Record<string, { type: UnitType; tick: number }>;
+  attackers: number[];
+  raiders: number[];
+  launched: number;
+  waves: number;
+  scout: number;
+  scoutAt: number;
+  turn: number;
+}
+
+const MILITARY: UnitType[] = ['milicia', 'tirador', 'jinete', 'artilleria'];
+
+export function botStep(s: State, p: number) {
+  const pl = s.players[p];
+  if (!pl.bot || s.winner !== null) return;
+  const cfg = levels[pl.bot];
+  if ((s.tick + p * 5) % Math.round(cfg.every / DT) !== 0) return;
+  new Bot(s, p).decide();
+}
+
+class Bot {
+  pl; cfg; m: Memory; enemyP: number;
+  own: Entity[]; workers: Unit[]; army: Unit[]; blds: Building[];
+  sede: Building | undefined; home: { x: number; y: number };
+
+  constructor(private s: State, private p: number) {
+    this.pl = s.players[p];
+    this.cfg = levels[this.pl.bot!];
+    this.enemyP = 1 - p;
+    this.m = (s.bots[p] ??= {
+      mode: 'apertura', enemy: {}, attackers: [], raiders: [], launched: 0, waves: 0, scout: 0, scoutAt: 0, turn: 0,
+    }) as Memory;
+    this.own = s.ents.filter((e) => e.owner === p);
+    this.workers = this.own.filter((e): e is Unit => e.kind === 'unit' && e.type === 'trabajador');
+    this.army = this.own.filter((e): e is Unit => e.kind === 'unit' && MILITARY.includes(e.type));
+    this.blds = this.own.filter((e): e is Building => e.kind === 'building');
+    this.sede = this.blds.find((b) => b.type === 'sede');
+    this.home = s.starts[p];
+  }
+
+  decide() {
+    if (!this.sede) return;
+    this.m.turn++;
+    this.remember();
+    this.train();
+    this.construct();
+    this.economy();
+    this.scout();
+    this.civic();
+    this.fight();
+  }
+
+  private remember() {
+    for (const e of this.s.ents) {
+      if (e.owner === this.p || e.kind !== 'unit' || !MILITARY.includes(e.type) || !entityVisible(this.pl, e)) continue;
+      this.m.enemy[e.id] = { type: e.type, tick: this.s.tick };
+    }
+    for (const [id, v] of Object.entries(this.m.enemy)) if ((this.s.tick - v.tick) * DT > 150) delete this.m.enemy[id];
+  }
+
+  private count = (t: BuildingType) => this.blds.filter((b) => b.type === t).length;
+  private queued = (t: UnitType) => this.blds.reduce((n, b) => n + b.queue.filter((j) => j.id === t).length, 0);
+  private total = (t: UnitType) => this.own.filter((e) => e.type === t).length + this.queued(t);
+
+  /** Recursos que conviene guardar para la próxima era. */
+  private saving(): Partial<Record<Res, number>> {
+    const next = RULES.eras[this.pl.era];
+    if (!next?.cost || this.pl.era >= this.cfg.maxEra || this.blds.some((b) => b.queue.some((j) => j.t === 'age'))) return {};
+    const enough = this.workers.length >= this.cfg.era2Workers + (this.pl.era - 1) * 3;
+    return enough && (this.pl.era === 1 || this.army.length >= this.cfg.wave) ? next.cost : {};
+  }
+
+  private affordKeeping(cost: Partial<Record<Res, number>>, keep = this.saving()) {
+    return RESOURCES.every((r) => !cost[r] || this.pl.res[r] - cost[r]! >= (keep[r] ?? 0));
+  }
+
+  private train() {
+    const { s, p } = this;
+    const sede = this.sede!;
+    const save = this.saving();
+    if (Object.keys(save).length && canAfford(this.pl, save)) command(s, p, { t: 'age' });
+    if (this.total('trabajador') < this.cfg.workers && sede.queue.length === 0
+      && this.affordKeeping(UNITS.trabajador.cost, this.workers.length >= this.cfg.era2Workers ? save : {})) {
+      command(s, p, { t: 'train', building: sede.id, unit: 'trabajador' });
+    }
+    for (const b of this.blds) {
+      if (!b.done || b.queue.length > 0) continue;
+      if (b.type === 'lonja') {
+        if (this.total('caravana') < 3 && this.workers.length >= 9 && this.affordKeeping(UNITS.caravana.cost)) {
+          command(s, p, { t: 'train', building: b.id, unit: 'caravana' });
+        }
+        continue;
+      }
+      if (b.type !== 'cuartel' && b.type !== 'taller') continue;
+      const unit = this.pickUnit(b);
+      // Bajo ataque se gasta todo en defenderse.
+      if (unit && this.affordKeeping(UNITS[unit].cost, this.m.mode === 'defensa' ? {} : save)) {
+        command(s, p, { t: 'train', building: b.id, unit });
+      }
+    }
+    if (this.cfg.upgrades && this.army.length >= 6) {
+      for (const id of ['armas', 'herramientas', 'blindaje'] as Upgrade[]) {
+        const t = this.blds.find((b) => b.type === 'taller' && b.done && !b.queue.length);
+        if (t && !whyNot(s, p, t, 'upgrade', id) && this.affordKeeping(RULES.upgrades[id].cost)) command(s, p, { t: 'upgrade', id });
+      }
+    }
+  }
+
+  private pickUnit(b: Building): UnitType | null {
+    const options = MILITARY.filter((t) => UNITS[t].at === b.type && UNITS[t].era <= this.pl.era);
+    if (!options.length) return null;
+    if (b.type === 'taller') return this.total('artilleria') < Math.max(2, this.army.length * 0.2) ? 'artilleria' : null;
+    const enemy = Object.values(this.m.enemy);
+    const mine = this.army.length + 1;
+    let best: UnitType | null = null, bestScore = -Infinity;
+    for (const t of options) {
+      let counter = 0;
+      if (enemy.length) {
+        for (const e of enemy) {
+          if (UNITS[t].vs[e.type]) counter += 1;
+          if (UNITS[e.type].vs[t]) counter -= 1;
+        }
+        counter /= enemy.length;
+      }
+      // Sin información se busca variedad; con información, la contraunidad.
+      const share = this.total(t) / mine;
+      const affordable = canAfford(this.pl, UNITS[t].cost) ? 0.6 : 0;
+      const score = counter * this.cfg.counters - share + affordable;
+      if (score > bestScore) { bestScore = score; best = t; }
+    }
+    return best;
+  }
+
+  // ---------- construcción ----------
+
+  private construct() {
+    if (this.blds.some((b) => !b.done && b.type !== 'puesto')) return this.finishPending();
+    const room = popCap(this.s, this.p) - popUsed(this.s, this.p);
+    const w = this.workers.length;
+    const want: BuildingType[] = [];
+    if (room <= 4 && popCap(this.s, this.p) < RULES.popMax) {
+      want.push(this.pl.civ === 'comuna' && !this.count('comunal') ? 'comunal' : 'vivienda');
+    }
+    if (w >= 8 && this.count('cuartel') < 1) want.push('cuartel');
+    if (this.pl.civ === 'talleres' && w >= 10 && this.count('manufactura') < (this.pl.era > 1 ? 2 : 1)) want.push('manufactura');
+    if (this.pl.civ === 'liga' && w >= 9 && !this.count('lonja')) want.push('lonja');
+    if (this.pl.civ === 'comuna' && w >= 10 && !this.count('comunal')) want.push('comunal');
+    if (this.pl.era >= 2 && this.count('taller') < 1) want.push('taller');
+    if (this.pl.era >= 2 && this.count('torre') < this.cfg.towers) want.push('torre');
+    if (this.pl.civ === 'vanguardia' && this.pl.era >= 2 && this.count('consejo') < 2 && w >= 14) want.push('consejo');
+    if (w >= 14 && this.count('cuartel') < this.cfg.barracks && this.pl.res.materiales > 250) want.push('cuartel');
+
+    for (const type of want) {
+      if (whyNotBuild(this.s, this.p, type)) {
+        // Si es lo más urgente y no alcanza, se espera antes de gastar en otra cosa.
+        if (type === 'cuartel' && !this.count('cuartel')) return;
+        continue;
+      }
+      const near = type === 'torre' ? this.towardsEnemy(5) : this.home;
+      if (this.place(type, near, type === 'torre' ? 1 : 3)) return;
+    }
+    this.farmsAndDepots();
+  }
+
+  private finishPending() {
+    for (const b of this.blds) {
+      if (b.done || this.workers.some((w) => w.order.t === 'build' && w.order.target === b.id)) continue;
+      const w = this.builder(centerOf(b));
+      if (w) command(this.s, this.p, { t: 'work', ids: [w.id], target: b.id });
+    }
+  }
+
+  private farmsAndDepots() {
+    const berries = nearestResource(this.s, this.p, this.home.x, this.home.y, 'comida', 14);
+    const foodWorkers = Math.ceil(this.workers.length * this.weights().comida);
+    const farms = this.count('granja');
+    if ((berries < 0 || this.workers.length > 11) && farms < Math.min(10, foodWorkers - (berries < 0 ? 0 : 4)) && !whyNotBuild(this.s, this.p, 'granja')) {
+      this.place('granja', this.home, 3);
+      return;
+    }
+    if (whyNotBuild(this.s, this.p, 'deposito') || this.count('deposito') >= 5) return;
+    for (const res of RESOURCES) {
+      const gatherers = this.workers.filter((w) => w.order.t === 'gather' && w.order.res === res);
+      if (gatherers.length < 3) continue;
+      const o = gatherers[0].order as { tile: number };
+      const x = o.tile % SIZE, y = (o.tile / SIZE) | 0;
+      const nearDrop = this.blds.some((b) => BUILDINGS[b.type].drop && distTo(x + 0.5, y + 0.5, b) < 7);
+      if (!nearDrop) { this.place('deposito', { x, y }, 1); return; }
+    }
+  }
+
+  private towardsEnemy(d: number) {
+    const e = this.s.starts[this.enemyP];
+    const a = Math.atan2(e.y - this.home.y, e.x - this.home.x) + ((this.count('torre') % 2) - 0.5) * 0.9;
+    return { x: Math.round(this.home.x + Math.cos(a) * d), y: Math.round(this.home.y + Math.sin(a) * d) };
+  }
+
+  /** Busca lugar en anillos, dejando un pasillo libre alrededor para no encerrarse. */
+  private place(type: BuildingType, near: { x: number; y: number }, minR: number): boolean {
+    const n = BUILDINGS[type].size;
+    for (let r = minR; r < 16; r++) {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const x = near.x + dx - (n >> 1), y = near.y + dy - (n >> 1);
+        if (!canPlace(this.s, this.p, type, x, y) || !this.hasMargin(x, y, n)) continue;
+        const w = this.builder({ x, y });
+        if (!w) return false;
+        return command(this.s, this.p, { t: 'build', ids: [w.id], type, x, y });
+      }
+    }
+    return false;
+  }
+
+  private hasMargin(x: number, y: number, n: number) {
+    for (let ty = y - 1; ty <= y + n; ty++) for (let tx = x - 1; tx <= x + n; tx++) {
+      if (!inMap(tx, ty) || this.s.tiles[idx(tx, ty)] !== FREE) return false;
+    }
+    return !this.blds.some((b) => x - 1 < b.x + sizeOf(b) && x + n + 1 > b.x && y - 1 < b.y + sizeOf(b) && y + n + 1 > b.y);
+  }
+
+  private builder(at: { x: number; y: number }): Unit | undefined {
+    const rank = (w: Unit) => Math.hypot(w.x - at.x, w.y - at.y) + (w.order.t === 'idle' ? 0 : 6);
+    return this.workers.filter((w) => w.order.t !== 'build' && w.id !== this.m.scout).sort((a, b) => rank(a) - rank(b))[0];
+  }
+
+  // ---------- economía ----------
+
+  private weights(): Record<Res, number> {
+    const w = this.pl.era === 1
+      ? { comida: 0.5, materiales: 0.45, metal: 0.05 }
+      : this.pl.era === 2 ? { comida: 0.45, materiales: 0.28, metal: 0.27 } : { comida: 0.38, materiales: 0.27, metal: 0.35 };
+    // Se corrige según lo que sobra o falta en el depósito.
+    for (const r of RESOURCES) {
+      if (this.pl.res[r] > 500) w[r] *= 0.4;
+      else if (this.pl.res[r] < 80 && w[r] > 0.1) w[r] *= 1.3;
+    }
+    const sum = w.comida + w.materiales + w.metal;
+    for (const r of RESOURCES) w[r] /= sum;
+    return w;
+  }
+
+  private economy() {
+    const weights = this.weights();
+    if (this.pl.civ === 'comuna') {
+      command(this.s, this.p, { t: 'priority', weights: { comida: weights.comida * 100, materiales: weights.materiales * 100, metal: weights.metal * 100 } });
+    }
+    const gatherers = this.workers.filter((w) => w.id !== this.m.scout && (w.order.t === 'idle' || workRes(w)));
+    const have = { comida: 0, materiales: 0, metal: 0 };
+    for (const w of gatherers) { const r = workRes(w); if (r) have[r]++; }
+    const lacking = () => [...RESOURCES].sort((a, b) => (weights[b] * gatherers.length - have[b]) - (weights[a] * gatherers.length - have[a]));
+    for (const w of gatherers.filter((u) => u.order.t === 'idle')) {
+      for (const r of lacking()) if (assignTo(this.s, w, r)) { have[r]++; break; }
+    }
+    if (this.pl.civ !== 'comuna' && this.m.turn % 5 === 0) {
+      const [need] = lacking();
+      const over = RESOURCES.find((r) => have[r] - weights[r] * gatherers.length >= 2);
+      if (over && over !== need) {
+        const w = gatherers.find((u) => workRes(u) === over);
+        if (w) assignTo(this.s, w, need);
+      }
+    }
+    // Reparar lo dañado cuando no hay peligro.
+    const hurt = this.blds.find((b) => b.done && b.hp < BUILDINGS[b.type].hp * 0.7);
+    if (hurt && this.m.mode !== 'defensa' && !this.workers.some((w) => w.order.t === 'build')) {
+      const w = this.builder(centerOf(hurt));
+      if (w) command(this.s, this.p, { t: 'work', ids: [w.id], target: hurt.id });
+    }
+  }
+
+  private scout() {
+    if (this.workers.length < 7 || (this.s.tick * DT) > 600) return;
+    let u = this.workers.find((w) => w.id === this.m.scout);
+    if (!u) {
+      if (this.m.scoutAt > 0) return; // un solo explorador por partida
+      u = this.builder(this.home);
+      if (!u) return;
+      this.m.scout = u.id;
+    }
+    const e = this.s.starts[this.enemyP];
+    const route = [
+      { x: SIZE / 2, y: SIZE / 2 },
+      { x: e.x - Math.sign(e.x - this.home.x) * 9, y: e.y },
+      { x: e.x, y: e.y - Math.sign(e.y - this.home.y) * 9 },
+    ];
+    if (u.order.t !== 'idle' && this.m.scoutAt > 0) return;
+    const next = route[this.m.scoutAt];
+    if (!next) { this.m.scout = 0; return; }
+    this.m.scoutAt++;
+    command(this.s, this.p, { t: 'move', ids: [u.id], x: next.x, y: next.y });
+  }
+
+  // ---------- mecánicas propias ----------
+
+  private civic() {
+    if (this.pl.civ === 'talleres') command(this.s, this.p, { t: 'rotate' });
+    if (this.pl.civ !== 'vanguardia' || this.m.turn % 4 !== 0 || this.m.mode === 'defensa') return;
+    const limit = CIVS.vanguardia.freePosts + this.blds.filter((b) => b.type === 'consejo' && b.done).length;
+    if (this.count('puesto') >= limit || this.army.length < 4 || whyNotBuild(this.s, this.p, 'puesto')) return;
+    if (!this.affordKeeping(BUILDINGS.puesto.cost)) return;
+    const targets = Object.values(this.pl.seen).filter((b) => b.type === 'sede' || b.type === 'cuartel' || b.type === 'taller');
+    const free = targets.find((t) => !this.blds.some((q) => q.type === 'puesto' && Math.hypot(q.x - t.x, q.y - t.y) < 10));
+    if (!free) return;
+    const d = Math.hypot(this.home.x - free.x, this.home.y - free.y);
+    // A 7 casillas del blanco: alcanza a frenarlo sin quedar bajo sus disparos.
+    const at = { x: Math.round(free.x + ((this.home.x - free.x) / d) * 8), y: Math.round(free.y + ((this.home.y - free.y) / d) * 8) };
+    this.place('puesto', at, 0);
+  }
+
+  // ---------- combate ----------
+
+  private strength(list: Unit[]) {
+    return list.reduce((n, u) => n + (u.hp / UNITS[u.type].hp) * UNITS[u.type].pop, 0);
+  }
+
+  private visibleEnemies() {
+    return this.s.ents.filter((e) => e.owner === this.enemyP && entityVisible(this.pl, e));
+  }
+
+  private fight() {
+    const { s, p, m } = this;
+    const seen = this.visibleEnemies();
+    const threats = seen.filter((e): e is Unit => e.kind === 'unit' && e.type !== 'caravana'
+      && (e.type !== 'trabajador' || this.blds.some((b) => distTo(e.x, e.y, b) < 3))
+      && this.blds.some((b) => b.type !== 'puesto' && distTo(e.x, e.y, b) < 9));
+    const alive = new Set(this.army.map((u) => u.id));
+    m.attackers = m.attackers.filter((id) => alive.has(id));
+    m.raiders = m.raiders.filter((id) => alive.has(id));
+
+    if (threats.length) {
+      m.mode = 'defensa';
+      const t = threats[0];
+      // Con una amenaza grande en casa, vuelven también los atacantes.
+      const big = threats.length > this.army.length - m.attackers.length - m.raiders.length;
+      const defenders = this.army.filter((u) => big || (!m.attackers.includes(u.id) && !m.raiders.includes(u.id)));
+      const idle = defenders.filter((u) => u.order.t !== 'attack').map((u) => u.id);
+      if (idle.length) command(s, p, { t: 'amove', ids: idle, x: t.x, y: t.y });
+      if (!this.army.length && threats.length <= 2) {
+        command(s, p, { t: 'attack', ids: this.workers.slice(0, 4).map((u) => u.id), target: t.id });
+      }
+      if (!big) this.advance(seen);
+      else { m.attackers = []; m.raiders = []; }
+      return;
+    }
+    if (m.mode === 'defensa') m.mode = 'expansion';
+
+    if (m.mode === 'ataque') {
+      const attackers = this.army.filter((u) => m.attackers.includes(u.id));
+      if (this.strength(attackers) < m.launched * 0.3) {
+        m.mode = 'retirada';
+        if (attackers.length) command(s, p, { t: 'move', ids: attackers.map((u) => u.id), x: this.home.x, y: this.home.y + 3 });
+        m.attackers = []; m.raiders = [];
+        return;
+      }
+      this.reinforce();
+      this.advance(seen);
+      return;
+    }
+    if (m.mode === 'retirada') m.mode = 'expansion';
+
+    // Juntar la tropa del lado que mira al rival.
+    const rally = this.towardsEnemy(7);
+    const loose = this.army.filter((u) => u.order.t === 'idle' && Math.hypot(u.x - rally.x, u.y - rally.y) > 5);
+    if (loose.length) command(s, p, { t: 'amove', ids: loose.map((u) => u.id), x: rally.x, y: rally.y });
+
+    const pop = this.army.reduce((n, u) => n + UNITS[u.type].pop, 0);
+    const wave = Math.min(26, this.cfg.wave + m.waves * this.cfg.waveGrow);
+    const full = popUsed(s, p) >= popCap(s, p) - 2 && popCap(s, p) >= RULES.popMax;
+    const late = s.tick * DT > 25 * 60;
+    if (s.tick * DT >= this.cfg.firstAttackMin * 60 && (pop >= wave || (full && pop > 0) || (late && pop >= 6))) {
+      m.mode = 'ataque';
+      m.waves++;
+      let group = [...this.army];
+      if (this.cfg.fronts > 1 && pop >= 14) {
+        const riders = group.filter((u) => u.type === 'jinete' || u.type === 'milicia').slice(0, Math.floor(group.length * 0.3));
+        m.raiders = riders.map((u) => u.id);
+        group = group.filter((u) => !m.raiders.includes(u.id));
+      }
+      m.attackers = group.map((u) => u.id);
+      m.launched = this.strength(group);
+      this.advance(seen);
+    }
+  }
+
+  /** Los refuerzos se suman cuando son varios, para no llegar de a uno. */
+  private reinforce() {
+    const fresh = this.army.filter((u) => !this.m.attackers.includes(u.id) && !this.m.raiders.includes(u.id));
+    if (fresh.length >= 6) {
+      this.m.attackers.push(...fresh.map((u) => u.id));
+      this.m.launched += this.strength(fresh) * 0.7;
+    }
+  }
+
+  private advance(seen: Entity[]) {
+    const { s, p, m } = this;
+    const e = s.starts[this.enemyP];
+    const known = Object.values(this.pl.seen);
+    const sede = known.find((b) => b.type === 'sede');
+    const dest = sede ? { x: sede.x + 1.5, y: sede.y + 1.5 } : { x: e.x + 0.5, y: e.y + 0.5 };
+    const enemySede = seen.find((x) => x.kind === 'building' && x.type === 'sede');
+    const attackers = this.army.filter((u) => m.attackers.includes(u.id));
+    const moving: number[] = [];
+    for (const u of attackers) {
+      if (enemySede && distTo(u.x, u.y, enemySede) < 9) {
+        // En la base rival: primero quien pelea cerca, después la Sede.
+        const foe = seen.find((x) => x.kind === 'unit' && x.type !== 'trabajador' && x.type !== 'caravana' && distTo(u.x, u.y, x) < 4);
+        const target = u.type === 'artilleria' || !foe ? enemySede : foe;
+        if (u.order.t !== 'attack' || u.order.target !== target.id) command(s, p, { t: 'attack', ids: [u.id], target: target.id });
+      } else if (u.order.t === 'idle') moving.push(u.id);
+    }
+    if (moving.length) {
+      const arrived = attackers.some((u) => moving.includes(u.id) && Math.hypot(u.x - dest.x, u.y - dest.y) < 6);
+      const other = known[0];
+      const to = arrived && !sede && other ? { x: other.x + 0.5, y: other.y + 0.5 } : dest;
+      command(s, p, { t: 'amove', ids: moving, x: to.x, y: to.y });
+    }
+    const raiders = this.army.filter((u) => m.raiders.includes(u.id) && u.order.t === 'idle');
+    if (raiders.length) {
+      // Segundo frente: entra por el costado donde suelen estar los trabajadores.
+      const to = { x: e.x + Math.sign(this.home.x - e.x) * 1, y: e.y + Math.sign(this.home.y - e.y) * 8 };
+      const there = raiders.some((u) => Math.hypot(u.x - to.x, u.y - to.y) < 4);
+      command(s, p, { t: 'amove', ids: raiders.map((u) => u.id), x: there ? dest.x : to.x, y: there ? dest.y : to.y });
+    }
+  }
+}
