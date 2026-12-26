@@ -1,0 +1,48 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { command } from '../src/sim/commands';
+import { nearestResource } from '../src/sim/civ';
+import { canPlace } from '../src/sim/state';
+import type { BuildingType } from '../src/sim/data';
+import type { State } from '../src/sim/types';
+import { createTutorial, STEPS } from '../src/tutorial';
+import { buildings, run, units } from './util';
+
+function build(s: State, type: BuildingType) {
+  const st = s.starts[0];
+  for (let y = st.y - 6; y < st.y + 8; y++) for (let x = st.x - 6; x < st.x + 8; x++) {
+    if (canPlace(s, 0, type, x, y) && command(s, 0, { t: 'build', ids: units(s, 0, 'trabajador').map((u) => u.id), type, x, y })) return;
+  }
+  assert.fail(`sin lugar para ${type}`);
+}
+
+test('el tutorial se puede completar paso por paso', () => {
+  const s = createTutorial();
+  const ctx = { panned: 0, selection: new Set<number>() };
+  const actions: (() => void)[] = [
+    () => { ctx.panned = 200; },
+    () => { ctx.selection = new Set([units(s, 0)[0].id]); },
+    () => {
+      const u = units(s, 0)[0];
+      const t = nearestResource(s, 0, u.x, u.y, 'materiales');
+      command(s, 0, { t: 'gather', ids: units(s, 0).map((w) => w.id), x: t % 64, y: (t / 64) | 0 });
+      run(s, 40);
+    },
+    () => { build(s, 'vivienda'); run(s, 60); },
+    () => { build(s, 'cuartel'); run(s, 60); },
+    () => {
+      const b = buildings(s, 0, 'cuartel')[0];
+      for (let i = 0; i < 2; i++) assert.ok(command(s, 0, { t: 'train', building: b.id, unit: 'milicia' }));
+      run(s, 60);
+    },
+    () => {
+      command(s, 0, { t: 'attack', ids: units(s, 0, 'milicia').map((u) => u.id), target: units(s, 1, 'jinete')[0].id });
+      run(s, 40);
+    },
+  ];
+  actions.forEach((act, i) => {
+    STEPS[i].enter?.(s);
+    act();
+    assert.ok(STEPS[i].done(s, ctx), `paso ${i + 1}`);
+  });
+});
