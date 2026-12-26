@@ -1,0 +1,23 @@
+{
+  "tickRate": 10,
+  "mapSize": 64,
+  "popMax": 60,
+  "start": { "comida": 200, "materiales": 200, "metal": 50, "workers": 5 },
+  "carry": 10,
+  "gather": { "comida": 0.75, "materiales": 0.7, "metal": 0.55, "farm": 0.6 },
+  "node": { "comida": 250, "materiales": 160, "metal": 450 },
+  "eras": [
+    { "nombre": "Origen" },
+    { "nombre": "Industria", "cost": { "comida": 350, "materiales": 100 }, "time": 45 },
+    { "nombre": "Máquinas", "cost": { "comida": 500, "metal": 250 }, "time": 60 }
+  ],
+  "upgrades": {
+    "herramientas": { "nombre": "Herramientas", "era": 2, "cost": { "comida": 100, "materiales": 100 }, "time": 30, "desc": "Recolección +15%." },
+    "armas": { "nombre": "Armas", "era": 2, "cost": { "materiales": 100, "metal": 100 }, "time": 35, "desc": "Ataque de las tropas +15%." },
+    "blindaje": { "nombre": "Blindaje", "era": 3, "cost": { "comida": 150, "metal": 150 }, "time": 40, "desc": "Las tropas reciben 15% menos daño." }
+  },
+  "buildingArmor": 0.6,
+  "siegeFromMin": 25,
+  "siegePerMin": 0.2,
+  "limitMin": 40
+}

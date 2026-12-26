@@ -1,0 +1,34 @@
+{
+  "talleres": {
+    "nombre": "Los Talleres", "building": "manufactura", "color": "#d9a13b",
+    "base": "Adam Smith: división del trabajo",
+    "plus": "Con 3 o más trabajadores en la misma tarea, rinden 25% más.",
+    "minus": "Tras 3 minutos en la misma tarea se cansan (-10%) hasta que toques Rotar.",
+    "ficha": "En 1776, Adam Smith observó que repartir un trabajo en tareas especializadas multiplica lo que se produce, y advirtió que repetir siempre lo mismo embota al que lo hace. Acá es una simplificación: un bono por agruparse y un cansancio que se arregla rotando.",
+    "groupMin": 3, "groupBonus": 0.25, "tiredAfter": 180, "tiredPenalty": 0.1, "rotatePause": 5
+  },
+  "liga": {
+    "nombre": "Liga de Puertos", "building": "lonja", "color": "#3f9c8f",
+    "base": "David Ricardo: ventaja comparativa",
+    "plus": "Un recurso a elección rinde 35% más, y comercia con caravanas.",
+    "minus": "Los otros recursos rinden 10% menos y las caravanas se pueden atacar.",
+    "ficha": "Ricardo sostuvo que conviene especializarse en lo que se hace relativamente mejor e intercambiar por el resto. Acá es una simplificación: elegís tu especialidad y las rutas de caravanas hacen de comercio.",
+    "bonus": 0.35, "penalty": 0.1, "caravanPerTile": 0.55
+  },
+  "comuna": {
+    "nombre": "La Comuna", "building": "comunal", "color": "#c4553d",
+    "base": "Karl Marx: propiedad colectiva",
+    "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 10% más.",
+    "minus": "En la era 1 entrena 15% más lento.",
+    "ficha": "Marx criticó la propiedad privada de los medios de producción y propuso que fueran comunes. Acá es una simplificación: el trabajo se reparte por prioridades compartidas y la organización tarda en arrancar.",
+    "gatherBonus": 0.1, "slowEra1": 0.15
+  },
+  "vanguardia": {
+    "nombre": "La Vanguardia", "building": "consejo", "color": "#8a6bbf",
+    "base": "León Trotsky: revolución permanente",
+    "plus": "Los puestos de influencia frenan la producción enemiga cercana; los consejos reducen la burocracia.",
+    "minus": "Cada puesto cuesta mantenimiento y más de 3 generan burocracia.",
+    "ficha": "Trotsky defendió que la revolución no podía quedarse en un solo país y alertó contra la burocratización. Acá es una simplificación: extender la influencia da ventaja, pero sostenerla cuesta.",
+    "radius": 7, "slow": 0.3, "upkeep": 0.25, "freePosts": 3, "bureaucracy": 0.08, "maxPosts": 6
+  }
+}

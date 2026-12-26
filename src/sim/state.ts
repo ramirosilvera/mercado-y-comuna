@@ -1,0 +1,147 @@
+import { BUILDINGS, CIVS, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type CivId, type Res, type UnitType } from './data';
+import { FREE, generateMap, idx, inMap } from './map';
+import type { Building, Entity, Player, Rect, State, Unit } from './types';
+
+export interface PlayerSetup { civ: CivId; bot: Player['bot']; favorite?: Res }
+
+export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup]): State {
+  const map = generateMap(seed);
+  const s: State = {
+    version: 1, seed, rng: (seed ^ 0x5f3759df) | 0, tick: 0, nextId: 1,
+    ...map,
+    players: setups.map((p) => newPlayer(p)),
+    ents: [], winner: null, endReason: null, bots: [null, null],
+  };
+  s.players.forEach((_, p) => {
+    const st = s.starts[p];
+    addBuilding(s, p, 'sede', st.x - 1, st.y - 1, true);
+    const dir = p === 0 ? 2 : -2;
+    for (let i = 0; i < RULES.start.workers; i++) addUnit(s, p, 'trabajador', st.x + dir + 0.5, st.y - 2 + i + 0.5);
+  });
+  updateFog(s);
+  return s;
+}
+
+function newPlayer(p: PlayerSetup): Player {
+  return {
+    civ: p.civ, bot: p.bot,
+    res: { comida: RULES.start.comida, materiales: RULES.start.materiales, metal: RULES.start.metal },
+    era: 1, upgrades: [],
+    favorite: p.favorite ?? 'comida',
+    priorities: p.civ === 'comuna' ? { comida: 45, materiales: 40, metal: 15 } : null,
+    explored: new Array(SIZE * SIZE).fill(0), visible: new Array(SIZE * SIZE).fill(0),
+    seen: {}, alert: null,
+    stats: { gathered: 0, trained: 0, lost: 0, killed: 0, built: 0, razed: 0 },
+  };
+}
+
+export function addUnit(s: State, owner: number, type: UnitType, x: number, y: number): Unit {
+  const u: Unit = {
+    id: s.nextId++, kind: 'unit', type, owner, x, y, hp: UNITS[type].hp, order: { t: 'idle' },
+    path: [], needPath: false, stuck: 0, retries: 0, cd: 0,
+    carry: 0, carryRes: null, returning: false, taskRes: null, taskTime: 0, pause: 0,
+  };
+  s.ents.push(u);
+  return u;
+}
+
+export function addBuilding(s: State, owner: number, type: BuildingType, x: number, y: number, done: boolean): Building {
+  const def = BUILDINGS[type];
+  const b: Building = {
+    id: s.nextId++, kind: 'building', type, owner, x, y, hp: done ? def.hp : def.hp * 0.1,
+    done, progress: done ? 1 : 0, queue: [], rally: null, cd: 0, farmer: 0,
+  };
+  s.ents.push(b);
+  return b;
+}
+
+export const sizeOf = (b: Building) => BUILDINGS[b.type].size;
+export const rectOf = (b: Building): Rect => ({ x0: b.x, y0: b.y, x1: b.x + sizeOf(b) - 1, y1: b.y + sizeOf(b) - 1 });
+export const expand = (r: Rect, k: number): Rect => ({ x0: r.x0 - k, y0: r.y0 - k, x1: r.x1 + k, y1: r.y1 + k });
+export const centerOf = (e: Entity) => (e.kind === 'unit' ? { x: e.x, y: e.y } : { x: e.x + sizeOf(e) / 2, y: e.y + sizeOf(e) / 2 });
+
+/** Distancia desde un punto al borde de la entidad. */
+export function distTo(x: number, y: number, e: Entity): number {
+  if (e.kind === 'unit') return Math.hypot(e.x - x, e.y - y);
+  const n = sizeOf(e);
+  return Math.hypot(Math.max(e.x - x, 0, x - e.x - n), Math.max(e.y - y, 0, y - e.y - n));
+}
+
+export function blockedGrid(s: State, out: Uint8Array = new Uint8Array(SIZE * SIZE)): Uint8Array {
+  for (let i = 0; i < out.length; i++) out[i] = s.tiles[i] === FREE ? 0 : 1;
+  for (const e of s.ents) {
+    if (e.kind !== 'building' || BUILDINGS[e.type].farm) continue;
+    const n = sizeOf(e);
+    for (let y = e.y; y < e.y + n; y++) for (let x = e.x; x < e.x + n; x++) out[y * SIZE + x] = 1;
+  }
+  return out;
+}
+
+export function canPlace(s: State, player: number, type: BuildingType, x: number, y: number): boolean {
+  const n = BUILDINGS[type].size;
+  for (let ty = y; ty < y + n; ty++) for (let tx = x; tx < x + n; tx++) {
+    if (!inMap(tx, ty) || s.tiles[idx(tx, ty)] !== FREE || !s.players[player].explored[idx(tx, ty)]) return false;
+  }
+  if (s.ferias.some((f) => x <= f.x + 1 && x + n > f.x - 1 && y <= f.y + 1 && y + n > f.y - 1)) return false;
+  return !s.ents.some((e) => e.kind === 'building' && x < e.x + sizeOf(e) && x + n > e.x && y < e.y + sizeOf(e) && y + n > e.y);
+}
+
+export function popUsed(s: State, p: number): number {
+  let n = 0;
+  for (const e of s.ents) if (e.kind === 'unit' && e.owner === p) n += UNITS[e.type].pop;
+  return n;
+}
+export function popCap(s: State, p: number): number {
+  let n = 0;
+  for (const e of s.ents) if (e.kind === 'building' && e.owner === p && e.done) n += BUILDINGS[e.type].pop ?? 0;
+  return Math.min(RULES.popMax, n);
+}
+
+export const canAfford = (pl: Player, cost: Partial<Record<Res, number>>) => RESOURCES.every((r) => pl.res[r] >= (cost[r] ?? 0));
+export function pay(pl: Player, cost: Partial<Record<Res, number>>, sign = 1) {
+  for (const r of RESOURCES) pl.res[r] -= sign * (cost[r] ?? 0);
+}
+
+export function updateFog(s: State) {
+  s.players.forEach((pl, p) => {
+    pl.visible.fill(0);
+    for (const e of s.ents) {
+      if (e.owner !== p) continue;
+      const c = centerOf(e);
+      const r = e.kind === 'unit' ? UNITS[e.type].sight : (BUILDINGS[e.type].sight ?? 5);
+      const cx = Math.floor(c.x), cy = Math.floor(c.y);
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r + 1 || !inMap(cx + dx, cy + dy)) continue;
+        const i = idx(cx + dx, cy + dy);
+        pl.visible[i] = 1;
+        pl.explored[i] = 1;
+      }
+    }
+    const alive = new Set<string>();
+    for (const e of s.ents) {
+      if (e.kind !== 'building' || e.owner === p) continue;
+      alive.add(String(e.id));
+      if (buildingVisible(pl, e)) pl.seen[e.id] = { type: e.type, x: e.x, y: e.y, owner: e.owner };
+    }
+    // Un edificio recordado se olvida cuando se vuelve a mirar el lugar y ya no está.
+    for (const [id, m] of Object.entries(pl.seen)) if (!alive.has(id) && pl.visible[idx(m.x, m.y)]) delete pl.seen[id];
+  });
+}
+
+export function buildingVisible(pl: Player, b: Building): boolean {
+  const n = sizeOf(b);
+  for (let y = b.y; y < b.y + n; y++) for (let x = b.x; x < b.x + n; x++) if (pl.visible[idx(x, y)]) return true;
+  return false;
+}
+export const entityVisible = (pl: Player, e: Entity) =>
+  e.kind === 'unit' ? !!pl.visible[idx(Math.floor(e.x), Math.floor(e.y))] : buildingVisible(pl, e);
+
+export const isTired = (s: State, u: Unit) =>
+  s.players[u.owner].civ === 'talleres' && u.taskTime >= CIVS.talleres.tiredAfter;
+
+export const serialize = (s: State) => JSON.stringify(s);
+export function deserialize(text: string): State {
+  const s = JSON.parse(text) as State;
+  if (s.version !== 1 || !Array.isArray(s.ents)) throw new Error('Partida guardada incompatible');
+  return s;
+}
