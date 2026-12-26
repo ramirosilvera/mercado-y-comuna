@@ -35,10 +35,10 @@ function newPlayer(p: PlayerSetup): Player {
     res: { comida: RULES.start.comida, materiales: RULES.start.materiales, metal: RULES.start.metal, piedra: RULES.start.piedra },
     era: 1, upgrades: [],
     favorite: p.favorite ?? 'comida',
-    priorities: null,
+    priorities: null, plan: null, castigo: 0,
     explored: new Array(SIZE * SIZE).fill(0), visible: new Array(SIZE * SIZE).fill(0),
     seen: {}, alert: null,
-    stats: { gathered: 0, trained: 0, lost: 0, killed: 0, built: 0, razed: 0 },
+    stats: { gathered: 0, trained: 0, lost: 0, killed: 0, built: 0, razed: 0, obras: 0 },
     ...RASGOS[p.civ].inicio?.(),
   };
 }
@@ -159,6 +159,8 @@ export const serialize = (s: State) => JSON.stringify(s);
 export function deserialize(text: string): State {
   const s = JSON.parse(text) as State;
   if (s.version !== 2 || !Array.isArray(s.ents)) throw new Error('Partida guardada incompatible');
+  // Partidas guardadas antes de las facciones nuevas.
+  for (const p of s.players) { p.plan ??= null; p.castigo ??= 0; p.stats.obras ??= p.stats.built; }
   useSize(s.size);
   return s;
 }

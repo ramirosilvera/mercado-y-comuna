@@ -40,7 +40,7 @@ export function fondoComun(s: State, u: Unit, avisar: (p: number, res: Res, n: n
 }
 
 /** Interés, mantenimiento de los puestos y reparto automático. */
-export function civTick(s: State, avisar: (p: number, res: Res, n: number) => void) {
+export function civTick(s: State, avisar: (p: number, res: Res, n: number) => void, plan: (p: number, ok: boolean) => void) {
   // El capital rinde: los capitalistas cobran interés por el metal guardado.
   const B = RULES.bloques;
   if (s.tick % (B.interesCada / DT) === 0) s.players.forEach((pl, p) => {
@@ -49,7 +49,7 @@ export function civTick(s: State, avisar: (p: number, res: Res, n: number) => vo
   });
   // Los precios del mercado vuelven de a poco a lo normal.
   if (s.tick % 100 === 0) for (const r of RESOURCES) s.market[r] += (1 - s.market[r]) * 0.03;
-  s.players.forEach((_, p) => rasgosDe(s, p).tick?.(s, p));
+  s.players.forEach((_, p) => rasgosDe(s, p).tick?.(s, p, avisar, plan));
 }
 
 /** Manda un trabajador a la fuente conocida más cercana de un recurso. */

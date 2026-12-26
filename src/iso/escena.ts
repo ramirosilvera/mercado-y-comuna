@@ -1,5 +1,6 @@
 /** Dibuja la partida en isométrico: terreno, edificios, unidades, efectos, niebla y minimapa. */
 import { BUILDINGS, CIVS, rgbDe, SIZE, UNITS, type BuildingType, type CivId, type UnitType } from '../sim/data';
+import { haceTerreno, radioTerreno, RASGOS } from '../sim/rasgos';
 import { centerOf, entityVisible, isTired, sizeOf } from '../sim/state';
 import type { SimEvent } from '../sim/step';
 import type { Building, State, Unit } from '../sim/types';
@@ -31,11 +32,11 @@ const ALTO: Partial<Record<UnitType, number>> = { jinete: 0.92, explorador: 0.92
 const PASO: Partial<Record<UnitType, number>> = { jinete: 1.5, explorador: 1.6, ariete: 0.24, artilleria: 0.33, caravana: 1.1 };
 /** Chimeneas: dónde sale humo de cada dibujo (x, altura, z respecto del centro). */
 const CHIMENEA: Record<string, [number, number, number]> = {
-  vivienda: [-0.45, 1.5, -0.42], vivienda2: [-0.5, 1.85, -0.42], sede: [0.62, 2.0, -0.42], comunal: [0.75, 1.95, -1.05],
+  vivienda: [-0.45, 1.5, -0.42], vivienda2: [-0.5, 1.85, -0.42], sede: [0.62, 2.0, -0.42], comunal: [0.75, 1.95, -1.05], registro: [-0.75, 1.75, -0.8],
   manufactura: [-1.0, 2.85, -1.0], taller: [-0.62, 2.25, -0.95], sede1: [0.42, 0.35, 1.02],
 };
 /** Altura visible de cada dibujo, para barras de vida y para saber si tapa a alguien. */
-const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, manufactura: 1.6, lonja: 2.2, comunal: 1.6, consejo: 1.7, puesto: 1.6, muralla: 0.9, puerta: 1.3 };
+const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, manufactura: 1.6, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, puesto: 1.6, muralla: 0.9, puerta: 1.3 };
 
 interface Pose { dir: number; fase: number; anim: string; x: number; y: number; t: number }
 interface Caido { tipo: UnitType; dir: number; x: number; y: number; eq: number; t: number }
@@ -344,12 +345,14 @@ export class Escena {
       I.linea(z.x, z.y, z.x, z.y - tw * 0.55, 2.5, [90, 62, 34]); for (let i = 0; i < 6; i++) I.linea(z.x + i * tw * 0.05, z.y - tw * (0.54 - Math.sin(this.reloj * 5 + i) * 0.015), z.x + i * tw * 0.05, z.y - tw * 0.36, tw * 0.055, EQUIPO[b.owner]);
     }
     const g = vista.ghost;
+    if (!g && vista.lado >= 0 && [...vista.selection].some((id) => edif.some((e) => e.id === id && haceTerreno(e, vista.lado)))) this.terreno(v, s, vista.lado);
     if (g) {
       const celdas = g.cells ?? [{ x: g.x, y: g.y, ok: g.ok }], n = BUILDINGS[g.type].size;
       for (const c of celdas) {
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) losa(c.x + i, c.y + j, c.ok ? VERDE : ROJO, 0.45);
         lugar(g.cells ? 'muroC' : this.dibujo(s, g.type, Math.max(0, vista.lado), c.x, c.y), g.type, c.x, c.y, Math.max(0, vista.lado), 0.7);
       }
+      if (vista.lado >= 0 && g.type !== 'muralla' && g.type !== 'puerta') this.terreno(v, s, vista.lado, { x: g.x, y: g.y, n });
       if (g.type === 'puesto') this.circulo(v, g.x + 0.5, g.y + 0.5, CIVS.vanguardia.radius, BLANCO, 0.8);
       if (g.type === 'torre') this.circulo(v, g.x + 1, g.y + 1, BUILDINGS.torre.range! + 1, BLANCO, 0.5);
     }
@@ -377,6 +380,21 @@ export class Escena {
 
   private antorcha(x: number, y: number, tw: number) {
     for (let j = 0; j < 5; j++) { const t = (this.reloj * 1.3 + j / 5) % 1, r = tw * 0.26 * (1 - t * 0.7); this.iso.marca('suave', x + Math.sin(this.reloj * 6 + j * 2) * r * 0.2, y - t * r * 1.9, r, r * 1.3, t < 0.35 ? BRASA : FUEGO, (1 - t) * 0.6, 0.9); }
+  }
+  /** Borde del terreno propio de La Propiedad Privada; con `mas`, cómo quedaría sumando ese edificio. */
+  private terreno(v: Vista, s: State, p: number, mas?: { x: number; y: number; n: number }) {
+    if (!RASGOS[s.players[p].civ].terreno) return;
+    const r = radioTerreno(s, p), rects = s.ents.filter((e) => haceTerreno(e, p)).map((e) => ({ x: e.x, y: e.y, n: sizeOf(e as Building) })), I = this.iso;
+    if (mas) rects.push(mas);
+    const de = new Uint8Array(SIZE * SIZE), es = (x: number, y: number) => x >= 0 && y >= 0 && x < SIZE && y < SIZE && de[y * SIZE + x] === 1;
+    for (const q of rects) for (let y = Math.max(0, Math.floor(q.y - r)); y < Math.min(SIZE, q.y + q.n + r); y++) for (let x = Math.max(0, Math.floor(q.x - r)); x < Math.min(SIZE, q.x + q.n + r); x++) {
+      if (Math.hypot(Math.max(q.x - x - 0.5, 0, x + 0.5 - q.x - q.n), Math.max(q.y - y - 0.5, 0, y + 0.5 - q.y - q.n)) <= r) de[y * SIZE + x] = 1;
+    }
+    const lado = (x0: number, y0: number, x1: number, y1: number) => { const a = I.aPantalla(v, x0, y0), b = I.aPantalla(v, x1, y1); I.linea(a.x, a.y, b.x, b.y, 4.5, NEGRO, 0.35); I.linea(a.x, a.y, b.x, b.y, 2.5, EQUIPO[p], 0.95); };
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (es(x, y)) {
+      if (!es(x - 1, y)) lado(x, y, x, y + 1); if (!es(x + 1, y)) lado(x + 1, y, x + 1, y + 1);
+      if (!es(x, y - 1)) lado(x, y, x + 1, y); if (!es(x, y + 1)) lado(x, y + 1, x + 1, y + 1);
+    }
   }
   private circulo(v: Vista, x: number, y: number, r: number, c: RGB, a: number) {
     let q = this.iso.aPantalla(v, x + r, y);

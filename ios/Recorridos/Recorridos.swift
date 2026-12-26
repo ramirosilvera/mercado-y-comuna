@@ -181,4 +181,30 @@ final class Recorridos: XCTestCase {
         foto("estadisticas")
         ver(app.state == .runningForeground, "la app sigue abierta")
     }
+
+    func test4FaccionesNuevas() {
+        abrir()
+        anotar("R10 La Planificación y La Propiedad Privada")
+        tocar("Jugar", espera: 60)
+        tocar("La Planificación")
+        tocar("Empezar")
+        Thread.sleep(forTimeInterval: 7)
+        tocar("Elegir una meta")
+        foto("metas")
+        tocar("Obra 5")
+        Thread.sleep(forTimeInterval: 1)
+        foto("meta-en-curso")
+        ver(boton("Obra 0/5").waitForExistence(timeout: 8), "la meta y lo que falta quedan a la vista")
+        tocar("Pausa")
+        tocar("Rendirme")
+        tocar("Sí, me rindo")
+        tocar("Menú")
+        tocar("Jugar")
+        tocar("La Propiedad Privada")
+        tocar("Empezar")
+        Thread.sleep(forTimeInterval: 7)
+        tocar("Ir a la Sede")
+        foto("terreno")
+        ver(app.state == .runningForeground, "la app sigue abierta")
+    }
 }

@@ -16,6 +16,7 @@ type Level = NonNullable<Player['bot']>;
 interface Match { civ: [CivId, CivId]; bot: [Level, Level]; seed: number; key: string; a: number }
 interface Result { key: string; aWon: boolean; min: number; reason: string; winner: number; stuck: boolean }
 
+const N = CIV_IDS.length;
 const FAVORITES: Res[] = ['comida', 'materiales', 'metal'];
 
 function play(m: Match, log = false): Result {
@@ -50,18 +51,18 @@ function matches(mode: string, n: number): Match[] {
   const out: Match[] = [];
   if (mode === 'dificultad') {
     for (let i = 0; i < n; i++) {
-      const civ = CIV_IDS[i % 4], other = CIV_IDS[Math.floor(i / 4) % 4];
+      const civ = CIV_IDS[i % N], other = CIV_IDS[Math.floor(i / N) % N];
       const a = i % 2; // Difícil alterna de lado.
       const bot: [Level, Level] = a ? ['facil', 'dificil'] : ['dificil', 'facil'];
       out.push({ civ: a ? [other, civ] : [civ, other], bot, seed: 1000 + i, key: 'dificil-vs-facil', a });
     }
   } else if (mode === 'normal') {
-    for (let i = 0; i < 4; i++) for (let k = 0; k < n; k++) {
-      const civ = CIV_IDS[i], other = CIV_IDS[k % 4], a = (k >> 2) % 2; // El Normal alterna de lado.
+    for (let i = 0; i < N; i++) for (let k = 0; k < n; k++) {
+      const civ = CIV_IDS[i], other = CIV_IDS[k % N], a = Math.floor(k / N) % 2; // El Normal alterna de lado.
       out.push({ civ: a ? [other, civ] : [civ, other], bot: a ? ['facil', 'normal'] : ['normal', 'facil'], seed: 3000 + k, key: `normal con ${civ}`, a });
     }
   } else {
-    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+    for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
       for (let k = 0; k < n; k++) {
         const a = k % 2;
         const civ: [CivId, CivId] = a ? [CIV_IDS[j], CIV_IDS[i]] : [CIV_IDS[i], CIV_IDS[j]];

@@ -3,7 +3,7 @@
  * preguntan acá: sumar una facción es sumar una entrada, sin tocar el resto.
  */
 import type { Bot } from './bot';
-import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, type BuildingType, type CivId, type Res, type UnitType } from './data';
+import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, METAS, type BuildingType, type CivId, type MetaId, type Res, type UnitType } from './data';
 import { assignTo, workRes } from './civ';
 import { command, whyNotBuild } from './commands';
 import { centerOf, distTo } from './state';
@@ -25,7 +25,13 @@ export interface Rasgos {
   /** Comisión del mercado, si no es la común. */
   comision?: number;
   /** Lo que pasa en cada paso. */
-  tick?: (s: State, p: number) => void;
+  tick?: (s: State, p: number, avisar: (p: number, res: Res, n: number) => void, plan: (p: number, ok: boolean) => void) => void;
+  /** Cuánto más daño aguantan sus edificios (1,25 = 25% más). */
+  aguante?: number;
+  /** Lo que rodea a sus edificios es terreno propio. */
+  terreno?: boolean;
+  /** Elige metas con plazo. */
+  metas?: boolean;
   /** Los trabajadores se reparten solos según prioridades. */
   prioridades?: boolean;
   /** Los trabajadores se cansan después de estos segundos en la misma tarea. */
@@ -37,6 +43,10 @@ export interface Rasgos {
     casa?: BuildingType;
     /** Su edificio propio, cuando toca; `luego` va después de las torres. */
     edificio?: (b: Bot) => BuildingType | null;
+    /** Torres de más que levanta. */
+    torres?: number;
+    /** A qué distancia de un depósito considera que hace falta otro (7 si no dice). */
+    acopio?: number;
     luego?: (b: Bot) => BuildingType | null;
     /** Jugada propia en cada decisión. */
     jugada?: (b: Bot) => void;
@@ -77,6 +87,12 @@ export const RASGOS: Record<CivId, Rasgos> = {
     recolecta: (s, u, res, _c, m) => m * (s.players[u.owner].favorite === res ? 1 + CIVS.liga.bonus : 1 - CIVS.liga.penalty),
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('lonja') ? 'lonja' : null) },
   },
+  propiedad: {
+    terreno: true,
+    aguante: CIVS.propiedad.aguante,
+    recolecta: (s, u, _r, _c, m) => m * (enTerreno(s, u.owner, u.x, u.y) ? 1 + CIVS.propiedad.bonus : 1 - CIVS.propiedad.penalty),
+    bot: { torres: 1, acopio: 5, edificio: (b) => (b.workers.length >= 10 && b.count('registro') < (b.pl.era > 1 ? 2 : 1) ? 'registro' : null) },
+  },
   comuna: {
     prioridades: true,
     inicio: () => ({ priorities: { comida: 45, materiales: 40, metal: 15, piedra: 0 } }),
@@ -105,7 +121,59 @@ export const RASGOS: Record<CivId, Rasgos> = {
       jugada: plantarPuesto,
     },
   },
+  planificacion: {
+    metas: true,
+    recolecta: (s, u, _r, _c, m) => (s.tick < s.players[u.owner].castigo ? m * (1 - CIVS.planificacion.falla) : m),
+    produccion: (s, b, v) => (s.tick < s.players[b.owner].castigo ? v * (1 - CIVS.planificacion.falla) : v),
+    tick(s, p, avisar, aviso) {
+      const pl = s.players[p], q = pl.plan;
+      if (!q) return;
+      if (!q.cumplida && avancePlan(pl) >= q.objetivo) {
+        q.cumplida = true;
+        const res = CIVS.planificacion.metas[q.meta].premio as Res, n = premioCon(s, p, q.premio);
+        pl.res[res] += n; avisar(p, res, n); aviso(p, true);
+      }
+      if (s.tick < q.hasta) return;
+      if (!q.cumplida) { pl.castigo = s.tick + CIVS.planificacion.castigo / DT; aviso(p, false); }
+      pl.plan = null;
+    },
+    bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('oficina') ? 'oficina' : null), jugada: (b) => { if (!b.pl.plan) command(b.s, b.p, { t: 'plan', meta: metaPosible(b) }); } },
+  },
 };
+
+/** Hasta dónde llega el terreno alrededor de cada edificio de La Propiedad Privada. */
+export const radioTerreno = (s: State, p: number) => CIVS.propiedad.radius + CIVS.propiedad.ampliar * Math.min(CIVS.propiedad.maxRegistros, listos(s, p, 'registro'));
+/** Las murallas y puertas no hacen terreno: si no, se estiraría gratis. */
+export const haceTerreno = (e: State['ents'][number], p: number): e is Building => e.kind === 'building' && e.owner === p && e.done && e.type !== 'muralla' && e.type !== 'puerta';
+export function enTerreno(s: State, p: number, x: number, y: number): boolean {
+  const r = radioTerreno(s, p);
+  return s.ents.some((e) => haceTerreno(e, p) && distTo(x, y, e) <= r);
+}
+
+/** Lo que lleva hecho de una meta desde que la eligió. */
+const cuenta = (pl: Player, m: MetaId) => (m === 'cosecha' ? pl.stats.gathered : m === 'obra' ? pl.stats.obras : pl.stats.trained);
+export const avancePlan = (pl: Player) => (pl.plan ? cuenta(pl, pl.plan.meta) - pl.plan.desde : 0);
+/** Meta y premio según la era: cuanto más avanzado, más se pide y más se gana. */
+export const metaDe = (pl: Player, m: MetaId) => ({ objetivo: CIVS.planificacion.metas[m].objetivo[pl.era - 1], premio: CIVS.planificacion.premio[pl.era - 1] });
+export const premioCon = (s: State, p: number, n: number) => Math.round(n * (listos(s, p, 'oficina') ? 1 + CIVS.planificacion.oficina : 1));
+export function elegirMeta(s: State, p: number, meta: MetaId): boolean {
+  const pl = s.players[p];
+  if (!RASGOS[pl.civ].metas || pl.plan || !METAS.includes(meta)) return false;
+  pl.plan = { meta, ...metaDe(pl, meta), desde: cuenta(pl, meta), hasta: s.tick + CIVS.planificacion.cada / DT, cumplida: false };
+  return true;
+}
+/** El bot elige, entre las metas a las que calcula llegar, la que premia con lo que más le falta. */
+function metaPosible(b: Bot): MetaId {
+  const w = b.workers.length, obj = (m: MetaId) => metaDe(b.pl, m).objetivo;
+  // Medido en partidas de bots: cada trabajador junta unos 135 en 4 minutos; al principio llegan sumándose.
+  const llega: Record<MetaId, boolean> = {
+    cosecha: Math.max(w, 9) * 120 >= obj('cosecha'),
+    obra: w < 10 && b.pl.era === 1,
+    tropa: b.blds.filter((q) => q.type === 'cuartel' && q.done).length * 9 + 5 >= obj('tropa') && w * 100 >= obj('tropa') * 70,
+  };
+  const premio = (m: MetaId) => b.pl.res[CIVS.planificacion.metas[m].premio as Res];
+  return METAS.filter((m) => llega[m]).sort((x, y) => premio(x) - premio(y))[0] ?? 'cosecha';
+}
 
 export const rasgosDe = (s: State, p: number) => RASGOS[s.players[p].civ];
 

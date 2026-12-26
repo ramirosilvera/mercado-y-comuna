@@ -77,6 +77,47 @@
   "autor": "David Ricardo",
   "idea": "Hacé lo que mejor te sale y comerciá por el resto."
  },
+ "propiedad": {
+  "nombre": "La Propiedad Privada",
+  "building": "registro",
+  "color": "#a274ff",
+  "base": "Inspirada en John Locke: la propiedad que nace del trabajo.",
+  "plus": "Cerca de sus edificios se junta 18% más, y sus edificios aguantan 25% más.",
+  "minus": "Lejos de sus edificios se junta 10% menos.",
+  "ficha": "Locke escribió que la tierra es de todos hasta que alguien la trabaja: al poner su esfuerzo en ella, la vuelve suya, y el gobierno existe para protegerla. Acá es una simplificación: lo que rodea a tus edificios es tu terreno, ahí se trabaja con más ganas y cuesta más que te lo saquen.",
+  "radius": 5,
+  "ampliar": 2,
+  "maxRegistros": 2,
+  "bonus": 0.18,
+  "penalty": 0.1,
+  "aguante": 1.25,
+  "corto": "Propiedad Privada",
+  "bloque": "mercado",
+  "rgb": [
+   132,
+   78,
+   236
+  ],
+  "estilo": "Defensa",
+  "lema": "Hasta acá llega lo mío.",
+  "historia": "Cuando murió el rey, no corrieron al palacio: corrieron a clavar estacas. El que desmontó un campo lo cercó, el que levantó un molino le puso llave. Al anochecer cada familia tenía un papel firmado con los límites de lo suyo. No buscan pelea, pero nadie cruza esa cerca dos veces.",
+  "truco": "Lo que rodea a tus edificios es tu terreno: ahí se junta 18% más. Tus edificios aguantan 25% más.",
+  "debil": "Fuera de tu terreno se junta 10% menos: poné un Depósito antes de ir lejos.",
+  "pasos": [
+   "Poné Depósitos pegados a los recursos: agrandan tu terreno.",
+   "Levantá el Registro: todo tu terreno se estira.",
+   "Defendete con Torres y murallas, y salí cuando seas fuerte."
+  ],
+  "medidas": {
+   "Economía": 4,
+   "Ejército": 3,
+   "Velocidad": 2,
+   "Facilidad": 5
+  },
+  "victoria": "Midieron el Valle entero, piedra por piedra. A la tarde ya estaba todo escriturado.",
+  "autor": "John Locke",
+  "idea": "Lo que trabajás con tus manos pasa a ser tuyo."
+ },
  "comuna": {
   "nombre": "La Conciencia de Clase",
   "building": "comunal",
@@ -119,13 +160,13 @@
   "building": "consejo",
   "color": "#ffa52e",
   "base": "Inspirada en León Trotsky: la revolución permanente.",
-  "plus": "Sus tropas cuestan 22% menos y sus puestos de agitación frenan la producción enemiga cercana.",
+  "plus": "Sus tropas cuestan 24% menos y sus puestos de agitación frenan la producción enemiga cercana.",
   "minus": "Cada puesto cuesta mantenimiento y más de 3 generan burocracia.",
   "ficha": "Marx usó la expresión y Trotsky la convirtió en teoría: la revolución tiene que seguir avanzando y cruzar fronteras. También alertó contra la burocracia que la frena. Acá es una simplificación: extender la influencia da ventaja, pero sostenerla cuesta.",
   "radius": 7,
   "slow": 0.45,
   "upkeep": 0.06,
-  "discount": 0.22,
+  "discount": 0.24,
   "freePosts": 3,
   "bureaucracy": 0.08,
   "maxPosts": 6,
@@ -139,7 +180,7 @@
   "estilo": "Asalto",
   "lema": "Si se detiene, se apaga.",
   "historia": "Para ellos, una revolución encerrada en un solo pueblo ya está perdida. Viajan livianos, reclutan en cada aldea y plantan un puesto de agitación frente a cada cuartel ajeno. No quieren ganar el Valle: quieren que no termine ahí.",
-  "truco": "Tropas 22% más baratas. Plantá puestos cerca del rival: su producción cae casi a la mitad.",
+  "truco": "Tropas 24% más baratas. Plantá puestos cerca del rival: su producción cae casi a la mitad.",
   "debil": "Cada puesto gasta madera, y más de 3 traen burocracia: todo se frena.",
   "pasos": [
    "Atacá temprano: tus tropas salen más baratas.",
@@ -155,5 +196,78 @@
   "victoria": "No hubo fiesta. Al alba ya estaban cruzando la montaña, hacia el valle siguiente.",
   "autor": "León Trotsky",
   "idea": "La revolución no se frena ni se encierra en un solo país."
+ },
+ "planificacion": {
+  "nombre": "La Planificación",
+  "building": "oficina",
+  "color": "#ff4fae",
+  "base": "Inspirada en Yevgueni Preobrazhenski: la economía planificada.",
+  "plus": "Cada 4 minutos elige una meta. Si la cumple, recibe un premio grande.",
+  "minus": "Si no llega, junta y entrena 10% más lento durante un minuto. La meta no se cambia.",
+  "ficha": "Preobrazhenski sostuvo que una economía colectiva no podía esperar a que los precios la guiaran: tenía que decidir de antemano qué producir y juntar recursos para crecer. Acá es una simplificación: te ponés una meta con plazo, y cumplirla o no tiene consecuencias.",
+  "cada": 240,
+  "castigo": 60,
+  "falla": 0.1,
+  "oficina": 0.4,
+  "metas": {
+   "cosecha": {
+    "nombre": "Cosecha",
+    "objetivo": [
+     1000,
+     1900,
+     2400
+    ],
+    "premio": "metal"
+   },
+   "obra": {
+    "nombre": "Obra",
+    "objetivo": [
+     5,
+     5,
+     5
+    ],
+    "premio": "materiales"
+   },
+   "tropa": {
+    "nombre": "Tropa",
+    "objetivo": [
+     9,
+     15,
+     20
+    ],
+    "premio": "comida"
+   }
+  },
+  "premio": [
+   180,
+   280,
+   380
+  ],
+  "corto": "Planificación",
+  "bloque": "comuna",
+  "rgb": [
+   232,
+   48,
+   146
+  ],
+  "estilo": "Metas",
+  "lema": "Lo que no se planea, falta.",
+  "historia": "Llevaban la cuenta de todo: las bolsas, los clavos, los días de lluvia. Cuando murió el rey, mientras los demás discutían, ellos colgaron un pizarrón en la plaza y escribieron una meta. La cumplieron. Al otro día escribieron otra, más grande.",
+  "truco": "Elegí una meta cada 4 minutos: juntar, construir o entrenar. Si llegás, premio grande.",
+  "debil": "Si no llegás, rendís 10% menos durante un minuto. Y la meta no se cambia.",
+  "pasos": [
+   "Tocá Plan apenas empieces y elegí una meta.",
+   "Elegí según lo que ya pensabas hacer: así sale sola.",
+   "Levantá la Oficina del Plan: los premios son 40% más grandes."
+  ],
+  "medidas": {
+   "Economía": 4,
+   "Ejército": 3,
+   "Velocidad": 3,
+   "Facilidad": 3
+  },
+  "victoria": "La última línea del pizarrón decía «ganar el Valle». La tacharon y pidieron más tiza.",
+  "autor": "Yevgueni Preobrazhenski",
+  "idea": "Decidí qué hace falta y poné a todos a lograrlo."
  }
 }

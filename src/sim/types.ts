@@ -1,4 +1,4 @@
-import type { BuildingType, CivId, MapKind, Res, UnitType, Upgrade } from './data';
+import type { BuildingType, CivId, MapKind, MetaId, Res, UnitType, Upgrade } from './data';
 
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
@@ -52,11 +52,15 @@ export interface Player {
   upgrades: Upgrade[];
   favorite: Res;                         // La Ventaja Comparativa
   priorities: Record<Res, number> | null; // La Conciencia de Clase
+  /** La Planificación: meta en curso. `desde` es la cuenta al elegirla y `hasta`, el paso en que vence. */
+  plan: { meta: MetaId; desde: number; objetivo: number; premio: number; hasta: number; cumplida: boolean } | null;
+  /** Paso hasta el que rinde menos por no haber cumplido. */
+  castigo: number;
   explored: number[];
   visible: number[];
   seen: Record<string, { type: BuildingType; x: number; y: number; owner: number }>;
   alert: { x: number; y: number; tick: number } | null;
-  stats: { gathered: number; trained: number; lost: number; killed: number; built: number; razed: number };
+  stats: { gathered: number; trained: number; lost: number; killed: number; built: number; razed: number; /** sin murallas ni puertas */ obras: number };
 }
 
 export interface State {

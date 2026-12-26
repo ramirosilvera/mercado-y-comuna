@@ -9,8 +9,10 @@ export const RESOURCES: Res[] = ['comida', 'materiales', 'metal', 'piedra'];
 export type Cost = Partial<Record<Res, number>>;
 export type UnitType = 'trabajador' | 'milicia' | 'lancero' | 'explorador' | 'tirador' | 'jinete' | 'sanitario' | 'ariete' | 'artilleria' | 'caravana';
 export type BuildingType = 'sede' | 'vivienda' | 'deposito' | 'granja' | 'cuartel' | 'taller' | 'torre' | 'mercado' | 'muralla' | 'puerta'
-  | 'manufactura' | 'lonja' | 'comunal' | 'consejo' | 'puesto';
-export type CivId = 'talleres' | 'liga' | 'comuna' | 'vanguardia';
+  | 'manufactura' | 'lonja' | 'comunal' | 'consejo' | 'puesto' | 'registro' | 'oficina';
+export type CivId = 'talleres' | 'liga' | 'propiedad' | 'comuna' | 'vanguardia' | 'planificacion';
+/** Metas de La Planificación. */
+export type MetaId = 'cosecha' | 'obra' | 'tropa';
 export type Upgrade = 'herramientas' | 'carros' | 'armas' | 'punteria' | 'mamposteria' | 'blindaje' | 'herraduras';
 export type MapKind = 'llanura' | 'rios' | 'bosque';
 export type MapSize = 'chico' | 'grande';
@@ -29,12 +31,13 @@ export const UNITS = units as unknown as Record<UnitType, UnitDef>;
 export const BUILDINGS = buildings as unknown as Record<BuildingType, BuildingDef>;
 export const RULES = rules as unknown as Omit<typeof rules, 'upgrades'> & { upgrades: Record<Upgrade, { nombre: string; era: number; cost: Cost; time: number; desc: string }> };
 export const CIVS = civs;
+export const METAS = Object.keys(civs.planificacion.metas) as MetaId[];
 /** Los dos bloques: capitalistas (mercado) y comunistas (comuna). */
 export type BloqueId = 'mercado' | 'comuna';
 export const HISTORIA = historia;
 export const bloqueDe = (c: CivId) => CIVS[c].bloque as BloqueId;
 export const rgbDe = (c: CivId) => CIVS[c].rgb as unknown as [number, number, number];
-export const CIV_IDS: CivId[] = ['talleres', 'liga', 'comuna', 'vanguardia'];
+export const CIV_IDS: CivId[] = ['talleres', 'liga', 'propiedad', 'comuna', 'vanguardia', 'planificacion'];
 export const DT = 1 / rules.tickRate;
 /** Lado del mapa en juego. Cambia con la partida: cada entrada al motor llama a `useSize`. */
 export let SIZE = 64;

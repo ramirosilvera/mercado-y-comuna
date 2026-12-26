@@ -167,7 +167,7 @@ export class Bot {
     suma(r.edificio?.(this));
     if (this.pl.era >= 2 && this.count('taller') < 1) want.push('taller');
     if (this.cfg.market && this.pl.era >= 2 && w >= 16 && this.count('taller') && !this.count('mercado')) want.push('mercado');
-    if (this.pl.era >= 2 && this.count('torre') < this.cfg.towers) want.push('torre');
+    if (this.pl.era >= 2 && this.count('torre') < this.cfg.towers + (this.cfg.towers && r.torres || 0)) want.push('torre');
     suma(r.luego?.(this));
     if (w >= 14 && this.count('cuartel') < this.cfg.barracks && this.pl.res.materiales > 250) want.push('cuartel');
 
@@ -216,7 +216,7 @@ export class Bot {
       if (gatherers.length < 3) continue;
       const o = gatherers[0].order as { tile: number };
       const x = o.tile % SIZE, y = (o.tile / SIZE) | 0;
-      const nearDrop = this.blds.some((b) => BUILDINGS[b.type].drop && distTo(x + 0.5, y + 0.5, b) < 7);
+      const nearDrop = this.blds.some((b) => BUILDINGS[b.type].drop && distTo(x + 0.5, y + 0.5, b) < (rasgosDe(this.s, this.p).bot.acopio ?? 7));
       if (!nearDrop) { this.place('deposito', { x, y }, 1); return; }
     }
   }

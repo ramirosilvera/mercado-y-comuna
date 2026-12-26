@@ -15,7 +15,7 @@ Antes de venderlo o registrarlo, ojo: existe un juego de mesa de 1978, *Class St
 ## Descripciones
 **Corta:** ¿Mercado o Comuna? Estrategia en tiempo real donde la discusión de siempre se resuelve en el campo. Gratis y sin internet.
 
-**Larga:** Murió el rey y el Valle no tiene dueño. Elegí un bando: La Mano Invisible, La Ventaja Comparativa, La Conciencia de Clase o La Revolución Permanente. Juntá recursos, levantá tu pueblo y peleá, o sentate a mirar cómo dos bots lo discuten por vos. PC, Android y iPhone. Gratis, sin cuenta, sin publicidad y sin internet.
+**Larga:** Murió el rey y el Valle no tiene dueño. Elegí un bando: La Mano Invisible, La Ventaja Comparativa o La Propiedad Privada; La Conciencia de Clase, La Revolución Permanente o La Planificación. Juntá recursos, levantá tu pueblo y peleá, o sentate a mirar cómo dos bots lo discuten por vos. PC, Android y iPhone. Gratis, sin cuenta, sin publicidad y sin internet.
 
 ## Textos para pegar
 El enlace para todos: <https://ramirosilvera.github.io/mercado-y-comuna/instalar.html>. Al pegarlo se ve la imagen del juego.
@@ -31,7 +31,7 @@ El enlace para todos: <https://ramirosilvera.github.io/mercado-y-comuna/instalar
 > Hice un juego para terminar la discusión Mercado vs. Comuna. Spoiler: depende de cómo juegues. (enlace)
 
 **Foros de juegos**
-> Lucha de clases: estrategia en tiempo real en español, con cuatro facciones inspiradas en Smith, Ricardo, Marx y Trotsky. Gratis, sin conexión. Busco quien lo pruebe y me diga qué facción está rota.
+> Lucha de clases: estrategia en tiempo real en español, con seis facciones inspiradas en Smith, Ricardo, Locke, Marx, Trotsky y Preobrazhenski. Gratis, sin conexión. Busco quien lo pruebe y me diga qué facción está rota.
 
 ## Ganchos que ya están en el juego
 - **«La discusión va: Mercado 3 · Comuna 2»** en el menú, con las partidas de ese aparato.

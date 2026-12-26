@@ -47,7 +47,7 @@ export function menu(o: { canContinue: boolean; marcador?: { mercado: number; co
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     h('h1', {}, 'Lucha de clases'),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
-    h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: dos facciones capitalistas contra dos comunistas.'),
+    h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: tres facciones capitalistas contra tres comunistas.'),
     o.marcador && o.marcador.mercado + o.marcador.comuna > 0 && h('p', { class: 'marca-discusion' }, 'La discusión va: ', h('b', { class: 'mercado' }, `Mercado ${o.marcador.mercado}`), ' · ', h('b', { class: 'comuna' }, `Comuna ${o.marcador.comuna}`)),
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
@@ -78,14 +78,17 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
   semilla.addEventListener('input', () => { s.semilla = semilla.value = semilla.value.replace(/\D/g, ''); });
   const render = () => {
     const scroll = root.firstElementChild?.scrollTop ?? 0;
+    // En pantallas bajas las pestañas van al pie, para que la dificultad se vea sin deslizar.
+    const bajo = window.innerHeight <= 430;
+    const modos = () => h('div', { class: 'juntos pestañas' }, button('Jugar', () => { s.mirar = false; render(); }, s.mirar ? '' : 'elegido'), button('Observar dos bots', () => { s.mirar = true; render(); }, s.mirar ? 'elegido' : ''));
     root.replaceChildren(h('div', { class: 'caja nueva' },
-      h('div', { class: 'juntos pestañas' }, button('Jugar', () => { s.mirar = false; render(); }, s.mirar ? '' : 'elegido'), button('Observar dos bots', () => { s.mirar = true; render(); }, s.mirar ? 'elegido' : '')),
+      !bajo && modos(),
       h('div', { class: 'dos' }, bando(0), bando(1)),
       h('div', { class: 'dos' },
         choices('Mapa', Object.entries(RULES.kinds) as [MapKind, string][], s.kind, (v) => { s.kind = v; }),
         h('div', { class: 'dos' }, choices('Tamaño', (['chico', 'grande'] as MapSize[]).map((k) => [k, RULES.maps[k].nombre] as [MapSize, string]), s.size, (v) => { s.size = v; }),
           h('div', { class: 'grupo' }, h('span', {}, 'Número de mapa'), semilla))),
-      h('div', { class: 'fila pie' }, button('Volver', back), button(s.mirar ? 'Mirar la partida' : 'Empezar', () => start(s), 'principal'))));
+      h('div', { class: 'fila pie' }, button('Volver', back), bajo && modos(), button(s.mirar ? 'Mirar la partida' : 'Empezar', () => start(s), 'principal'))));
     root.firstElementChild!.scrollTop = scroll;
   };
   render();

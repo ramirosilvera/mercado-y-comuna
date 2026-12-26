@@ -4,6 +4,7 @@ import { resOfTile, setOrder } from './commands';
 import { botStep } from './bot';
 import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
+import { rasgosDe } from './rasgos';
 import { findPath, inRect } from './path';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog,
@@ -24,9 +25,11 @@ export type SimEvent =
   | { t: 'obra' | 'lista'; x: number; y: number; owner: number }
   | { t: 'tala' | 'mina'; x: number; y: number }
   /** La regla de un bloque le dio recursos a un bando. */
-  | { t: 'rasgo'; p: number; res: Res; n: number };
+  | { t: 'rasgo'; p: number; res: Res; n: number }
+  | { t: 'plan'; p: number; ok: boolean };
 export const events: SimEvent[] = [];
 const rasgo = (p: number, res: Res, n: number) => { events.push({ t: 'rasgo', p, res, n }); };
+const avisoPlan = (p: number, ok: boolean) => { events.push({ t: 'plan', p, ok }); };
 const has = (s: State, p: number, u: Upgrade) => s.players[p].upgrades.includes(u);
 let byId = new Map<number, Entity>();
 const builders = new Map<number, number>();
@@ -58,7 +61,7 @@ export function step(s: State) {
   }
   if (gone.size) { s.ents = s.ents.filter((e) => !gone.has(e.id)); gone.clear(); }
   separate(s);
-  civTick(s, rasgo);
+  civTick(s, rasgo, avisoPlan);
   cleanup(s);
   if (s.tick % 5 === 0) updateFog(s);
   if (s.tick % 100 === 0) {
@@ -340,6 +343,7 @@ function construct(s: State, u: Unit, target: number) {
     b.hp = Math.min(def.hp, b.hp + def.hp * 0.9 * rate);
     if (b.progress >= 1) {
       b.done = true; s.players[b.owner].stats.built++;
+      if (b.type !== 'muralla' && b.type !== 'puerta') s.players[b.owner].stats.obras++;
       const c = centerOf(b); events.push({ t: 'lista', x: c.x, y: c.y, owner: b.owner });
       afterBuild(s, u, b);
     }
@@ -479,7 +483,7 @@ function damage(s: State, attacker: Unit | Building, t: Entity, power: number) {
   const key = t.kind === 'building' ? 'edificio' : t.type;
   let amount = power;
   if (attacker.kind === 'unit') amount *= UNITS[attacker.type].vs[key] ?? 1;
-  if (t.kind === 'building') amount *= RULES.buildingArmor * siegeMultiplier(s.tick) * (has(s, t.owner, 'mamposteria') ? 0.8 : 1);
+  if (t.kind === 'building') amount *= RULES.buildingArmor * siegeMultiplier(s.tick) * (has(s, t.owner, 'mamposteria') ? 0.8 : 1) / (rasgosDe(s, t.owner).aguante ?? 1);
   else {
     if (has(s, t.owner, 'blindaje') && isTroop(t.type)) amount *= 0.85;
     if (attacker.kind === 'building' || isRanged(attacker.type) && attacker.type !== 'artilleria') amount *= UNITS[t.type].pierce ?? 1;

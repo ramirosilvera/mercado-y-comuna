@@ -1,7 +1,7 @@
 /** Órdenes: la única forma de influir en la partida. La usan igual el jugador y el bot. */
-import { BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from './data';
+import { BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from './data';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
-import { rasgosDe } from './rasgos';
+import { elegirMeta, rasgosDe } from './rasgos';
 import { addBuilding, blockedGrid, canAfford, canPlace, pay, popCap, popUsed } from './state';
 import type { Building, Entity, Job, Order, Stance, State, Unit } from './types';
 
@@ -29,6 +29,7 @@ export type Command =
   | { t: 'stop'; ids: number[] }
   | { t: 'rotate' }
   | { t: 'priority'; weights: Record<Res, number> | null }
+  | { t: 'plan'; meta: MetaId }
   | { t: 'surrender' };
 
 export const resOfTile = (t: number): Res | null => (t === FOOD ? 'comida' : t === WOOD ? 'materiales' : t === ORE ? 'metal' : t === STONE ? 'piedra' : null);
@@ -340,6 +341,7 @@ export function command(s: State, p: number, c: Command): boolean {
       pl.priorities = c.weights ? { ...c.weights } : null;
       return true;
     }
+    case 'plan': return elegirMeta(s, p, c.meta);
     case 'surrender':
       s.winner = 1 - p;
       s.endReason = 'rendicion';

@@ -2,8 +2,8 @@
 import { COLOR_CSS } from '../iso/escena';
 import { productionSpeed, taskCounts } from '../sim/civ';
 import { marketGain, unitCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
-import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from '../sim/data';
-import { bureaucracy, RASGOS } from '../sim/rasgos';
+import { BUILDINGS, CIVS, DT, isTroop, METAS, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { avancePlan, bureaucracy, metaDe, premioCon, RASGOS } from '../sim/rasgos';
 import { isTired, popCap, popUsed } from '../sim/state';
 import type { Building, Entity, Stance, State, Unit } from '../sim/types';
 import { h, poner, reloj } from './dom';
@@ -11,7 +11,7 @@ import { emblema, icono, RES_ICONO, retrato, type Icono } from './iconos';
 import { fichaCorta, RES_NAME } from './screens';
 
 export type Mode =
-  | { t: 'normal' | 'buildMenu' | 'priority' | 'patrol' | 'move' | 'garrison' }
+  | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'patrol' | 'move' | 'garrison' }
   | { t: 'place'; type: BuildingType }
   | { t: 'rally'; building: number };
 
@@ -50,9 +50,11 @@ interface Btn {
   cost?: Cost; off?: string; cls?: string; desc?: string; n?: string;
   /** Los que no cierran el menú ni se cuentan para la página. */
   fijo?: boolean;
+  /** `cost` es lo que se gana, no lo que se paga. */
+  premio?: boolean;
 }
 
-const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'puesto', 'torre', 'taller', 'mercado', 'muralla', 'puerta'];
+const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'puesto', 'torre', 'taller', 'mercado', 'muralla', 'puerta'];
 const TECLAS = 'QWERTASDFGZXCVB';
 const ACTITUD: Record<Stance, [string, string, Stance]> = {
   agresiva: ['Agresiva', 'Persiguen a lo que ven.', 'defensiva'],
@@ -64,6 +66,8 @@ const FORMACION: Record<Formation, [string, string, Formation]> = {
   linea: ['Línea', 'Frente ancho, buena para tiradores.', 'suelta'],
   suelta: ['Suelta', 'Separados: la artillería les pega menos.', 'cuadro'],
 };
+const META_ICONO: Record<MetaId, Icono> = { cosecha: 'comida', obra: 'construir', tropa: 'ejercito' };
+const META_QUE: Record<MetaId, (n: number) => string> = { cosecha: (n) => `Juntá ${n} recursos en total`, obra: (n) => `Terminá ${n} edificios (sin contar murallas)`, tropa: (n) => `Entrená ${n} unidades, trabajadores incluidos` };
 const jobName = (id: string) => UNITS[id as UnitType]?.nombre ?? RULES.upgrades[id as Upgrade]?.nombre ?? 'Era nueva';
 export const costo = (c: Cost, tengo?: Record<Res, number>) =>
   h('span', { class: 'costo' }, ...RESOURCES.filter((r) => c[r]).map((r) => h('span', { class: tengo && tengo[r] < c[r]! ? 'falta' : '' }, icono(RES_ICONO[r]), c[r])));
@@ -83,6 +87,8 @@ export class Hud {
   private ayuda = h('div', { class: 'ayuda oculto' });
   private pagina = 0; private contexto = ''; private apretado = false; private vende: Res = 'materiales';
   private visibles: Btn[] = [];
+  /** Meta en curso de La Planificación, siempre a la vista. */
+  private meta = h('button', { class: 'meta oculto', onclick: () => this.host.setMode({ t: 'plan' }) });
   private mia = h('div', { class: 'mia oculto' });
   /** Fijo, fuera de la barra que se rearma: si no, el toque se pierde. */
   private emblema = h('button', { class: 'mi-emblema', onclick: () => { this.mia.replaceChildren(fichaCorta(this.host.state().players[this.host.lado()].civ)); this.mia.classList.toggle('oculto'); } });
@@ -90,7 +96,7 @@ export class Hud {
   constructor(private host: HudHost) {
     this.aviso.addEventListener('click', () => host.ultimoAviso());
     this.izquierda = h('div', { class: 'abajo-izq' }, this.mandos, this.grupos, this.guia, h('div', { class: 'panel' }, this.grilla, this.ficha));
-    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.emblema, this.barra, this.mia, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.aviso, this.izquierda,
+    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.emblema, this.barra, this.mia, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.meta, this.aviso, this.izquierda,
       h('div', { class: 'abajo-der' }, this.rapidos, h('div', { class: 'marco-mini' }, this.minimap)), this.ayuda);
     // Mientras se aprieta un botón no se rearma nada: si no, el toque se pierde.
     this.root.addEventListener('pointerdown', () => { this.apretado = true; });
@@ -116,7 +122,7 @@ export class Hud {
     return true;
   }
   private usar(b: Btn) { this.ayuda.classList.add('oculto'); if (b.off) this.host.toast(b.off); else b.run(); this.apretado = false; this.update(); }
-  reiniciar() { this.mia.classList.add('oculto'); this.emblema.classList.add('oculto'); this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos]) delete e.dataset.k; }
+  reiniciar() { this.meta.classList.add('oculto'); this.mia.classList.add('oculto'); this.emblema.classList.add('oculto'); this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos, this.meta]) delete e.dataset.k; }
 
   /** Se llama varias veces por segundo; solo toca lo que cambió. */
   update() {
@@ -141,17 +147,19 @@ export class Hud {
     const quietos = s.ents.filter((e) => e.kind === 'unit' && e.owner === p && e.type === 'trabajador' && e.order.t === 'idle').length;
     const refugio = s.ents.some((e) => e.kind === 'building' && e.owner === p && e.inside.some((u) => u.type === 'trabajador'));
     const cansados = RASGOS[pl.civ].cansancio ? s.ents.filter((e) => e.kind === 'unit' && e.owner === p && isTired(s, e)).length : 0;
-    poner(this.rapidos, `${quietos}|${refugio}|${cansados}|${pl.civ}`, () => {
+    poner(this.rapidos, `${quietos}|${refugio}|${cansados}|${pl.civ}|${!pl.plan}`, () => {
       const b = (i: Icono, t: string, run: () => void, n = 0, cls = '') => h('button', { class: `rapido ${cls}`, title: t, 'aria-label': t, onclick: run }, icono(i), n > 0 && h('em', {}, n));
       return [
         cansados > 0 && b('rotar', 'Rotar a los cansados', () => { this.host.order({ t: 'rotate' }); }, cansados, 'llama'),
         RASGOS[pl.civ].prioridades && b('prioridad', 'Prioridades de la asamblea', () => this.host.setMode({ t: 'priority' })),
+        RASGOS[pl.civ].metas && b('planificacion', pl.plan ? 'Ver el Plan' : 'Elegir una meta', () => this.host.setMode({ t: 'plan' }), 0, pl.plan ? '' : 'llama'),
         b('ocioso', 'Trabajador inactivo', () => this.host.idleWorker(), quietos, quietos ? 'llama' : ''),
         b('ejercito', 'Todo el ejército', () => this.host.army()),
         b('base', 'Ir a la Sede', () => this.host.base()),
         b('campana', refugio ? 'Que vuelvan al trabajo' : 'Refugiar a los trabajadores', () => { if (this.host.order({ t: 'bell' })) this.host.toast(refugio ? 'Vuelven al trabajo' : 'Los trabajadores se refugian'); }, 0, refugio ? 'llama' : ''),
       ];
     });
+    this.metaDe(s, p);
     const tropa = s.ents.some((e) => e.kind === 'unit' && e.owner === p && this.host.selection().has(e.id) && isTroop(e.type));
     const g = [1, 2, 3, 4].filter((n) => tropa || this.host.grupos.get(n)?.length);
     poner(this.grupos, g.map((n) => `${n}:${this.host.grupos.get(n)?.length ?? 0}`).join() + tropa, () => g.map((n) => {
@@ -163,6 +171,18 @@ export class Hud {
     this.aviso.classList.toggle('oculto', !(pl.alert && s.tick - pl.alert.tick < 50));
     this.mandos.replaceChildren(); delete this.mandos.dataset.k;
     this.ordenes(s, p);
+  }
+
+  private metaDe(s: State, p: number) {
+    const pl = s.players[p], q = pl.plan, falta = (hasta: number) => reloj(Math.max(0, hasta - s.tick));
+    this.meta.classList.toggle('oculto', !RASGOS[pl.civ].metas);
+    if (!RASGOS[pl.civ].metas) return;
+    const va = q ? Math.min(q.objetivo, Math.floor(avancePlan(pl))) : 0, mal = s.tick < pl.castigo;
+    poner(this.meta, [q?.meta, q?.cumplida, va, q ? falta(q.hasta) : '', mal && falta(pl.castigo)].join('|'), () => [
+      h('span', {}, icono(q ? META_ICONO[q.meta] : 'planificacion'), !q ? 'Elegí una meta' : q.cumplida ? `¡Cumplida! La próxima en ${falta(q.hasta)}` : `${CIVS.planificacion.metas[q.meta].nombre} ${va}/${q.objetivo} · ${falta(q.hasta)}`),
+      q && !q.cumplida && h('div', { class: 'vida obra' }, h('i', { style: `width:${Math.round((va / q.objetivo) * 100)}%` })),
+      mal && h('small', { class: 'falta' }, `No llegaste: rendís menos ${falta(pl.castigo)}`)]);
+    this.meta.classList.toggle('llama', !q);
   }
 
   /** Toque corto o mantenido sobre un botón. */
@@ -188,16 +208,16 @@ export class Hud {
     this.visibles = lista;
     this.guia.classList.toggle('oculto', !titulo); if (this.guia.textContent !== titulo) this.guia.textContent = titulo;
     const pl = s.players[p];
-    const clave = lista.map((b) => `${b.label}|${b.off ?? ''}|${b.cls ?? ''}|${b.n ?? ''}|${b.cost ? RESOURCES.map((r) => +(pl.res[r] < (b.cost![r] ?? 0))).join('') : ''}`).join('~') + (retrato('sede', p) ? 1 : 0);
+    const clave = lista.map((b) => `${b.label}|${b.off ?? ''}|${b.cls ?? ''}|${b.n ?? ''}|${b.cost && !b.premio ? RESOURCES.map((r) => +(pl.res[r] < (b.cost![r] ?? 0))).join('') : ''}`).join('~') + (retrato('sede', p) ? 1 : 0);
     this.grilla.classList.toggle('oculto', !lista.length);
     this.grilla.style.setProperty('--n', String(Math.min(5, lista.length)));
     poner(this.grilla, clave, () => { this.ayuda.classList.add('oculto'); return lista.map((b, i) => {
       const el = h('button', { class: `orden ${b.cls ?? ''} ${b.off ? 'apagado' : ''}`, 'aria-label': b.label, 'aria-disabled': b.off ? 'true' : undefined },
         b.img ? h('img', { src: b.img, alt: '', draggable: 'false' }) : b.icono ? icono(b.icono) : '',
-        h('span', { class: 'rotulo' }, b.label), b.cost && Object.keys(b.cost).length ? costo(b.cost, pl.res) : '',
+        h('span', { class: 'rotulo' }, b.label), b.cost && Object.keys(b.cost).length ? costo(b.cost, b.premio ? undefined : pl.res) : '',
         b.n ? h('em', {}, b.n) : '', h('kbd', {}, TECLAS[i]));
       const mostrar = () => {
-        this.ayuda.replaceChildren(h('b', {}, b.label), b.cost ? costo(b.cost, pl.res) : '', b.desc ? h('p', {}, b.desc) : '', b.off ? h('p', { class: 'falta' }, b.off) : '');
+        this.ayuda.replaceChildren(h('b', {}, b.label), b.cost ? costo(b.cost, b.premio ? undefined : pl.res) : '', b.desc ? h('p', {}, b.desc) : '', b.off ? h('p', { class: 'falta' }, b.off) : '');
         this.ayuda.classList.remove('oculto');
         const r = el.getBoundingClientRect(); this.ayuda.style.left = `${Math.max(8, Math.min(innerWidth - this.ayuda.offsetWidth - 8, r.left))}px`; this.ayuda.style.bottom = `${innerHeight - r.top + 8}px`;
       };
@@ -235,6 +255,15 @@ export class Hud {
       }
       add('Volver', normal, { icono: 'volver', fijo: true });
       return r('Prioridades de la asamblea');
+    }
+    if (mode.t === 'plan') {
+      const q = pl.plan, C = CIVS.planificacion;
+      if (!q) for (const m of METAS) {
+        const { objetivo, premio } = metaDe(pl, m), res = C.metas[m].premio as Res;
+        add(`${C.metas[m].nombre} ${objetivo}`, () => { if (host.order({ t: 'plan', meta: m })) { host.toast(`Meta: ${META_QUE[m](objetivo).toLowerCase()} en 4 minutos`); normal(); } }, { icono: META_ICONO[m], cls: 'dorado', cost: { [res]: premioCon(s, p, premio) }, premio: true, desc: `${META_QUE[m](objetivo)} en 4 minutos. Premio: ${premioCon(s, p, premio)} de ${RES_NAME[res].toLowerCase()}.` });
+      }
+      add('Volver', normal, { icono: 'volver', fijo: true });
+      return r(!q ? 'Elegí una meta para 4 minutos. Abajo, el premio.' : q.cumplida ? 'Meta cumplida. Cuando se termine el tiempo elegís otra.' : `${META_QUE[q.meta](q.objetivo)}. Vas ${Math.floor(avancePlan(pl))}.`);
     }
     if (mode.t === 'buildMenu' && units.some((u) => u.type === 'trabajador')) {
       for (const type of CONSTRUIR) {

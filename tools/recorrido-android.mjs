@@ -178,6 +178,20 @@ async function partida() {
   await boton('Menú'); await dormir(1);
 }
 
+async function nuevas() {
+  anotar('R10 La Planificación y La Propiedad Privada');
+  await boton('Jugar'); await dormir(1); await boton('La Planificación'); await boton('Empezar'); await dormir(6);
+  ver(await js(`window.juego.state.players[0].civ === 'planificacion'`), 'empezó con La Planificación');
+  await boton('Elegir una meta'); await foto('metas');
+  await boton('Obra'); ver(await js(`window.juego.state.players[0].plan?.meta === 'obra'`), 'eligió la meta Obra tocando'); await dormir(1); await foto('meta-en-curso');
+  ver((await texto()).includes('Obra 0/5'), 'la meta y lo que falta quedan a la vista');
+  await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
+  await boton('Jugar'); await dormir(1); await boton('La Propiedad Privada'); await boton('Empezar'); await dormir(6);
+  ver(await js(`window.juego.state.players[0].civ === 'propiedad'`), 'empezó con La Propiedad Privada');
+  await boton('Ir a la Sede'); await dormir(1); await foto('terreno');
+  await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
+}
+
 async function espectador() {
   anotar('R8 espectador');
   await boton('Observar'); await dormir(1); await foto('observar'); await boton('Mirar la partida'); await dormir(3);
@@ -197,7 +211,7 @@ await adb('install', '-r', process.argv[2]);
 await sh('settings put secure immersive_mode_confirmations confirmed');
 await sh('cmd connectivity airplane-mode enable');
 await adb('logcat', '-c');
-for (const recorrido of [menu, tutorial, partida, espectador]) {
+for (const recorrido of [menu, tutorial, partida, nuevas, espectador]) {
   try { await recorrido(); } catch (e) { ver(false, `${recorrido.name} se cortó: ${e.message}`); await foto(`corte-${recorrido.name}`); try { await sh(`am force-stop ${APP}`); await abrirApp(); } catch { /* sigue con el siguiente */ } }
 }
 const registro = (await adb('logcat', '-d')).toString();
