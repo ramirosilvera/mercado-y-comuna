@@ -33,7 +33,7 @@ await lienzo.setContent(`<style>${readFileSync('web/estilo.css', 'utf8')}</style
   .d { display: flex; gap: 46px; align-items: center; margin-top: 30px; font: 800 34px system-ui, sans-serif; }
   .d > div { display: flex; align-items: center; gap: 16px; } .d .emblema { width: 80px; height: 80px; padding: 12px; box-shadow: 0 3px 12px #000a; }
 </style><div class="velo"></div><div class="c">
-  <h1>Mano contra Puño</h1><p class="t">La discusión de siempre. Ahora con lanceros.</p>
+  <h1>Lucha de clases</h1><p class="t">La discusión de siempre. Ahora con lanceros.</p>
   <div class="d"><div>${mano}Mercado</div><i>o</i><div>Comuna${puno}</div></div>
   <p class="s" style="margin-top:26px">Estrategia en tiempo real · gratis · sin cuenta · sin internet</p>
 </div>`);

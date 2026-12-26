@@ -1,11 +1,11 @@
-# Mano contra Puño: nombre y difusión
+# Lucha de clases: nombre y difusión
 
 ## El nombre
-**Mano contra Puño.** Son los dos símbolos del juego: la mano invisible del Mercado y el puño en alto de la Comuna. Es corto, se entiende sin explicación y obliga a elegir un lado.
+**Lucha de clases.** Es la idea con la que se discute Mercado contra Comuna desde hace más de un siglo: se entiende sola y obliga a tomar partido. Los dos símbolos del juego siguen siendo la mano invisible y el puño en alto.
 
 **Lema:** La discusión de siempre. Ahora con lanceros.
 
-En una búsqueda web no apareció otro juego con este nombre. No se hizo búsqueda de marcas registradas: antes de venderlo o registrarlo, habría que hacerla. «La Grieta» se descartó porque ya lo usa un estudio argentino de juegos.
+Antes de venderlo o registrarlo, ojo: existe un juego de mesa de 1978, *Class Struggle*, de Bertell Ollman, que tuvo edición en español como *Lucha de clases* y dejó de publicarse en los años noventa. En una búsqueda web no apareció un videojuego con este nombre. No se hizo búsqueda de marcas registradas.
 
 ## Mensaje
 - **Para quién:** gente que discute de política y economía, y gente que jugó estrategia y quiere algo liviano.
@@ -21,7 +21,7 @@ En una búsqueda web no apareció otro juego con este nombre. No se hizo búsque
 El enlace para todos: <https://ramirosilvera.github.io/mercado-y-comuna/instalar.html>. Al pegarlo se ve la imagen del juego.
 
 **Grupo de WhatsApp**
-> Se terminó la discusión de la sobremesa: ahora se juega. Mano contra Puño, Mercado contra Comuna. Es gratis y anda sin internet. ¿De qué lado estás? (enlace)
+> Se terminó la discusión de la sobremesa: ahora se juega. Lucha de clases, Mercado contra Comuna. Es gratis y anda sin internet. ¿De qué lado estás? (enlace)
 
 **Instagram**
 > La discusión de siempre. Ahora con lanceros. ✋🆚✊
@@ -31,7 +31,7 @@ El enlace para todos: <https://ramirosilvera.github.io/mercado-y-comuna/instalar
 > Hice un juego para terminar la discusión Mercado vs. Comuna. Spoiler: depende de cómo juegues. (enlace)
 
 **Foros de juegos**
-> Mano contra Puño: estrategia en tiempo real en español, con cuatro facciones inspiradas en Smith, Ricardo, Marx y Trotsky. Gratis, sin conexión. Busco quien lo pruebe y me diga qué facción está rota.
+> Lucha de clases: estrategia en tiempo real en español, con cuatro facciones inspiradas en Smith, Ricardo, Marx y Trotsky. Gratis, sin conexión. Busco quien lo pruebe y me diga qué facción está rota.
 
 ## Ganchos que ya están en el juego
 - **«La discusión va: Mercado 3 · Comuna 2»** en el menú, con las partidas de ese aparato.

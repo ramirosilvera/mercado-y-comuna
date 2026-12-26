@@ -14,7 +14,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Mano contra Puño
+        CFBundleDisplayName: Lucha de clases
         CFBundleDevelopmentRegion: es
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

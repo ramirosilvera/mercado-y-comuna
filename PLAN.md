@@ -1,4 +1,4 @@
-# Mano contra Puño: plan de desarrollo, versión 2
+# Lucha de clases: plan de desarrollo, versión 2
 
 Este documento reemplaza a la versión 1 (queda en el historial de git). Está escrito para retomar el trabajo sin conocer las conversaciones anteriores.
 

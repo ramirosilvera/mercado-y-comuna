@@ -1,23 +1,23 @@
 {
   "name": "mercado-y-comuna",
-  "productName": "Mano contra Puño",
+  "productName": "Lucha de clases",
   "version": "2.0.0",
   "description": "Juego de estrategia en tiempo real. Funciona sin internet.",
-  "author": "Mano contra Puño",
+  "author": "Lucha de clases",
   "private": true,
   "main": "main.js",
   "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
   "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" },
   "build": {
     "appId": "ar.mercadoycomuna.pc",
-    "executableName": "mano-contra-puno",
+    "executableName": "lucha-de-clases",
     "files": ["main.js", "preload.js", "www/**"],
     "electronLanguages": ["es", "es-419", "en-US"],
     "toolsets": { "appimage": "1.0.3" },
     "directories": { "output": "salida", "buildResources": "recursos" },
     "win": { "target": ["nsis", "portable"], "icon": "recursos/icon.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always", "shortcutName": "Mano contra Puño", "installerLanguages": ["es_ES"], "language": "3082", "deleteAppDataOnUninstall": false, "artifactName": "ManoContraPuno-Instalar-Windows.${ext}" },
-    "portable": { "artifactName": "ManoContraPuno-Windows.${ext}" },
-    "linux": { "target": ["AppImage"], "category": "Game", "icon": "recursos/icon.png", "artifactName": "ManoContraPuno-Linux.${ext}" }
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always", "shortcutName": "Lucha de clases", "installerLanguages": ["es_ES"], "language": "3082", "deleteAppDataOnUninstall": false, "artifactName": "LuchaDeClases-Instalar-Windows.${ext}" },
+    "portable": { "artifactName": "LuchaDeClases-Windows.${ext}" },
+    "linux": { "target": ["AppImage"], "category": "Game", "icon": "recursos/icon.png", "artifactName": "LuchaDeClases-Linux.${ext}" }
   }
 }

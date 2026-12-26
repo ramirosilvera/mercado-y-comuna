@@ -6,7 +6,7 @@ test('El instalador pide los mismos archivos que publica la compilación', () =>
   const pagina = readFileSync('web/instalar.html', 'utf8');
   const pc = JSON.parse(readFileSync('pc/package.json', 'utf8')).build, ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   const pide = [...pagina.matchAll(/archivo: '([^']+)'/g)].map((m) => m[1]);
-  assert.deepEqual(pide, [pc.nsis.artifactName.replace('${ext}', 'exe'), 'mano-contra-puno.apk', pc.linux.artifactName.replace('${ext}', 'AppImage')]);
-  assert.match(ci, /gh release create .*mano-contra-puno\.apk ManoContraPuno-\*/);
+  assert.deepEqual(pide, [pc.nsis.artifactName.replace('${ext}', 'exe'), 'lucha-de-clases.apk', pc.linux.artifactName.replace('${ext}', 'AppImage')]);
+  assert.match(ci, /gh release create .*lucha-de-clases\.apk LuchaDeClases-\*/);
   assert.match(ci, /needs: \[apk, humo-android, pc\]/);
 });

@@ -44,7 +44,7 @@ export function presentacion(s: State, mirando: boolean) {
 
 export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void; quit(): void }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
-    h('h1', {}, 'Mano contra Puño'),
+    h('h1', {}, 'Lucha de clases'),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
     h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: dos facciones capitalistas contra dos comunistas.'),
     o.marcador && o.marcador.mercado + o.marcador.comuna > 0 && h('p', { class: 'marca-discusion' }, 'La discusión va: ', h('b', { class: 'mercado' }, `Mercado ${o.marcador.mercado}`), ' · ', h('b', { class: 'comuna' }, `Comuna ${o.marcador.comuna}`)),

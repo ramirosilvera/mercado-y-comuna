@@ -200,7 +200,7 @@ try { actualizaciones(); } catch { /* sin modo sin conexión */ }
 window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, command, step };
 
 async function arrancar() {
-  show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, h('h1', {}, 'Mano contra Puño'), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));
+  show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, h('h1', {}, 'Lucha de clases'), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));
   try {
     const arte = await cargarArte();
     usarArte(arte);

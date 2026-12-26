@@ -1,6 +1,6 @@
-# Mano contra Puño
+# Lucha de clases
 
-![Mano contra Puño](web/portada.jpg)
+![Lucha de clases](web/portada.jpg)
 
 **La discusión de siempre. Ahora con lanceros.** ¿Mercado o Comuna? Estrategia en tiempo real para PC, Android y iPhone: gratis, sin cuenta y sin internet.
 
@@ -13,12 +13,12 @@ También se puede bajar cada archivo directamente:
 
 | Dispositivo | Archivo | Cómo |
 |---|---|---|
-| **Windows** | [`ManoContraPuno-Instalar-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/ManoContraPuno-Instalar-Windows.exe) | Abrirlo: se instala solo y abre el juego. Si aparece un aviso azul, *Más información* → *Ejecutar de todas formas*: sale porque no tiene firma paga. |
-| **Windows, sin instalar** | [`ManoContraPuno-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/ManoContraPuno-Windows.exe) | Doble clic. |
-| **Linux** | [`ManoContraPuno-Linux.AppImage`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/ManoContraPuno-Linux.AppImage) | Permitir que se ejecute y doble clic. |
-| **Android** | [`mano-contra-puno.apk`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/mano-contra-puno.apk) | Abrirlo y permitir instalar apps de ese origen. |
+| **Windows** | [`LuchaDeClases-Instalar-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/LuchaDeClases-Instalar-Windows.exe) | Abrirlo: se instala solo y abre el juego. Si aparece un aviso azul, *Más información* → *Ejecutar de todas formas*: sale porque no tiene firma paga. |
+| **Windows, sin instalar** | [`LuchaDeClases-Windows.exe`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/LuchaDeClases-Windows.exe) | Doble clic. |
+| **Linux** | [`LuchaDeClases-Linux.AppImage`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/LuchaDeClases-Linux.AppImage) | Permitir que se ejecute y doble clic. |
+| **Android** | [`lucha-de-clases.apk`](https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/lucha-de-clases.apk) | Abrirlo y permitir instalar apps de ese origen. |
 | **iPhone y iPad** | — | Abrir el enlace en Safari → Compartir → *Agregar a inicio*. Después anda sin conexión. |
-| **iPhone, como app** | `mano-contra-puno.ipa` | Va sin firma. Se instala gratis desde una computadora con Sideloadly, AltStore o SideStore y un Apple ID; hay que renovarla cada 7 días. |
+| **iPhone, como app** | `lucha-de-clases.ipa` | Va sin firma. Se instala gratis desde una computadora con Sideloadly, AltStore o SideStore y un Apple ID; hay que renovarla cada 7 días. |
 
 ## Las facciones
 Murió el rey del Valle, sin herederos. ¿De quién son ahora la tierra, las minas y los talleres?

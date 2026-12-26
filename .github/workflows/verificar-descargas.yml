@@ -24,7 +24,7 @@ jobs:
           mkdir bajado && cd bajado
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name' > ../version
           gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.assets[]|"\(.digest|ltrimstr("sha256:"))  \(.name)"' > ../publicados
-          for f in ManoContraPuno-Instalar-Windows.exe ManoContraPuno-Windows.exe ManoContraPuno-Linux.AppImage mano-contra-puno.apk mano-contra-puno.ipa; do
+          for f in LuchaDeClases-Instalar-Windows.exe LuchaDeClases-Windows.exe LuchaDeClases-Linux.AppImage lucha-de-clases.apk lucha-de-clases.ipa; do
             curl -fsSL --retry 3 -o "$f" "$BAJAR/$f"
             grep -F "  $f" ../publicados | sha256sum -c -
             echo "::notice title=Descarga $f::$(cat ../version), $(stat -c %s "$f") bytes, igual al publicado"
@@ -32,10 +32,10 @@ jobs:
       - name: Revisar el APK y el IPA
         run: |
           B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$B/apksigner" verify --print-certs bajado/mano-contra-puno.apk | grep -i 'SHA-256'
-          "$B/aapt2" dump badging bajado/mano-contra-puno.apk | grep -E "^package|^application-label:|minSdkVersion|targetSdkVersion" | tee apk.txt
+          "$B/apksigner" verify --print-certs bajado/lucha-de-clases.apk | grep -i 'SHA-256'
+          "$B/aapt2" dump badging bajado/lucha-de-clases.apk | grep -E "^package|^application-label:|minSdkVersion|targetSdkVersion" | tee apk.txt
           echo "::notice title=APK::$(tr '\n' ' ' < apk.txt)"
-          unzip -q bajado/mano-contra-puno.ipa -d ipa
+          unzip -q bajado/lucha-de-clases.ipa -d ipa
           python3 -I - <<'PY'
           import glob, os, plistlib
           app, = glob.glob('ipa/Payload/*.app')
@@ -45,7 +45,7 @@ jobs:
           PY
       - name: Abrir la página de instalación publicada en nueve dispositivos simulados
         run: |
-          curl -fsSL "$PAGINA/instalar.html" | grep -q 'Mano contra Puño'
+          curl -fsSL "$PAGINA/instalar.html" | grep -q 'Lucha de clases'
           curl -fsSL -o /dev/null "$PAGINA/portada.jpg"
           curl -fsSL -o /dev/null "$PAGINA/index.html"
           npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
@@ -60,11 +60,11 @@ jobs:
         timeout-minutes: 8
         run: |
           $ProgressPreference = 'SilentlyContinue'
-          Invoke-WebRequest "$env:BAJAR/ManoContraPuno-Instalar-Windows.exe" -OutFile instalar.exe
+          Invoke-WebRequest "$env:BAJAR/LuchaDeClases-Instalar-Windows.exe" -OutFile instalar.exe
           $i = Start-Process ./instalar.exe -ArgumentList '/S' -Wait -PassThru
           if ($i.ExitCode -ne 0) { throw "El instalador terminó con código $($i.ExitCode)" }
-          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'mano-contra-puno.exe' | Select-Object -First 1
-          $lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'Mano contra Pu*.lnk'
+          $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'lucha-de-clases.exe' | Select-Object -First 1
+          $lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'Lucha de clases.lnk'
           if (-not $exe -or -not $lnk) { throw 'No quedó instalado o falta el acceso directo' }
           $p = Start-Process $exe.FullName -ArgumentList "--prueba=$PWD/instalado.png", '--vista=observar' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Lo instalado no abrió bien' }
@@ -74,7 +74,7 @@ jobs:
         timeout-minutes: 8
         run: |
           $ProgressPreference = 'SilentlyContinue'
-          Invoke-WebRequest "$env:BAJAR/ManoContraPuno-Windows.exe" -OutFile portable.exe
+          Invoke-WebRequest "$env:BAJAR/LuchaDeClases-Windows.exe" -OutFile portable.exe
           $p = Start-Process ./portable.exe -ArgumentList "--prueba=$PWD/portable.png", '--vista=observar' -Wait -PassThru
           if ($p.ExitCode -ne 0 -or -not (Test-Path portable.png)) { throw "La versión sin instalar no abrió bien ($($p.ExitCode))" }
           "::notice title=Windows sin instalar::Abrió y la partida corrió"
@@ -89,7 +89,7 @@ jobs:
           sudo apt-get remove -y -q libfuse2 libfuse2t64 >/dev/null 2>&1 || true
           sudo apt-get install -y -q fuse3 xvfb >/dev/null
           ! ldconfig -p | grep -q 'libfuse\.so\.2'
-          curl -fsSL -o juego.AppImage "$BAJAR/ManoContraPuno-Linux.AppImage"
+          curl -fsSL -o juego.AppImage "$BAJAR/LuchaDeClases-Linux.AppImage"
           chmod +x juego.AppImage
           xvfb-run -a ./juego.AppImage --prueba="$PWD/linux.png" --vista=observar
           echo "::notice title=Linux::Abrió sin libfuse2 y sin opciones especiales, y la partida corrió"
@@ -98,7 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: mkdir salida && curl -fsSL -o salida/mano-contra-puno.apk "$BAJAR/mano-contra-puno.apk"
+      - run: mkdir salida && curl -fsSL -o salida/lucha-de-clases.apk "$BAJAR/lucha-de-clases.apk"
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm

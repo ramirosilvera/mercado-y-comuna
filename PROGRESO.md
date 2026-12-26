@@ -1,7 +1,7 @@
 # Progreso
 
 ## Versión 2
-El juego se llama **Mano contra Puño** (ver `MARKETING.md`). Se mantienen los identificadores de las apps y las claves de guardado, para actualizar sin perder partidas.
+El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los identificadores de las apps y las claves de guardado, para actualizar sin perder partidas.
 
 | Parte | Estado |
 |---|---|
