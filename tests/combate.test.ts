@@ -19,7 +19,7 @@ function duel(a: UnitType, na: number, b: UnitType, nb: number) {
 }
 
 test('cada contraunidad gana su duelo', () => {
-  for (const [strong, weak] of [['milicia', 'jinete'], ['tirador', 'milicia'], ['jinete', 'tirador'], ['jinete', 'artilleria']] as const) {
+  for (const [strong, weak] of [['lancero', 'jinete'], ['milicia', 'lancero'], ['tirador', 'milicia'], ['tirador', 'lancero'], ['jinete', 'tirador'], ['jinete', 'artilleria']] as const) {
     const r = duel(strong, 6, weak, 6);
     assert.ok(r.a > 0 && r.b === 0, `${strong} contra ${weak}: ${JSON.stringify(r)}`);
   }
@@ -39,7 +39,7 @@ test('avanzar de era habilita unidades', () => {
   const s = game();
   const sede = buildings(s, 0, 'sede')[0];
   assert.match(whyNot(s, 0, sede, 'unit', 'tirador')!, /no se entrena/);
-  s.players[0].res = { comida: 2000, materiales: 2000, metal: 2000 };
+  s.players[0].res = { comida: 2000, materiales: 2000, metal: 2000, piedra: 0 };
   assert.ok(command(s, 0, { t: 'age' }));
   assert.ok(!command(s, 0, { t: 'age' }), 'no se puede encargar dos veces');
   run(s, 60);
@@ -60,7 +60,7 @@ test('destruir la Sede termina la partida y rendirse también', () => {
 test('sin trabajadores ni comida, la Sede entrena uno gratis', () => {
   const s = game();
   s.ents = s.ents.filter((e) => !(e.kind === 'unit' && e.owner === 0));
-  s.players[0].res = { comida: 0, materiales: 0, metal: 0 };
+  s.players[0].res = { comida: 0, materiales: 0, metal: 0, piedra: 0 };
   run(s, 30);
   assert.equal(units(s, 0, 'trabajador').length, 1);
 });

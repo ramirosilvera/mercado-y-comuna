@@ -31,7 +31,7 @@ test('Liga de Puertos: especialidad y caravanas que comercian y se pueden atacar
   near(gatherMultiplier(s, u, 'comida', taskCounts(s)), 1 - CIVS.liga.penalty);
   s.tiles.fill(0); s.amounts.fill(0);
   const lonja = addBuilding(s, 0, 'lonja', 14, 6, true);
-  s.players[0].res = { comida: 100, materiales: 100, metal: 0 };
+  s.players[0].res = { comida: 100, materiales: 100, metal: 0, piedra: 0 };
   assert.ok(command(s, 0, { t: 'train', building: lonja.id, unit: 'caravana' }));
   const before = { ...s.players[0].res };
   run(s, 120);
@@ -48,10 +48,10 @@ test('Liga de Puertos: especialidad y caravanas que comercian y se pueden atacar
 test('La Comuna: reparto por prioridades, bono desde la era 2 y arranque lento', () => {
   const s = game('comuna', 'liga');
   s.players[0].explored.fill(1);
-  command(s, 0, { t: 'priority', weights: { comida: 0, materiales: 100, metal: 0 } });
+  command(s, 0, { t: 'priority', weights: { comida: 0, materiales: 100, metal: 0, piedra: 0 } });
   run(s, 4);
   assert.ok(units(s, 0, 'trabajador').every((u) => workRes(u) === 'materiales'));
-  command(s, 0, { t: 'priority', weights: { comida: 60, materiales: 40, metal: 0 } });
+  command(s, 0, { t: 'priority', weights: { comida: 60, materiales: 40, metal: 0, piedra: 0 } });
   run(s, 4);
   const jobs = units(s, 0, 'trabajador').map(workRes);
   assert.equal(jobs.filter((r) => r === 'comida').length, 3);

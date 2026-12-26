@@ -1,23 +1,144 @@
 {
   "tickRate": 10,
-  "mapSize": 64,
-  "popMax": 60,
-  "start": { "comida": 200, "materiales": 200, "metal": 50, "workers": 5 },
+  "start": {
+    "comida": 200,
+    "materiales": 200,
+    "metal": 50,
+    "workers": 5,
+    "piedra": 60
+  },
   "carry": 10,
-  "gather": { "comida": 0.75, "materiales": 0.7, "metal": 0.55, "farm": 0.6 },
-  "node": { "comida": 250, "materiales": 160, "metal": 450 },
+  "gather": {
+    "comida": 0.75,
+    "materiales": 0.7,
+    "metal": 0.55,
+    "farm": 0.6,
+    "piedra": 0.5
+  },
+  "node": {
+    "comida": 250,
+    "materiales": 160,
+    "metal": 450,
+    "piedra": 350
+  },
   "eras": [
-    { "nombre": "Origen" },
-    { "nombre": "Industria", "cost": { "comida": 350, "materiales": 100 }, "time": 45 },
-    { "nombre": "Máquinas", "cost": { "comida": 500, "metal": 250 }, "time": 60 }
+    {
+      "nombre": "Origen"
+    },
+    {
+      "nombre": "Industria",
+      "cost": {
+        "comida": 350,
+        "materiales": 100
+      },
+      "time": 45
+    },
+    {
+      "nombre": "Máquinas",
+      "cost": {
+        "comida": 500,
+        "metal": 250
+      },
+      "time": 60
+    }
   ],
   "upgrades": {
-    "herramientas": { "nombre": "Herramientas", "era": 2, "cost": { "comida": 100, "materiales": 100 }, "time": 30, "desc": "Recolección +15%." },
-    "armas": { "nombre": "Armas", "era": 2, "cost": { "materiales": 100, "metal": 100 }, "time": 35, "desc": "Ataque de las tropas +15%." },
-    "blindaje": { "nombre": "Blindaje", "era": 3, "cost": { "comida": 150, "metal": 150 }, "time": 40, "desc": "Las tropas reciben 15% menos daño." }
+    "herramientas": {
+      "nombre": "Herramientas",
+      "era": 2,
+      "cost": {
+        "comida": 100,
+        "materiales": 100
+      },
+      "time": 30,
+      "desc": "Recolección +15%."
+    },
+    "carros": {
+      "nombre": "Carros de mano",
+      "era": 2,
+      "cost": {
+        "comida": 90,
+        "materiales": 90
+      },
+      "time": 30,
+      "desc": "Los trabajadores cargan 50% más y caminan 10% más rápido."
+    },
+    "armas": {
+      "nombre": "Armas",
+      "era": 2,
+      "cost": {
+        "materiales": 100,
+        "metal": 100
+      },
+      "time": 35,
+      "desc": "Ataque de las tropas +15%."
+    },
+    "punteria": {
+      "nombre": "Puntería",
+      "era": 2,
+      "cost": {
+        "materiales": 80,
+        "metal": 100
+      },
+      "time": 35,
+      "desc": "Tiradores y torres: +1 de alcance."
+    },
+    "mamposteria": {
+      "nombre": "Mampostería",
+      "era": 2,
+      "cost": {
+        "materiales": 80,
+        "piedra": 120
+      },
+      "time": 35,
+      "desc": "Los edificios reciben 20% menos daño."
+    },
+    "blindaje": {
+      "nombre": "Blindaje",
+      "era": 3,
+      "cost": {
+        "comida": 150,
+        "metal": 150
+      },
+      "time": 40,
+      "desc": "Las tropas reciben 15% menos daño."
+    },
+    "herraduras": {
+      "nombre": "Herraduras",
+      "era": 3,
+      "cost": {
+        "comida": 120,
+        "metal": 100
+      },
+      "time": 35,
+      "desc": "Jinetes y exploradores, 12% más rápidos."
+    }
   },
   "buildingArmor": 0.6,
   "siegeFromMin": 25,
   "siegePerMin": 0.2,
-  "limitMin": 40
+  "limitMin": 40,
+  "maps": {
+    "chico": {
+      "nombre": "Chico",
+      "size": 64,
+      "pop": 60
+    },
+    "grande": {
+      "nombre": "Grande",
+      "size": 96,
+      "pop": 80
+    }
+  },
+  "kinds": {
+    "llanura": "Llanura",
+    "rios": "Ríos",
+    "bosque": "Bosque"
+  },
+  "market": {
+    "lot": 100,
+    "fee": 0.3,
+    "feeLiga": 0.15,
+    "step": 0.04
+  }
 }

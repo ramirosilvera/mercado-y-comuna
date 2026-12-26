@@ -1,8 +1,8 @@
-import { SIZE } from './data';
+import { MAX_SIZE, SIZE } from './data';
 import type { Rect } from './types';
 
 // Memoria de trabajo reutilizada; no forma parte del estado de la partida.
-const N = SIZE * SIZE;
+const N = MAX_SIZE * MAX_SIZE;
 const g = new Float64Array(N);
 const parent = new Int32Array(N);
 const mark = new Int32Array(N);
@@ -47,7 +47,7 @@ export const inRect = (x: number, y: number, r: Rect) => x >= r.x0 && x <= r.x1 
  * A* hasta cualquier casilla libre dentro de `goal`. Si no llega, devuelve el camino
  * a la casilla explorada más cercana. No corta esquinas.
  */
-export function findPath(blocked: Uint8Array, sx: number, sy: number, goal: Rect, maxNodes = 2500): number[] {
+export function findPath(blocked: Uint8Array, sx: number, sy: number, goal: Rect, maxNodes = 5000): number[] {
   run++;
   heap.length = 0; prio.length = 0;
   const h = (x: number, y: number) => {

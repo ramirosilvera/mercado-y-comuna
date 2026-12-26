@@ -27,7 +27,7 @@ function play(m: Match, log = false): Result {
     step(s);
     if (s.tick % 600 === 0) {
       for (const p of [0, 1]) {
-        const workers = s.ents.filter((e) => e.owner === p && e.type === 'trabajador').length;
+        const workers = s.ents.filter((e) => e.owner === p && (e.type === 'trabajador' || (e.kind === 'building' && e.inside.some((u) => u.type === 'trabajador')))).length;
         const sede = s.ents.find((e) => e.owner === p && e.type === 'sede');
         if (!workers && sede && sede.kind === 'building' && !sede.queue.length && s.players[p].res.comida < 50) stuck = true;
       }

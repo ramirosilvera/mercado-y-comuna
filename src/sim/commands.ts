@@ -1,11 +1,21 @@
 /** Órdenes: la única forma de influir en la partida. La usan igual el jugador y el bot. */
-import { BUILDINGS, CIVS, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from './data';
-import { FOOD, idx, inMap, ORE, WOOD } from './map';
-import { addBuilding, canAfford, canPlace, pay, popCap, popUsed } from './state';
-import type { Building, Entity, Job, Order, State, Unit } from './types';
+import { BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type Res, type UnitType, type Upgrade } from './data';
+import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
+import { addBuilding, blockedGrid, canAfford, canPlace, pay, popCap, popUsed } from './state';
+import type { Building, Entity, Job, Order, Stance, State, Unit } from './types';
+
+export type Formation = 'linea' | 'cuadro' | 'suelta';
 
 export type Command =
-  | { t: 'move' | 'amove'; ids: number[]; x: number; y: number }
+  | { t: 'move' | 'amove'; ids: number[]; x: number; y: number; f?: Formation }
+  | { t: 'patrol'; ids: number[]; x: number; y: number }
+  | { t: 'stance'; ids: number[]; stance: Stance }
+  | { t: 'garrison'; ids: number[]; target: number }
+  | { t: 'heal'; ids: number[]; target: number }
+  | { t: 'leave'; building: number }
+  | { t: 'bell' }
+  | { t: 'wall'; ids: number[]; x0: number; y0: number; x1: number; y1: number }
+  | { t: 'market'; sell: Res; buy: Res }
   | { t: 'attack'; ids: number[]; target: number }
   | { t: 'gather'; ids: number[]; x: number; y: number }
   | { t: 'work'; ids: number[]; target: number }
@@ -20,24 +30,53 @@ export type Command =
   | { t: 'priority'; weights: Record<Res, number> | null }
   | { t: 'surrender' };
 
-export const resOfTile = (t: number): Res | null => (t === FOOD ? 'comida' : t === WOOD ? 'materiales' : t === ORE ? 'metal' : null);
+export const resOfTile = (t: number): Res | null => (t === FOOD ? 'comida' : t === WOOD ? 'materiales' : t === ORE ? 'metal' : t === STONE ? 'piedra' : null);
 
 export function setOrder(u: Unit, order: Order) {
-  u.order = order;
+  // Sin claves vacías: la partida guardada tiene que quedar idéntica a la que está en memoria.
+  u.order = Object.fromEntries(Object.entries(order).filter(([, v]) => v !== undefined)) as Order;
   u.path = [];
   u.needPath = order.t !== 'idle';
   u.stuck = 0;
   u.retries = 0;
   u.returning = false;
+  u.resume = null;
 }
 
-/** Casillas en espiral para que un grupo no se amontone en un punto. */
-export function spread(x: number, y: number, n: number): { x: number; y: number }[] {
-  const out = [{ x, y }];
-  for (let r = 1; out.length < n && r < 9; r++) {
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      if (Math.max(Math.abs(dx), Math.abs(dy)) === r) out.push({ x: x + dx * 0.8, y: y + dy * 0.8 });
-    }
+const FILA: Partial<Record<UnitType, number>> = { tirador: 1, sanitario: 2, ariete: 2, artilleria: 2 };
+
+/**
+ * Lugar de cada unidad al llegar a (x, y): filas mirando hacia el avance, con la
+ * infantería y los jinetes adelante. Devuelve los puntos en el orden de `units`.
+ */
+export function formation(units: { x: number; y: number; type: UnitType }[], x: number, y: number, f: Formation = 'cuadro') {
+  const n = units.length;
+  if (n === 1) return [{ x, y }];
+  const cx = units.reduce((a, u) => a + u.x, 0) / n, cy = units.reduce((a, u) => a + u.y, 0) / n;
+  const d = Math.hypot(x - cx, y - cy) || 1, dx = (x - cx) / d, dy = (y - cy) / d;
+  const sep = f === 'suelta' ? 1.7 : 0.9;
+  const ancho = Math.max(1, Math.ceil(Math.sqrt(n) * (f === 'linea' ? 1.9 : 1)));
+  const lado = (u: { x: number; y: number }) => -dy * (u.x - cx) + dx * (u.y - cy);
+  // Primero por fila; dentro de la fila, cada uno al lugar que tiene más cerca de costado.
+  const orden = units.map((u, i) => ({ i, k: FILA[u.type] ?? 0, l: lado(u) })).sort((a, b) => a.k - b.k || a.i - b.i);
+  const out = new Array<{ x: number; y: number }>(n), filas = Math.ceil(n / ancho);
+  for (let q = 0; q < filas; q++) {
+    const fila = orden.slice(q * ancho, (q + 1) * ancho).sort((a, b) => a.l - b.l || a.i - b.i);
+    fila.forEach((o, j) => {
+      const l = (j - (fila.length - 1) / 2) * sep, a = ((filas - 1) / 2 - q) * sep;
+      out[o.i] = { x: x + dx * a - dy * l, y: y + dy * a + dx * l };
+    });
+  }
+  return out;
+}
+
+/** Casillas de una línea recta, contiguas por el costado para que la muralla quede cerrada. */
+export function wallLine(x0: number, y0: number, x1: number, y1: number): { x: number; y: number }[] {
+  const out = [{ x: x0, y: y0 }], dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = Math.sign(x1 - x0), sy = Math.sign(y1 - y0);
+  let x = x0, y = y0, ix = 0, iy = 0;
+  while (ix < dx || iy < dy) {
+    if ((0.5 + ix) * dy < (0.5 + iy) * dx) { x += sx; ix++; } else { y += sy; iy++; }
+    out.push({ x, y });
   }
   return out;
 }
@@ -45,7 +84,7 @@ export function spread(x: number, y: number, n: number): { x: number; y: number 
 /** La Vanguardia moviliza: sus tropas cuestan menos. */
 export function unitCost(s: State, p: number, type: UnitType): Cost {
   const cost = UNITS[type].cost;
-  if (s.players[p].civ !== 'vanguardia' || type === 'trabajador' || type === 'caravana') return cost;
+  if (s.players[p].civ !== 'vanguardia' || !isTroop(type)) return cost;
   return Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.round(n * (1 - CIVS.vanguardia.discount))]));
 }
 
@@ -67,7 +106,7 @@ export function whyNot(s: State, p: number, b: Building, t: Job['t'], id: string
     const def = UNITS[id as UnitType];
     if (def.at !== b.type) return 'Acá no se entrena';
     if (def.era > pl.era) return `Necesita la era ${RULES.eras[def.era - 1].nombre}`;
-    if (popUsed(s, p) + def.pop > popCap(s, p)) return popCap(s, p) >= RULES.popMax ? 'Llegaste al máximo de población' : 'Falta población: construí una Vivienda';
+    if (popUsed(s, p) + def.pop > popCap(s, p)) return popCap(s, p) >= s.popMax ? 'Llegaste al máximo de población' : 'Falta población: construí una Vivienda';
   } else if (t === 'age') {
     if (b.type !== 'sede') return 'Se avanza desde la Sede';
     if (pl.era >= RULES.eras.length) return 'Ya estás en la última era';
@@ -102,8 +141,18 @@ function queue(s: State, p: number, b: Building, t: Job['t'], id: string): boole
   return true;
 }
 
+const canGarrison = (u: Unit) => u.type !== 'caravana' && u.type !== 'ariete' && u.type !== 'artilleria';
+const workOrder = (u: Unit): Order | null => (['gather', 'farm', 'build'].includes(u.order.t) ? u.order : u.resume);
+
+/** Cuánto se recibe por vender un lote en el mercado. */
+export function marketGain(s: State, p: number, sell: Res, buy: Res): number {
+  const { lot, fee, feeLiga } = RULES.market;
+  return Math.round(lot * (s.market[sell] / s.market[buy]) * (1 - (s.players[p].civ === 'liga' ? feeLiga : fee)));
+}
+
 export function command(s: State, p: number, c: Command): boolean {
   if (s.winner !== null) return false;
+  useSize(s.size);
   const pl = s.players[p];
   const byId = new Map<number, Entity>(s.ents.map((e) => [e.id, e]));
   const units = 'ids' in c ? c.ids.map((i) => byId.get(i)).filter((e): e is Unit => !!e && e.kind === 'unit' && e.owner === p) : [];
@@ -117,19 +166,92 @@ export function command(s: State, p: number, c: Command): boolean {
     case 'amove': {
       if (!inMap(Math.floor(c.x), Math.floor(c.y))) return false;
       const movers = units.filter((u) => u.type !== 'caravana');
-      const spots = spread(c.x, c.y, movers.length);
+      if (!movers.length) return false;
+      const spots = formation(movers, c.x, c.y, c.f);
+      const blocked = movers.length > 1 ? blockedGrid(s, p) : null;
+      // En formación, todos van al paso del más lento.
+      const v = c.f && movers.length > 1 ? Math.min(...movers.map((u) => UNITS[u.type].speed)) : undefined;
       movers.forEach((u, i) => {
-        const q = spots[i] ?? spots[0];
-        const x = Math.min(SIZE - 0.5, Math.max(0.5, q.x)), y = Math.min(SIZE - 0.5, Math.max(0.5, q.y));
-        setOrder(u, { t: c.t === 'amove' && u.type !== 'trabajador' ? 'amove' : 'move', x, y });
+        let x = Math.min(SIZE - 0.5, Math.max(0.5, spots[i].x)), y = Math.min(SIZE - 0.5, Math.max(0.5, spots[i].y));
+        if (blocked?.[idx(Math.floor(x), Math.floor(y))]) { x = c.x; y = c.y; }
+        setOrder(u, { t: c.t === 'amove' && isTroop(u.type) ? 'amove' : 'move', x, y, v });
       });
-      return movers.length > 0;
+      return true;
     }
+    case 'patrol': {
+      const list = units.filter((u) => isTroop(u.type));
+      if (!inMap(Math.floor(c.x), Math.floor(c.y)) || !list.length) return false;
+      const spots = formation(list, c.x, c.y);
+      list.forEach((u, i) => {
+        const q = inMap(Math.floor(spots[i].x), Math.floor(spots[i].y)) ? spots[i] : c;
+        setOrder(u, { t: 'patrol', ax: u.x, ay: u.y, bx: q.x, by: q.y, leg: 1 });
+      });
+      return true;
+    }
+    case 'stance':
+      for (const u of units) u.stance = c.stance;
+      return units.length > 0;
     case 'attack': {
       const target = byId.get(c.target);
       if (!target || target.owner === p) return false;
-      for (const u of units) if (u.type !== 'caravana') setOrder(u, { t: 'attack', target: target.id });
-      return units.length > 0;
+      let n = 0;
+      for (const u of units) {
+        if (u.type === 'caravana' || UNITS[u.type].heal || (UNITS[u.type].solo && target.kind === 'unit')) continue;
+        setOrder(u, { t: 'attack', target: target.id });
+        n++;
+      }
+      return n > 0;
+    }
+    case 'heal': {
+      const target = byId.get(c.target);
+      if (!target || target.owner !== p || target.kind !== 'unit') return false;
+      const medics = units.filter((u) => UNITS[u.type].heal && u !== target);
+      for (const u of medics) setOrder(u, { t: 'heal', target: target.id });
+      return medics.length > 0;
+    }
+    case 'garrison': {
+      const b = own(c.target);
+      if (!b || !b.done || !BUILDINGS[b.type].hold) return false;
+      const list = units.filter((u) => canGarrison(u)).slice(0, BUILDINGS[b.type].hold! - b.inside.length);
+      for (const u of list) { const resume = workOrder(u); setOrder(u, { t: 'garrison', target: b.id }); u.resume = resume; }
+      return list.length > 0;
+    }
+    case 'leave': {
+      const b = own(c.building);
+      if (!b || !b.inside.length) return false;
+      b.leaving = true;
+      return true;
+    }
+    case 'bell': {
+      // Campana: los trabajadores se refugian. Si ya hay refugiados, salen y vuelven a lo suyo.
+      const shelters = s.ents.filter((e): e is Building => e.kind === 'building' && e.owner === p && e.done && !!BUILDINGS[e.type].hold);
+      if (shelters.some((b) => b.inside.some((u) => u.type === 'trabajador'))) {
+        for (const b of shelters) if (b.inside.length) b.leaving = true;
+        return true;
+      }
+      const room = new Map(shelters.map((b) => [b.id, BUILDINGS[b.type].hold! - b.inside.length]));
+      let n = 0;
+      for (const u of s.ents) {
+        if (u.kind !== 'unit' || u.owner !== p || u.type !== 'trabajador' || u.order.t === 'garrison') continue;
+        const best = shelters.filter((b) => room.get(b.id)! > 0).sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))[0];
+        if (!best) break;
+        room.set(best.id, room.get(best.id)! - 1);
+        const resume = workOrder(u);
+        setOrder(u, { t: 'garrison', target: best.id });
+        u.resume = resume;
+        n++;
+      }
+      return n > 0;
+    }
+    case 'market': {
+      if (c.sell === c.buy || !s.ents.some((e) => e.kind === 'building' && e.owner === p && e.type === 'mercado' && e.done)) return false;
+      const { lot, step } = RULES.market;
+      if (pl.res[c.sell] < lot) return false;
+      pl.res[c.buy] += marketGain(s, p, c.sell, c.buy);
+      pl.res[c.sell] -= lot;
+      s.market[c.sell] = Math.max(0.3, s.market[c.sell] * (1 - step));
+      s.market[c.buy] = Math.min(3, s.market[c.buy] * (1 + step));
+      return true;
     }
     case 'gather': {
       if (!inMap(c.x, c.y)) return false;
@@ -153,9 +275,22 @@ export function command(s: State, p: number, c: Command): boolean {
     case 'build': {
       if (!workers.length || whyNotBuild(s, p, c.type) || !canPlace(s, p, c.type, c.x, c.y)) return false;
       pay(pl, BUILDINGS[c.type].cost);
+      if (c.type === 'puerta') s.ents = s.ents.filter((e) => !(e.kind === 'building' && e.type === 'muralla' && e.x === c.x && e.y === c.y));
       const b = addBuilding(s, p, c.type, c.x, c.y, false);
       for (const u of workers) setOrder(u, { t: 'build', target: b.id });
       return true;
+    }
+    case 'wall': {
+      if (!workers.length || ![[c.x0, c.y0], [c.x1, c.y1]].every(([x, y]) => inMap(x, y))) return false;
+      const made: Building[] = [];
+      for (const q of wallLine(c.x0, c.y0, c.x1, c.y1)) {
+        if (whyNotBuild(s, p, 'muralla') || !canPlace(s, p, 'muralla', q.x, q.y)) continue;
+        pay(pl, BUILDINGS.muralla.cost);
+        made.push(addBuilding(s, p, 'muralla', q.x, q.y, false));
+      }
+      // Cada trabajador arranca por un tramo distinto; al terminar sigue con el más cercano.
+      workers.forEach((u, i) => { if (made.length) setOrder(u, { t: 'build', target: made[Math.floor((i * made.length) / workers.length)].id }); });
+      return made.length > 0;
     }
     case 'train': {
       const b = own(c.building);

@@ -1,5 +1,5 @@
 {
-  "facil": { "every": 4, "firstAttackMin": 8, "workers": 13, "wave": 5, "waveGrow": 2, "counters": 0, "fronts": 1, "barracks": 1, "towers": 0, "upgrades": false, "era2Workers": 13, "maxEra": 3 },
-  "normal": { "every": 2, "firstAttackMin": 6, "workers": 20, "wave": 8, "waveGrow": 4, "counters": 0.5, "fronts": 1, "barracks": 2, "towers": 1, "upgrades": true, "era2Workers": 14, "maxEra": 3 },
-  "dificil": { "every": 1, "firstAttackMin": 4.5, "workers": 24, "wave": 9, "waveGrow": 4, "counters": 1, "fronts": 2, "barracks": 3, "towers": 2, "upgrades": true, "era2Workers": 14, "maxEra": 3 }
+  "facil": {"every": 4, "firstAttackMin": 8, "workers": 13, "wave": 5, "waveGrow": 2, "counters": 0, "fronts": 1, "barracks": 1, "towers": 0, "upgrades": false, "era2Workers": 13, "maxEra": 3, "walls": false, "market": false},
+  "normal": {"every": 2, "firstAttackMin": 6, "workers": 20, "wave": 8, "waveGrow": 4, "counters": 0.5, "fronts": 1, "barracks": 2, "towers": 1, "upgrades": true, "era2Workers": 14, "maxEra": 3, "walls": true, "market": true},
+  "dificil": {"every": 1, "firstAttackMin": 4.5, "workers": 24, "wave": 9, "waveGrow": 4, "counters": 1, "fronts": 2, "barracks": 3, "towers": 2, "upgrades": true, "era2Workers": 14, "maxEra": 3, "walls": true, "market": true}
 }

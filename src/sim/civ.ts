@@ -1,5 +1,5 @@
 /** Las reglas propias de cada civilización. */
-import { BUILDINGS, CIVS, DT, RESOURCES, type Res } from './data';
+import { BUILDINGS, CIVS, DT, RESOURCES, SIZE, type Res } from './data';
 import { idx } from './map';
 import { setOrder, resOfTile } from './commands';
 import { centerOf, distTo } from './state';
@@ -9,7 +9,7 @@ export const workRes = (u: Unit): Res | null => (u.order.t === 'gather' ? u.orde
 
 /** Cantidad de trabajadores por tarea de cada jugador. */
 export function taskCounts(s: State): Record<Res, number>[] {
-  const out = s.players.map(() => ({ comida: 0, materiales: 0, metal: 0 }));
+  const out = s.players.map(() => ({ comida: 0, materiales: 0, metal: 0, piedra: 0 }));
   for (const e of s.ents) {
     if (e.kind !== 'unit') continue;
     const r = workRes(e);
@@ -66,6 +66,8 @@ export function productionSpeed(s: State, b: Building): number {
 
 /** Mantenimiento de los puestos y reparto automático de La Comuna. */
 export function civTick(s: State) {
+  // Los precios del mercado vuelven de a poco a lo normal.
+  if (s.tick % 100 === 0) for (const r of RESOURCES) s.market[r] += (1 - s.market[r]) * 0.03;
   for (let p = 0; p < s.players.length; p++) {
     const pl = s.players[p];
     if (pl.civ === 'vanguardia') {
@@ -81,14 +83,14 @@ function redistribute(s: State, p: number) {
   if (total <= 0) return;
   const workers = s.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === p && e.type === 'trabajador'
     && (e.order.t === 'idle' || e.order.t === 'gather' || e.order.t === 'farm'));
-  const want = { comida: 0, materiales: 0, metal: 0 };
+  const want = { comida: 0, materiales: 0, metal: 0, piedra: 0 };
   const rest = RESOURCES.map((r) => ({ r, f: (weights[r] / total) * workers.length }));
   let used = 0;
   for (const q of rest) { want[q.r] = Math.floor(q.f); used += want[q.r]; }
   rest.sort((a, b) => (b.f % 1) - (a.f % 1));
   for (let i = 0; used < workers.length; i++, used++) want[rest[i % rest.length].r]++;
 
-  const have = { comida: 0, materiales: 0, metal: 0 };
+  const have = { comida: 0, materiales: 0, metal: 0, piedra: 0 };
   const free: Unit[] = [];
   for (const u of workers) {
     const r = workRes(u);
@@ -122,11 +124,11 @@ export function nearestResource(s: State, p: number, x: number, y: number, res: 
   let best = -1, bestD = maxDist * maxDist;
   for (let i = 0; i < s.tiles.length; i++) {
     if (!explored[i] || resOfTile(s.tiles[i]) !== res) continue;
-    const tx = i % 64, ty = (i / 64) | 0;
+    const tx = i % SIZE, ty = (i / SIZE) | 0;
     const d = (tx + 0.5 - x) ** 2 + (ty + 0.5 - y) ** 2;
     if (d >= bestD) continue;
-    const open = (tx > 0 && s.tiles[idx(tx - 1, ty)] === 0) || (tx < 63 && s.tiles[idx(tx + 1, ty)] === 0)
-      || (ty > 0 && s.tiles[idx(tx, ty - 1)] === 0) || (ty < 63 && s.tiles[idx(tx, ty + 1)] === 0);
+    const open = (tx > 0 && s.tiles[idx(tx - 1, ty)] === 0) || (tx < SIZE - 1 && s.tiles[idx(tx + 1, ty)] === 0)
+      || (ty > 0 && s.tiles[idx(tx, ty - 1)] === 0) || (ty < SIZE - 1 && s.tiles[idx(tx, ty + 1)] === 0);
     if (open) { best = i; bestD = d; }
   }
   return best;

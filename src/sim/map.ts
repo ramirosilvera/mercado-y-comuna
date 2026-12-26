@@ -1,15 +1,16 @@
-import { RULES, SIZE } from './data';
+import { RULES, SIZE, type MapKind } from './data';
 import { random, randInt } from './rng';
 
-export const FREE = 0, WATER = 1, ROCK = 2, FOOD = 3, WOOD = 4, ORE = 5;
+export const FREE = 0, WATER = 1, ROCK = 2, FOOD = 3, WOOD = 4, ORE = 5, STONE = 6;
 export const idx = (x: number, y: number) => y * SIZE + x;
 export const inMap = (x: number, y: number) => x >= 0 && y >= 0 && x < SIZE && y < SIZE;
 const mirror = (i: number) => SIZE * SIZE - 1 - i;
 
-export const START = [{ x: 9, y: 9 }, { x: SIZE - 10, y: SIZE - 10 }];
+export const starts = () => [{ x: 9, y: 9 }, { x: SIZE - 10, y: SIZE - 10 }];
 
-/** Mapa con simetría central: lo que hay en (x,y) está también en (63-x,63-y). */
-export function generateMap(seed: number) {
+/** Mapa con simetría central: lo que hay en una punta está también, girado, en la otra. */
+export function generateMap(seed: number, kind: MapKind = 'llanura') {
+  const START = starts(), area = (SIZE / 64) ** 2;
   const r = { rng: seed | 0 };
   const tiles = new Array<number>(SIZE * SIZE).fill(FREE);
   const set = (x: number, y: number, t: number) => {
@@ -28,10 +29,22 @@ export function generateMap(seed: number) {
       if (Math.abs(x - cx) > 4 || Math.abs(y - cy) > 4) { x = cx; y = cy; }
     }
   };
+  // Un río cruza el medio, con vados.
+  if (kind === 'rios') {
+    const amp = 1.5 + random(r) * 2, f = 0.1 + random(r) * 0.06, vado = Math.round(SIZE * (0.2 + random(r) * 0.12));
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const largo = x - y, ancho = x + y - (SIZE - 1) + amp * Math.sin(largo * f);
+      if (Math.abs(ancho) > 2.6 || Math.abs(largo) > SIZE - 26) continue;
+      if (Math.abs(Math.abs(largo) - vado) < 3) continue;
+      set(x, y, WATER);
+    }
+  }
   // Obstáculos y bosques del resto del mapa.
-  for (let i = 0; i < 4; i++) blob(randInt(r, SIZE), randInt(r, SIZE / 2), 8 + randInt(r, 10), WATER, 13);
-  for (let i = 0; i < 4; i++) blob(randInt(r, SIZE), randInt(r, SIZE / 2), 5 + randInt(r, 8), ROCK, 13);
-  for (let i = 0; i < 9; i++) blob(randInt(r, SIZE), randInt(r, SIZE / 2), 10 + randInt(r, 12), WOOD, 12);
+  const veces = (n: number) => Math.round(n * area);
+  const [aguas, rocas, bosques, hojas] = kind === 'bosque' ? [1, 2, 20, 18] : kind === 'rios' ? [0, 4, 9, 10] : [3, 4, 9, 10];
+  for (let i = 0; i < veces(aguas); i++) blob(randInt(r, SIZE), randInt(r, SIZE / 2), 8 + randInt(r, 10), WATER, 13);
+  for (let i = 0; i < veces(rocas); i++) blob(randInt(r, SIZE), randInt(r, SIZE / 2), 5 + randInt(r, 6), ROCK, 13);
+  for (let i = 0; i < veces(bosques); i++) blob(randInt(r, SIZE), randInt(r, SIZE / 2), hojas + randInt(r, 12), WOOD, 12);
   // Recursos propios, a distancia fija de la base (el espejo da los del rival).
   const s = START[0];
   const near = (dx: number, dy: number, n: number, t: number) => {
@@ -42,10 +55,15 @@ export function generateMap(seed: number) {
   near(-6, 3, 18, WOOD);
   near(2, 8, 18, WOOD);
   near(8, 6, 6, ORE);
-  // Recursos disputados hacia el centro.
-  blob(22 + randInt(r, 4), 30 + randInt(r, 4), 8, ORE, 12);
-  blob(36 + randInt(r, 4), 18 + randInt(r, 4), 8, FOOD, 12);
-  blob(14 + randInt(r, 4), 34 + randInt(r, 4), 8, ORE, 12);
+  near(-5, -5, 5, STONE);
+  // Recursos disputados hacia el centro. En el mapa grande se reparten más lejos.
+  const e = SIZE / 64, lejos = (x: number, y: number, n: number, t: number) => blob(Math.round(x * e) + randInt(r, 4), Math.round(y * e) + randInt(r, 4), n, t, 12);
+  lejos(22, 30, 8, ORE);
+  lejos(36, 18, 8, FOOD);
+  lejos(14, 34, 8, ORE);
+  lejos(26, 14, 6, STONE);
+  lejos(18, 24, 5, STONE);
+  if (SIZE > 64) { lejos(28, 26, 8, ORE); lejos(20, 14, 8, FOOD); lejos(12, 22, 8, FOOD); lejos(40, 10, 7, ORE); }
 
   // Claro alrededor de las bases.
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) set(s.x + dx, s.y + dy, FREE);
@@ -69,7 +87,7 @@ export function generateMap(seed: number) {
   carve(START[0], ferias[1]);
 
   const amounts = tiles.map((t) =>
-    t === FOOD ? RULES.node.comida : t === WOOD ? RULES.node.materiales : t === ORE ? RULES.node.metal : 0);
+    t === FOOD ? RULES.node.comida : t === WOOD ? RULES.node.materiales : t === ORE ? RULES.node.metal : t === STONE ? RULES.node.piedra : 0);
   return { tiles, amounts, ferias, starts: START.map((p) => ({ ...p })) };
 }
 

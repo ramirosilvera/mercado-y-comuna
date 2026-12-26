@@ -3,7 +3,7 @@
  * una persona y solo mira lo que su niebla le muestra.
  */
 import levels from '../../data/bot.json';
-import { command, unitCost, whyNot, whyNotBuild } from './commands';
+import { command, marketGain, unitCost, whyNot, whyNotBuild } from './commands';
 import { assignTo, nearestResource, workRes } from './civ';
 import { BUILDINGS, CIVS, DT, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
 import { FREE, idx, inMap } from './map';
@@ -20,9 +20,12 @@ interface Memory {
   scout: number;
   scoutAt: number;
   turn: number;
+  bell: number;
+  wall: boolean;
 }
 
-const MILITARY: UnitType[] = ['milicia', 'tirador', 'jinete', 'artilleria'];
+const MILITARY: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete', 'sanitario', 'ariete', 'artilleria'];
+const LINEA: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete'];
 
 export function botStep(s: State, p: number) {
   const pl = s.players[p];
@@ -42,7 +45,7 @@ class Bot {
     this.cfg = levels[this.pl.bot!];
     this.enemyP = 1 - p;
     this.m = (s.bots[p] ??= {
-      mode: 'apertura', enemy: {}, attackers: [], raiders: [], launched: 0, waves: 0, scout: 0, scoutAt: 0, turn: 0,
+      mode: 'apertura', enemy: {}, attackers: [], raiders: [], launched: 0, waves: 0, scout: 0, scoutAt: 0, turn: 0, bell: 0, wall: false,
     }) as Memory;
     this.own = s.ents.filter((e) => e.owner === p);
     this.workers = this.own.filter((e): e is Unit => e.kind === 'unit' && e.type === 'trabajador');
@@ -113,7 +116,7 @@ class Bot {
       }
     }
     if (this.cfg.upgrades && this.army.length >= 6) {
-      for (const id of ['armas', 'herramientas', 'blindaje'] as Upgrade[]) {
+      for (const id of ['armas', 'herramientas', 'punteria', 'carros', 'blindaje', 'herraduras', 'mamposteria'] as Upgrade[]) {
         const t = this.blds.find((b) => b.type === 'taller' && b.done && !b.queue.length);
         if (t && !whyNot(s, p, t, 'upgrade', id) && this.affordKeeping(RULES.upgrades[id].cost)) command(s, p, { t: 'upgrade', id });
       }
@@ -121,9 +124,12 @@ class Bot {
   }
 
   private pickUnit(b: Building): UnitType | null {
-    const options = MILITARY.filter((t) => UNITS[t].at === b.type && UNITS[t].era <= this.pl.era);
-    if (!options.length) return null;
-    if (b.type === 'taller') return this.total('artilleria') < Math.max(2, this.army.length * 0.2) ? 'artilleria' : null;
+    if (b.type === 'taller') {
+      if (this.total('ariete') < (this.pl.era === 2 ? 2 : 1) && this.army.length >= 6) return 'ariete';
+      return this.pl.era >= 3 && this.total('artilleria') < Math.max(2, this.army.length * 0.2) ? 'artilleria' : null;
+    }
+    const options = LINEA.filter((t) => UNITS[t].era <= this.pl.era);
+    if (this.pl.era >= 2 && this.cfg.counters > 0 && this.total('sanitario') < Math.floor(this.army.length / 9)) return 'sanitario';
     const enemy = Object.values(this.m.enemy);
     const mine = this.army.length + 1;
     let best: UnitType | null = null, bestScore = -Infinity;
@@ -148,11 +154,11 @@ class Bot {
   // ---------- construcción ----------
 
   private construct() {
-    if (this.blds.some((b) => !b.done && b.type !== 'puesto')) return this.finishPending();
+    if (this.blds.some((b) => !b.done && b.type !== 'puesto' && b.type !== 'muralla' && b.type !== 'puerta')) return this.finishPending();
     const room = popCap(this.s, this.p) - popUsed(this.s, this.p);
     const w = this.workers.length;
     const want: BuildingType[] = [];
-    if (room <= 4 && popCap(this.s, this.p) < RULES.popMax) {
+    if (room <= 4 && popCap(this.s, this.p) < this.s.popMax) {
       want.push(this.pl.civ === 'comuna' && !this.count('comunal') ? 'comunal' : 'vivienda');
     }
     if (w >= 8 && this.count('cuartel') < 1) want.push('cuartel');
@@ -160,6 +166,7 @@ class Bot {
     if (this.pl.civ === 'liga' && w >= 9 && !this.count('lonja')) want.push('lonja');
     if (this.pl.civ === 'comuna' && w >= 10 && !this.count('comunal')) want.push('comunal');
     if (this.pl.era >= 2 && this.count('taller') < 1) want.push('taller');
+    if (this.cfg.market && this.pl.era >= 2 && w >= 16 && this.count('taller') && !this.count('mercado')) want.push('mercado');
     if (this.pl.era >= 2 && this.count('torre') < this.cfg.towers) want.push('torre');
     if (this.pl.civ === 'vanguardia' && this.pl.era >= 2 && this.count('consejo') < 1 && this.count('puesto') >= CIVS.vanguardia.freePosts && w >= 14) want.push('consejo');
     if (w >= 14 && this.count('cuartel') < this.cfg.barracks && this.pl.res.materiales > 250) want.push('cuartel');
@@ -173,7 +180,18 @@ class Bot {
       const near = type === 'torre' ? this.towardsEnemy(5) : this.home;
       if (this.place(type, near, type === 'torre' ? 1 : 3)) return;
     }
+    if (this.cfg.walls && this.pl.era >= 2 && !this.m.wall && this.count('torre') >= 1 && this.pl.res.piedra >= 80) { this.m.wall = true; this.wall(); return; }
     this.farmsAndDepots();
+  }
+
+  /** Un tramo de muralla con puerta del lado que mira al rival: demora los ataques sin encerrarse. */
+  private wall() {
+    const e = this.s.starts[this.enemyP], sx = Math.sign(e.x - this.home.x), sy = Math.sign(e.y - this.home.y);
+    const c = { x: this.home.x + sx * 9, y: this.home.y + sy * 9 };
+    const ws = [this.builder(c)].filter((w): w is Unit => !!w).map((w) => w.id);
+    if (!ws.length) return;
+    command(this.s, this.p, { t: 'build', ids: ws, type: 'puerta', x: c.x, y: c.y });
+    for (const k of [1, -1]) command(this.s, this.p, { t: 'wall', ids: ws, x0: c.x + k, y0: c.y - sx * sy * k, x1: c.x + k * 4, y1: c.y - sx * sy * k * 4 });
   }
 
   private finishPending() {
@@ -218,9 +236,9 @@ class Bot {
         const k = this.p === 0 ? 1 : -1;
         const x = near.x + dx * k - (n >> 1), y = near.y + dy * k - (n >> 1);
         if (!canPlace(this.s, this.p, type, x, y) || !this.hasMargin(x, y, n)) continue;
-        const w = this.builder({ x, y });
-        if (!w) return false;
-        return command(this.s, this.p, { t: 'build', ids: [w.id], type, x, y });
+        const w = this.builders({ x, y }, n >= 3 && this.workers.length > 12 ? 2 : 1);
+        if (!w.length) return false;
+        return command(this.s, this.p, { t: 'build', ids: w.map((u) => u.id), type, x, y });
       }
     }
     return false;
@@ -233,23 +251,25 @@ class Bot {
     return !this.blds.some((b) => x - 1 < b.x + sizeOf(b) && x + n + 1 > b.x && y - 1 < b.y + sizeOf(b) && y + n + 1 > b.y);
   }
 
-  private builder(at: { x: number; y: number }): Unit | undefined {
+  private builder(at: { x: number; y: number }): Unit | undefined { return this.builders(at, 1)[0]; }
+  private builders(at: { x: number; y: number }, n: number): Unit[] {
     const rank = (w: Unit) => Math.hypot(w.x - at.x, w.y - at.y) + (w.order.t === 'idle' ? 0 : 6);
-    return this.workers.filter((w) => w.order.t !== 'build' && w.id !== this.m.scout).sort((a, b) => rank(a) - rank(b))[0];
+    return this.workers.filter((w) => w.order.t !== 'build' && w.id !== this.m.scout).sort((a, b) => rank(a) - rank(b)).slice(0, n);
   }
 
   // ---------- economía ----------
 
   private weights(): Record<Res, number> {
     const w = this.pl.era === 1
-      ? { comida: 0.5, materiales: 0.45, metal: 0.05 }
-      : this.pl.era === 2 ? { comida: 0.45, materiales: 0.28, metal: 0.27 } : { comida: 0.38, materiales: 0.27, metal: 0.35 };
+      ? { comida: 0.5, materiales: 0.45, metal: 0.05, piedra: 0 }
+      : this.pl.era === 2 ? { comida: 0.43, materiales: 0.27, metal: 0.24, piedra: 0.06 } : { comida: 0.37, materiales: 0.26, metal: 0.34, piedra: 0.03 };
+    if (this.pl.res.piedra > 150) w.piedra = 0;
     // Se corrige según lo que sobra o falta en el depósito.
     for (const r of RESOURCES) {
       if (this.pl.res[r] > 500) w[r] *= 0.4;
       else if (this.pl.res[r] < 80 && w[r] > 0.1) w[r] *= 1.3;
     }
-    const sum = w.comida + w.materiales + w.metal;
+    const sum = RESOURCES.reduce((n, r) => n + w[r], 0);
     for (const r of RESOURCES) w[r] /= sum;
     return w;
   }
@@ -257,10 +277,10 @@ class Bot {
   private economy() {
     const weights = this.weights();
     if (this.pl.civ === 'comuna') {
-      command(this.s, this.p, { t: 'priority', weights: { comida: weights.comida * 100, materiales: weights.materiales * 100, metal: weights.metal * 100 } });
+      command(this.s, this.p, { t: 'priority', weights: { comida: weights.comida * 100, materiales: weights.materiales * 100, metal: weights.metal * 100, piedra: weights.piedra * 100 } });
     }
     const gatherers = this.workers.filter((w) => w.id !== this.m.scout && (w.order.t === 'idle' || workRes(w)));
-    const have = { comida: 0, materiales: 0, metal: 0 };
+    const have = { comida: 0, materiales: 0, metal: 0, piedra: 0 };
     for (const w of gatherers) { const r = workRes(w); if (r) have[r]++; }
     const lacking = () => [...RESOURCES].sort((a, b) => (weights[b] * gatherers.length - have[b]) - (weights[a] * gatherers.length - have[a]));
     const far = gatherers.filter((u) => u.order.t === 'idle' && Math.hypot(u.x - this.home.x, u.y - this.home.y) > 24);
@@ -276,6 +296,12 @@ class Bot {
         if (w) assignTo(this.s, w, need);
       }
     }
+    // Mercado: cambia lo que sobra por lo que falta.
+    if (this.count('mercado') && this.m.turn % 3 === 0) {
+      const [low, , , high] = [...RESOURCES].sort((a, b) => this.pl.res[a] - this.pl.res[b]);
+      const buy = low === 'piedra' ? [...RESOURCES].filter((r) => r !== 'piedra').sort((a, b) => this.pl.res[a] - this.pl.res[b])[0] : low;
+      if (this.pl.res[high] > 450 && this.pl.res[buy] < 120 && marketGain(this.s, this.p, high, buy) >= 40) command(this.s, this.p, { t: 'market', sell: high, buy });
+    }
     // Reparar lo dañado cuando no hay peligro.
     const hurt = this.blds.find((b) => b.done && b.hp < BUILDINGS[b.type].hp * 0.7);
     if (hurt && this.m.mode !== 'defensa' && !this.workers.some((w) => w.order.t === 'build')) {
@@ -285,21 +311,26 @@ class Bot {
   }
 
   private scout() {
-    if (this.workers.length < 7 || (this.s.tick * DT) > 600) return;
-    let u = this.workers.find((w) => w.id === this.m.scout);
+    let u = this.own.find((w): w is Unit => w.kind === 'unit' && w.type === 'explorador');
     if (!u) {
-      if (this.m.scoutAt > 0) return; // un solo explorador por partida
-      u = this.builder(this.home);
-      if (!u) return;
-      this.m.scout = u.id;
-    }
+      if (this.workers.length < 7 || this.s.tick * DT > 600) return;
+      u = this.workers.find((w) => w.id === this.m.scout);
+      if (!u) {
+        if (this.m.scoutAt > 0) return; // un solo trabajador explorador por partida
+        u = this.builder(this.home);
+        if (!u) return;
+        this.m.scout = u.id;
+      }
+    } else if (this.m.scoutAt >= 7) { this.m.scoutAt = 0; }
     const e = this.s.starts[this.enemyP];
+    const h = this.home, q = (a: number, b: number) => ({ x: h.x + (e.x - h.x) * a, y: h.y + (e.y - h.y) * b });
     const route = [
+      ...(u.type === 'explorador' ? [q(0.3, 0), q(0.25, 0.3), q(0, 0.3), q(0.2, 0.7)] : []),
       { x: SIZE / 2, y: SIZE / 2 },
       { x: e.x - Math.sign(e.x - this.home.x) * 9, y: e.y },
       { x: e.x, y: e.y - Math.sign(e.y - this.home.y) * 9 },
     ];
-    if (u.order.t !== 'idle' && this.m.scoutAt > 0) return;
+    if (u.order.t !== 'idle' && (this.m.scoutAt > 0 || u.type === 'explorador')) return;
     const next = route[this.m.scoutAt];
     if (!next) { this.m.scout = 0; return; }
     this.m.scoutAt++;
@@ -343,6 +374,15 @@ class Bot {
     m.attackers = m.attackers.filter((id) => alive.has(id));
     m.raiders = m.raiders.filter((id) => alive.has(id));
 
+    // Ataque que la tropa no puede frenar: suena la campana y todos a cubierto hasta que pase.
+    const weak = this.strength(threats.filter((t) => t.type !== 'trabajador')) > this.strength(this.army) * 1.4 + 2;
+    if (this.cfg.counters > 0 && !m.bell && weak && this.sede && threats.some((t) => distTo(t.x, t.y, this.sede!) < 7)) {
+      if (command(s, p, { t: 'bell' })) m.bell = s.tick;
+    } else if (m.bell && (!threats.length || !weak || (s.tick - m.bell) * DT > 45)) {
+      if (this.blds.some((b) => b.inside.length)) command(s, p, { t: 'bell' });
+      m.bell = 0;
+    }
+
     if (threats.length) {
       m.mode = 'defensa';
       const t = threats[0];
@@ -381,7 +421,7 @@ class Bot {
 
     const pop = this.army.reduce((n, u) => n + UNITS[u.type].pop, 0);
     const wave = Math.min(26, this.cfg.wave + m.waves * this.cfg.waveGrow);
-    const full = popUsed(s, p) >= popCap(s, p) - 2 && popCap(s, p) >= RULES.popMax;
+    const full = popUsed(s, p) >= popCap(s, p) - 2 && popCap(s, p) >= this.s.popMax;
     const late = s.tick * DT > 25 * 60;
     if (s.tick * DT >= this.cfg.firstAttackMin * 60 && (pop >= wave || (full && pop > 0) || (late && pop >= 6))) {
       m.mode = 'ataque';

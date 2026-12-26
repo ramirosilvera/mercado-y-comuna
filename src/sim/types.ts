@@ -1,17 +1,22 @@
-import type { BuildingType, CivId, Res, UnitType, Upgrade } from './data';
+import type { BuildingType, CivId, MapKind, Res, UnitType, Upgrade } from './data';
 
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 /** Orden vigente de una unidad. */
 export type Order =
   | { t: 'idle' }
-  | { t: 'move'; x: number; y: number }
-  | { t: 'amove'; x: number; y: number }
-  | { t: 'attack'; target: number; back?: { x: number; y: number } }
+  | { t: 'move' | 'amove'; x: number; y: number; /** paso del grupo */ v?: number }
+  | { t: 'patrol'; ax: number; ay: number; bx: number; by: number; leg: 0 | 1 }
+  /** `auto`: lo eligió la unidad sola. `then`: qué sigue haciendo después. */
+  | { t: 'attack'; target: number; then?: Order; auto?: { x: number; y: number } }
+  | { t: 'heal'; target: number; then?: Order }
+  | { t: 'garrison'; target: number }
   | { t: 'gather'; tile: number; res: Res }
   | { t: 'farm'; target: number }
   | { t: 'build'; target: number }
   | { t: 'trade'; lonja: number; feria: number; leg: 0 | 1 };
+
+export type Stance = 'agresiva' | 'defensiva' | 'quieta';
 
 export interface Unit {
   id: number; kind: 'unit'; type: UnitType; owner: number; x: number; y: number; hp: number;
@@ -21,6 +26,9 @@ export interface Unit {
   cd: number;
   carry: number; carryRes: Res | null; returning: boolean;
   taskRes: Res | null; taskTime: number; pause: number;
+  stance: Stance;
+  /** Tarea a retomar al salir de un refugio. */
+  resume: Order | null;
 }
 
 export interface Job { t: 'unit' | 'age' | 'upgrade'; id: string; left: number; total: number }
@@ -30,6 +38,8 @@ export interface Building {
   done: boolean; progress: number; queue: Job[];
   rally: { x: number; y: number } | null;
   cd: number; farmer: number;
+  inside: Unit[];
+  leaving?: boolean;
 }
 
 export type Entity = Unit | Building;
@@ -50,12 +60,19 @@ export interface Player {
 }
 
 export interface State {
-  version: 1;
+  version: 2;
+  size: number;
+  kind: MapKind;
+  popMax: number;
+  /** Precio de cada recurso en el mercado (1 = normal). */
+  market: Record<Res, number>;
+  /** Cada 10 s: población, ejército y recolectado de cada bando. */
+  history: number[][];
   seed: number;
   rng: number;
   tick: number;
   nextId: number;
-  /** 0 libre, 1 agua, 2 roca, 3 comida, 4 materiales, 5 metal */
+  /** 0 libre, 1 agua, 2 roca, 3 comida, 4 materiales, 5 metal, 6 piedra */
   tiles: number[];
   amounts: number[];
   ferias: { x: number; y: number }[];

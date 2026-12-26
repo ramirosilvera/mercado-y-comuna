@@ -3,29 +3,36 @@ import buildings from '../../data/buildings.json';
 import rules from '../../data/rules.json';
 import civs from '../../data/civs.json';
 
-export type Res = 'comida' | 'materiales' | 'metal';
-export const RESOURCES: Res[] = ['comida', 'materiales', 'metal'];
+export type Res = 'comida' | 'materiales' | 'metal' | 'piedra';
+export const RESOURCES: Res[] = ['comida', 'materiales', 'metal', 'piedra'];
 export type Cost = Partial<Record<Res, number>>;
-export type UnitType = 'trabajador' | 'milicia' | 'tirador' | 'jinete' | 'artilleria' | 'caravana';
-export type BuildingType = 'sede' | 'vivienda' | 'deposito' | 'granja' | 'cuartel' | 'taller' | 'torre'
+export type UnitType = 'trabajador' | 'milicia' | 'lancero' | 'explorador' | 'tirador' | 'jinete' | 'sanitario' | 'ariete' | 'artilleria' | 'caravana';
+export type BuildingType = 'sede' | 'vivienda' | 'deposito' | 'granja' | 'cuartel' | 'taller' | 'torre' | 'mercado' | 'muralla' | 'puerta'
   | 'manufactura' | 'lonja' | 'comunal' | 'consejo' | 'puesto';
 export type CivId = 'talleres' | 'liga' | 'comuna' | 'vanguardia';
-export type Upgrade = 'herramientas' | 'armas' | 'blindaje';
+export type Upgrade = 'herramientas' | 'carros' | 'armas' | 'punteria' | 'mamposteria' | 'blindaje' | 'herraduras';
+export type MapKind = 'llanura' | 'rios' | 'bosque';
+export type MapSize = 'chico' | 'grande';
 
 export interface UnitDef {
   nombre: string; hp: number; dmg: number; cd: number; range: number; speed: number; sight: number;
   cost: Cost; time: number; pop: number; era: number; at: BuildingType; vs: Record<string, number>;
-  splash?: number; desc: string;
+  splash?: number; pierce?: number; solo?: boolean; heal?: number; desc: string;
 }
 export interface BuildingDef {
   nombre: string; size: number; hp: number; cost: Cost; time: number; era: number; desc: string;
-  pop?: number; drop?: boolean; farm?: boolean; sight?: number; dmg?: number; cd?: number; range?: number; civ?: string;
+  pop?: number; drop?: boolean; farm?: boolean; sight?: number; dmg?: number; cd?: number; range?: number; civ?: string; hold?: number;
 }
 
 export const UNITS = units as unknown as Record<UnitType, UnitDef>;
 export const BUILDINGS = buildings as unknown as Record<BuildingType, BuildingDef>;
-export const RULES = rules;
+export const RULES = rules as unknown as Omit<typeof rules, 'upgrades'> & { upgrades: Record<Upgrade, { nombre: string; era: number; cost: Cost; time: number; desc: string }> };
 export const CIVS = civs;
 export const CIV_IDS: CivId[] = ['talleres', 'liga', 'comuna', 'vanguardia'];
 export const DT = 1 / rules.tickRate;
-export const SIZE = rules.mapSize;
+/** Lado del mapa en juego. Cambia con la partida: cada entrada al motor llama a `useSize`. */
+export let SIZE = 64;
+export const MAX_SIZE = 96;
+export const useSize = (n: number) => { SIZE = n; };
+export const isTroop = (t: UnitType) => t !== 'trabajador' && t !== 'caravana';
+export const isRanged = (t: UnitType) => UNITS[t].range > 2 && !UNITS[t].heal;
