@@ -13,6 +13,19 @@ Humo y fuego en lo dañado, ruinas, cuerpos y flechas clavadas, tocones, agua en
 
 Costo: **C** chico, **M** medio, **G** grande.
 
+### Fase 0. Que la campaña se encuentre (va primero)
+El 27/12/2026 la campaña no aparecía en el menú del usuario. Se comprobó que el APK 2.0.27 y la página privada sí la tienen (botón *Campaña*, al lado de *Jugar*). La causa más probable es una versión anterior abierta: la 2.0.27 salió a las 13:47 UTC y el menú no muestra la versión.
+
+| Detalle | Qué se hace | Costo |
+|---|---|---|
+| Versión a la vista | Número de versión en el menú y en la página de descarga | C |
+| Campaña destacada | Botón grande junto a Jugar, con el avance («0 de 8») y la marca «Nuevo» hasta entrar | C |
+| Actualización de la versión web | Buscar versión nueva también al volver a la app, no solo al abrirla | C |
+| Novedades | Una pantalla corta, una sola vez, después de actualizar | C |
+| Apps instaladas | No usan internet, así que no pueden avisar: se compara el número del menú con el de la página de descarga | C |
+
+Se comprueba con: la prueba de humo mira que el menú tenga *Campaña* y la versión publicada.
+
 ### Fase 1. Reconocer a la facción con los ojos cerrados
 Hoy la voz depende del tipo de unidad: las ocho facciones suenan igual. Solo cambia el lema.
 
