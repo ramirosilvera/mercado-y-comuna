@@ -50,9 +50,10 @@ async function suceso(nombre, kind, semilla, extra) {
 }
 if (que !== 'video') {
   const solo = process.argv[3];
+  if (solo === 'sucesos') { await suceso('incendio', 'bosque', 2, 90); await suceso('crecida', 'rios', 11, 60); await b.close(); process.exit(0); }
   let j = await partida({ semilla: 9, a: 'talleres', c: 'comuna', ticks: 8400, tw: 74 }); await guardar(j.page, 'pueblo'); await pelado(j.page); await j.ctx.close();
   j = await partida({ semilla: 4, a: 'demanda', c: 'huelga', kind: 'seca', ticks: 6000, tw: 66 }); await guardar(j.page, 'seca'); await j.ctx.close();
-  await suceso('incendio', 'bosque', 11, 90); await suceso('crecida', 'rios', 11, 60);
+  await suceso('incendio', 'bosque', 2, 90); await suceso('crecida', 'rios', 11, 60);
   if (solo === 'pueblos') { await b.close(); process.exit(0); }
   j = await choque('destruccion', 'huelga', 84); await j.espera(3200); await guardar(j.page, 'batalla'); await j.ctx.close();
   j = await abrir(b, { width: W, height: H, tactil: false });

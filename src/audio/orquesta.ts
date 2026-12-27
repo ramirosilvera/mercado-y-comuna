@@ -25,7 +25,7 @@ const MOMENTO: Record<Momento, { pulso: number; percusion: number; metales: numb
   batalla: { pulso: 1.22, percusion: 1, metales: 0.8, nervio: 1, oscuro: true, pulsa: false },
   ganando: { pulso: 1.1, percusion: 0.9, metales: 1, nervio: 0.4, oscuro: false, pulsa: true },
   perdiendo: { pulso: 0.88, percusion: 0.25, metales: 0.2, nervio: 0.2, oscuro: true, pulsa: true },
-  final: { pulso: 1.3, percusion: 1, metales: 0.7, nervio: 1, oscuro: true, pulsa: true },
+  final: { pulso: 1.3, percusion: 0.92, metales: 0.66, nervio: 1, oscuro: true, pulsa: true },
 };
 
 /** Doce partes de cuatro compases. En cada una cantan otros y la textura cambia, para que no se note la vuelta. */

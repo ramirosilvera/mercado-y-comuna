@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 export const chromium = pw.chromium;
-export const URL_JUEGO = pathToFileURL('dist/index.html').href;
+export const URL_JUEGO = pathToFileURL(process.env.JUEGO ?? 'dist/index.html').href;
 
 /** Abre el juego y espera a que esté listo. Junta los errores de consola. */
 export async function abrir(browser, { width, height, dpr = 1, tactil = true, hash = '', url = URL_JUEGO }) {
