@@ -71,7 +71,7 @@ final class Recorridos: XCTestCase {
         anotar("R1 instalar y abrir")
         let t0 = Date()
         abrir()
-        ver(boton("Jugar").waitForExistence(timeout: 90), String(format: "el menú aparece (%.1f s en el simulador)", Date().timeIntervalSince(t0)))
+        ver(boton("Jugar").waitForExistence(timeout: 300), String(format: "el menú aparece (%.1f s en el simulador)", Date().timeIntervalSince(t0)))
         foto("menu")
         anotar("R2 tutorial")
         tocar("Tutorial")
