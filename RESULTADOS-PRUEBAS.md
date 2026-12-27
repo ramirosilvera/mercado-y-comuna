@@ -52,3 +52,11 @@ Cada archivo se bajó desde su enlace público y coincidió con el publicado. El
 
 ## Simulador de iPhone
 Menú, pausa al salir, continuar partida, derrota y espectador pasaron. Fallas encontradas y corregidas después: la ayuda de un botón podía quedar pegada, y el jinete del tutorial quedaba tapado por los botones en pantallas chicas. Otras dos fallas eran de la propia prueba (arrastraba desde el cartel y usaba un nombre de facción viejo). Las correcciones están por repetirse en el simulador.
+
+## Versión 2.0.22: ocho facciones y banda sonora
+- Descargas publicadas (flujo «verificar descargas»): enlaces, Windows, Linux y Android, bien.
+- Emulador de Android: recorrido completo sin fallas, incluidas las ocho facciones y el sonido (señal medida).
+- Simulador de iPhone: bien salvo el paso de la muralla, donde la prueba dejó 2 tramos y el tutorial pide 3. Se corrigió la prueba.
+- Corregido: al construir, el juego podía ofrecer un lugar tapado por otro edificio, que después no se podía tocar.
+- Equilibrio: 1.120 partidas, cada facción entre 44% y 55%. Difícil le gana a Fácil el 96% (48 partidas).
+- Sin probar: ningún teléfono real; nadie escuchó todavía el sonido.
