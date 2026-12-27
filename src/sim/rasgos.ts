@@ -20,6 +20,14 @@ export interface Rasgos {
   frena?: (s: State, p: number, b: Building, v: number) => number;
   /** Parte del costo que se paga por cada unidad (1 = todo). */
   costo?: (type: UnitType) => number;
+  /** Parte del costo que se paga por cada mejora. */
+  mejora?: number;
+  /** Cuántas eras antes se abren las mejoras. */
+  adelanto?: number;
+  /** Pasa al terminar una mejora o una era. */
+  progresa?: (s: State, p: number, que: 'era' | 'mejora') => void;
+  /** Cuánto pegan sus tropas (1 = normal). */
+  golpe?: number;
   /** Máximo de un edificio, con el motivo que se muestra. */
   tope?: { type: BuildingType; max: number; motivo: string };
   /** Comisión del mercado, si no es la común. */
@@ -93,6 +101,19 @@ export const RASGOS: Record<CivId, Rasgos> = {
     recolecta: (s, u, _r, _c, m) => m * (enTerreno(s, u.owner, u.x, u.y) ? 1 + CIVS.propiedad.bonus : 1 - CIVS.propiedad.penalty),
     bot: { torres: 1, acopio: 5, edificio: (b) => (b.workers.length >= 10 && b.count('registro') < (b.pl.era > 1 ? 2 : 1) ? 'registro' : null) },
   },
+  destruccion: {
+    mejora: 1 - CIVS.destruccion.descuento,
+    adelanto: 1,
+    produccion: (s, b, v) => (s.tick < s.players[b.owner].impulso ? v * (1 + CIVS.destruccion.impulso) : v),
+    progresa(s, p, que) {
+      s.players[p].impulso = s.tick + CIVS.destruccion.dura / DT;
+      if (que === 'era') for (const e of s.ents) {
+        if (e.owner !== p) continue;
+        if (e.kind === 'unit') { if (isTroop(e.type)) e.vieja = true; } else for (const u of e.inside) if (isTroop(u.type)) u.vieja = true;
+      }
+    },
+    bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('laboratorio') ? 'laboratorio' : null) },
+  },
   comuna: {
     prioridades: true,
     inicio: () => ({ priorities: { comida: 45, materiales: 40, metal: 15, piedra: 0 } }),
@@ -138,6 +159,10 @@ export const RASGOS: Record<CivId, Rasgos> = {
       pl.plan = null;
     },
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('oficina') ? 'oficina' : null), jugada: (b) => { if (!b.pl.plan) command(b.s, b.p, { t: 'plan', meta: metaPosible(b) }); } },
+  },
+  hegemonia: {
+    golpe: 1 - CIVS.hegemonia.flojas,
+    bot: { edificio: (b) => (b.workers.length >= 10 && !b.count('ateneo') ? 'ateneo' : null) },
   },
 };
 

@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { command, unitCost } from '../src/sim/commands';
+import { command, unitCost, upgradeCost, whyNot } from '../src/sim/commands';
 import { avancePlan, bureaucracy, enTerreno, metaDe, radioTerreno } from '../src/sim/rasgos';
 import { gatherMultiplier, productionSpeed, taskCounts, workRes } from '../src/sim/civ';
-import { bloqueDe, CIV_IDS, CIVS, RULES } from '../src/sim/data';
-import { addBuilding, addUnit, createGame, deserialize, serialize } from '../src/sim/state';
+import { bloqueDe, CIV_IDS, CIVS, RULES, UNITS } from '../src/sim/data';
+import { addBuilding, addUnit, createGame, deserialize, popUsed, serialize } from '../src/sim/state';
 import { buildings, game, run, units } from './util';
 
-const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`);
+const near = (a: number, b: number, que = '') => assert.ok(Math.abs(a - b) < 1e-9, `${que} ${a} ≠ ${b}`);
 
 test('La Mano Invisible: bono por grupo, cansancio y rotación', () => {
   const s = game('talleres', 'liga');
@@ -167,10 +167,10 @@ test('Una partida guardada antes de las facciones nuevas carga y sigue', () => {
   const s = game('talleres', 'comuna');
   run(s, 20);
   const vieja = JSON.parse(serialize(s));
-  for (const p of vieja.players) { delete p.plan; delete p.castigo; delete p.stats.obras; }
+  for (const p of vieja.players) { delete p.plan; delete p.castigo; delete p.impulso; delete p.stats.obras; }
   const t = deserialize(JSON.stringify(vieja));
   run(t, 30);
-  assert.ok(t.players.every((p) => p.plan === null && p.castigo === 0 && Number.isFinite(p.stats.obras)));
+  assert.ok(t.players.every((p) => p.plan === null && p.castigo === 0 && p.impulso === 0 && Number.isFinite(p.stats.obras)));
   assert.ok(units(t, 0).length >= 5);
 });
 
@@ -194,7 +194,86 @@ test('Comunistas: el fondo común devuelve parte de cada unidad caída', () => {
   assert.equal(s.players[1].res.comida, antes[1] + Math.round(50 * RULES.bloques.devuelve));
 });
 
-test('Hay tres facciones por bloque, con su historia completa', () => {
-  assert.deepEqual(CIV_IDS.map(bloqueDe), ['mercado', 'mercado', 'mercado', 'comuna', 'comuna', 'comuna']);
+test('La Destrucción Creativa: mejoras más baratas y una era antes, en el Laboratorio', () => {
+  const s = game('destruccion', 'talleres'), C = CIVS.destruccion, pl = s.players[0];
+  const lab = addBuilding(s, 0, 'laboratorio', 14, 14, true), costo = RULES.upgrades.herramientas.cost;
+  Object.assign(pl.res, { comida: 500, materiales: 500, metal: 500, piedra: 500 });
+  assert.deepEqual(upgradeCost(s, 0, 'herramientas'), { comida: Math.round(costo.comida! * (1 - C.descuento)), materiales: Math.round(costo.materiales! * (1 - C.descuento)) });
+  assert.deepEqual(upgradeCost(s, 1, 'herramientas'), costo);
+  assert.ok(whyNot(s, 0, lab, 'upgrade', 'blindaje'), 'las de Máquinas todavía no, en la primera era');
+  assert.ok(command(s, 0, { t: 'upgrade', id: 'herramientas' }));
+  assert.equal(pl.res.materiales, 500 - Math.round(costo.materiales! * (1 - C.descuento)));
+  run(s, RULES.upgrades.herramientas.time + 1);
+  assert.ok(pl.upgrades.includes('herramientas'));
+  const sede = buildings(s, 0, 'sede')[0];
+  near(productionSpeed(s, sede), 1 + C.impulso, 'la mejora da impulso');
+  run(s, C.dura);
+  near(productionSpeed(s, sede), 1, 'el impulso se termina');
+});
+
+test('La Destrucción Creativa: al cambiar de era quedan viejas las tropas, no los trabajadores ni las nuevas', () => {
+  const s = game('destruccion', 'talleres'), a = addUnit(s, 0, 'milicia', 30, 30), b = addUnit(s, 1, 'tirador', 33, 30);
+  s.players[0].res.comida = s.players[0].res.materiales = 1000; s.players[0].explored.fill(1);
+  assert.ok(command(s, 0, { t: 'age' }));
+  a.stance = b.stance = 'quieta'; s.players[1].res.comida = 0; b.x = 60; b.y = 60;
+  run(s, RULES.eras[1].time! + 1);
+  assert.equal(s.players[0].era, 2); assert.equal(a.vieja, true);
+  assert.ok(units(s, 0, 'trabajador').every((u) => !u.vieja));
+  assert.ok(!addUnit(s, 0, 'milicia', 31, 31).vieja);
+  // La misma flecha le saca más a la vieja.
+  const golpe = (vieja: boolean) => { const t = game('destruccion', 'talleres'), u = addUnit(t, 0, 'milicia', 30, 30), q = addUnit(t, 1, 'tirador', 33, 30); u.vieja = vieja; u.stance = 'quieta'; run(t, 1.5); assert.ok(q.hp > 0); return UNITS.milicia.hp - u.hp; };
+  near(golpe(true), golpe(false) / (1 - CIVS.destruccion.vieja), 'aguante');
+});
+
+test('La Hegemonía: el Maestro suma a una unidad rival, que queda sin tareas y de su lado', () => {
+  const s = game('hegemonia', 'talleres'), C = CIVS.hegemonia;
+  const m = addUnit(s, 0, 'maestro', 30, 30), t = addUnit(s, 1, 'milicia', 33, 30); t.stance = 'quieta';
+  const [antes, rival] = [popUsed(s, 0), popUsed(s, 1)];
+  run(s, 1 + C.segundos * 0.6); // un segundo para verla
+  assert.equal(m.order.t, 'convence'); assert.equal(t.owner, 1); assert.ok(t.duda! > 0.4 && t.duda! < 0.8);
+  run(s, C.segundos * 0.5);
+  assert.equal(t.owner, 0); assert.equal(t.order.t, 'idle'); assert.equal(t.duda, undefined);
+  assert.ok(m.cd > C.descanso - 1.5, 'descansa');
+  assert.equal(popUsed(s, 0), antes + 1); assert.equal(popUsed(s, 1), rival - 1);
+  assert.equal(s.players[0].stats.killed, 1); assert.equal(s.players[1].stats.lost, 1);
+  // Y ahora obedece al nuevo dueño, no al anterior.
+  assert.ok(!command(s, 1, { t: 'move', ids: [t.id], x: 40, y: 40 })); assert.ok(command(s, 0, { t: 'move', ids: [t.id], x: 34, y: 34 }));
+});
+
+test('La Hegemonía: dos Maestros tardan la mitad, y la duda se va si callan', () => {
+  const C = CIVS.hegemonia, s = game('hegemonia', 'talleres');
+  addUnit(s, 0, 'maestro', 30, 30); addUnit(s, 0, 'maestro', 30, 31); const t = addUnit(s, 1, 'milicia', 33, 30); t.stance = 'quieta';
+  run(s, 1 + C.segundos * 0.62); assert.equal(t.owner, 0);
+  const z = game('hegemonia', 'talleres'), m = addUnit(z, 0, 'maestro', 30, 30), u = addUnit(z, 1, 'milicia', 33, 30); u.stance = 'quieta'; m.stance = 'quieta';
+  run(z, 1 + C.segundos * 0.7); const d = u.duda!; assert.ok(d > 0.5);
+  command(z, 0, { t: 'move', ids: [m.id], x: 20, y: 30 }); run(z, C.segundos * 2.5);
+  u.x = m.x + 3; u.y = m.y; u.order = { t: 'idle' }; command(z, 0, { t: 'attack', ids: [m.id], target: u.id }); run(z, 0.4);
+  assert.ok((u.duda ?? 0) < 0.2, 'empieza casi de nuevo');
+});
+
+test('La Hegemonía: no convence máquinas, caravanas, edificios ni otros Maestros', () => {
+  const s = game('hegemonia', 'hegemonia'); s.players[0].visible.fill(1); s.players[0].explored.fill(1);
+  const m = addUnit(s, 0, 'maestro', 30, 30);
+  for (const k of ['ariete', 'artilleria', 'caravana', 'maestro'] as const) { const t = addUnit(s, 1, k, 33, 30); assert.ok(!command(s, 0, { t: 'attack', ids: [m.id], target: t.id }), k); s.ents.splice(s.ents.indexOf(t), 1); }
+  assert.ok(!command(s, 0, { t: 'attack', ids: [m.id], target: buildings(s, 1, 'sede')[0].id }));
+});
+
+test('La Hegemonía: el que atacaba, curaba o cargaba deja de hacerlo cuando el blanco cambia de bando', () => {
+  const s = game('hegemonia', 'talleres');
+  const amigo = addUnit(s, 0, 'milicia', 32, 30), t = addUnit(s, 1, 'lancero', 33, 30), medico = addUnit(s, 1, 'sanitario', 34, 30); t.hp = 40;
+  amigo.order = { t: 'attack', target: t.id }; medico.order = { t: 'heal', target: t.id }; t.order = { t: 'attack', target: amigo.id };
+  addUnit(s, 0, 'maestro', 30, 30); t.duda = 0.99; t.dudaEn = s.tick;
+  run(s, 1);
+  assert.equal(t.owner, 0); const hp = t.hp; medico.x = medico.y = 60; medico.order = { t: 'idle' };
+  run(s, 3);
+  assert.equal(t.hp, hp, 'nadie de su bando le sigue pegando ni lo cura el rival'); assert.notEqual(amigo.order.t, 'attack');
+  const w = units(s, 1, 'trabajador')[0]; w.carry = 8; w.carryRes = 'comida'; w.x = 31; w.y = 33; w.duda = 0.999; w.dudaEn = s.tick; const m2 = addUnit(s, 0, 'maestro', 30, 33); command(s, 0, { t: 'attack', ids: [m2.id], target: w.id }); run(s, 0.6);
+  assert.equal(w.owner, 0); assert.equal(w.carry, 0);
+  run(s, 60); // y la partida sigue sin romperse
+  assert.ok(Number.isFinite(s.players[0].res.comida));
+});
+
+test('Hay cuatro facciones por bloque, con su historia completa', () => {
+  assert.deepEqual(CIV_IDS.map(bloqueDe), ['mercado', 'mercado', 'mercado', 'mercado', 'comuna', 'comuna', 'comuna', 'comuna']);
   for (const c of CIV_IDS) for (const k of ['nombre', 'corto', 'lema', 'historia', 'truco', 'debil', 'victoria', 'estilo'] as const) assert.ok(CIVS[c][k].length > 3, `${c}.${k}`);
 });

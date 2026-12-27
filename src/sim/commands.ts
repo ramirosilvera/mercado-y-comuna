@@ -1,5 +1,5 @@
 /** Órdenes: la única forma de influir en la partida. La usan igual el jugador y el bot. */
-import { BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from './data';
+import { BUILDINGS, CIVS, investiga, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from './data';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
 import { elegirMeta, rasgosDe } from './rasgos';
 import { addBuilding, blockedGrid, canAfford, canPlace, pay, popCap, popUsed } from './state';
@@ -45,7 +45,7 @@ export function setOrder(u: Unit, order: Order) {
   u.resume = null;
 }
 
-const FILA: Partial<Record<UnitType, number>> = { tirador: 1, sanitario: 2, ariete: 2, artilleria: 2 };
+const FILA: Partial<Record<UnitType, number>> = { tirador: 1, sanitario: 2, maestro: 2, ariete: 2, artilleria: 2 };
 
 /**
  * Lugar de cada unidad al llegar a (x, y): filas mirando hacia el avance, con la
@@ -85,14 +85,17 @@ export function wallLine(x0: number, y0: number, x1: number, y1: number): { x: n
 
 /** Lo que paga este jugador por una unidad. */
 export function unitCost(s: State, p: number, type: UnitType): Cost {
-  const cost = UNITS[type].cost, k = rasgosDe(s, p).costo?.(type) ?? 1;
-  if (k === 1) return cost;
-  return Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.round(n * k)]));
+  return parte(UNITS[type].cost, rasgosDe(s, p).costo?.(type) ?? 1);
 }
+
+const parte = (cost: Cost, k: number): Cost => (k === 1 ? cost : Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.round(n * k)])));
+/** Lo que paga este jugador por una mejora, y en qué era se le abre. */
+export const upgradeCost = (s: State, p: number, id: Upgrade) => parte(RULES.upgrades[id].cost, rasgosDe(s, p).mejora ?? 1);
+export const upgradeEra = (s: State, p: number, id: Upgrade) => Math.max(1, RULES.upgrades[id].era - (rasgosDe(s, p).adelanto ?? 0));
 
 export function jobCost(s: State, p: number, job: Pick<Job, 't' | 'id'>): Cost {
   if (job.t === 'unit') return unitCost(s, p, job.id as UnitType);
-  if (job.t === 'upgrade') return RULES.upgrades[job.id as Upgrade].cost;
+  if (job.t === 'upgrade') return upgradeCost(s, p, job.id as Upgrade);
   return RULES.eras[s.players[p].era].cost ?? {};
 }
 
@@ -114,9 +117,9 @@ export function whyNot(s: State, p: number, b: Building, t: Job['t'], id: string
     if (pl.era >= RULES.eras.length) return 'Ya estás en la última era';
     if (queuedAnywhere(s, p, 'age')) return 'Ya estás avanzando';
   } else {
-    const def = RULES.upgrades[id as Upgrade];
-    if (b.type !== 'taller') return 'Se investiga en el Taller';
-    if (def.era > pl.era) return `Necesita la era ${RULES.eras[def.era - 1].nombre}`;
+    const era = upgradeEra(s, p, id as Upgrade);
+    if (!investiga(b.type)) return 'Se investiga en el Taller';
+    if (era > pl.era) return `Necesita la era ${RULES.eras[era - 1].nombre}`;
     if (pl.upgrades.includes(id as Upgrade) || queuedAnywhere(s, p, 'upgrade', id)) return 'Ya la tenés';
   }
   if (!canAfford(pl, jobCost(s, p, { t, id }))) return 'No alcanzan los recursos';
@@ -143,6 +146,8 @@ function queue(s: State, p: number, b: Building, t: Job['t'], id: string): boole
   return true;
 }
 
+/** A quién le puede hablar un Maestro: gente, no máquinas ni otros Maestros. */
+export const convencible = (e: Entity): e is Unit => e.kind === 'unit' && !['ariete', 'artilleria', 'caravana', 'maestro'].includes(e.type);
 const canGarrison = (u: Unit) => u.type !== 'caravana' && u.type !== 'ariete' && u.type !== 'artilleria';
 const workOrder = (u: Unit): Order | null => (['gather', 'farm', 'build'].includes(u.order.t) ? u.order : u.resume);
 
@@ -198,6 +203,7 @@ export function command(s: State, p: number, c: Command): boolean {
       if (!target || target.owner === p) return false;
       let n = 0;
       for (const u of units) {
+        if (UNITS[u.type].convence) { if (convencible(target)) { setOrder(u, { t: 'convence', target: target.id }); n++; } continue; }
         if (u.type === 'caravana' || UNITS[u.type].heal || (UNITS[u.type].solo && target.kind === 'unit')) continue;
         setOrder(u, { t: 'attack', target: target.id });
         n++;
@@ -303,7 +309,7 @@ export function command(s: State, p: number, c: Command): boolean {
       return !!b && queue(s, p, b, 'age', 'era');
     }
     case 'upgrade': {
-      const b = s.ents.find((e): e is Building => e.kind === 'building' && e.owner === p && e.type === 'taller' && e.done && e.queue.length < 5);
+      const b = s.ents.find((e): e is Building => e.kind === 'building' && e.owner === p && investiga(e.type) && e.done && e.queue.length < 5 && !whyNot(s, p, e, 'upgrade', c.id));
       return !!b && queue(s, p, b, 'upgrade', c.id);
     }
     case 'cancel': {

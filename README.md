@@ -28,11 +28,16 @@ Murió el rey del Valle, sin herederos. ¿De quién son ahora la tierra, las min
 | **Capitalistas** | La Mano Invisible | Adam Smith | Fábrica: grupos que rinden más y producción rápida |
 | **Capitalistas** | La Ventaja Comparativa | David Ricardo | Comercio: una especialidad y caravanas |
 | **Capitalistas** | La Propiedad Privada | John Locke | Defensa: rinde más cerca de sus edificios, que aguantan más |
+| **Capitalistas** | La Destrucción Creativa | Joseph Schumpeter | Tecnología: mejoras baratas y tempranas; cada era vuelve viejas sus tropas |
 | **Comunistas** | La Conciencia de Clase | Karl Marx | Reparto: la gente se organiza sola por prioridades |
 | **Comunistas** | La Revolución Permanente | León Trotsky | Asalto: tropas baratas y puestos que frenan al rival |
 | **Comunistas** | La Planificación | Yevgueni Preobrazhenski | Metas: elegís una cada 4 minutos y cobrás un premio si llegás |
+| **Comunistas** | La Hegemonía | Antonio Gramsci | Influencia: sus Maestros suman unidades rivales |
 
 Los capitalistas cobran interés por el metal guardado. Los comunistas recuperan parte de lo que costó cada unidad caída.
+
+## Música y sonido
+Todo es propio y se genera en el momento, sin archivos de audio: un tema para el menú, otro para la historia, otro para armar la partida y uno por facción. La música suma instrumentos con cada era y entra en modo batalla al pelear. Hay sonidos para las acciones, las voces de cada unidad, los edificios y los avisos (población llena, tropas a la vista, peligro en la Sede). El botón **Sonido** del menú y de la pausa (o la tecla M) lo apaga; en Opciones se regulan música y efectos por separado.
 
 ## Controles
 | | Dedo | Mouse y teclado |

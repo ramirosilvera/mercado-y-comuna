@@ -6,7 +6,7 @@ const browser = await chromium.launch();
 // Una partida entre bots, adelantada hasta que hay pueblo y tropas.
 const { page, espera, ctx } = await abrir(browser, { width: 1200, height: 630, tactil: false });
 await page.getByRole('button', { name: 'Historia y facciones', exact: true }).click();
-const [mano, puno] = await page.evaluate(() => [...document.querySelectorAll('.comparar .emblema')].filter((_, i) => i === 0 || i === 3).map((e) => e.outerHTML));
+const [mano, puno] = await page.evaluate(() => [...document.querySelectorAll('.comparar .emblema')].filter((_, i) => i === 0 || i === 4).map((e) => e.outerHTML));
 await page.getByRole('button', { name: 'Volver', exact: true }).click();
 await page.evaluate(() => {
   const j = window.juego;

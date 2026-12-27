@@ -1,31 +1,53 @@
 /** Todo el sonido se genera en el momento con WebAudio: efectos, ambiente y música. No hay archivos. */
+import { TEMAS, tocarCompas } from './musica';
+
 let ctx: AudioContext | null = null;
 let efectos = 0.7, musica = 0.4;
 let busE: GainNode, busM: GainNode, ruidoB: AudioBuffer, eco: DelayNode;
 
-export function setVolumen(e: number, m: number) {
-  efectos = e; musica = m;
-  if (ctx) { busE.gain.setTargetAtTime(e, ctx.currentTime, 0.05); busM.gain.setTargetAtTime(m, ctx.currentTime, 0.2); }
+let mudo = false, oido: AnalyserNode | null = null, gesto = 0;
+
+export function setVolumen(e: number, m: number, callado = false) {
+  efectos = e; musica = m; mudo = callado;
+  if (ctx) { busE.gain.setTargetAtTime(mudo ? 0 : e, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(mudo ? 0 : m, ctx.currentTime, mudo ? 0.03 : 0.2); }
 }
 
-/** El navegador solo deja arrancar el audio después de un toque. */
+/** Arma la cadena de salida: efectos y música por separado, con un tope para que nunca sature. */
+function cadena(c: BaseAudioContext) {
+  const tope = c.createDynamicsCompressor(); tope.threshold.value = -14; tope.ratio.value = 6; tope.connect(c.destination);
+  busE = c.createGain(); busE.gain.value = mudo ? 0 : efectos; busE.connect(tope);
+  busM = c.createGain(); busM.gain.value = mudo ? 0 : musica; busM.connect(tope);
+  // Un eco suave le da aire a la música.
+  eco = c.createDelay(1); eco.delayTime.value = 0.31; const vuelta = c.createGain(); vuelta.gain.value = 0.28; const tapa = c.createBiquadFilter(); tapa.type = 'lowpass'; tapa.frequency.value = 1800;
+  eco.connect(tapa).connect(vuelta).connect(eco); vuelta.connect(busM);
+  ruidoB = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = ruidoB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return tope;
+}
+
+/** El navegador solo deja arrancar el audio después de un toque. Se llama en cada gesto: si el sistema lo cortó, lo retoma. */
 export function unlockAudio() {
   try {
+    gesto = performance.now();
     if (!ctx) {
+      // En iPhone, sin esto la web queda muda cuando el interruptor lateral está en silencio.
+      const ses = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (ses) ses.type = 'playback';
       ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-      const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 6; lim.connect(ctx.destination);
-      busE = ctx.createGain(); busE.gain.value = efectos; busE.connect(lim);
-      busM = ctx.createGain(); busM.gain.value = musica; busM.connect(lim);
-      // Un eco suave le da aire a la música.
-      eco = ctx.createDelay(1); eco.delayTime.value = 0.31; const vuelta = ctx.createGain(); vuelta.gain.value = 0.28; const tapa = ctx.createBiquadFilter(); tapa.type = 'lowpass'; tapa.frequency.value = 1800;
-      eco.connect(tapa).connect(vuelta).connect(eco); vuelta.connect(busM);
-      ruidoB = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = ruidoB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const tope = cadena(ctx); oido = ctx.createAnalyser(); oido.fftSize = 2048; tope.connect(oido);
       ambiente(); compas = ctx.currentTime + 0.6; setInterval(tocar, 200);
     }
-    if (ctx.state !== 'running') void ctx.resume();
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   } catch { ctx = null; }
 }
 export const suspendAudio = () => { void ctx?.suspend(); };
+/** Al volver a la app; si el sistema pide un toque, lo retoma el próximo. */
+export const resumeAudio = () => { if (ctx && ctx.state !== 'running') void ctx.resume().catch(() => {}); };
+/** El primer toque también suena, aunque el audio todavía esté arrancando. */
+const suena = () => !!ctx && !mudo && efectos > 0 && (ctx.state === 'running' || performance.now() - gesto < 400);
+/** Para las pruebas: si el audio anda y cuánto está sonando ahora. */
+export function estadoAudio() {
+  const b = new Float32Array(2048); oido?.getFloatTimeDomainData(b);
+  return { tema: sonando, batalla: tension > 0, estado: ctx?.state ?? 'sin arrancar', nivel: b.reduce((a, x) => Math.max(a, Math.abs(x)), 0) };
+}
 
 // ---------- ladrillos ----------
 function salida(vol: number, pan: number, bus: AudioNode) {
@@ -33,19 +55,29 @@ function salida(vol: number, pan: number, bus: AudioNode) {
   if (pan && 'createStereoPanner' in ctx!) { const p = ctx!.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); g.connect(p).connect(bus); } else g.connect(bus);
   return g;
 }
-function tono(f: number, en: number, dur: number, tipo: OscillatorType, vol: number, a: AudioNode, hasta = f, ataque = 0.004) {
+export function tono(f: number, en: number, dur: number, tipo: OscillatorType, vol: number, a: AudioNode, hasta = f, ataque = 0.004) {
   const t = ctx!.currentTime + en, o = ctx!.createOscillator(), g = ctx!.createGain();
   o.type = tipo; o.frequency.setValueAtTime(f, t); if (hasta !== f) o.frequency.exponentialRampToValueAtTime(Math.max(20, hasta), t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   o.connect(g).connect(a); o.start(t); o.stop(t + dur + 0.02);
 }
-function soplo(en: number, dur: number, vol: number, filtro: BiquadFilterType, f: number, q: number, a: AudioNode, hasta = f) {
+export function soplo(en: number, dur: number, vol: number, filtro: BiquadFilterType, f: number, q: number, a: AudioNode, hasta = f) {
   const t = ctx!.currentTime + en, s = ctx!.createBufferSource(), b = ctx!.createBiquadFilter(), g = ctx!.createGain();
   s.buffer = ruidoB; b.type = filtro; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (hasta !== f) b.frequency.exponentialRampToValueAtTime(hasta, t + dur);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(b).connect(g).connect(a); s.start(t, Math.random() * 1.5, dur + 0.02);
 }
 const vario = (n: number) => n * (0.92 + Math.random() * 0.16);
+
+/** Cuánto se refuerza cada sonido para que todos se oigan parejo, también en el parlante de un teléfono (medido con tools/sonidos.mjs). */
+const FUERZA: Record<string, number> = {
+  toque: 5, orden: 5, error: 4, moneda: 2.6, unidad: 1.8, alerta: 1.4, pierde: 1.5,
+  'mapa golpe': 7, 'mapa golpeEdificio': 3.6, 'mapa flecha': 4.5, 'mapa caida': 5.5, 'mapa tala': 4.5, 'mapa mina': 4, 'mapa obra': 5, 'mapa paso': 6, 'mapa rueda': 9, 'mapa cura': 1.8, 'mapa habla': 1.8, 'mapa derrumbe': 1.4,
+  trabajador: 1.9, milicia: 2, lancero: 1.4, sanitario: 1.6, maestro: 1.9, jinete: 1.8, explorador: 1.4,
+  'edificio deposito': 4, 'edificio muralla': 4, 'edificio puerta': 4, 'edificio granja': 1.8, 'edificio mercado': 2.4, 'edificio comunal': 2.4, 'edificio torre': 1.6, 'edificio puesto': 2.6, 'edificio cuartel': 0.7,
+  'lema propiedad': 3.4, 'lema hegemonia': 2.8, 'lema planificacion': 0.7,
+};
+const nivelado = (nombre: string, a: AudioNode) => { const k = FUERZA[nombre] ?? 1; if (k === 1) return a; const g = ctx!.createGain(); g.gain.value = k; g.connect(a); return g; };
 
 // ---------- sonidos de la interfaz ----------
 const SOUNDS = {
@@ -58,17 +90,51 @@ const SOUNDS = {
   alerta: (a: AudioNode) => { for (let i = 0; i < 3; i++) cuerno(294, i * 0.26, 0.24, a); },
   era: (a: AudioNode) => { [294, 370, 440, 587].forEach((f, i) => { cuerno(f, i * 0.17, i === 3 ? 0.9 : 0.24, a); campana(f * 2, i * 0.17, a); }); },
   victoria: (a: AudioNode) => { [294, 294, 370, 440, 587, 440, 587].forEach((f, i) => cuerno(f, [0, 0.16, 0.32, 0.5, 0.68, 0.95, 1.12][i], i === 6 ? 1.4 : 0.22, a)); [0, 0.5, 1.12].forEach((t) => tambor(t, 0.8, a)); },
+  mejora: (a: AudioNode) => { yunque(0, a); yunque(0.16, a); [523, 659, 784, 1047].forEach((f, i) => campana(f, 0.3 + i * 0.08, a)); },
+  // pantallas
+  volver: (a: AudioNode) => { madera(0, a, 260); madera(0.07, a, 200); },
+  pantalla: (a: AudioNode) => { papel(0, a); campana(587, 0.08, a, 0.5); },
+  inicio: (a: AudioNode) => { [0, 0.18, 0.3].forEach((t, i) => tambor(t, 0.6 + i * 0.2, a)); cuerno(220, 0.34, 0.22, a); cuerno(294, 0.56, 0.7, a); },
+  // acciones
+  'juntar-comida': (a: AudioNode) => { for (const t of [0, 0.12]) soplo(t, 0.14, 0.2, 'bandpass', 3000, 0.8, a, 1500); contesta(150, true, 0.14, a); },
+  'juntar-materiales': (a: AudioNode) => { madera(0, a, 300); madera(0.15, a, 260); contesta(145, true, 0.2, a); },
+  'juntar-metal': (a: AudioNode) => { yunque(0, a); contesta(150, true, 0.16, a); },
+  'juntar-piedra': (a: AudioNode) => { PIEDRA(a); contesta(132, true, 0.16, a); },
+  ataque: (a: AudioNode) => { acero(0, a); for (const [f, t] of [[140, 0.05], [165, 0.08], [118, 0.1]]) vocal(f, 'a', t, 0.35, 0.22, a, f * 1.3); },
+  fila: (a: AudioNode) => { madera(0, a, 420); campana(784, 0.06, a, 0.6); },
+  investiga: (a: AudioNode) => { papel(0, a); yunque(0.18, a); },
+  subirEra: (a: AudioNode) => { [147, 196, 220].forEach((f, i) => cuerno(f, i * 0.16, 0.5, a, 0.8)); tambor(0, 0.7, a); },
+  cancelar: (a: AudioNode) => { tono(330, 0, 0.1, 'triangle', 0.22, a, 262); tono(247, 0.09, 0.16, 'triangle', 0.22, a, 175); },
+  rebato: (a: AudioNode) => { for (let i = 0; i < 5; i++) campana(i % 2 ? 660 : 880, i * 0.17, a); },
+  porton: (a: AudioNode) => { tono(90, 0, 0.3, 'sawtooth', 0.09, a, 130); madera(0.28, a, 120); },
+  bandera: (a: AudioNode) => { soplo(0, 0.25, 0.2, 'bandpass', 900, 1, a, 2200); madera(0.22, a, 180); },
+  marcar: (a: AudioNode) => { madera(0, a, 240); madera(0.09, a, 300); madera(0.18, a, 360); },
+  actitud: (a: AudioNode) => { acero(0, a); tambor(0.1, 0.4, a); },
+  comercio: (a: AudioNode) => { monedas(0, 4, a); madera(0.26, a, 200); },
+  silbato: (a: AudioNode) => { tono(2100, 0, 0.14, 'sine', 0.14, a, 2500); tono(2100, 0.2, 0.3, 'sine', 0.14, a, 2600); },
+  asamblea: (a: AudioNode) => { for (let i = 0; i < 6; i++) vocal(115 + Math.random() * 120, 'aoe'[i % 3], Math.random() * 0.2, 0.22, 0.12, a); madera(0.34, a, 200); },
+  meta: (a: AudioNode) => { papel(0, a); campana(523, 0.1, a, 0.7); campana(659, 0.22, a, 0.7); },
+  // momentos
+  llamado: (a: AudioNode) => { cuerno(196, 0, 0.18, a); cuerno(262, 0.2, 0.55, a); tambor(0, 0.9, a); tambor(0.2, 0.9, a); },
+  rivalEra: (a: AudioNode) => { cuerno(147, 0, 0.4, a, 0.55); cuerno(139, 0.42, 0.8, a, 0.55); },
+  avistado: (a: AudioNode) => { cuerno(330, 0, 0.14, a, 0.8); cuerno(330, 0.18, 0.14, a, 0.8); cuerno(440, 0.36, 0.4, a, 0.8); },
+  lleno: (a: AudioNode) => { campana(440, 0, a, 0.8); campana(330, 0.2, a, 0.8); },
+  peligro: (a: AudioNode) => { for (const t of [0, 0.18, 0.75, 0.93]) tambor(t, 0.8, a); },
+  quedaPoco: (a: AudioNode) => { for (let i = 0; i < 4; i++) campana(392, i * 0.45, a); },
+  moneda: (a: AudioNode) => { monedas(0, 3, a); },
+  suma: (a: AudioNode) => { [294, 370, 440].forEach((f) => coro(f, 0, 1.1, 0.09, a)); campana(880, 0.25, a); campana(1175, 0.42, a); },
+  pierde: (a: AudioNode) => { coro(330, 0, 0.35, 0.12, a, 247); coro(247, 0.3, 0.7, 0.12, a, 185); },
   derrota: (a: AudioNode) => { [294, 262, 220, 175].forEach((f, i) => cuerno(f, i * 0.34, i === 3 ? 1.5 : 0.4, a)); tambor(1.02, 0.7, a); },
 };
-function campana(f: number, en: number, a: AudioNode) { for (const [m, v, d] of [[1, 0.2, 0.7], [2.76, 0.07, 0.35], [5.4, 0.03, 0.18]]) tono(f * m, en, d, 'sine', v, a); }
-function cuerno(f: number, en: number, dur: number, a: AudioNode) {
+export function campana(f: number, en: number, a: AudioNode, k = 1) { for (const [m, v, d] of [[1, 0.2, 0.7], [2.76, 0.07, 0.35], [5.4, 0.03, 0.18]]) tono(f * m, en, d, 'sine', v * k, a); }
+export function cuerno(f: number, en: number, dur: number, a: AudioNode, k = 1) {
   const t = ctx!.currentTime + en, o = ctx!.createOscillator(), o2 = ctx!.createOscillator(), b = ctx!.createBiquadFilter(), g = ctx!.createGain();
   o.type = o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * 1.006; b.type = 'lowpass'; b.frequency.setValueAtTime(400, t); b.frequency.linearRampToValueAtTime(f * 4, t + 0.07); b.frequency.linearRampToValueAtTime(f * 2, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.04); g.gain.setValueAtTime(0.13, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13 * k, t + 0.04); g.gain.setValueAtTime(0.13 * k, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur);
   o.connect(b); o2.connect(b); b.connect(g).connect(a); for (const x of [o, o2]) { x.start(t); x.stop(t + dur + 0.05); }
 }
 function tambor(en: number, v: number, a: AudioNode) { tono(vario(120), en, 0.32, 'sine', 0.55 * v, a, 48); soplo(en, 0.05, 0.12 * v, 'lowpass', 900, 0.5, a); }
-export const play = (name: keyof typeof SOUNDS) => { if (ctx?.state === 'running' && efectos > 0) SOUNDS[name](busE); };
+export const play = (name: keyof typeof SOUNDS) => { if (suena()) SOUNDS[name](nivelado(name, busE)); };
 
 // ---------- sonidos del mapa ----------
 const MAPA: Record<string, [cada: number, hacer: (a: AudioNode) => void]> = {
@@ -81,57 +147,183 @@ const MAPA: Record<string, [cada: number, hacer: (a: AudioNode) => void]> = {
   tala: [0.11, (a) => { tono(vario(310), 0, 0.06, 'triangle', 0.2, a, 180); soplo(0, 0.05, 0.16, 'bandpass', 1500, 1.4, a); }],
   mina: [0.12, (a) => { tono(vario(1750), 0, 0.09, 'sine', 0.09, a); soplo(0, 0.035, 0.16, 'highpass', 2800, 0.7, a); }],
   obra: [0.13, (a) => { tono(vario(240), 0, 0.07, 'triangle', 0.18, a, 160); soplo(0, 0.03, 0.12, 'bandpass', 1200, 1.2, a); }],
+  habla: [0.5, (a) => { const f = vario(125); for (let i = 0; i < 4; i++) vocal(f * (1 + Math.random() * 0.25), 'aeiou'[Math.floor(Math.random() * 5)], i * 0.15, 0.13, 0.3, a); }],
+  suma: [0.2, (a) => SOUNDS.suma(a)],
+  paso: [0.24, (a) => { for (const t of [0, 0.05, 0.09]) soplo(t + Math.random() * 0.02, 0.07, 0.13, 'lowpass', 420, 0.8, a); }],
+  galope: [0.3, (a) => { for (const t of [0, 0.08, 0.16]) casco(t, a); }],
+  rueda: [0.5, (a) => { tono(vario(95), 0, 0.3, 'sawtooth', 0.05, a, 120); soplo(0, 0.3, 0.1, 'bandpass', 700, 3, a); }],
   cura: [0.4, (a) => { campana(vario(988), 0, a); }],
 };
+
+// ---------- voces, oficios y edificios ----------
+const VOCAL: Record<string, [number, number]> = { a: [800, 1250], e: [480, 1900], i: [310, 2250], o: [500, 880], u: [340, 680] };
+/** Una vocal cantada o dicha: un zumbido que pasa por las dos resonancias de la boca. Nadie dice palabras. */
+export function vocal(f: number, v: string, en: number, dur: number, vol: number, a: AudioNode, hasta = f * 0.92) {
+  const t = ctx!.currentTime + en, o = ctx!.createOscillator(), g = ctx!.createGain();
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(hasta, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.05, dur * 0.3)); g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  for (const [i, F] of VOCAL[v].entries()) { const b = ctx!.createBiquadFilter(), n = ctx!.createGain(); b.type = 'bandpass'; b.frequency.value = F; b.Q.value = 7; n.gain.value = i ? 0.6 : 1.3; o.connect(b).connect(n).connect(g); }
+  g.connect(a); o.start(t); o.stop(t + dur + 0.02);
+}
+export const coro = (f: number, en: number, dur: number, vol: number, a: AudioNode, hasta = f) => { for (const d of [0.994, 1, 1.007]) vocal(f * d, 'o', en, dur, vol * 1.6, a, hasta * d); };
+const casco = (en: number, a: AudioNode) => { tono(vario(210), en, 0.05, 'triangle', 0.2, a, 110); soplo(en, 0.04, 0.12, 'bandpass', 900, 1.5, a); };
+const yunque = (en: number, a: AudioNode) => { const f = vario(1650); tono(f, en, 0.5, 'sine', 0.13, a); tono(f * 1.48, en, 0.35, 'sine', 0.08, a); tono(f * 2.61, en, 0.2, 'sine', 0.05, a); soplo(en, 0.03, 0.2, 'highpass', 3000, 0.7, a); };
+const acero = (en: number, a: AudioNode) => { const f = vario(2100); tono(f, en, 0.45, 'sine', 0.07, a, f * 1.02); tono(f * 1.53, en, 0.3, 'sine', 0.05, a); soplo(en, 0.18, 0.12, 'bandpass', 4200, 4, a, 6500); };
+const madera = (en: number, a: AudioNode, f = 300) => { tono(vario(f), en, 0.08, 'triangle', 0.3, a, f * 0.6); soplo(en, 0.03, 0.14, 'bandpass', 1300, 1.4, a); };
+const monedas = (en: number, n: number, a: AudioNode) => { for (let i = 0; i < n; i++) { const f = 2900 + Math.random() * 1700; tono(f, en + i * 0.055, 0.16, 'sine', 0.07, a); tono(f * 1.62, en + i * 0.055, 0.09, 'sine', 0.03, a); } };
+const papel = (en: number, a: AudioNode) => soplo(en, 0.2, 0.16, 'highpass', 2600, 0.6, a, 5200);
+/** Contesta: al elegirla pregunta (sube) y con una orden asiente (baja). */
+function contesta(f: number, orden: boolean, en: number, a: AudioNode) {
+  const p = vario(f);
+  if (orden) { vocal(p * 1.12, 'a', en, 0.1, 0.3, a); vocal(p, 'a', en + 0.13, 0.17, 0.34, a, p * 0.8); } else vocal(p, Math.random() < 0.5 ? 'i' : 'e', en, 0.2, 0.32, a, p * 1.35);
+}
+const OFICIO: Record<string, (a: AudioNode, orden: boolean) => void> = {
+  trabajador: (a, o) => { madera(0, a, 340); contesta(150, o, 0.07, a); },
+  milicia: (a, o) => { acero(0, a); contesta(118, o, 0.08, a); },
+  lancero: (a, o) => { madera(0, a, 170); madera(0.09, a, 150); contesta(108, o, 0.14, a); },
+  tirador: (a, o) => { tono(vario(150), 0, 0.22, 'sawtooth', 0.06, a, 260); madera(0.18, a, 420); contesta(138, o, 0.22, a); },
+  sanitario: (a, o) => { campana(1175, 0, a); contesta(205, o, 0.1, a); },
+  maestro: (a, o) => { papel(0, a); contesta(132, o, 0.12, a); if (o) vocal(vario(120), 'o', 0.46, 0.2, 0.3, a); },
+  jinete: (a, o) => { for (const t of [0, 0.08, 0.16]) casco(t, a); if (!o) relincho(0.2, a); },
+  explorador: (a, o) => { for (const t of [0, 0.07, 0.14, 0.24, 0.31]) casco(t, a); if (o) return; contesta(165, o, 0.36, a); },
+  ariete: (a) => { tono(80, 0, 0.45, 'sawtooth', 0.1, a, 115); madera(0.3, a, 120); },
+  artilleria: (a) => { yunque(0, a); tono(70, 0.06, 0.3, 'sine', 0.4, a, 45); },
+  caravana: (a) => { monedas(0, 3, a); casco(0.12, a); casco(0.24, a); },
+};
+function relincho(en: number, a: AudioNode) { const t = ctx!.currentTime + en, o = ctx!.createOscillator(), l = ctx!.createOscillator(), lg = ctx!.createGain(), g = ctx!.createGain(), b = ctx!.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(700, t); o.frequency.linearRampToValueAtTime(980, t + 0.1); o.frequency.exponentialRampToValueAtTime(380, t + 0.55); l.frequency.value = 17; lg.gain.value = 70; l.connect(lg).connect(o.frequency); b.type = 'bandpass'; b.frequency.value = 1500; b.Q.value = 1; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55); o.connect(b).connect(g).connect(a); for (const x of [o, l]) { x.start(t); x.stop(t + 0.6); } }
+const PIEDRA = (a: AudioNode) => { soplo(0, 0.14, 0.32, 'lowpass', 700, 0.8, a); tono(95, 0, 0.14, 'triangle', 0.3, a, 60); };
+const EDIFICIO: Record<string, (a: AudioNode) => void> = {
+  sede: (a) => { for (const [m, v, d] of [[1, 0.3, 1.6], [2.02, 0.14, 1.1], [2.98, 0.08, 0.7], [4.1, 0.04, 0.4]]) tono(196 * m, 0, d, 'sine', v, a); },
+  vivienda: (a) => { madera(0, a, 230); madera(0.12, a, 230); },
+  granja: (a) => { for (const t of [0, 0.16]) soplo(t, 0.15, 0.2, 'bandpass', 3200, 0.8, a, 1700); },
+  deposito: (a) => { madera(0, a, 140); soplo(0.03, 0.15, 0.2, 'lowpass', 600, 0.7, a); },
+  cuartel: (a) => { for (const [t, v] of [[0, 0.9], [0.14, 0.5], [0.21, 0.5], [0.3, 1]]) tambor(t, v, a); },
+  torre: (a) => { cuerno(220, 0, 0.35, a); },
+  taller: (a) => { yunque(0, a); yunque(0.2, a); },
+  mercado: (a) => { monedas(0, 5, a); },
+  muralla: PIEDRA, puerta: (a) => { tono(90, 0, 0.35, 'sawtooth', 0.09, a, 130); PIEDRA(a); },
+  manufactura: (a) => { soplo(0, 0.4, 0.22, 'highpass', 2200, 0.7, a, 900); yunque(0.18, a); },
+  lonja: (a) => { cuerno(147, 0, 0.4, a); monedas(0.3, 3, a); },
+  registro: (a) => { monedas(0, 2, a); papel(0.1, a); madera(0.32, a, 150); },
+  laboratorio: (a) => { for (let i = 0; i < 6; i++) tono(300 + Math.random() * 500, i * 0.07, 0.09, 'sine', 0.2, a, 900 + Math.random() * 600); },
+  comunal: (a) => { for (let i = 0; i < 5; i++) vocal(110 + Math.random() * 130, 'aeo'[i % 3], Math.random() * 0.25, 0.25, 0.14, a); },
+  consejo: (a) => { madera(0, a, 200); madera(0.16, a, 200); madera(0.32, a, 170); },
+  puesto: (a) => { tambor(0, 0.8, a); soplo(0.05, 0.5, 0.18, 'bandpass', 500, 0.8, a, 1200); },
+  oficina: (a) => { papel(0, a); madera(0.22, a, 130); campana(1568, 0.34, a); },
+  ateneo: (a) => { papel(0, a); papel(0.2, a); campana(659, 0.36, a); },
+};
+const previoVoz = { t: 0 };
+const espaciado = () => { const t = performance.now(); if (t - previoVoz.t < 130) return false; previoVoz.t = t; return true; };
+/** La unidad contesta con el sonido de su oficio. */
+export const voz = (tipo: string, orden: boolean) => { if (suena() && espaciado()) (OFICIO[tipo] ?? SOUNDS.toque)(nivelado(tipo, busE), orden); };
+export const edificioSuena = (tipo: string) => { if (suena() && espaciado()) (EDIFICIO[tipo] ?? SOUNDS.toque)(nivelado(`edificio ${tipo}`, busE)); };
+
+const DORICA = [0, 2, 3, 5, 7, 9, 10];
+const nota = (g: number) => 146.83 * 2 ** (Math.floor(g / 7) + DORICA[((g % 7) + 7) % 7] / 12);
+
+// ---------- la melodía de cada facción (todas propias): [grado de la escala, cuánto dura] ----------
+type Timbre = (f: number, en: number, dur: number, a: AudioNode) => void;
+const clave_: Timbre = (f, en, _d, a) => { tono(f, en, 0.5, 'sawtooth', 0.07, a); tono(f * 2, en, 0.3, 'square', 0.025, a); };
+const caja_: Timbre = (f, en, _d, a) => campana(f * 2, en, a);
+const LEMA: Record<string, { paso: number; notas: [number, number][]; con: Timbre; ritmo?: number[] }> = {
+  talleres: { paso: 0.17, con: caja_, notas: [[7, 1], [9, 1], [11, 1], [9, 1], [12, 1], [11, 1], [14, 3]] },
+  liga: { paso: 0.2, con: (f, en, d, a) => cuerno(f, en, d, a), notas: [[4, 1.5], [7, 0.5], [7, 1], [9, 1.5], [8, 0.5], [7, 1], [11, 3]] },
+  propiedad: { paso: 0.15, con: clave_, notas: [[11, 1], [10, 1], [11, 1], [9, 1], [7, 1], [8, 1], [9, 1], [7, 3]] },
+  destruccion: { paso: 0.1, con: (f, en, d, a) => { tono(f, en, d + 0.1, 'square', 0.05, a); tono(f * 1.005, en, d + 0.1, 'sawtooth', 0.04, a); }, notas: [[4, 1], [7, 1], [9, 1], [11, 1], [8, 1], [11, 1], [13, 1], [15, 1], [14, 4]], ritmo: [0, 4, 8] },
+  comuna: { paso: 0.26, con: (f, en, d, a) => coro(f, en, d, 0.13, a), notas: [[4, 1], [4, 1], [6, 1], [7, 2], [6, 1], [8, 1], [7, 3]] },
+  vanguardia: { paso: 0.16, con: (f, en, d, a) => cuerno(f, en, d, a), notas: [[7, 1], [7, 1], [10, 2], [9, 1], [10, 1], [11, 4]], ritmo: [0, 1, 2, 4, 5, 6] },
+  planificacion: { paso: 0.2, con: (f, en, d, a) => { tono(f, en, d * 0.9, 'triangle', 0.17, a); tono(f / 2, en, d * 0.9, 'sine', 0.14, a); }, notas: [[4, 1], [5, 1], [6, 1], [7, 1], [6, 1], [7, 1], [8, 1], [9, 1], [11, 3]], ritmo: [0, 2, 4, 6, 8] },
+  hegemonia: { paso: 0.24, con: (f, en, d, a) => { vocal(f / 2, 'a', en, d * 1.05, 0.16, a, f / 2); tono(f, en, 0.7, 'triangle', 0.1, a); }, notas: [[7, 1], [8, 0.5], [9, 1.5], [6, 1], [7, 1], [4, 1], [7, 3]] },
+};
+function lemaEn(civ: string, a: AudioNode, en: number) {
+  const L = LEMA[civ]; if (!L) return; let t = en;
+  for (const [g, d] of L.notas) { L.con(nota(g) * (L.con === caja_ ? 1 : 2), t, d * L.paso, a); t += d * L.paso; }
+  for (const i of L.ritmo ?? []) tambor(en + i * L.paso, 0.45, a);
+}
+/** Suena al empezar la partida, al cambiar de era y al ganar. */
+export const lema = (civ: string, en = 0) => { if (suena()) lemaEn(civ, nivelado(`lema ${civ}`, busE), en); };
+
 const previo: Record<string, number> = {}; let voces = 0;
 /** Suena según la distancia y el costado de la pantalla en el que pasa. */
 export function eventoSonoro(tipo: string, vol: number, pan: number) {
-  const m = MAPA[tipo]; if (!m || !ctx || ctx.state !== 'running' || efectos <= 0) return;
+  const m = MAPA[tipo]; if (!m || !ctx || ctx.state !== 'running' || mudo || efectos <= 0) return;
   const t = ctx.currentTime; if (t - (previo[tipo] ?? 0) < m[0] || voces > 14) return;
-  previo[tipo] = t; voces++; setTimeout(() => { voces--; }, 350); m[1](salida(vol * 0.8, pan, busE));
+  previo[tipo] = t; voces++; setTimeout(() => { voces--; }, 350); m[1](nivelado(`mapa ${tipo}`, salida(vol * 0.8, pan, busE)));
 }
 
 // ---------- ambiente ----------
+let agua: GainNode | null = null;
+/** Cuánta agua hay a la vista, de 0 a 1. */
+export const paisaje = (cuanta: number) => { if (ctx && agua) agua.gain.setTargetAtTime(Math.min(1, cuanta) * 0.14, ctx.currentTime, 0.6); };
 function ambiente() {
   // Viento: ruido grave que va y viene.
   const s = ctx!.createBufferSource(), b = ctx!.createBiquadFilter(), g = ctx!.createGain(), l = ctx!.createOscillator(), lg = ctx!.createGain();
   s.buffer = ruidoB; s.loop = true; b.type = 'bandpass'; b.frequency.value = 420; b.Q.value = 0.6; g.gain.value = 0.035; l.frequency.value = 0.09; lg.gain.value = 0.02;
   l.connect(lg).connect(g.gain); s.connect(b).connect(g).connect(busM); s.start(); l.start();
+  // Agua: se oye cuando hay río o laguna a la vista.
+  const w = ctx!.createBufferSource(), wb = ctx!.createBiquadFilter(), wl = ctx!.createOscillator(), wg = ctx!.createGain();
+  w.buffer = ruidoB; w.loop = true; w.playbackRate.value = 0.7; wb.type = 'bandpass'; wb.frequency.value = 950; wb.Q.value = 0.9; wl.frequency.value = 0.31; wg.gain.value = 320; wl.connect(wg).connect(wb.frequency);
+  agua = ctx!.createGain(); agua.gain.value = 0; w.connect(wb).connect(agua).connect(busM); w.start(); wl.start();
 }
 function pajaro() {
   const a = salida(0.5, Math.random() * 1.4 - 0.7, busM), f = 2400 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4);
   for (let i = 0; i < n; i++) tono(f * (1 + Math.random() * 0.2), i * 0.13, 0.08, 'sine', 0.05, a, f * (0.8 + Math.random() * 0.5));
 }
 
-// ---------- música: improvisa sobre una escala y una rueda de acordes ----------
-const RE = 146.83, MODO = [0, 2, 3, 5, 7, 9, 10], RUEDAS = [[0, 6, 3, 4], [0, 3, 6, 0], [0, 2, 6, 4], [3, 0, 6, 0]];
-let compas = 0, n = 0, rueda = RUEDAS[0], grado = 7, tension = 0, silencio = 0;
-const nota = (g: number) => RE * 2 ** (Math.floor(g / 7) + MODO[((g % 7) + 7) % 7] / 12);
-export const musicaDeBatalla = () => { tension = 14; };
-function pulsar(f: number, en: number, v: number, d = 1.1) {
-  const a = ctx!.createGain(); a.gain.value = 1; a.connect(busM); a.connect(eco);
-  tono(f, en, d, 'triangle', v, a, f, 0.006); tono(f * 2.003, en, d * 0.5, 'sine', v * 0.35, a, f * 2.003, 0.004); soplo(en, 0.02, v * 0.3, 'bandpass', 2600, 1, a);
-}
+// ---------- la banda sonora ----------
+export interface Escena_ { tema: string; era?: number; /** Volumen de la música en esta pantalla. */ suave?: number }
+let pedido: Escena_ = { tema: 'menu', era: 2 }, sonando = '', pista: GainNode | null = null, compas = 0, n = 0, tension = 0, habia = false;
+/** Cada pantalla o momento dice qué quiere oír; si cambia el tema, uno se funde en el otro. */
+export function ambientar(e: Escena_) { pedido = e; if (pista && ctx && e.tema === sonando) pista.gain.setTargetAtTime(e.suave ?? 1, ctx.currentTime, 0.4); }
+/** Hay pelea: entran los tambores por un rato. */
+export const musicaDeBatalla = () => { tension = 5; };
+export const hayBatalla = () => tension > 0;
 function tocar() {
-  if (!ctx || ctx.state !== 'running' || musica <= 0) { if (ctx) compas = ctx.currentTime + 0.3; return; }
-  while (compas < ctx.currentTime + 0.5) {
-    const batalla = tension > 0, p = batalla ? 0.2 : 0.29, en = compas - ctx.currentTime;
-    if (n % 4 === 0 && Math.random() < 0.8) rueda = RUEDAS[Math.floor(Math.random() * RUEDAS.length)];
-    // Cada tanto calla y deja el ambiente solo.
-    if (!batalla && silencio > 0) { silencio--; if (Math.random() < 0.6) pajaro(); }
-    else {
-      const ac = rueda[n % 4];
-      for (const [g, v] of [[ac - 7, 0.1], [ac - 3, 0.06]]) { const o = ctx.createGain(); o.connect(busM); tono(nota(g), en, p * 8.4, 'sawtooth', v * 0.16, o, nota(g), 0.5); tono(nota(g), en, p * 8.4, 'sine', v, o, nota(g), 0.4); }
-      [0, 2, 4, 7, 4, 2, 4, 2].forEach((d, i) => { if (Math.random() < (batalla ? 0.95 : 0.7)) pulsar(nota(ac + d), en + i * p, 0.075); });
-      if (Math.random() < 0.75) for (let i = 0; i < 8; i += Math.random() < 0.45 ? 1 : 2) {
-        grado += Math.floor(Math.random() * 5) - 2; if (i === 0) grado = 7 + ac + [0, 2, 4][Math.floor(Math.random() * 3)]; grado = Math.max(6, Math.min(16, grado));
-        if (Math.random() < 0.8) pulsar(nota(grado), en + i * p, 0.13, 1.5);
-      }
-      if (batalla) for (const [i, v] of [[0, 1], [2, 0.4], [3, 0.6], [4, 0.9], [6, 0.6], [7, 0.5]]) tambor(en + i * p, v * 0.5, busM);
-      else if (n % 8 >= 4) for (const i of [0, 3, 6]) tambor(en + i * p, 0.22, busM);
-      if (!batalla && n % 24 === 23) silencio = 7;
-      if (!batalla && Math.random() < 0.12) pajaro();
-    }
-    tension--; n++; compas += p * 8;
+  if (!ctx || ctx.state !== 'running' || mudo || musica <= 0) { if (ctx) compas = ctx.currentTime + 0.25; return; }
+  const t = ctx.currentTime;
+  if (pedido.tema !== sonando) {
+    const vieja = pista; if (vieja) { vieja.gain.setTargetAtTime(0, t, 0.35); setTimeout(() => vieja.disconnect(), 2500); }
+    sonando = pedido.tema; pista = ctx.createGain(); pista.gain.value = 0.0001; pista.gain.setTargetAtTime(pedido.suave ?? 1, t, 0.3);
+    pista.connect(busM); const lejos = ctx.createGain(); lejos.gain.value = 0.35; pista.connect(lejos).connect(eco);
+    n = 0; compas = t + 0.15; tension = 0; habia = false;
   }
+  const T = TEMAS[sonando]; if (!T || !pista) return;
+  while (compas < t + 0.6) {
+    const batalla = tension > 0;
+    // Al empezar la pelea, un llamado; al terminar, se vuelve a la calma desde el principio de la frase.
+    if (batalla !== habia) { habia = batalla; if (batalla) SOUNDS.llamado(busE); n -= n % 4; }
+    compas += tocarCompas(T, n, { era: pedido.era ?? 1, batalla }, compas - t, pista);
+    if (!batalla && Math.random() < 0.16) pajaro();
+    tension--; n++;
+  }
+}
+
+// ---------- prueba: cada sonido se genera fuera de línea y se mide ----------
+export async function medirSonidos() {
+  const vivo = { ctx, busE, busM, ruidoB, eco, efectos, musica, mudo }, sale: { nombre: string; pico: number; rms: number; dura: number }[] = [];
+  const todos: [string, (a: AudioNode) => void][] = [
+    ...Object.entries(SOUNDS).map(([k, f]) => [k, f] as [string, (a: AudioNode) => void]), ...Object.entries(MAPA).map(([k, m]) => [`mapa ${k}`, m[1]] as [string, (a: AudioNode) => void]),
+    ...Object.entries(OFICIO).flatMap(([k, f]) => [false, true].map((o) => [`${k} ${o ? 'ordena' : 'elige'}`, (a: AudioNode) => f(a, o)] as [string, (a: AudioNode) => void])),
+    ...Object.entries(EDIFICIO).map(([k, f]) => [`edificio ${k}`, f] as [string, (a: AudioNode) => void]), ...Object.keys(LEMA).map((k) => [`lema ${k}`, (a: AudioNode) => lemaEn(k, a, 0)] as [string, (a: AudioNode) => void])];
+  for (const [nombre, hacer] of todos) {
+    const c = new OfflineAudioContext(1, 22050 * 3.5, 22050);
+    ctx = c as unknown as AudioContext; efectos = 1; musica = 1; mudo = false;
+    try { cadena(c); hacer(nivelado(nombre.replace(/ (elige|ordena)$/, ''), busE)); } finally { ({ ctx, busE, busM, ruidoB, eco, efectos, musica, mudo } = vivo); }
+    const d = (await c.startRendering()).getChannelData(0); let pico = 0, suma = 0, fin = 0;
+    for (let i = 0; i < d.length; i++) { const x = Math.abs(d[i]); if (x > pico) pico = x; suma += x * x; if (x > 0.004) fin = i; }
+    sale.push({ nombre, pico: +pico.toFixed(3), rms: +Math.sqrt(suma / Math.max(1, fin)).toFixed(4), dura: +(fin / 22050).toFixed(2) });
+  }
+  return sale;
+}
+export const TIENEN_SONIDO = { unidades: Object.keys(OFICIO), edificios: Object.keys(EDIFICIO), facciones: Object.keys(LEMA), get temas() { return Object.keys(TEMAS); }, get acciones() { return Object.keys(SOUNDS); } };
+
+/** Genera fuera de línea unos compases de un tema y los mide. */
+export async function medirTema(nombre: string, compases = 8, batalla = false, era = 3) {
+  const vivo = { ctx, busE, busM, ruidoB, eco, efectos, musica, mudo }, T = TEMAS[nombre], seg = (compases * T.compas * 30) / T.pulso + 2;
+  const c = new OfflineAudioContext(1, Math.ceil(22050 * seg), 22050);
+  ctx = c as unknown as AudioContext; efectos = 1; musica = 1; mudo = false;
+  try { cadena(c); let t = 0; for (let i = 0; i < compases; i++) t += tocarCompas(T, i + 4, { era, batalla }, t, busM); } finally { ({ ctx, busE, busM, ruidoB, eco, efectos, musica, mudo } = vivo); }
+  const d = (await c.startRendering()).getChannelData(0); let pico = 0, suma = 0;
+  for (const x of d) { const a = Math.abs(x); if (a > pico) pico = a; suma += a * a; }
+  return { nombre, pico: +pico.toFixed(3), rms: +Math.sqrt(suma / d.length).toFixed(4), dura: +seg.toFixed(1) };
 }

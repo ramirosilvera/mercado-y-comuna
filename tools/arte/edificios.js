@@ -416,6 +416,55 @@ export const EDIFICIOS = {
     return g;
   } },
 
+  laboratorio: { n: 3, alto: 2.9, armar() {
+    reseed(78);
+    const g = grupo(), l = () => mat('ladrillo', '#7d5a48', 1.2, 1.3), h = () => mat('revoque', '#d9d2c0', 0.7, 0.5), cobre = metal('#b8703a'), vidrio = liso('#9fd8d0', 0.25, 0.2), oro = metal('#d8a83c'), verde = new THREE.MeshStandardMaterial({ color: '#6fe06a', emissive: '#3fae3c', emissiveIntensity: 0.5, roughness: 0.3 });
+    // Galpón de ladrillo con cúpula de observatorio y chimenea.
+    g.add(caja(M.piedraOsc(), 2.55, 0.12, 1.9, 0, 0, -0.42), caja(l(), 2.25, 0.95, 1.45, 0, 0.12, -0.52), caja(h(), 2.36, 0.1, 1.56, 0, 1.07, -0.52), caja(M.piedraOsc(), 2.1, 0.05, 1.3, 0, 1.17, -0.52));
+    g.add(cil(l(), 0.56, 0.56, 0.34, 0.42, 1.2, -0.52, 24), cil(h(), 0.61, 0.61, 0.07, 0.42, 1.52, -0.52, 24));
+    const cup = malla(new THREE.SphereGeometry(0.55, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), cobre, 0.42, 1.58, -0.52); g.add(cup);
+    for (let i = 0; i < 6; i++) { const o = malla(new THREE.TorusGeometry(0.555, 0.016, 6, 20, Math.PI), oro, 0.42, 1.58, -0.52); o.rotation.y = (i * Math.PI) / 6; g.add(o); }
+    // Telescopio que asoma.
+    g.add(barra(M.hierro(), [0.42, 1.85, -0.4], [0.98, 2.42, -0.05], 0.1, 0.12, 14), barra(oro, [0.94, 2.38, -0.075], [1.02, 2.46, -0.025], 0.14, 0.14, 14), bola(vidrio, 0.1, 1.03, 2.47, -0.02, 1, 1, 1));
+    g.add(caja(l(), 0.34, 1.25, 0.34, -0.8, 1.15, -0.95), caja(h(), 0.42, 0.08, 0.42, -0.8, 2.38, -0.95), caja(M.oscuro(), 0.2, 0.03, 0.2, -0.8, 2.45, -0.95));
+    for (const x of [-0.85, -0.42, 0.42, 0.85]) g.add(ventana(x, 0.4, 0.215, 0, 0.2, 0.42, false)); for (const z of [-0.98, -0.52, -0.06]) g.add(ventana(1.135, 0.4, z, R, 0.2, 0.42, false));
+    g.add(puerta(0.36, 0.62, 0, 0.12, 0.22), caja(equipo(0.8), 1.1, 0.17, 0.05, 0, 0.86, 0.24), caja(M.piedra(), 0.6, 0.07, 0.26, 0, 0, 0.5));
+    // Rueda dentada en la pared y mesa de pruebas con frascos.
+    const rd = (r, x, y, z) => { const o = grupo(malla(new THREE.TorusGeometry(r, r * 0.22, 8, 24), oro)); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, d = caja(oro, r * 0.3, r * 0.34, r * 0.3, 0, -r * 0.17); d.position.set(Math.cos(a) * r * 1.25, Math.sin(a) * r * 1.25, 0); d.rotation.z = a; o.add(d); } for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI; o.add(barra(oro, [Math.cos(a) * r, Math.sin(a) * r, 0], [-Math.cos(a) * r, -Math.sin(a) * r, 0], r * 0.09)); } return en(o, x, y, z, 0); };
+    g.add(rd(0.19, -0.75, 1.42, 0.02), rd(0.12, -0.42, 1.32, 0.02));
+    g.add(caja(M.maderaClara(), 0.95, 0.05, 0.42, -0.72, 0.32, 0.92)); for (const x of [-1.12, -0.32]) for (const z of [0.76, 1.08]) g.add(caja(M.viga(), 0.05, 0.32, 0.05, x, 0, z));
+    g.add(bola(verde, 0.12, -0.98, 0.49, 0.9), cil(vidrio, 0.035, 0.03, 0.14, -0.98, 0.58, 0.9, 10), malla(new THREE.ConeGeometry(0.1, 0.2, 14), liso('#e2694a', 0.3), -0.66, 0.47, 0.95), cil(vidrio, 0.03, 0.03, 0.09, -0.66, 0.54, 0.95, 10), barra(cobre, [-0.98, 0.7, 0.9], [-0.66, 0.62, 0.95], 0.016), bola(liso('#4f8ee0', 0.3), 0.08, -0.4, 0.44, 0.9));
+    // Lo que ya quedó viejo, tirado al costado.
+    g.add(rd(0.16, 0.85, 0.2, 1.05), cajon(1.15, 0.75, 0, 0.24), barra(M.viga(), [0.5, 0.03, 1.2], [0.98, 0.1, 0.82], 0.03), barril(1.2, 1.12));
+    g.add(bandera(M.viga(), equipo(0.9), -0.35, 1.2, -1.0, 1.25, 0.7, 0.4));
+    return g;
+  } },
+
+  ateneo: { n: 3, alto: 2.6, armar() {
+    reseed(79);
+    const g = grupo(), h = () => mat('revoque', '#e6d9bb', 0.8, 0.5), pz = () => mat('tejas', '#7a4a34', 1, 1.8), papel = liso('#f6edd4', 0.9), tapa = liso('#8c2f24', 0.8), oro = metal('#d8a83c');
+    // Biblioteca de una planta alta, con galería de arcos y ventanales.
+    g.add(caja(M.piedraOsc(), 2.6, 0.14, 2.0, 0, 0, -0.35), caja(h(), 2.2, 1.15, 1.3, 0, 0.14, -0.55), caja(M.piedra(), 2.32, 0.09, 1.42, 0, 1.29, -0.55));
+    g.add(techo(pz(), 2.2, 1.3, 0.62, { x: 0, y: 1.38, z: -0.55, alero: 0.13, grosor: 0.08, hundido: 0.01 }), hastial(h(), 1.3, 0.6, 1.1, 1.36, -0.55));
+    for (const x of [-0.95, -0.57, -0.19, 0.19, 0.57, 0.95]) g.add(cil(M.piedra(), 0.07, 0.06, 0.76, x, 0.2, 0.36, 12), caja(M.piedra(), 0.17, 0.06, 0.17, x, 0.14, 0.36), caja(M.piedra(), 0.17, 0.06, 0.17, x, 0.94, 0.36));
+    for (let i = 0; i < 5; i++) { const a = malla(new THREE.TorusGeometry(0.19, 0.045, 7, 16, Math.PI), M.piedra(), -0.76 + i * 0.38, 0.96, 0.36); g.add(a); }
+    g.add(caja(M.piedra(), 2.12, 0.1, 0.5, 0, 1.18, 0.28), caja(pz(), 2.2, 0.05, 0.56, 0, 1.28, 0.28));
+    for (const z of [-0.95, -0.55, -0.15]) g.add(ventana(1.11, 0.42, z, R, 0.22, 0.58, false));
+    for (const x of [-0.76, 0.76]) g.add(ventana(x, 0.36, 0.115, 0, 0.22, 0.46, false)); g.add(puerta(0.36, 0.64, 0, 0.14, 0.12));
+    // Un libro abierto enorme sobre la entrada.
+    const lib = grupo(); for (const s of [-1, 1]) { const m = grupo(caja(tapa, 0.44, 0.03, 0.56, s * 0.22, 0, 0), caja(papel, 0.4, 0.06, 0.5, s * 0.21, 0.03, 0)); for (let i = 0; i < 4; i++) m.add(caja(liso('#8d8168'), 0.28, 0.005, 0.02, s * 0.21, 0.09, -0.16 + i * 0.1)); m.rotation.z = s * 0.2; lib.add(m); }
+    lib.rotation.x = 0.95; g.add(en(grupo(lib), 0, 1.62, 0.42));
+    g.add(caja(equipo(0.85), 0.07, 0.5, 0.02, 0.03, 1.14, 0.72));
+    // Escalinata, faroles y banco con gente que dejó sus libros.
+    g.add(caja(M.piedra(), 1.3, 0.08, 0.22, 0, 0, 0.78), caja(M.piedraOsc(), 1.5, 0.04, 0.22, 0, 0, 0.98));
+    for (const x of [-0.95, 0.95]) g.add(barra(M.hierro(), [x, 0, 0.95], [x, 0.7, 0.95], 0.025), bola(new THREE.MeshStandardMaterial({ color: '#ffe9a8', emissive: '#ffcf5a', emissiveIntensity: 0.55 }), 0.075, x, 0.76, 0.95), malla(new THREE.ConeGeometry(0.09, 0.08, 10), M.hierro(), x, 0.86, 0.95));
+    g.add(caja(M.madera(), 0.6, 0.05, 0.16, -0.62, 0.16, 1.24), caja(M.viga(), 0.05, 0.16, 0.14, -0.85, 0, 1.24), caja(M.viga(), 0.05, 0.16, 0.14, -0.4, 0, 1.24));
+    ['#8c2f24', '#35608f', '#4d7a3a'].forEach((c, i) => g.add(caja(liso(c), 0.17, 0.045, 0.12, -0.6 + i * 0.01, 0.21 + i * 0.045, 1.24)));
+    for (const [x, c] of [[0.55, '#35608f'], [0.68, '#8c2f24'], [0.8, '#c99a3a']]) g.add(caja(liso(c), 0.09, 0.2, 0.14, x, 0.02, 1.22));
+    g.add(bandera(M.viga(), equipo(0.9), 0.85, 1.95, -0.55, 0.75, 0.7, 0.4), chimenea(-0.75, 1.5, -0.85, 0.6, 0.2));
+    return g;
+  } },
+
   consejo: { n: 3, alto: 2.5, armar() {
     reseed(73);
     const g = grupo(), h = () => mat('revoque', '#cfc4ae', 0.7, 0.6), l = () => mat('ladrillo', '#8f4234', 1.2, 1.3);
@@ -514,6 +563,8 @@ export const EDIFICIOS = {
   m_comuna: { n: 1, alto: 1.7, armar: () => monumento('puño') },
   m_propiedad: { n: 1, alto: 1.7, armar: () => monumento('llave') },
   m_planificacion: { n: 1, alto: 1.7, armar: () => monumento('barras') },
+  m_destruccion: { n: 1, alto: 1.7, armar: () => monumento('engranaje') },
+  m_hegemonia: { n: 1, alto: 1.7, armar: () => monumento('libro') },
   m_vanguardia: { n: 1, alto: 1.7, armar: () => monumento('fuego') },
 
   // Obras en construcción y ruinas, por tamaño.
@@ -598,6 +649,19 @@ function monumento(k) {
     [0.2, 0.36, 0.52, 0.72].forEach((a, i) => e.add(caja(i === 3 ? equipo(0.95) : m, 0.14, a, 0.16, -0.27 + i * 0.18, 0.53, 0)));
     e.add(barra(oro, [-0.34, 0.86, 0.02], [0.02, 1.16, 0.02], 0.03), barra(oro, [0.02, 1.16, 0.02], [0.24, 1.42, 0.02], 0.03));
     const f = malla(new THREE.ConeGeometry(0.075, 0.16, 12), oro, 0.29, 1.48, 0.02); f.rotation.z = -0.7; e.add(f);
+  } else if (k === 'engranaje') {
+    // Una rueda dentada con una lamparita adentro.
+    e.add(aro(oro, 0.27, 0.055, 0, 1.03, 0), barra(oro, [0, 0.5, 0], [0, 0.76, 0], 0.07, 0.05, 12));
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, d = caja(oro, 0.1, 0.1, 0.11, 0, -0.05), q = grupo(d); q.position.set(Math.cos(a) * 0.345, 1.03 + Math.sin(a) * 0.345, 0); q.rotation.z = a; e.add(q); }
+    const luz = new THREE.MeshStandardMaterial({ color: '#fff0b8', emissive: '#ffd65a', emissiveIntensity: 0.6, roughness: 0.3 });
+    e.add(bola(luz, 0.135, 0, 1.09, 0), cil(metal('#8c9196'), 0.055, 0.06, 0.12, 0, 0.87, 0, 12));
+  } else if (k === 'libro') {
+    // Un libro abierto con una pluma del color del bando.
+    const papel = liso('#f6edd4', 0.8), tapa = liso('#8c2f24', 0.7);
+    e.add(barra(oro, [0, 0.52, 0], [0, 0.86, 0], 0.09, 0.05, 12));
+    const L = grupo(); for (const s of [-1, 1]) { const m = grupo(caja(tapa, 0.36, 0.03, 0.46, s * 0.18, 0, 0), caja(papel, 0.33, 0.06, 0.42, s * 0.175, 0.03, 0)); for (let i = 0; i < 4; i++) m.add(caja(liso('#8d8168'), 0.23, 0.005, 0.018, s * 0.175, 0.09, -0.13 + i * 0.085)); m.rotation.z = s * 0.3; L.add(m); }
+    L.rotation.x = 0.75; L.position.set(0, 1.0, 0); e.add(L);
+    e.add(barra(liso('#efe6d2'), [0.12, 1.02, 0.14], [0.3, 1.42, -0.02], 0.012, 0.016), poli(equipo(0.95), [[0.17, 1.13, 0.1], [0.36, 1.32, 0.02], [0.36, 1.58, -0.08], [0.2, 1.34, 0.02]], [[0, 1, 2, 3], [3, 2, 1, 0]]));
   } else {
     const h = metal('#4a4642'), llama = (r, y, a, col, dx = 0, dz = 0) => { const o = malla(new THREE.ConeGeometry(r, a, 12), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, roughness: 1 }), dx, y + a / 2, dz); o.rotation.z = -dx * 1.2; return o; };
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; e.add(barra(h, [Math.cos(a) * 0.24, 0.52, Math.sin(a) * 0.24], [Math.cos(a) * 0.13, 0.86, Math.sin(a) * 0.13], 0.026)); }

@@ -211,4 +211,29 @@ final class Recorridos: XCTestCase {
         foto("terreno")
         ver(app.state == .runningForeground, "la app sigue abierta")
     }
+
+    func test5DestruccionYHegemonia() {
+        abrir()
+        anotar("R11 La Destrucción Creativa y La Hegemonía")
+        tocar("Jugar", espera: 60)
+        tocar("La Destrucción Creativa")
+        foto("ocho-facciones")
+        tocar("Empezar")
+        Thread.sleep(forTimeInterval: 8)
+        foto("destruccion")
+        tocar("Pausa")
+        ver(boton("Apagar el sonido").waitForExistence(timeout: 8), "el botón de sonido está en la pausa")
+        tocar("Apagar el sonido")
+        ver(boton("Prender el sonido").waitForExistence(timeout: 8), "apaga el sonido")
+        tocar("Prender el sonido")
+        tocar("Rendirme")
+        tocar("Sí, me rindo")
+        tocar("Menú")
+        tocar("Jugar")
+        tocar("La Hegemonía")
+        tocar("Empezar")
+        Thread.sleep(forTimeInterval: 8)
+        foto("hegemonia")
+        ver(app.state == .runningForeground, "la app sigue abierta")
+    }
 }

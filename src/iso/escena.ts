@@ -25,6 +25,7 @@ export function pintar(civs: readonly CivId[]) {
   civs.forEach((c, p) => { const g = p === 1 && civs[0] === c; EQUIPO[p] = g ? GEMELO.rgb : rgbDe(c); COLOR_CSS[p] = g ? GEMELO.css : CIVS[c].color; });
 }
 const BLANCO: RGB = [255, 255, 255], VERDE: RGB = [110, 230, 100], ROJO: RGB = [240, 70, 55], NEGRO: RGB = [18, 14, 9];
+const ORO: RGB = [255, 224, 120];
 const HUMO: RGB = [90, 84, 78], VAPOR: RGB = [208, 203, 194], FUEGO: RGB = [255, 132, 34], BRASA: RGB = [255, 214, 96], POLVO: RGB = [176, 152, 112];
 const TAM = 0.86; // las personas, un poco más chicas que el modelo
 const GRANDE: Partial<Record<UnitType, number>> = { jinete: 0.6, explorador: 0.6, ariete: 0.95, artilleria: 0.8, caravana: 0.95 };
@@ -33,10 +34,10 @@ const PASO: Partial<Record<UnitType, number>> = { jinete: 1.5, explorador: 1.6, 
 /** Chimeneas: dónde sale humo de cada dibujo (x, altura, z respecto del centro). */
 const CHIMENEA: Record<string, [number, number, number]> = {
   vivienda: [-0.45, 1.5, -0.42], vivienda2: [-0.5, 1.85, -0.42], sede: [0.62, 2.0, -0.42], comunal: [0.75, 1.95, -1.05], registro: [-0.75, 1.75, -0.8],
-  manufactura: [-1.0, 2.85, -1.0], taller: [-0.62, 2.25, -0.95], sede1: [0.42, 0.35, 1.02],
+  manufactura: [-1.0, 2.85, -1.0], laboratorio: [-0.8, 2.5, -0.95], ateneo: [-0.75, 2.15, -0.85], taller: [-0.62, 2.25, -0.95], sede1: [0.42, 0.35, 1.02],
 };
 /** Altura visible de cada dibujo, para barras de vida y para saber si tapa a alguien. */
-const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, manufactura: 1.6, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, puesto: 1.6, muralla: 0.9, puerta: 1.3 };
+const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, manufactura: 1.6, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, laboratorio: 2.4, ateneo: 2.0, puesto: 1.6, muralla: 0.9, puerta: 1.3 };
 
 interface Pose { dir: number; fase: number; anim: string; x: number; y: number; t: number }
 interface Caido { tipo: UnitType; dir: number; x: number; y: number; eq: number; t: number }
@@ -155,6 +156,11 @@ export class Escena {
         if (ve(e.x, e.y) && azar(e.id + s.tick) < 0.5) this.saltar(e.x, e.y, e.edificio ? 0.25 : 0.4, 3, e.edificio ? POLVO : BRASA, e.edificio ? 0 : 1);
       } else if (e.t === 'cura') {
         for (let i = 0; i < 4; i++) this.chispas.push({ x: e.x + (Math.random() - 0.5) * 0.5, y: e.y + (Math.random() - 0.5) * 0.5, z: 0.1, vx: 0, vy: 0, vz: 0.8, g: 0, t: 0, d: 0.8, r0: 0.09, r1: 0.05, c: VERDE, a: 0.9, luz: 0.6 });
+      } else if (e.t === 'habla') {
+        if (ve(e.x, e.y)) this.chispas.push({ x: e.x, y: e.y, z: 0.85, vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3, vz: 0.35, g: 0, t: 0, d: 1.1, r0: 0.09, r1: 0.2, c: ORO, a: 0.75, luz: 0.7 });
+      } else if (e.t === 'suma') {
+        if (!ve(e.x, e.y)) continue;
+        for (let i = 0; i < 16; i++) { const a = (i / 16) * 6.283; this.chispas.push({ x: e.x + Math.cos(a) * 0.35, y: e.y + Math.sin(a) * 0.35, z: 0.1, vx: Math.cos(a) * 0.25, vy: Math.sin(a) * 0.25, vz: 1.1, g: 0, t: 0, d: 0.9, r0: 0.08, r1: 0.04, c: EQUIPO[e.p], a: 1, luz: 0.7 }); }
       } else if (e.t === 'obra' || e.t === 'lista') {
         if (!ve(e.x, e.y)) continue;
         if (e.t === 'lista') this.nube(e.x, e.y, 0.9, 14, 0.4, POLVO);
@@ -198,10 +204,11 @@ export class Escena {
       }
       p.fase = (p.fase + mover / (PASO[u.type] ?? 0.78)) % 1;
     } else {
-      const t = o.t === 'attack' || o.t === 'heal' ? s.ents.find((e) => e.id === o.target) : null;
+      const t = o.t === 'attack' || o.t === 'heal' || (o.t === 'convence' && u.cd <= 0) ? s.ents.find((e) => e.id === o.target) : null;
       if (t) {
         const c = centerOf(t), cd = Math.max(0, u.cd - alpha * 0.1); mirar(c.x, c.y);
         anim = u.type === 'trabajador' ? 'construir' : 'atacar';
+        if (o.t === 'convence') { p.fase = (p.fase + dt / 1.6) % 1; p.x = x; p.y = y; p.anim = anim; return p; }
         // El golpe (mitad de la animación) cae justo cuando el motor lo aplica.
         p.fase = (0.5 + (def.cd - cd) / def.cd) % 1;
       } else if (o.t === 'gather' && !u.returning) {
@@ -334,6 +341,7 @@ export class Escena {
       if (o.u) {
         const u = o.u, max = UNITS[u.type].hp, p = pos.get(u.id)!, y = p.y - tw * (ALTO[u.type] ?? 0.66);
         if (vista.selection.has(u.id) || u.hp < max || this.barras) vida(p.x, y, tw * 0.4, u.hp / max);
+        if (u.duda && s.tick - (u.dudaEn ?? 0) < 20 && !this.sinBarras) { const g = Math.max(3, tw * 0.055), w = tw * 0.44, yy = y - g * 2.2; I.linea(p.x - w / 2 - 1, yy, p.x + w / 2 + 1, yy, g + 2, NEGRO, 0.85); I.linea(p.x - w / 2, yy, p.x - w / 2 + w * Math.min(1, u.duda), yy, g, ORO); }
         if (isTired(s, u) && (u.owner === vista.lado || vista.lado < 0)) { const t = (this.reloj * 0.6 + azar(u.id)) % 1; I.marca('punto', p.x + tw * (0.12 + t * 0.12), y - tw * (0.06 + t * 0.2), tw * 0.07, tw * 0.07, [255, 220, 110], 1 - t); }
       } else if (o.b) this.barraEdificio(v, o.b, vista.selection.has(o.b.id), !rival(o.b.owner), vida, s);
     }

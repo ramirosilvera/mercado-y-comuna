@@ -1,6 +1,6 @@
 /** Avance de la partida en pasos fijos de 1/10 de segundo. */
 import { BUILDINGS, CIVS, DT, isRanged, isTroop, MAX_SIZE, RESOURCES, RULES, SIZE, UNITS, useSize, type Res, type Upgrade, type UnitType } from './data';
-import { resOfTile, setOrder } from './commands';
+import { convencible, resOfTile, setOrder } from './commands';
 import { botStep } from './bot';
 import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
@@ -26,7 +26,12 @@ export type SimEvent =
   | { t: 'tala' | 'mina'; x: number; y: number }
   /** La regla de un bloque le dio recursos a un bando. */
   | { t: 'rasgo'; p: number; res: Res; n: number }
-  | { t: 'plan'; p: number; ok: boolean };
+  | { t: 'plan'; p: number; ok: boolean }
+  /** Un Maestro hablando; `suma`: la unidad cambió de bando y ahora es de `p`. */
+  | { t: 'habla'; x: number; y: number; id: number }
+  | { t: 'suma'; x: number; y: number; p: number; id: number }
+  /** Terminó una mejora o una era. */
+  | { t: 'mejora'; p: number; id: string };
 export const events: SimEvent[] = [];
 const rasgo = (p: number, res: Res, n: number) => { events.push({ t: 'rasgo', p, res, n }); };
 const avisoPlan = (p: number, ok: boolean) => { events.push({ t: 'plan', p, ok }); };
@@ -83,6 +88,7 @@ function goalOf(s: State, u: Unit): Rect | null {
     case 'move': case 'amove': return point(o.x, o.y);
     case 'patrol': return o.leg ? point(o.bx, o.by) : point(o.ax, o.ay);
     case 'garrison': { const b = byId.get(o.target); return b && b.kind === 'building' ? expand(rectOf(b), 1) : null; }
+    case 'convence': { const t = byId.get(o.target); return t ? expand(point(centerOf(t).x, centerOf(t).y), 3) : null; }
     case 'heal': { const t = byId.get(o.target); return t ? expand(point(centerOf(t).x, centerOf(t).y), 2) : null; }
     case 'attack': {
       const t = byId.get(o.target);
@@ -173,6 +179,9 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
       if (def.heal) {
         const w = wounded(s, u);
         if (w) { setOrder(u, { t: 'heal', target: w.id, then: o.t === 'idle' ? undefined : o }); return; }
+      } else if (def.convence) {
+        const t = u.cd <= 0 ? oyente(s, u) : null;
+        if (t) { setOrder(u, { t: 'convence', target: t.id, then, auto: { x: u.x, y: u.y } }); return; }
       } else {
         const t = acquire(s, u);
         if (t) { setOrder(u, { t: 'attack', target: t.id, then, auto: { x: u.x, y: u.y } }); return; }
@@ -207,7 +216,8 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
     case 'attack': {
       const t = byId.get(o.target);
       const finish = () => { if (o.then) setOrder(u, o.then); else { stop(u); u.order = { t: 'idle' }; } };
-      if (!t || t.hp <= 0 || gone.has(t.id)) return finish();
+      // También si el blanco se pasó a este bando.
+      if (!t || t.hp <= 0 || gone.has(t.id) || t.owner === u.owner) return finish();
       const d = distTo(u.x, u.y, t);
       if (d <= rangeOf(s, u)) {
         stop(u);
@@ -233,9 +243,10 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
       }
       return;
     }
+    case 'convence': convencer(s, u, o); return;
     case 'heal': {
       const t = byId.get(o.target);
-      if (!t || t.kind !== 'unit' || t.hp <= 0 || gone.has(t.id) || t.hp >= UNITS[t.type].hp) { if (o.then) setOrder(u, o.then); else { stop(u); u.order = { t: 'idle' }; } return; }
+      if (!t || t.kind !== 'unit' || t.owner !== u.owner || t.hp <= 0 || gone.has(t.id) || t.hp >= UNITS[t.type].hp) { if (o.then) setOrder(u, o.then); else { stop(u); u.order = { t: 'idle' }; } return; }
       if (Math.hypot(t.x - u.x, t.y - u.y) <= def.range) {
         stop(u);
         u.retries = 0;
@@ -269,6 +280,58 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
     case 'build': construct(s, u, o.target); return;
     case 'trade': trade(s, u, o); return;
   }
+}
+
+/** El Maestro le habla a una unidad rival; varios a la vez la convencen antes. */
+function convencer(s: State, u: Unit, o: Extract<Unit['order'], { t: 'convence' }>) {
+  const C = CIVS.hegemonia, def = UNITS[u.type], t = byId.get(o.target);
+  const fin = () => { if (o.then) setOrder(u, o.then); else { stop(u); u.order = { t: 'idle' }; } };
+  if (!t || !convencible(t) || t.hp <= 0 || t.owner === u.owner || gone.has(t.id)) return fin();
+  const d = Math.hypot(t.x - u.x, t.y - u.y);
+  if (o.auto && (!entityVisible(s.players[u.owner], t) || Math.hypot(u.x - o.auto.x, u.y - o.auto.y) > (u.stance === 'agresiva' ? 9 : u.stance === 'defensiva' ? 5 : 0.5))) return fin();
+  if (d > def.range) {
+    if (u.stance === 'quieta' && o.auto) return fin();
+    if ((s.tick + u.id) % 10 === 0) u.needPath = true;
+    if (!approach(u)) fin();
+    return;
+  }
+  stop(u);
+  u.retries = 0;
+  if (u.cd > 0) return; // todavía recupera el aliento
+  // Si lo dejaron de lado un rato, se enfría la duda.
+  const solo = Math.max(0, s.tick - (t.dudaEn ?? s.tick) - 5) * DT;
+  t.duda = Math.max(0, (t.duda ?? 0) - (solo * C.olvida) / C.segundos) + DT / C.segundos;
+  t.dudaEn = s.tick;
+  if ((s.tick + u.id) % 14 === 0) events.push({ t: 'habla', x: u.x, y: u.y, id: u.id });
+  if (t.duda < 1) return;
+  sumar(s, t, u.owner);
+  // Todos los que le hablaban descansan antes de seguir con otro.
+  for (const m of s.ents) if (m.kind === 'unit' && m.owner === u.owner && m.order.t === 'convence' && m.order.target === t.id) { m.cd = C.descanso; const { then } = m.order; setOrder(m, then ?? { t: 'idle' }); }
+}
+
+/** Una unidad cambia de bando: queda quieta, sin tareas ni marcas del bando anterior. */
+function sumar(s: State, t: Unit, p: number) {
+  s.players[t.owner].stats.lost++;
+  s.players[p].stats.killed++;
+  t.owner = p;
+  delete t.duda; delete t.dudaEn; delete t.vieja;
+  setOrder(t, { t: 'idle' });
+  t.carry = 0; t.carryRes = null; t.taskRes = null; t.taskTime = 0; t.pause = 0; t.cd = 0; t.stance = 'agresiva';
+  events.push({ t: 'suma', x: t.x, y: t.y, p, id: t.id });
+}
+
+/** A quién hablarle: el más cercano a la vista, y antes al que ya está dudando. */
+function oyente(s: State, u: Unit): Unit | null {
+  const sight = u.stance === 'quieta' ? UNITS[u.type].range : u.stance === 'defensiva' ? 6 : UNITS[u.type].sight, pl = s.players[u.owner];
+  let best: Unit | null = null, bestS = Infinity;
+  for (const e of s.ents) {
+    if (e.owner === u.owner || !convencible(e) || e.hp <= 0) continue;
+    const d = Math.hypot(e.x - u.x, e.y - u.y);
+    if (d > sight || !entityVisible(pl, e)) continue;
+    const k = d - (e.duda ?? 0) * 4 - UNITS[e.type].pop + (isTroop(e.type) ? 0 : 1.5);
+    if (k < bestS) { bestS = k; best = e; }
+  }
+  return best;
 }
 
 function gather(s: State, u: Unit, tile: number, res: Res, counts: Record<Res, number>[]) {
@@ -464,7 +527,7 @@ export const siegeMultiplier = (tick: number) =>
 
 function hit(s: State, u: Unit, t: Entity) {
   const def = UNITS[u.type];
-  const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1);
+  const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1) * (isTroop(u.type) ? rasgosDe(s, u.owner).golpe ?? 1 : 1);
   const at = centerOf(t);
   if (def.range > 2) events.push({ t: 'tiro', x0: u.x, y0: u.y, x1: at.x, y1: at.y, tipo: u.type === 'artilleria' ? 'bala' : 'flecha', id: u.id });
   else events.push({ t: 'golpe', x: at.x, y: at.y, id: u.id, edificio: t.kind === 'building' });
@@ -486,6 +549,7 @@ function damage(s: State, attacker: Unit | Building, t: Entity, power: number) {
   if (t.kind === 'building') amount *= RULES.buildingArmor * siegeMultiplier(s.tick) * (has(s, t.owner, 'mamposteria') ? 0.8 : 1) / (rasgosDe(s, t.owner).aguante ?? 1);
   else {
     if (has(s, t.owner, 'blindaje') && isTroop(t.type)) amount *= 0.85;
+    if (t.vieja) amount /= 1 - CIVS.destruccion.vieja;
     if (attacker.kind === 'building' || isRanged(attacker.type) && attacker.type !== 'artilleria') amount *= UNITS[t.type].pierce ?? 1;
   }
   const before = t.hp;
@@ -549,8 +613,11 @@ function buildingTick(s: State, b: Building) {
     if (popUsed(s, b.owner) + UNITS[type].pop > popCap(s, b.owner)) return;
     spawn(s, b, type);
     pl.stats.trained++;
-  } else if (job.t === 'age') pl.era++;
-  else pl.upgrades.push(job.id as Upgrade);
+  } else {
+    if (job.t === 'age') pl.era++; else pl.upgrades.push(job.id as Upgrade);
+    rasgosDe(s, b.owner).progresa?.(s, b.owner, job.t === 'age' ? 'era' : 'mejora');
+    events.push({ t: 'mejora', p: b.owner, id: job.id });
+  }
   b.queue.shift();
 }
 

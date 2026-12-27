@@ -118,6 +118,45 @@
   "autor": "John Locke",
   "idea": "Lo que trabajás con tus manos pasa a ser tuyo."
  },
+ "destruccion": {
+  "nombre": "La Destrucción Creativa",
+  "building": "laboratorio",
+  "color": "#5fd068",
+  "base": "Inspirada en Joseph Schumpeter: la destrucción creativa.",
+  "plus": "Sus mejoras cuestan 35% menos y se abren una era antes. Cada mejora y cada era nueva le da un impulso: entrena 30% más rápido durante un minuto.",
+  "minus": "Al avanzar de era, las tropas que ya tenía quedan viejas y aguantan 10% menos.",
+  "ficha": "Schumpeter describió al capitalismo como un vendaval: lo nuevo barre lo viejo, las empresas que inventan desplazan a las que se quedan, y de ahí salen a la vez el progreso y la crisis. Acá es una simplificación: cada mejora te acelera, y lo que hiciste antes pierde valor.",
+  "descuento": 0.35,
+  "impulso": 0.3,
+  "dura": 60,
+  "vieja": 0.1,
+  "corto": "Destrucción Creativa",
+  "bloque": "mercado",
+  "rgb": [
+   58,
+   176,
+   72
+  ],
+  "estilo": "Tecnología",
+  "lema": "Lo de ayer ya es viejo.",
+  "historia": "Inventaron un arado y tiraron el anterior al río. A la semana inventaron otro. Cuando murió el rey, no preguntaron de quién era el Valle: preguntaron qué le faltaba. En su pueblo siempre hay algo a medio armar, algo que humea y alguien que perdió el trabajo y está inventando el siguiente.",
+  "truco": "Tus mejoras cuestan 35% menos y llegan una era antes. Con cada una, entrenás 30% más rápido por un minuto.",
+  "debil": "Cuando avanzás de era, tus tropas viejas aguantan 10% menos.",
+  "pasos": [
+   "Levantá el Laboratorio enseguida: ahí se investiga desde la primera era.",
+   "Pedí una mejora justo antes de entrenar mucho: el impulso dura un minuto.",
+   "Gastá las tropas viejas antes de avanzar de era."
+  ],
+  "medidas": {
+   "Economía": 4,
+   "Ejército": 4,
+   "Velocidad": 4,
+   "Facilidad": 3
+  },
+  "victoria": "Al día siguiente ya estaban desarmando el palacio para probar una idea mejor.",
+  "autor": "Joseph Schumpeter",
+  "idea": "Lo nuevo barre con lo viejo, y así se avanza."
+ },
  "comuna": {
   "nombre": "La Conciencia de Clase",
   "building": "comunal",
@@ -269,5 +308,44 @@
   "victoria": "La última línea del pizarrón decía «ganar el Valle». La tacharon y pidieron más tiza.",
   "autor": "Yevgueni Preobrazhenski",
   "idea": "Decidí qué hace falta y poné a todos a lograrlo."
+ },
+ "hegemonia": {
+  "nombre": "La Hegemonía",
+  "building": "ateneo",
+  "color": "#ffe14a",
+  "base": "Inspirada en Antonio Gramsci: la hegemonía cultural.",
+  "plus": "Sus Maestros convencen a unidades rivales, que se pasan a su bando.",
+  "minus": "Sus tropas pegan 5% menos, y los Maestros no pelean y caen fácil.",
+  "ficha": "Gramsci se preguntó por qué un sistema dura aun sin usar la fuerza. Su respuesta: porque sus ideas pasan a ser el sentido común de todos. Por eso, decía, antes de ganar el poder hay que ganar las ideas. Acá es una simplificación: tus Maestros hablan, y el que los escucha cambia de lado.",
+  "flojas": 0.05,
+  "segundos": 4.5,
+  "descanso": 7,
+  "olvida": 0.5,
+  "corto": "Hegemonía",
+  "bloque": "comuna",
+  "rgb": [
+   238,
+   206,
+   30
+  ],
+  "estilo": "Influencia",
+  "lema": "Primero, las ideas.",
+  "historia": "No tenían tierra ni lanzas: tenían una biblioteca. Enseñaban a leer de noche, en los galpones, y al terminar siempre quedaba alguien haciendo preguntas. Cuando murió el rey, la mitad del Valle ya pensaba como ellos sin haberse dado cuenta. La otra mitad todavía no los había escuchado.",
+  "truco": "Entrená Maestros en el Ateneo: hablan con una unidad rival y, en unos segundos, se pasa a tu bando.",
+  "debil": "Tus tropas pegan 5% menos, y un Maestro sin escolta no dura nada.",
+  "pasos": [
+   "Levantá el Ateneo y entrená 2 o 3 Maestros.",
+   "Ponelos detrás de tus Lanceros: solos no se defienden.",
+   "Varios Maestros sobre la misma unidad la convencen más rápido."
+  ],
+  "medidas": {
+   "Economía": 3,
+   "Ejército": 4,
+   "Velocidad": 2,
+   "Facilidad": 2
+  },
+  "victoria": "Nadie recuerda la última batalla. Todos juran que siempre pensaron así.",
+  "autor": "Antonio Gramsci",
+  "idea": "Para cambiar el mundo, primero hay que ganar las ideas."
  }
 }

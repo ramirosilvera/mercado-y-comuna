@@ -1,6 +1,10 @@
 # Plan: dos facciones más por sistema
 
-Pasa de 4 a 8 facciones. Este documento es el plan; todavía no hay nada implementado. Los números son de arranque y se ajustan midiendo.
+Pasa de 4 a 8 facciones. **Las dos entregas están implementadas.** Las tablas de abajo son el plan original; los números que rigen están en `data/civs.json`.
+
+Medido en 1.120 partidas entre bots (28 cruces de 40): cada facción gana entre 44% y 55% (Mano Invisible 51, Ventaja Comparativa 50, Propiedad Privada 50, Destrucción Creativa 44, Conciencia de Clase 55, Revolución Permanente 48, Planificación 55, Hegemonía 46), sin partidas trabadas. El cruce más desparejo es Conciencia de Clase contra Destrucción Creativa (68%).
+
+Cambios respecto del plan: la Hegemonía quedó con tropas 5% más flojas (no 10%) y los Maestros convencen más rápido; con los números originales ganaba 11%.
 
 ## Las cuatro nuevas
 Cada una cubre una forma de jugar que hoy falta.

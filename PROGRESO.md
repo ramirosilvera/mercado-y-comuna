@@ -29,8 +29,11 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Ningún teléfono real: la fluidez y los gestos ahí están por verse. En emulador, sin placa de video, anda a 12–16 cuadros por segundo.
 - La instalación en iPhone desde Safari y la firma del IPA.
 
-## Próximo
-- Plan para dos facciones más por sistema: `PLAN-CIVILIZACIONES.md`. Sin implementar.
+## Ocho facciones y banda sonora
+- La Destrucción Creativa y La Hegemonía (unidad Maestro: convence y cambia de bando a la unidad rival).
+- Música propia: 11 temas (`src/audio/musica.ts`), capas por era y batalla; sonidos por acción, unidad, edificio y momento.
+- Probado en navegador: `npm test` (55), `tools/sonidos.mjs`, gestos, sin conexión, mono, espectador, instalador y recorrido de teléfono simulado.
+- El sonido se verificó midiendo la señal; ninguna persona lo escuchó todavía.
 
 ## Pendiente del usuario
-- Probar en el teléfono.
+- Probar en el teléfono, con el volumen arriba.

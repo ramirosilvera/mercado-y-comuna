@@ -192,6 +192,32 @@ async function nuevas() {
   await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
 }
 
+/** Levanta el edificio propio ya terminado y lo deja elegido, para no repetir la obra que ya prueba la partida. */
+const levantar = (tipo) => js(`(() => { const j = window.juego, s = j.state, b = s.ents.find((e) => e.owner === 0 && e.type === 'sede'), w = s.ents.filter((e) => e.owner === 0 && e.type === 'trabajador').map((e) => e.id); Object.assign(s.players[0].res, { comida: 900, materiales: 900, metal: 300, piedra: 200 }); [4,5,6,7,8,-4,-5,-6].some((dx) => [0,3,4,5,6,-4,-5].some((dy) => j.command(s, 0, { t: 'build', ids: w, type: '${tipo}', x: b.x + dx, y: b.y + dy }))); for (let i = 0; i < 400; i++) j.step(s); const l = s.ents.find((e) => e.type === '${tipo}'); if (l) j.partida.elegir([l.id]); return !!l?.done; })()`);
+async function otras() {
+  anotar('R11 La Destrucción Creativa y La Hegemonía');
+  await boton('Jugar'); await dormir(1); await boton('La Destrucción Creativa'); await boton('Empezar'); await dormir(8);
+  ver(await levantar('laboratorio'), 'levantó el Laboratorio'); await dormir(1);
+  await boton('Herramientas'); await foto('laboratorio');
+  ver(await js(`window.juego.state.ents.some((e) => e.type === 'laboratorio' && e.queue[0]?.id === 'herramientas')`), 'investiga en la primera era tocando');
+  await js(`(() => { for (let i = 0; i < 320; i++) window.juego.step(window.juego.state); })()`); await dormir(1);
+  ver((await texto()).includes('+30%'), 'el impulso queda a la vista'); await foto('impulso');
+  await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
+  await boton('Jugar'); await dormir(1); await boton('La Hegemonía'); await boton('Empezar'); await dormir(8);
+  ver(await levantar('ateneo'), 'levantó el Ateneo'); await dormir(1);
+  await boton('Maestro'); ver(await js(`window.juego.state.ents.some((e) => e.type === 'ateneo' && e.queue[0]?.id === 'maestro')`), 'entrena un Maestro tocando'); await foto('ateneo');
+  await js(`(() => { const j = window.juego, s = j.state; for (let i = 0; i < 220; i++) j.step(s); const m = s.ents.find((e) => e.type === 'maestro'), r = s.ents.find((e) => e.owner === 1 && e.type === 'trabajador'); r.x = m.x + 3; r.y = m.y; r.path = []; r.order = { t: 'idle' }; j.partida.enfocar(m.x, m.y); window.convencida = r.id;
+    // Se la deja quieta al lado mientras le hablan: el bot rival querría mandarla a trabajar.
+    window.quieta = setInterval(() => { if (r.owner === 1) { r.x = m.x + 3; r.y = m.y; r.path = []; r.order = { t: 'idle' }; } }, 60); })()`);
+  await dormir(3); await foto('maestro'); await dormir(8); await js(`clearInterval(window.quieta)`);
+  ver(await js(`window.juego.state.ents.find((e) => e.id === window.convencida)?.owner === 0`), 'el Maestro sumó a un trabajador rival');
+  anotar('R12 sonido');
+  const a = await js(`JSON.stringify(window.juego.sonidos.estado())`); ver(JSON.parse(a).estado === 'running', `el audio está prendido (${a})`);
+  let nivel = 0; for (let i = 0; i < 12; i++) { nivel = Math.max(nivel, await js(`window.juego.sonidos.estado().nivel`)); await dormir(0.25); } ver(nivel > 0.005, `y está sonando (${nivel.toFixed(3)})`);
+  await boton('Pausa'); await boton('Apagar el sonido'); await dormir(1.5); ver(await js(`window.juego.sonidos.estado().nivel < 0.002`), 'el botón de sonido lo apaga'); await foto('pausa-sonido'); await boton('Prender el sonido');
+  await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
+}
+
 async function espectador() {
   anotar('R8 espectador');
   await boton('Observar'); await dormir(1); await foto('observar'); await boton('Mirar la partida'); await dormir(3);
@@ -211,7 +237,7 @@ await adb('install', '-r', process.argv[2]);
 await sh('settings put secure immersive_mode_confirmations confirmed');
 await sh('cmd connectivity airplane-mode enable');
 await adb('logcat', '-c');
-for (const recorrido of [menu, tutorial, partida, nuevas, espectador]) {
+for (const recorrido of [menu, tutorial, partida, nuevas, otras, espectador]) {
   try { await recorrido(); } catch (e) { ver(false, `${recorrido.name} se cortó: ${e.message}`); await foto(`corte-${recorrido.name}`); try { await sh(`am force-stop ${APP}`); await abrirApp(); } catch { /* sigue con el siguiente */ } }
 }
 const registro = (await adb('logcat', '-d')).toString();

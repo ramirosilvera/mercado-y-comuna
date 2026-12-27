@@ -276,6 +276,18 @@ export const UNIDADES = {
       J.torso.add(caja(equipo(0.68), 0.02, 0.26, 0.15, 0.108, -0.06, 0), barra(liso(CUERO), [0.07, 0.03, 0.12], [0.03, 0.26, -0.09], 0.014), caja(liso(CUERO), 0.12, 0.12, 0.07, 0, -0.06, 0.16), caja(liso('#efe8d6'), 0.06, 0.02, 0.012, 0, -0.01, 0.2), caja(liso('#efe8d6'), 0.02, 0.06, 0.012, 0, -0.03, 0.2));
     },
   }) },
+  // Toga larga, faja del bando, libro abierto en una mano y la otra explicando.
+  maestro: { anims: { quieto: [4, conLibro(pararse)], caminar: [8, conLibro(caminar)], atacar: [8, conLibro((J, t) => { pararse(J, t); const s = Math.sin(t * 2 * PI); J.brazoD.rotation.z = 1.75 + s * 0.35; J.brazoD.rotation.x = -0.25 + Math.cos(t * 2 * PI) * 0.25; J.codoD.rotation.z = 0.55 - s * 0.3; J.torso.rotation.y = s * 0.12; J.cabeza.rotation.z = -0.08 + s * 0.07; })], morir: A_PIE.morir }, armar: () => persona({
+    tunica: mat('tela', '#4a4440', 3, 0.5), manga: mat('tela', '#4a4440', 3, 0.5), pantalon: liso('#3a3532'),
+    gorro: (c) => c.add(bola(liso('#cfcac0'), 0.092, -0.02, 0.108, 0, 1, 1, 1.04), bola(liso('#cfcac0'), 0.066, 0.034, 0.045, 0, 0.95, 1.25, 1), bola(equipo(0.75), 0.105, -0.02, 0.165, 0.012, 1.1, 0.42, 1.15), bola(equipo(0.75), 0.016, -0.02, 0.213, 0.012)),
+    extra: (J) => {
+      const f = malla(new THREE.CylinderGeometry(0.108, 0.19, 0.34, 14, 1, true), mat('tela', '#4a4440', 3, 0.5), 0, -0.15, 0); f.scale.set(0.95, 1, 1.05); J.torso.add(f);
+      const faja = malla(new THREE.CylinderGeometry(0.112, 0.116, 0.075, 14), equipo(0.85), 0, 0.03, 0); faja.scale.set(0.9, 1, 1.13); J.torso.add(faja, caja(equipo(0.85), 0.02, 0.3, 0.075, 0.13, -0.27, 0.06), caja(equipo(0.85), 0.03, 0.2, 0.06, 0.1, 0.08, 0.055), caja(equipo(0.85), 0.03, 0.2, 0.06, 0.1, 0.08, -0.055));
+      const tapa = liso('#7a2f24'), hoja_ = liso('#f4ead0');
+      const l = grupo(); for (const s of [-1, 1]) { const m = grupo(caja(tapa, 0.17, 0.012, 0.125, 0, 0, s * 0.062), caja(hoja_, 0.15, 0.022, 0.112, 0, 0.012, s * 0.06)); m.rotation.x = s * -0.22; l.add(m); }
+      l.position.set(0.03, -0.02, 0); l.rotation.z = -1.35; J.manoI.add(l);
+    },
+  }) },
   explorador: { montado: true, lado: 350, radio: 1.5, anims: { ...montado, quieto: [4, conLanza(montado.quieto[1], () => 0.05)], caminar: [8, conLanza(montado.caminar[1], () => -0.3)], atacar: [8, conLanza(montado.atacar[1], (t) => clave(t, [[0, -0.6], [0.38, -1.0], [0.58, -1.9], [1, -0.6]]))], morir: [6, conLanza(montado.morir[1], () => -0.8)] }, armar: () => { const J = persona({
     tunica: mat('tela', '#7a5a3a', 3, 0.7), manga: equipo(0.62), pantalon: liso('#4c4030'),
     gorro: (c) => c.add(cabelloG(), bola(equipo(0.6), 0.096, -0.02, 0.125, 0, 1.05, 0.8, 1), barra(liso('#efe8d6'), [-0.05, 0.17, 0.05], [-0.2, 0.27, 0.07], 0.012, 0.022)),
@@ -289,3 +301,6 @@ export const UNIDADES = {
     quieto: [2, (J, t) => { sentado(J.P); galope(J.mula, 0, 0); J.mula.cuello.rotation.z = -0.1 - t * 0.1; }], caminar: [8, (J, t) => { sentado(J.P); galope(J.mula, t, 0.55); J.ruedas.forEach((r) => { r.rotation.z = -t * PI / 2; }); J.P.torso.rotation.z = sin(t * 2 * PI) * 0.04; }],
     morir: [4, (J, t) => { sentado(J.P); const k = suave(t); galope(J.mula, 0, 0); J.mula.raiz.rotation.x = -k * 1.5; J.mula.raiz.position.y = k * 0.1; J.P.raiz.position.set(0.08 + k * 0.1, 0.26 * (1 - k), k * 0.5); J.P.raiz.rotation.z = k * 1.5; J.ruedas[1].rotation.x = k * 1.3; J.ruedas[1].position.y = 0.24 - k * 0.2; }] }, armar: carreta },
 };
+
+/** La mano izquierda sostiene el libro. */
+function conLibro(f) { return (J, t) => { f(J, t); J.brazoI.rotation.z = 0.75; J.brazoI.rotation.x = 0; J.codoI.rotation.z = 0.75; }; }

@@ -9,7 +9,7 @@ import { grafico } from './grafico';
 import { costo } from './hud';
 import { emblema, icono, retrato, type Icono } from './iconos';
 
-export interface Options { efectos: number; musica: number; speed: number; escala: number; barras: boolean; bordes: boolean }
+export interface Options { sonido: boolean; efectos: number; musica: number; speed: number; escala: number; barras: boolean; bordes: boolean }
 export type Nivel = NonNullable<Player['bot']>;
 export interface Setup { mirar: boolean; civ: CivId; rival: CivId; nivelA: Nivel; level: Nivel; favorite: Res; favoriteB: Res; kind: MapKind; size: MapSize; semilla: string }
 
@@ -43,11 +43,11 @@ export function presentacion(s: State, mirando: boolean) {
   return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
 }
 
-export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void; quit(): void }) {
+export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     h('h1', {}, 'Lucha de clases'),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
-    h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: tres facciones capitalistas contra tres comunistas.'),
+    h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: cuatro facciones capitalistas contra cuatro comunistas.'),
     o.marcador && o.marcador.mercado + o.marcador.comuna > 0 && h('p', { class: 'marca-discusion' }, 'La discusión va: ', h('b', { class: 'mercado' }, `Mercado ${o.marcador.mercado}`), ' · ', h('b', { class: 'comuna' }, `Comuna ${o.marcador.comuna}`)),
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
@@ -57,22 +57,26 @@ export function menu(o: { canContinue: boolean; marcador?: { mercado: number; co
       button('Historia y facciones', o.civs),
       button('Opciones', o.options),
       o.web && button('Instalar en este dispositivo', o.install),
+      o.sonido,
       o.pc && button('Salir', o.quit))));
 }
 
-export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () => void) {
+export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () => void, elegida?: (c: CivId) => void) {
   const s = { ...initial }, root = h('div', { class: 'pantalla' });
   const choices = <T extends string>(title: string, items: [T, string][], value: T, set: (v: T) => void) =>
     h('div', { class: 'grupo' }, h('span', {}, title), h('div', { class: 'juntos ancho' }, ...items.map(([v, label]) => h('button', { class: v === value ? 'elegido' : '', 'aria-pressed': String(v === value), onclick: () => { set(v); render(); } }, label))));
   const bando = (p: 0 | 1) => {
     const civ = p ? s.rival : s.civ, bot = p === 1 || s.mirar, C = CIVS[civ], color = p && s.civ === s.rival ? GEMELO.css : C.color;
-    const tarjeta = (id: CivId) => h('button', { class: `tarjeta ${id === civ ? 'elegida' : ''}`, 'aria-pressed': String(id === civ), 'aria-label': CIVS[id].nombre, style: `--c:${CIVS[id].color}`, onclick: () => { if (p) s.rival = id; else { if (s.rival === id) s.rival = s.civ; s.civ = id; } render(); } }, emblema(id), h('span', {}, h('b', {}, CIVS[id].corto), h('small', {}, CIVS[id].estilo)));
+    const tarjeta = (id: CivId) => h('button', { class: `tarjeta ${id === civ ? 'elegida' : ''}`, 'aria-pressed': String(id === civ), 'aria-label': CIVS[id].nombre, style: `--c:${CIVS[id].color}`, onclick: () => { if (p) s.rival = id; else { if (s.rival === id) s.rival = s.civ; s.civ = id; } elegida?.(id); render(); } }, emblema(id), h('span', {}, h('b', {}, CIVS[id].corto), h('small', {}, CIVS[id].estilo)));
+    // En pantallas bajas la dificultad va al lado del título: con cuatro filas de tarjetas quedaba abajo de todo.
+    const bajo = window.innerHeight <= 430, titulo = h('h3', {}, s.mirar ? (p ? 'Segundo bot' : 'Primer bot') : p ? 'Tu rival' : 'Vos');
+    const dificultad = bot && choices('Dificultad', NIVELES, p ? s.level : s.nivelA, (v) => { if (p) s.level = v; else s.nivelA = v; });
     return h('div', { class: 'bando-caja', style: `--c:${color}` },
-      h('h3', {}, s.mirar ? (p ? 'Segundo bot' : 'Primer bot') : p ? 'Tu rival' : 'Vos'),
+      bajo ? h('div', { class: 'cabeza-b' }, titulo, dificultad || h('p', {}, C.truco)) : titulo,
       h('div', { class: 'cuatro' }, ...BLOQUES.map((b) => h('div', { class: 'col-bloque' }, chapa(b, true), ...CIV_IDS.filter((c) => bloqueDe(c) === b).map(tarjeta)))),
       h('div', { class: 'resumen' }, laIdea(civ), h('p', { class: 'lema' }, `«${C.lema}»`), dato('truco', 'Truco:', C.truco), dato('debil', 'Punto débil:', C.debil)),
       RASGOS[civ].especialidad && choices('Qué recurso rinde más', RESOURCES.map((r) => [r, RES_NAME[r]] as [Res, string]), p ? s.favoriteB : s.favorite, (v) => { if (p) s.favoriteB = v; else s.favorite = v; }),
-      bot && choices('Dificultad', NIVELES, p ? s.level : s.nivelA, (v) => { if (p) s.level = v; else s.nivelA = v; }));
+      !bajo && dificultad);
   };
   const semilla = h('input', { type: 'text', inputmode: 'numeric', maxlength: 9, placeholder: 'al azar', 'aria-label': 'Semilla del mapa', value: s.semilla });
   semilla.addEventListener('input', () => { s.semilla = semilla.value = semilla.value.replace(/\D/g, ''); });
@@ -97,7 +101,8 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
 
 // ---------- historia, facciones y árbol ----------
 type Pestaña = CivId | 'historia';
-export function civsScreen(back: () => void, inicial: Pestaña = 'historia') {
+const conDescuento = (c: Cost, k = 1): Cost => Object.fromEntries(Object.entries(c).map(([r, n]) => [r, Math.round(n * k)]));
+export function civsScreen(back: () => void, inicial: Pestaña = 'historia', alVer?: (en: Pestaña) => void) {
   const root = h('div', { class: 'pantalla' });
   const pestañas = (en: Pestaña) => h('div', { class: 'juntos pestañas' }, h('button', { class: en === 'historia' ? 'elegido' : '', onclick: () => render('historia') }, 'La historia'),
     ...CIV_IDS.map((id) => h('button', { class: `p-civ ${id === en ? 'elegido' : ''}`, style: `--c:${CIVS[id].color}`, 'aria-label': CIVS[id].nombre, onclick: () => render(id) }, emblema(id, 'mini-e'), h('span', {}, CIVS[id].corto))));
@@ -120,8 +125,8 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia') {
       return h('div', { class: 'era-col' }, h('h3', {}, `${n}. ${e.nombre}`), e.cost ? costo(e.cost) : h('span', { class: 'costo' }, 'Desde el principio'),
         h('div', { class: 'piezas' },
           ...(Object.entries(BUILDINGS) as [BuildingType, typeof BUILDINGS[BuildingType]][]).filter(([, d]) => d.era === n && (!d.civ || d.civ === civ)).sort((x, y) => +!!y[1].civ - +!!x[1].civ).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, d.civ ? `Solo de ${c.nombre}. ${d.desc}` : d.desc, !!d.civ)),
-          ...(Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]).filter(([t, d]) => d.era === n && (t !== 'caravana' || CIVS[civ].building === UNITS.caravana.at)).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, `${d.desc} Vida ${d.hp}, ataque ${d.dmg}.`, t === 'caravana')),
-          ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => d.era === n).map(([t, d]) => pieza(icono(t as Icono, 'ico grande'), d.nombre, d.cost, `${d.desc} Se investiga en el Taller.`))));
+          ...(Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]).filter(([t, d]) => d.era === n && (!BUILDINGS[d.at].civ || BUILDINGS[d.at].civ === civ)).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, `${BUILDINGS[d.at].civ ? `Solo de ${c.nombre}. ` : ''}${d.desc} Vida ${d.hp}, ataque ${d.dmg}.`, !!BUILDINGS[d.at].civ)),
+          ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => Math.max(1, d.era - (RASGOS[civ].adelanto ?? 0)) === n).map(([t, d]) => pieza(icono(t as Icono, 'ico grande'), d.nombre, conDescuento(d.cost, RASGOS[civ].mejora), `${d.desc} Se investiga en el ${RASGOS[civ].adelanto ? 'Laboratorio' : 'Taller'}.`))));
     });
     return h('div', { class: 'caja arbol' }, pestañas(civ),
       h('div', { class: 'portada-f', style: `--c:${c.color}` }, emblema(civ, 'gigante'), h('div', {}, h('h2', {}, c.nombre), h('div', { class: 'chapas' }, chapa(bloqueDe(civ)), h('span', { class: 'chapa' }, c.estilo)), laIdea(civ), h('p', { class: 'lema' }, `«${c.lema}»`)), medidas(civ)),
@@ -133,7 +138,7 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia') {
       h('h3', { class: 'sub-t' }, 'Edificios, tropas y mejoras'),
       h('div', { class: 'eras' }, ...eras), h('div', { class: 'pie' }, detalle, button('Volver', back, 'principal')));
   };
-  const render = (en: Pestaña) => root.replaceChildren(en === 'historia' ? historia() : faccion(en));
+  const render = (en: Pestaña) => alVer?.(en) ?? root.replaceChildren(en === 'historia' ? historia() : faccion(en));
   render(inicial);
   return root;
 }
@@ -144,14 +149,14 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
     input.addEventListener('input', () => { set(Number(input.value)); out.textContent = fmt(Number(input.value)); change(); });
     return h('label', { class: 'grupo' }, h('span', {}, `${label}: `, out), input);
   };
-  const llave = (label: string, k: 'barras' | 'bordes') => { const b = h('button', { class: 'llave', role: 'switch', onclick: () => { o[k] = !o[k]; pinta(); change(); } }); const pinta = () => { b.textContent = `${label}: ${o[k] ? 'sí' : 'no'}`; b.classList.toggle('elegido', o[k]); b.setAttribute('aria-checked', String(o[k])); }; pinta(); return b; };
+  const llave = (label: string, k: 'barras' | 'bordes' | 'sonido') => { const b = h('button', { class: 'llave', role: 'switch', onclick: () => { o[k] = !o[k]; pinta(); change(); } }); const pinta = () => { b.textContent = `${label}: ${o[k] ? 'sí' : 'no'}`; b.classList.toggle('elegido', o[k]); b.setAttribute('aria-checked', String(o[k])); }; pinta(); return b; };
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   return screen(h('h2', {}, 'Opciones'),
     h('div', { class: 'dos' },
       slider('Efectos', 0, 1, 0.1, o.efectos, (v) => { o.efectos = v; }, pct), slider('Música y ambiente', 0, 1, 0.1, o.musica, (v) => { o.musica = v; }, pct),
       slider('Velocidad del juego', 0.5, 2, 0.25, o.speed, (v) => { o.speed = v; }, (v) => `${String(v).replace('.', ',')}×`), slider('Tamaño de la interfaz', pc ? 0.8 : 1, 1.4, 0.1, o.escala, (v) => { o.escala = v; }, pct)),
-    h('div', { class: 'fila' }, llave('Barras de vida siempre visibles', 'barras'), pc && llave('Mover la cámara con los bordes', 'bordes')),
-    pc && h('p', { class: 'nota' }, 'Clic izquierdo elige, derecho ordena. Flechas o botón del medio: cámara. Rueda: acercar. Q a B: botones del panel. Ctrl + 1 a 9: armar grupo. Punto: trabajador inactivo. Coma: ejército. H: Sede. Espacio: último aviso. Escape: cancelar o pausa.'),
+    h('div', { class: 'fila' }, llave('Sonido', 'sonido'), llave('Barras de vida siempre visibles', 'barras'), pc && llave('Mover la cámara con los bordes', 'bordes')),
+    pc && h('p', { class: 'nota' }, 'Clic izquierdo elige, derecho ordena. Flechas o botón del medio: cámara. Rueda: acercar. Q a B: botones del panel. Ctrl + 1 a 9: armar grupo. Punto: trabajador inactivo. Coma: ejército. H: Sede. M: sonido. Espacio: último aviso. Escape: cancelar o pausa.'),
     button('Volver', back, 'principal'));
 }
 

@@ -1,4 +1,4 @@
-import { play, setVolumen, suspendAudio, unlockAudio } from './audio/audio';
+import { ambientar, estadoAudio, lema, medirSonidos, medirTema, play, resumeAudio, setVolumen, suspendAudio, TIENEN_SONIDO, unlockAudio } from './audio/audio';
 import { cargarArte } from './iso/arte';
 import { Partida, type Papel } from './partida';
 import { command } from './sim/commands';
@@ -9,7 +9,7 @@ import type { State } from './sim/types';
 import { createTutorial } from './tutorial';
 import { h } from './ui/dom';
 import { grafico } from './ui/grafico';
-import { usarArte } from './ui/iconos';
+import { icono, usarArte } from './ui/iconos';
 import { button, civsScreen, endScreen, menu, nombres, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
 declare global {
@@ -32,7 +32,7 @@ const store = {
   leer(k: string): object { try { return JSON.parse(store.get(k) ?? '{}') as object; } catch { return {}; } },
 };
 const pc = !!window.escritorio || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-const options: Options = { efectos: 0.7, musica: 0.4, speed: 1, escala: 1, barras: false, bordes: !!window.escritorio, ...store.leer(PREFS) };
+const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, speed: 1, escala: 1, barras: false, bordes: !!window.escritorio, ...store.leer(PREFS) };
 const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', ...store.leer(ARMADO) };
 
 const ui = document.getElementById('ui')!;
@@ -41,7 +41,7 @@ let overlay: HTMLElement | null = null;
 let back: (() => void) | null = null;
 
 function aplicar() {
-  setVolumen(options.efectos, options.musica);
+  setVolumen(options.efectos, options.musica, !options.sonido);
   document.documentElement.style.fontSize = `${16 * options.escala}px`;
 }
 aplicar();
@@ -52,6 +52,13 @@ function show(el: HTMLElement | null, goBack: (() => void) | null = null) {
   overlay = el; back = goBack;
   if (partida) partida.tapada = !!el;
   if (el) ui.append(el);
+}
+
+/** Prende y apaga todo el sonido; el botón cambia de dibujo. */
+function botonSonido() {
+  const b = h('button', { class: 'sonido', onclick: () => { options.sonido = !options.sonido; guardarOpciones(); pinta(); } });
+  const pinta = () => { b.replaceChildren(icono(options.sonido ? 'sonido' : 'mudo'), options.sonido ? 'Sonido' : 'Sin sonido'); b.setAttribute('aria-pressed', String(options.sonido)); b.setAttribute('aria-label', options.sonido ? 'Apagar el sonido' : 'Prender el sonido'); };
+  pinta(); return b;
 }
 
 let lock: { release(): Promise<void> } | null = null;
@@ -73,7 +80,9 @@ function save() { if (partida?.papel === 'juega' && partida.state && partida.sta
 
 function begin(s: State, papel: Papel = 'juega') {
   partida!.abrir(s, papel); show(null); awake(true);
+  ambientar({ tema: s.players[0].civ, era: s.players[0].era }); play('inicio');
   if (papel === 'tutorial' || s.tick > 20) return;
+  lema(s.players[0].civ, 0.25);
   // Quién contra quién, y el truco propio. Se va sola o al tocar.
   const c = cartel = presentacion(s, papel === 'mira'), fuera = () => { c.classList.add('sale'); setTimeout(() => c.remove(), 400); };
   ui.append(c); setTimeout(fuera, 7000); window.addEventListener('pointerdown', () => setTimeout(fuera, 150), { once: true });
@@ -90,6 +99,7 @@ function demo() {
 function showMenu() {
   if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
   awake(false);
+  ambientar({ tema: 'menu', era: 3 });
   // En la web, sin instalar: ofrece la página que instala según el dispositivo.
   const web = location.protocol.startsWith('http') && !!document.querySelector('link[rel=manifest]') && !(navigator as { standalone?: boolean }).standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   show(menu({
@@ -97,10 +107,10 @@ function showMenu() {
     play: () => armar(false), observe: () => armar(true),
     resume: () => { const s = savedGame(); if (s) begin(s); else showMenu(); },
     tutorial: () => begin(createTutorial(), 'tutorial'),
-    civs: () => show(civsScreen(showMenu), showMenu),
-    options: () => show(optionsScreen(options, pc, guardarOpciones, showMenu), showMenu),
+    civs: () => { play('pantalla'); show(civsScreen(showMenu, 'historia', musicaDeFicha), showMenu); },
+    options: () => play('pantalla') ?? show(optionsScreen(options, pc, guardarOpciones, showMenu), showMenu),
     install: () => { location.href = 'instalar.html'; },
-    quit: () => window.escritorio!.salir(),
+    quit: () => window.escritorio!.salir(), sonido: botonSonido(),
   }));
 }
 
@@ -112,7 +122,13 @@ function anotarGanador(s: State) {
   const m = marcador(); m[bando[g]]++; store.set(MARCADOR, JSON.stringify(m));
 }
 
-function armar(mirar: boolean) { show(setupScreen({ ...setup, mirar }, empezar, showMenu), showMenu); }
+/** En la historia y en las fichas suena el tema de lo que se está leyendo. */
+const musicaDeFicha = (en: string) => ambientar({ tema: en, era: en === 'historia' ? 2 : 3 });
+function armar(mirar: boolean) {
+  ambientar({ tema: 'armar', era: 2 }); play('pantalla');
+  // Al elegir una facción se escucha su melodía.
+  show(setupScreen({ ...setup, mirar }, empezar, showMenu, (c) => lema(c)), showMenu);
+}
 function empezar(s: Setup) {
   Object.assign(setup, s); store.set(ARMADO, JSON.stringify(setup));
   const seed = s.semilla ? Number(s.semilla) : (Math.random() * 1e9) | 0;
@@ -122,21 +138,23 @@ function empezar(s: Setup) {
 }
 
 function guardarOpciones() { aplicar(); store.set(PREFS, JSON.stringify(options)); play('toque'); }
-function resume() { partida!.pausada = false; show(null); awake(true); }
+function resume() { partida!.pausada = false; show(null); awake(true); const s = enJuego(); if (s) ambientar({ tema: s.players[0].civ, era: s.players[0].era }); }
 
 function showPause() {
   const s = enJuego(), p = partida!;
   if (!s || s.winner !== null) return;
   p.pausada = true; save(); awake(false);
+  ambientar({ tema: s.players[0].civ, era: s.players[0].era, suave: 0.35 }); play('pantalla');
   const juega = p.papel === 'juega';
   show(screen(
     h('h2', {}, 'Pausa'),
     h('div', { class: 'columna' },
       button('Seguir', resume, 'principal'),
-      button('Árbol de mejoras', () => show(civsScreen(showPause, s.players[0].civ), showPause)),
+      button('Árbol de mejoras', () => { play('pantalla'); show(civsScreen(showPause, s.players[0].civ), showPause); }),
       button('Opciones', () => show(optionsScreen(options, pc, guardarOpciones, showPause), showPause)),
+      botonSonido(),
       window.escritorio ? button('Pantalla completa', () => window.escritorio!.pantallaCompleta()) : null,
-      juega ? button('Rendirme', () => show(screen(h('h2', {}, '¿Te rendís?'), h('div', { class: 'fila' }, button('No', showPause, 'principal'), button('Sí, me rindo', () => { command(s, 0, { t: 'surrender' }); finish(s); }, 'no'))), showPause)) : null,
+      juega ? button('Rendirme', () => show(screen(h('h2', {}, '¿Te rendís?'), h('div', { class: 'fila' }, button('No', showPause, 'principal'), button('Sí, me rindo', () => { play('cancelar'); command(s, 0, { t: 'surrender' }); finish(s); }, 'no'))), showPause)) : null,
       button(p.papel === 'tutorial' ? 'Salir del tutorial' : juega ? 'Guardar y salir' : 'Salir', () => { save(); showMenu(); })),
     h('p', { class: 'nota' }, `Mapa número ${s.seed}`)), resume);
 }
@@ -144,7 +162,7 @@ function showPause() {
 function showStats() {
   const s = enJuego(); if (!s) return;
   const p = partida!, antes = p.pausada, n = nombres(s, true), volver = () => { p.pausada = antes; show(null); };
-  p.pausada = true;
+  p.pausada = true; play('pantalla');
   show(h('div', { class: 'pantalla' }, h('div', { class: 'caja fin' }, h('h2', {}, 'Cómo viene la partida'), h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)), h('div', { class: 'fila pie' }, button('Volver', volver, 'principal')))), volver);
 }
 
@@ -154,7 +172,9 @@ function finish(s: State) {
   const mira = p.papel === 'mira';
   if (p.papel === 'juega') store.del(SAVE);
   if (p.papel === 'juega' || mira) anotarGanador(s);
-  play(mira || s.winner === 0 ? 'victoria' : 'derrota');
+  // La música calla para que se oiga la fanfarria.
+  ambientar({ tema: 'silencio' });
+  play(mira || s.winner === 0 ? 'victoria' : 'derrota'); if (mira || s.winner === 0) lema(s.players[s.winner ?? 0].civ, 2.6);
   p.pausada = true; awake(false);
   show(endScreen(s, mira, () => armar(mira), showMenu), showMenu);
 }
@@ -165,11 +185,14 @@ window.juegoAtras = () => {
   return false;
 };
 window.juegoFondo = () => { if (enJuego() && !overlay) showPause(); else save(); suspendAudio(); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) window.juegoFondo!(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) window.juegoFondo!(); else resumeAudio(); });
 window.addEventListener('pagehide', () => save());
+// Todo botón de los menús suena; los de la partida tienen cada uno lo suyo.
+document.addEventListener('click', (e) => { const b = (e.target as Element).closest?.('.pantalla button'); if (b) play(/^(Volver|Menú|No|Seguir)$/.test(b.textContent ?? '') ? 'volver' : 'toque'); }, true);
 window.addEventListener('resize', () => partida?.escena.iso.medir());
-window.addEventListener('pointerdown', unlockAudio, { capture: true });
-window.addEventListener('keydown', (e) => { unlockAudio(); if (e.key === 'Escape') { window.juegoAtras!(); e.preventDefault(); } if (e.key === 'F11' && window.escritorio) { window.escritorio.pantallaCompleta(); e.preventDefault(); } });
+// Con el dedo, apoyar no cuenta como gesto para el audio: recién al levantar. Por eso se escuchan todos.
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'click']) window.addEventListener(e, unlockAudio, { capture: true, passive: true });
+window.addEventListener('keydown', (e) => { unlockAudio(); if (e.key === 'Escape') { window.juegoAtras!(); e.preventDefault(); } if (e.key.toLowerCase() === 'm' && (e.target as Element).tagName !== 'INPUT' && !e.repeat && !e.ctrlKey && !e.metaKey) { options.sonido = !options.sonido; guardarOpciones(); partida?.toast(options.sonido ? 'Sonido prendido' : 'Sin sonido'); } if (e.key === 'F11' && window.escritorio) { window.escritorio.pantallaCompleta(); e.preventDefault(); } });
 // iOS: nada de zoom de página ni rebote.
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
@@ -197,7 +220,7 @@ function actualizaciones() {
 try { actualizaciones(); } catch { /* sin modo sin conexión */ }
 
 // Para las pruebas automáticas en el navegador.
-window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, command, step };
+window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, command, step, sonidos: { medir: medirSonidos, tema: medirTema, estado: estadoAudio, tienen: TIENEN_SONIDO } };
 
 async function arrancar() {
   show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, h('h1', {}, 'Lucha de clases'), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));

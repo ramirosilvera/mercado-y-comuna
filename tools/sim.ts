@@ -1,7 +1,7 @@
 /**
  * Partidas bot contra bot.
  *   node tools/sim.mjs dificultad N   (Difícil vs Fácil)
- *   node tools/sim.mjs civs N         (cruce de civilizaciones, bot Normal)
+ *   node tools/sim.mjs civs N [civ]   (cruce de civilizaciones, bot Normal; con civ, solo sus cruces)
  *   node tools/sim.mjs normal N       (Normal vs Fácil, por facción del Normal)
  *   node tools/sim.mjs una civA civB nivelA nivelB semilla
  */
@@ -63,6 +63,7 @@ function matches(mode: string, n: number): Match[] {
     }
   } else {
     for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      if (process.argv[4] && ![CIV_IDS[i], CIV_IDS[j]].includes(process.argv[4] as CivId)) continue;
       for (let k = 0; k < n; k++) {
         const a = k % 2;
         const civ: [CivId, CivId] = a ? [CIV_IDS[j], CIV_IDS[i]] : [CIV_IDS[i], CIV_IDS[j]];

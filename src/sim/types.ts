@@ -10,6 +10,8 @@ export type Order =
   /** `auto`: lo eligió la unidad sola. `then`: qué sigue haciendo después. */
   | { t: 'attack'; target: number; then?: Order; auto?: { x: number; y: number } }
   | { t: 'heal'; target: number; then?: Order }
+  /** Un Maestro hablándole a una unidad rival. */
+  | { t: 'convence'; target: number; then?: Order; auto?: { x: number; y: number } }
   | { t: 'garrison'; target: number }
   | { t: 'gather'; tile: number; res: Res }
   | { t: 'farm'; target: number }
@@ -29,6 +31,10 @@ export interface Unit {
   stance: Stance;
   /** Tarea a retomar al salir de un refugio. */
   resume: Order | null;
+  /** Cuánto le falta para cambiar de bando (0 a 1) y en qué paso le hablaron por última vez. */
+  duda?: number; dudaEn?: number;
+  /** La Destrucción Creativa: es de una era anterior y aguanta menos. */
+  vieja?: boolean;
 }
 
 export interface Job { t: 'unit' | 'age' | 'upgrade'; id: string; left: number; total: number }
@@ -56,6 +62,8 @@ export interface Player {
   plan: { meta: MetaId; desde: number; objetivo: number; premio: number; hasta: number; cumplida: boolean } | null;
   /** Paso hasta el que rinde menos por no haber cumplido. */
   castigo: number;
+  /** La Destrucción Creativa: paso hasta el que entrena más rápido por una mejora. */
+  impulso: number;
   explored: number[];
   visible: number[];
   seen: Record<string, { type: BuildingType; x: number; y: number; owner: number }>;

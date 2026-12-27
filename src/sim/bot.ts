@@ -3,9 +3,9 @@
  * una persona y solo mira lo que su niebla le muestra.
  */
 import levels from '../../data/bot.json';
-import { command, marketGain, unitCost, whyNot, whyNotBuild } from './commands';
+import { command, marketGain, unitCost, upgradeCost, whyNot, whyNotBuild } from './commands';
 import { assignTo, nearestResource, workRes } from './civ';
-import { BUILDINGS, DT, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
+import { BUILDINGS, DT, investiga, isApoyo, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
 import { FREE, idx, inMap } from './map';
 import { rasgosDe } from './rasgos';
 import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf } from './state';
@@ -25,7 +25,7 @@ export interface Memory {
   wall: boolean;
 }
 
-const MILITARY: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete', 'sanitario', 'ariete', 'artilleria'];
+const MILITARY: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete', 'sanitario', 'maestro', 'ariete', 'artilleria'];
 const LINEA: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete'];
 
 export function botStep(s: State, p: number) {
@@ -109,6 +109,11 @@ export class Bot {
         }
         continue;
       }
+      if (b.type === 'ateneo') {
+        // Los Maestros van con escolta: pocos al principio, más cuando hay ejército.
+        if (this.total('maestro') < Math.min(this.cfg.counters > 0 ? 5 : 2, 1 + Math.floor(this.army.length / 5)) && this.army.length >= 2 && this.affordKeeping(unitCost(s, p, 'maestro'), this.m.mode === 'defensa' ? {} : save)) command(s, p, { t: 'train', building: b.id, unit: 'maestro' });
+        continue;
+      }
       if (b.type !== 'cuartel' && b.type !== 'taller') continue;
       const unit = this.pickUnit(b);
       // Bajo ataque se gasta todo en defenderse.
@@ -116,10 +121,10 @@ export class Bot {
         command(s, p, { t: 'train', building: b.id, unit });
       }
     }
-    if (this.cfg.upgrades && this.army.length >= 6) {
+    if (this.cfg.upgrades && this.army.length >= (rasgosDe(s, p).adelanto ? 3 : 6)) {
       for (const id of ['armas', 'herramientas', 'punteria', 'carros', 'blindaje', 'herraduras', 'mamposteria'] as Upgrade[]) {
-        const t = this.blds.find((b) => b.type === 'taller' && b.done && !b.queue.length);
-        if (t && !whyNot(s, p, t, 'upgrade', id) && this.affordKeeping(RULES.upgrades[id].cost)) command(s, p, { t: 'upgrade', id });
+        const t = this.blds.find((b) => investiga(b.type) && b.done && !b.queue.length);
+        if (t && !whyNot(s, p, t, 'upgrade', id) && this.affordKeeping(upgradeCost(s, p, id))) command(s, p, { t: 'upgrade', id });
       }
     }
   }
@@ -372,7 +377,7 @@ export class Bot {
       // Con una amenaza grande en casa, vuelven también los atacantes.
       const big = threats.length > this.army.length - m.attackers.length - m.raiders.length;
       const defenders = this.army.filter((u) => big || (!m.attackers.includes(u.id) && !m.raiders.includes(u.id)));
-      const idle = defenders.filter((u) => u.order.t !== 'attack').map((u) => u.id);
+      const idle = defenders.filter((u) => u.order.t !== 'attack' && u.order.t !== 'convence').map((u) => u.id);
       if (idle.length) command(s, p, { t: 'amove', ids: idle, x: t.x, y: t.y });
       if (!this.army.length && threats.length <= 2) {
         command(s, p, { t: 'attack', ids: this.workers.slice(0, 4).map((u) => u.id), target: t.id });
@@ -440,6 +445,9 @@ export class Bot {
     const attackers = this.army.filter((u) => m.attackers.includes(u.id));
     const moving: number[] = [];
     for (const u of attackers) {
+      if (u.order.t === 'convence') continue;
+      // El que cura o convence sigue al grupo en vez de cargar contra la Sede.
+      if (UNITS[u.type].convence && u.order.t === 'idle') { const g = attackers.find((q) => !isApoyo(q.type)); if (g && Math.hypot(g.x - u.x, g.y - u.y) > 3) command(s, p, { t: 'amove', ids: [u.id], x: g.x, y: g.y }); continue; }
       if (enemySede && distTo(u.x, u.y, enemySede) < 9) {
         // En la base rival: primero quien pelea cerca, después la Sede.
         const foe = seen.find((x) => x.kind === 'unit' && x.type !== 'trabajador' && x.type !== 'caravana' && distTo(u.x, u.y, x) < 4);

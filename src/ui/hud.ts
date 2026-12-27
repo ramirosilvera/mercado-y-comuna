@@ -1,8 +1,8 @@
 /** Interfaz de la partida: barra de recursos, órdenes, ficha de lo elegido, minimapa y mandos del espectador. */
 import { COLOR_CSS } from '../iso/escena';
 import { productionSpeed, taskCounts } from '../sim/civ';
-import { marketGain, unitCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
-import { BUILDINGS, CIVS, DT, isTroop, METAS, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { marketGain, unitCost, upgradeCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
+import { BUILDINGS, CIVS, DT, entrena, investiga, isTroop, METAS, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { avancePlan, bureaucracy, metaDe, premioCon, RASGOS } from '../sim/rasgos';
 import { isTired, popCap, popUsed } from '../sim/state';
 import type { Building, Entity, Stance, State, Unit } from '../sim/types';
@@ -54,7 +54,7 @@ interface Btn {
   premio?: boolean;
 }
 
-const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'puesto', 'torre', 'taller', 'mercado', 'muralla', 'puerta'];
+const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'laboratorio', 'ateneo', 'puesto', 'torre', 'taller', 'mercado', 'muralla', 'puerta'];
 const TECLAS = 'QWERTASDFGZXCVB';
 const ACTITUD: Record<Stance, [string, string, Stance]> = {
   agresiva: ['Agresiva', 'Persiguen a lo que ven.', 'defensiva'],
@@ -137,11 +137,12 @@ export class Hud {
     poner(this.emblema, s.players[p].civ + COLOR_CSS[p], () => [emblema(s.players[p].civ, '', COLOR_CSS[p])]);
     this.emblema.setAttribute('aria-label', `Mi facción: ${CIVS[s.players[p].civ].nombre}`); this.emblema.classList.remove('oculto');
     const pl = s.players[p], cuenta = taskCounts(s)[p], usado = popUsed(s, p), tope = popCap(s, p), bur = bureaucracy(s, p);
-    poner(this.barra, [RESOURCES.map((r) => `${Math.floor(pl.res[r])},${cuenta[r]}`), usado, tope, pl.era, Math.floor(s.tick / 10), bur].join('|'), () => [
+    poner(this.barra, [RESOURCES.map((r) => `${Math.floor(pl.res[r])},${cuenta[r]}`), usado, tope, pl.era, Math.floor(s.tick / 10), bur, s.tick < pl.impulso].join('|'), () => [
       ...RESOURCES.map((r) => h('span', { class: 'rec', 'data-r': r, title: `${RES_NAME[r]}: ${cuenta[r]} trabajando` }, icono(RES_ICONO[r]), h('b', {}, Math.floor(pl.res[r])), h('small', {}, cuenta[r]))),
       h('span', { class: `rec ${usado >= tope ? 'falta' : ''}`, title: 'Población' }, icono('poblacion'), h('b', {}, `${usado}/${tope}`)),
       h('span', { class: 'rec era', title: 'Era' }, icono('era'), h('b', {}, RULES.eras[pl.era - 1].nombre)),
       h('span', { class: 'rec', title: 'Tiempo' }, icono('reloj'), h('b', {}, reloj(s.tick))),
+      s.tick < pl.impulso && h('span', { class: 'rec impulso', title: 'Impulso: entrenás más rápido' }, icono('destruccion'), h('b', {}, `+${Math.round(CIVS.destruccion.impulso * 100)}% ${reloj(pl.impulso - s.tick)}`)),
       bur > 0 && h('span', { class: 'rec falta' }, `Burocracia −${Math.round(bur * 100)}%`),
     ]);
     const quietos = s.ents.filter((e) => e.kind === 'unit' && e.owner === p && e.type === 'trabajador' && e.order.t === 'idle').length;
@@ -284,13 +285,13 @@ export class Hud {
         }
         const sig = RULES.eras[pl.era];
         if (b.type === 'sede' && sig) act(`Era ${sig.nombre}`, 'age', 'era', sig.cost!, { t: 'age' }, { icono: 'era', cls: 'dorado', desc: 'Abre edificios, tropas y mejoras nuevas.' });
-        if (b.type === 'taller') for (const [id, u] of Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]) if (!pl.upgrades.includes(id)) act(u.nombre, 'upgrade', id, u.cost, { t: 'upgrade', id }, { icono: id, desc: u.desc });
+        if (investiga(b.type)) for (const [id, u] of Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]) if (!pl.upgrades.includes(id)) act(u.nombre, 'upgrade', id, upgradeCost(s, p, id), { t: 'upgrade', id }, { icono: id, desc: u.desc });
         if (b.type === 'mercado') {
           const { lot } = RULES.market;
           for (const x of RESOURCES) add(RES_NAME[x], () => { this.vende = x; }, { icono: RES_ICONO[x], cls: x === this.vende ? 'elegido' : '', n: '−', desc: `Vender ${RES_NAME[x].toLowerCase()} de a ${lot}.` });
           for (const x of RESOURCES) if (x !== this.vende) add(RES_NAME[x], () => dar({ t: 'market', sell: this.vende, buy: x }), { icono: RES_ICONO[x], cls: 'si', n: `+${marketGain(s, p, this.vende, x)}`, off: pl.res[this.vende] < lot ? `Necesitás ${lot} de ${RES_NAME[this.vende].toLowerCase()}` : undefined });
         }
-        if (['sede', 'cuartel', 'taller', 'lonja'].includes(b.type)) add('Reunión', () => host.setMode({ t: 'rally', building: b.id }), { icono: 'reunion', desc: 'Punto al que van las unidades nuevas.' });
+        if (entrena(b.type)) add('Reunión', () => host.setMode({ t: 'rally', building: b.id }), { icono: 'reunion', desc: 'Punto al que van las unidades nuevas.' });
         if (b.inside.length) add('Que salgan', () => dar({ t: 'leave', building: b.id }), { icono: 'salir', n: String(b.inside.length) });
       }
       if (b.queue.length) add('Cancelar', () => dar({ t: 'cancel', building: b.id }), { icono: 'cancelar', cls: 'no', desc: 'Saca lo último de la fila y devuelve lo que costó.' });
@@ -331,11 +332,11 @@ export class Hud {
       return;
     }
     if (e.kind === 'unit') {
-      const d = UNITS[e.type], cansa = isTired(s, e), lleva = e.carry >= 1 && e.carryRes ? `Lleva ${Math.floor(e.carry)} de ${RES_NAME[e.carryRes].toLowerCase()}` : '';
-      poner(this.ficha, `u|${e.id}|${Math.ceil(e.hp)}|${cansa}|${lleva}`, () => [
+      const d = UNITS[e.type], cansa = isTired(s, e), duda = Math.round(Math.min(1, e.duda ?? 0) * 20) * 5, dudando = duda > 0 && s.tick - (e.dudaEn ?? 0) < 20, lleva = e.carry >= 1 && e.carryRes ? `Lleva ${Math.floor(e.carry)} de ${RES_NAME[e.carryRes].toLowerCase()}` : '';
+      poner(this.ficha, `u|${e.id}|${Math.ceil(e.hp)}|${cansa}|${lleva}|${e.vieja}|${dudando && duda}|${e.cd > 1.5 && d.convence ? Math.ceil(e.cd) : ''}`, () => [
         h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner), alt: '' }), h('div', {}, h('b', {}, d.nombre), barra(e.hp / d.hp), h('small', {}, `${Math.ceil(e.hp)}/${d.hp}`))),
-        h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), d.dmg), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : ''),
-        h('small', { class: cansa ? 'falta' : 'desc' }, cansa ? 'Cansado: tocá Rotar' : lleva || d.desc)]);
+        h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), d.dmg), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : '', e.vieja && h('span', { class: 'falta' }, 'Vieja: aguanta menos')),
+        h('small', { class: cansa || dudando ? 'falta' : 'desc' }, dudando ? `La están convenciendo: ${duda}%` : cansa ? 'Cansado: tocá Rotar' : d.convence && e.cd > 1.5 ? `Descansa ${Math.ceil(e.cd)} s antes de volver a hablar` : lleva || d.desc)]);
       return;
     }
     const d = BUILDINGS[e.type], j = e.queue[0], ritmo = j ? productionSpeed(s, e) : 1, falta = j ? Math.ceil(j.left / Math.max(0.05, ritmo)) : 0;

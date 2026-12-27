@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
@@ -27,6 +28,9 @@ struct Pantalla: UIViewRepresentable {
     func makeCoordinator() -> Puente { Puente() }
 
     func makeUIView(context: Context) -> WKWebView {
+        // Que suene aunque el interruptor lateral esté en silencio, sin cortar la música que ya esté puesta.
+        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(ArchivosLocales(), forURLScheme: "juego")
         config.userContentController.add(context.coordinator, name: "pantalla")
