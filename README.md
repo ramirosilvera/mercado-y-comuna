@@ -42,7 +42,9 @@ Hay dos caminos: destruir la Sede rival, o cumplir la idea de tu facción. Al ll
 El tablero de arriba a la derecha muestra quién va ganando; al tocarlo se ve el detalle por economía, ejército, tecnología y pueblo.
 
 ## Música y sonido
-Todo es propio y se genera en el momento, sin archivos de audio: un tema para el menú, otro para la historia, otro para armar la partida y uno por facción. La música suma instrumentos con cada era y entra en modo batalla al pelear. Hay sonidos para las acciones, las voces de cada unidad, los edificios y los avisos (población llena, tropas a la vista, peligro en la Sede). El botón **Sonido** del menú y de la pausa (o la tecla M) lo apaga; en Opciones se regulan música y efectos por separado.
+Las melodías y los arreglos son propios: un tema para el menú, otro para la historia, otro para armar la partida y uno por facción. Los toca en el momento una orquesta de instrumentos grabados, y el arreglo cambia según la partida: calma, prosperidad, rival cerca, batalla, si vas ganando o perdiendo, la cuenta final y el cierre.
+
+Las grabaciones son de dominio público (CC0): [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) y [VCSL](https://github.com/sgossner/VCSL), de Versilian Studios. `tools/instrumentos.mjs` las recorta y las comprime; viajan dentro del juego, sin internet.
 
 ## Controles
 | | Dedo | Mouse y teclado |

@@ -20,7 +20,7 @@ const LUGAR: Record<string, [vol: number, sala: number, pan: number]> = {
   flauta: [0.5, 0.5, 0.25], flautin: [0.35, 0.5, 0.3], tenor: [0.55, 0.5, 0.2], laud: [0.8, 0.25, -0.3], clave: [0.55, 0.25, -0.3], arpa: [0.85, 0.4, -0.4], salterio: [0.55, 0.45, 0.4], arcos: [0.5, 0.5, 0.35],
   organo: [0.4, 0.5, 0], violines: [0.5, 0.45, -0.45], violin: [0.6, 0.45, -0.15], violas: [0.5, 0.45, 0.2], chelos: [0.65, 0.4, 0.4], corto: [0.5, 0.35, -0.4], cortograve: [0.7, 0.35, 0.35], pizz: [0.8, 0.35, 0.3],
   contrabajo: [1, 0.25, 0.3], corno: [0.62, 0.6, -0.25], trombon: [0.6, 0.5, 0.35], trompeta: [0.5, 0.5, 0.3], oboe: [0.5, 0.45, 0.1], fagot: [0.6, 0.4, 0.2],
-  timbal: [0.75, 0.5, 0.1], marco: [0.5, 0.35, 0], tambor: [0.75, 0.4, 0], caja: [0.32, 0.35, -0.1], pandero: [0.2, 0.35, 0.35], yunque: [0.16, 0.45, -0.35], palmas: [0.35, 0.4, 0.15], madera: [0.25, 0.35, 0.3], darbuka: [0.4, 0.3, -0.2], platillo: [0.28, 0.5, 0.2], cascabel: [0.16, 0.4, 0.3],
+  timbal: [0.75, 0.5, 0.1], marco: [0.5, 0.35, 0], tambor: [0.75, 0.4, 0], caja: [0.32, 0.35, -0.1], pandero: [0.2, 0.35, 0.35], yunque: [0.16, 0.45, -0.35], palmas: [0.35, 0.4, 0.15], madera: [0.25, 0.35, 0.3], darbuka: [0.4, 0.3, -0.2], platillo: [0.28, 0.5, 0.2], cascabel: [0.16, 0.4, 0.3], campanitas: [0.4, 0.5, 0.35], campanas: [0.45, 0.6, -0.2], gong: [0.5, 0.5, 0],
 };
 
 /** Cada instrumento tiene su lugar fijo en la sala: así una nota cuesta dos nodos y no cinco. */
@@ -54,3 +54,22 @@ export function golpe(m: Mesa, quien: string, en: number, fuerza: number, cual: 
 }
 /** Hasta dónde llega cada instrumento sin que suene forzado. */
 export function alcance(m: Mesa, quien: string): [number, number] { const ns = m.indice[quien]?.notas; return ns ? [ns[0][0] - 3, ns[ns.length - 1][0] + 3] : [0, 127]; }
+
+/** Conecta los instrumentos a una salida, con su sala: los graves van secos para que no se embarre, y un poco de brillo para el parlante del teléfono. */
+export function armarMesa(c: BaseAudioContext, indice: Indice, sonidos: Map<string, AudioBuffer>, destino: AudioNode): Mesa {
+  const seco = c.createGain(), humedo = c.createGain(), limpio = c.createBiquadFilter(), brillo = c.createBiquadFilter();
+  limpio.type = 'highpass'; limpio.frequency.value = 260; brillo.type = 'highshelf'; brillo.frequency.value = 2200; brillo.gain.value = 4;
+  seco.connect(brillo); humedo.connect(limpio).connect(sala(c)).connect(brillo); const nivel = c.createGain(); nivel.gain.value = 0.8; brillo.connect(nivel).connect(destino);
+  return { ctx: c, indice, sonidos, seco, sala: humedo };
+}
+
+/** Un efecto suelto, sin sala: el sonido grabado más cercano, directo a `a`. Devuelve si pudo (si todavía no cargó, suena el sintetizado). */
+export function suelta(c: BaseAudioContext, indice: Indice, sonidos: Map<string, AudioBuffer>, quien: string, midi: number | null, en: number, dur: number, vol: number, a: AudioNode, cual = 0): boolean {
+  const b = sonidos.get(quien), i = indice[quien]; if (!b || !i) return false;
+  let desde = 0, ritmo = 1, cabe = 0;
+  if (i.notas && midi !== null) { let n = i.notas[0]; for (const x of i.notas) if (Math.abs(x[0] - midi) < Math.abs(n[0] - midi)) n = x; if (Math.abs(n[0] - midi) > 9) return false; ritmo = 2 ** ((midi - n[0]) / 12); [, desde, cabe] = n; }
+  else if (i.golpes) { const g = i.golpes[cual % i.golpes.length]; [desde, cabe] = g; ritmo = midi ?? 1; } else return false;
+  const f = c.createBufferSource(), g = c.createGain(), t = c.currentTime + en, largo = Math.min(dur, cabe / ritmo - 0.02), cola = Math.min(0.15, largo * 0.4);
+  f.buffer = b; f.playbackRate.value = ritmo; g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + largo - cola); g.gain.linearRampToValueAtTime(0, t + largo);
+  f.connect(g).connect(a); f.start(t, desde); f.stop(t + largo + 0.02); return true;
+}

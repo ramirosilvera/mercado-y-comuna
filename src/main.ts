@@ -81,7 +81,7 @@ function save() { if (partida?.papel === 'juega' && partida.state && partida.sta
 
 function begin(s: State, papel: Papel = 'juega') {
   partida!.abrir(s, papel); show(null); awake(true);
-  ambientar({ tema: s.players[0].civ, era: s.players[0].era }); play('inicio');
+  ambientar({ tema: s.players[0].civ, era: s.players[0].era, momento: partida!.momento() }); play('inicio');
   if (papel === 'tutorial' || s.tick > 20) return;
   lema(s.players[0].civ, 0.25);
   // Quién contra quién, y el truco propio. Se va sola o al tocar.
@@ -124,7 +124,7 @@ function anotarGanador(s: State) {
 }
 
 /** En la historia y en las fichas suena el tema de lo que se está leyendo. */
-const musicaDeFicha = (en: string) => ambientar({ tema: en, era: en === 'historia' ? 2 : 3 });
+const musicaDeFicha = (en: string) => ambientar({ tema: en, era: en === 'historia' ? 2 : 3, momento: en === 'historia' ? 'calma' : 'prospera' });
 function armar(mirar: boolean) {
   ambientar({ tema: 'armar', era: 2 }); play('pantalla');
   // Al elegir una facción se escucha su melodía.
@@ -139,13 +139,13 @@ function empezar(s: Setup) {
 }
 
 function guardarOpciones() { aplicar(); store.set(PREFS, JSON.stringify(options)); play('toque'); }
-function resume() { partida!.pausada = false; show(null); awake(true); const s = enJuego(); if (s) ambientar({ tema: s.players[0].civ, era: s.players[0].era }); }
+function resume() { partida!.pausada = false; show(null); awake(true); const s = enJuego(); if (s) ambientar({ tema: s.players[0].civ, era: s.players[0].era, momento: partida!.momento() }); }
 
 function showPause() {
   const s = enJuego(), p = partida!;
   if (!s || s.winner !== null) return;
   p.pausada = true; save(); awake(false);
-  ambientar({ tema: s.players[0].civ, era: s.players[0].era, suave: 0.35 }); play('pantalla');
+  ambientar({ tema: s.players[0].civ, era: s.players[0].era, momento: 'calma', suave: 0.35 }); play('pantalla');
   const juega = p.papel === 'juega';
   show(screen(
     h('h2', {}, 'Pausa'),
@@ -173,9 +173,9 @@ function finish(s: State) {
   const mira = p.papel === 'mira';
   if (p.papel === 'juega') store.del(SAVE);
   if (p.papel === 'juega' || mira) anotarGanador(s);
-  // La música calla para que se oiga la fanfarria.
-  ambientar({ tema: 'silencio' });
-  play(mira || s.winner === 0 ? 'victoria' : 'derrota'); if (mira || s.winner === 0) lema(s.players[s.winner ?? 0].civ, 2.6);
+  // El tema del que ganó cierra la partida en marcha; si perdiste, el tuyo se despide despacio.
+  const gano = mira || s.winner === 0; ambientar({ tema: s.players[gano ? s.winner ?? 0 : 0].civ, era: 2, cierre: gano ? 'victoria' : 'derrota' });
+  if (!estadoAudio().orquesta) play(gano ? 'victoria' : 'derrota');
   p.pausada = true; awake(false);
   show(endScreen(s, mira, () => armar(mira), showMenu), showMenu);
 }

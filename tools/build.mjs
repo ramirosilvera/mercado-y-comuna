@@ -15,6 +15,9 @@ await build({
 const uri = (f) => `data:image/webp;base64,${readFileSync(f).toString('base64')}`;
 const paginas = readdirSync('arte').filter((f) => /^atlas\d+\.webp$/.test(f)).sort();
 writeFileSync('dist/arte.js', `window.ARTE=${JSON.stringify({ indice: JSON.parse(readFileSync('arte/atlas.json', 'utf8')), atlas: paginas.map((f) => uri(`arte/${f}`)), terreno: uri('arte/terreno.webp') })};`);
+// Los instrumentos grabados (CC0) van en su propio archivo, que se pide recién al primer toque.
+const indice = JSON.parse(readFileSync('arte/sonido/indice.json', 'utf8'));
+writeFileSync('dist/sonido.js', `window.SONIDO=${JSON.stringify({ indice, pistas: Object.fromEntries(Object.keys(indice).map((k) => [k, readFileSync(`arte/sonido/${k}.mp3`).toString('base64')])) })};`);
 // El código para pasar de la computadora al teléfono se dibuja al compilar.
 const INSTALAR = 'https://ramirosilvera.github.io/mercado-y-comuna/instalar.html';
 const svg = await qr.toString(INSTALAR, { type: 'svg', margin: 0 });

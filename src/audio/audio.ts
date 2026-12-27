@@ -1,5 +1,10 @@
-/** Todo el sonido se genera en el momento con WebAudio: efectos, ambiente y música. No hay archivos. */
+/**
+ * El sonido del juego: efectos, ambiente y música, tocados en el momento con WebAudio.
+ * La música y buena parte de los efectos usan instrumentos grabados (sonido.js). Mientras cargan, o si faltan, suenan los sintetizados.
+ */
+import { armarMesa, golpe, type Indice, type Mesa, nota as notaGrabada, suelta } from './instrumentos';
 import { TEMAS, tocarCompas } from './musica';
+import { cerrar, CONJUNTOS, type Momento, orquestar, SIEMPRE } from './orquesta';
 
 let ctx: AudioContext | null = null;
 let efectos = 0.7, musica = 0.4;
@@ -33,7 +38,7 @@ export function unlockAudio() {
       const ses = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (ses) ses.type = 'playback';
       ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       const tope = cadena(ctx); oido = ctx.createAnalyser(); oido.fftSize = 2048; tope.connect(oido);
-      ambiente(); compas = ctx.currentTime + 0.6; setInterval(tocar, 200);
+      ambiente(); compas = ctx.currentTime + 0.6; setInterval(tocar, 200); void cargarGrabados();
     }
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   } catch { ctx = null; }
@@ -46,8 +51,42 @@ const suena = () => !!ctx && !mudo && efectos > 0 && (ctx.state === 'running' ||
 /** Para las pruebas: si el audio anda y cuánto está sonando ahora. */
 export function estadoAudio() {
   const b = new Float32Array(2048); oido?.getFloatTimeDomainData(b);
-  return { tema: sonando, batalla: tension > 0, estado: ctx?.state ?? 'sin arrancar', nivel: b.reduce((a, x) => Math.max(a, Math.abs(x)), 0) };
+  return { tema: sonando, momento: ahora, cierre, grabados: [...grabados.keys()].length, orquesta: !!mesa, memoria: +([...grabados.values()].reduce((a, x) => a + x.length * 4, 0) / 1e6).toFixed(1), batalla: tension > 0, estado: ctx?.state ?? 'sin arrancar', nivel: b.reduce((a, x) => Math.max(a, Math.abs(x)), 0) };
 }
+
+// ---------- instrumentos grabados ----------
+let indice: Indice = {}, pistas: Record<string, string> = {}, cuento = 0; const grabados = new Map<string, AudioBuffer>(), pidiendo = new Map<string, Promise<void>>();
+/** Los más usados en los efectos: quedan siempre cargados. */
+const EFECTOS = ['corno', 'campanas', 'campanitas', 'timbal', 'tambor', 'marco', 'yunque', 'madera', 'platillo', 'caja', 'gong'];
+function traerArchivo() {
+  return new Promise<void>((bien, mal) => {
+    const w = window as unknown as { SONIDO?: { indice: Indice; pistas: Record<string, string> } }, listo = () => { if (!w.SONIDO) return mal(new Error('sonido.js vacío')); ({ indice, pistas } = w.SONIDO); bien(); };
+    if (w.SONIDO) return listo(); const e = document.createElement('script'); e.src = 'sonido.js'; e.onload = listo; e.onerror = () => mal(new Error('Falta sonido.js')); document.head.append(e);
+  });
+}
+/** Abre un instrumento. Va a 24 kHz: ocupa la mitad de memoria y a esas notas no se les nota. */
+function abrir(k: string): Promise<void> {
+  if (grabados.has(k) || !pistas[k]) return Promise.resolve();
+  let p = pidiendo.get(k);
+  if (!p) {
+    const b = atob(pistas[k]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    let c: BaseAudioContext; try { c = new OfflineAudioContext(1, 1, 24000); } catch { c = ctx!; }
+    p = c.decodeAudioData(u.buffer).then((a) => { grabados.set(k, a); }).catch(() => {}).finally(() => pidiendo.delete(k)); pidiendo.set(k, p);
+  }
+  return p;
+}
+const quienes = (tema: string) => [...new Set([...SIEMPRE, ...(CONJUNTOS[tema] ? Object.values(CONJUNTOS[tema]) : [])])];
+/** Abre lo que pide un tema, de a uno para no trabar la pantalla, y suelta lo que ya no se usa. */
+async function preparar(tema: string) {
+  if (!CONJUNTOS[tema]) return; const hacen = quienes(tema);
+  for (const k of hacen) await abrir(k);
+  if (tema === pedido.tema) for (const k of [...grabados.keys()]) if (!hacen.includes(k) && !EFECTOS.includes(k)) grabados.delete(k);
+}
+const afinado = (tema: string) => !!CONJUNTOS[tema] && quienes(tema).every((k) => grabados.has(k));
+export async function cargarGrabados() { try { await traerArchivo(); for (const k of EFECTOS) await abrir(k); await preparar(pedido.tema); } catch { /* sigue con los sintetizados */ } }
+/** Un efecto con instrumento grabado; cada vez toca otra variante. */
+const real = (quien: string, midi: number | null, en: number, dur: number, vol: number, a: AudioNode) => suelta(ctx!, indice, grabados, quien, midi, en, dur, vol, a, cuento++);
+const aMidi = (f: number) => 69 + 12 * Math.log2(f / 440);
 
 // ---------- ladrillos ----------
 function salida(vol: number, pan: number, bus: AudioNode) {
@@ -126,27 +165,28 @@ const SOUNDS = {
   pierde: (a: AudioNode) => { coro(330, 0, 0.35, 0.12, a, 247); coro(247, 0.3, 0.7, 0.12, a, 185); },
   derrota: (a: AudioNode) => { [294, 262, 220, 175].forEach((f, i) => cuerno(f, i * 0.34, i === 3 ? 1.5 : 0.4, a)); tambor(1.02, 0.7, a); },
 };
-export function campana(f: number, en: number, a: AudioNode, k = 1) { for (const [m, v, d] of [[1, 0.2, 0.7], [2.76, 0.07, 0.35], [5.4, 0.03, 0.18]]) tono(f * m, en, d, 'sine', v * k, a); }
+export function campana(f: number, en: number, a: AudioNode, k = 1) { if (real(f > 900 ? 'campanitas' : 'campanas', aMidi(f) + (f > 900 ? 12 : f < 420 ? 12 : 0), en, 1.6, 0.5 * k, a)) return; for (const [m, v, d] of [[1, 0.2, 0.7], [2.76, 0.07, 0.35], [5.4, 0.03, 0.18]]) tono(f * m, en, d, 'sine', v * k, a); }
 export function cuerno(f: number, en: number, dur: number, a: AudioNode, k = 1) {
+  const m = aMidi(f); if (real('corno', m > 66 ? m - 12 : m, en, dur + 0.12, 1.1 * k, a)) return;
   const t = ctx!.currentTime + en, o = ctx!.createOscillator(), o2 = ctx!.createOscillator(), b = ctx!.createBiquadFilter(), g = ctx!.createGain();
   o.type = o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f * 1.006; b.type = 'lowpass'; b.frequency.setValueAtTime(400, t); b.frequency.linearRampToValueAtTime(f * 4, t + 0.07); b.frequency.linearRampToValueAtTime(f * 2, t + dur);
   g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13 * k, t + 0.04); g.gain.setValueAtTime(0.13 * k, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur);
   o.connect(b); o2.connect(b); b.connect(g).connect(a); for (const x of [o, o2]) { x.start(t); x.stop(t + dur + 0.05); }
 }
-function tambor(en: number, v: number, a: AudioNode) { tono(vario(120), en, 0.32, 'sine', 0.55 * v, a, 48); soplo(en, 0.05, 0.12 * v, 'lowpass', 900, 0.5, a); }
+function tambor(en: number, v: number, a: AudioNode) { if (real('tambor', vario(1), en, 0.9, 0.75 * v, a)) return; tono(vario(120), en, 0.32, 'sine', 0.55 * v, a, 48); soplo(en, 0.05, 0.12 * v, 'lowpass', 900, 0.5, a); }
 export const play = (name: keyof typeof SOUNDS) => { if (suena()) SOUNDS[name](nivelado(name, busE)); };
 
 // ---------- sonidos del mapa ----------
 const MAPA: Record<string, [cada: number, hacer: (a: AudioNode) => void]> = {
-  golpe: [0.05, (a) => { const f = vario(2300); tono(f, 0, 0.1, 'square', 0.035, a, f * 0.94); tono(f * 1.51, 0, 0.16, 'sine', 0.06, a); soplo(0, 0.05, 0.22, 'bandpass', 3400, 1.5, a); }],
+  golpe: [0.05, (a) => { real('yunque', 1.5 + Math.random() * 0.7, 0, 0.16, 0.16, a); const f = vario(2300); tono(f, 0, 0.1, 'square', 0.035, a, f * 0.94); tono(f * 1.51, 0, 0.16, 'sine', 0.06, a); soplo(0, 0.05, 0.22, 'bandpass', 3400, 1.5, a); }],
   golpeEdificio: [0.07, (a) => { tono(vario(130), 0, 0.16, 'triangle', 0.32, a, 70); soplo(0, 0.09, 0.26, 'lowpass', 900, 0.8, a); }],
   flecha: [0.05, (a) => { soplo(0, 0.16, 0.16, 'bandpass', vario(2600), 3, a, 900); tono(vario(190), 0, 0.05, 'triangle', 0.16, a, 120); }],
   bala: [0.08, (a) => { tono(95, 0, 0.6, 'sine', 0.8, a, 32); soplo(0, 0.55, 0.6, 'lowpass', 1300, 0.6, a, 160); }],
   caida: [0.09, (a) => { tono(vario(200), 0, 0.2, 'sawtooth', 0.07, a, 95); soplo(0.12, 0.12, 0.16, 'lowpass', 500, 0.8, a); }],
-  derrumbe: [0.3, (a) => { soplo(0, 1.5, 0.6, 'lowpass', 900, 0.6, a, 110); tono(70, 0, 0.9, 'sine', 0.5, a, 30); for (let i = 0; i < 6; i++) soplo(0.1 + Math.random() * 0.8, 0.09, 0.26, 'bandpass', 400 + Math.random() * 900, 1.5, a); }],
-  tala: [0.11, (a) => { tono(vario(310), 0, 0.06, 'triangle', 0.2, a, 180); soplo(0, 0.05, 0.16, 'bandpass', 1500, 1.4, a); }],
-  mina: [0.12, (a) => { tono(vario(1750), 0, 0.09, 'sine', 0.09, a); soplo(0, 0.035, 0.16, 'highpass', 2800, 0.7, a); }],
-  obra: [0.13, (a) => { tono(vario(240), 0, 0.07, 'triangle', 0.18, a, 160); soplo(0, 0.03, 0.12, 'bandpass', 1200, 1.2, a); }],
+  derrumbe: [0.3, (a) => { real('tambor', 0.6, 0, 1.2, 0.8, a); soplo(0, 1.5, 0.6, 'lowpass', 900, 0.6, a, 110); tono(70, 0, 0.9, 'sine', 0.5, a, 30); for (let i = 0; i < 6; i++) soplo(0.1 + Math.random() * 0.8, 0.09, 0.26, 'bandpass', 400 + Math.random() * 900, 1.5, a); }],
+  tala: [0.11, (a) => { real('madera', 0.45 + Math.random() * 0.15, 0, 0.2, 0.3, a); tono(vario(310), 0, 0.06, 'triangle', 0.2, a, 180); soplo(0, 0.05, 0.16, 'bandpass', 1500, 1.4, a); }],
+  mina: [0.12, (a) => { real('yunque', 1.25 + Math.random() * 0.4, 0, 0.2, 0.12, a); tono(vario(1750), 0, 0.09, 'sine', 0.09, a); soplo(0, 0.035, 0.16, 'highpass', 2800, 0.7, a); }],
+  obra: [0.13, (a) => { real('madera', 0.7 + Math.random() * 0.3, 0, 0.2, 0.25, a); tono(vario(240), 0, 0.07, 'triangle', 0.18, a, 160); soplo(0, 0.03, 0.12, 'bandpass', 1200, 1.2, a); }],
   habla: [0.5, (a) => { const f = vario(125); for (let i = 0; i < 4; i++) vocal(f * (1 + Math.random() * 0.25), 'aeiou'[Math.floor(Math.random() * 5)], i * 0.15, 0.13, 0.3, a); }],
   suma: [0.2, (a) => SOUNDS.suma(a)],
   paso: [0.24, (a) => { for (const t of [0, 0.05, 0.09]) soplo(t + Math.random() * 0.02, 0.07, 0.13, 'lowpass', 420, 0.8, a); }],
@@ -167,9 +207,9 @@ export function vocal(f: number, v: string, en: number, dur: number, vol: number
 }
 export const coro = (f: number, en: number, dur: number, vol: number, a: AudioNode, hasta = f) => { for (const d of [0.994, 1, 1.007]) vocal(f * d, 'o', en, dur, vol * 1.6, a, hasta * d); };
 const casco = (en: number, a: AudioNode) => { tono(vario(210), en, 0.05, 'triangle', 0.2, a, 110); soplo(en, 0.04, 0.12, 'bandpass', 900, 1.5, a); };
-const yunque = (en: number, a: AudioNode) => { const f = vario(1650); tono(f, en, 0.5, 'sine', 0.13, a); tono(f * 1.48, en, 0.35, 'sine', 0.08, a); tono(f * 2.61, en, 0.2, 'sine', 0.05, a); soplo(en, 0.03, 0.2, 'highpass', 3000, 0.7, a); };
+const yunque = (en: number, a: AudioNode) => { if (real('yunque', vario(1.05), en, 0.8, 0.4, a)) return; const f = vario(1650); tono(f, en, 0.5, 'sine', 0.13, a); tono(f * 1.48, en, 0.35, 'sine', 0.08, a); tono(f * 2.61, en, 0.2, 'sine', 0.05, a); soplo(en, 0.03, 0.2, 'highpass', 3000, 0.7, a); };
 const acero = (en: number, a: AudioNode) => { const f = vario(2100); tono(f, en, 0.45, 'sine', 0.07, a, f * 1.02); tono(f * 1.53, en, 0.3, 'sine', 0.05, a); soplo(en, 0.18, 0.12, 'bandpass', 4200, 4, a, 6500); };
-const madera = (en: number, a: AudioNode, f = 300) => { tono(vario(f), en, 0.08, 'triangle', 0.3, a, f * 0.6); soplo(en, 0.03, 0.14, 'bandpass', 1300, 1.4, a); };
+const madera = (en: number, a: AudioNode, f = 300) => { if (real('madera', vario(Math.min(1.3, Math.max(0.55, f / 320))), en, 0.3, 0.5, a)) return; tono(vario(f), en, 0.08, 'triangle', 0.3, a, f * 0.6); soplo(en, 0.03, 0.14, 'bandpass', 1300, 1.4, a); };
 const monedas = (en: number, n: number, a: AudioNode) => { for (let i = 0; i < n; i++) { const f = 2900 + Math.random() * 1700; tono(f, en + i * 0.055, 0.16, 'sine', 0.07, a); tono(f * 1.62, en + i * 0.055, 0.09, 'sine', 0.03, a); } };
 const papel = (en: number, a: AudioNode) => soplo(en, 0.2, 0.16, 'highpass', 2600, 0.6, a, 5200);
 /** Contesta: al elegirla pregunta (sube) y con una orden asiente (baja). */
@@ -249,7 +289,10 @@ const previo: Record<string, number> = {}; let voces = 0;
 export function eventoSonoro(tipo: string, vol: number, pan: number) {
   const m = MAPA[tipo]; if (!m || !ctx || ctx.state !== 'running' || mudo || efectos <= 0) return;
   const t = ctx.currentTime; if (t - (previo[tipo] ?? 0) < m[0] || voces > 14) return;
-  previo[tipo] = t; voces++; setTimeout(() => { voces--; }, 350); m[1](nivelado(`mapa ${tipo}`, salida(vol * 0.8, pan, busE)));
+  previo[tipo] = t; voces++; setTimeout(() => { voces--; }, 350); let a: AudioNode = salida(vol * 0.8, pan, busE);
+  // Lo que pasa lejos llega más opaco.
+  if (vol < 0.6) { const b = ctx.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 900 + vol * 7000; b.connect(a); a = b; }
+  m[1](nivelado(`mapa ${tipo}`, a));
 }
 
 // ---------- ambiente ----------
@@ -272,32 +315,56 @@ function pajaro() {
 }
 
 // ---------- la banda sonora ----------
-export interface Escena_ { tema: string; era?: number; /** Volumen de la música en esta pantalla. */ suave?: number }
-let pedido: Escena_ = { tema: 'menu', era: 2 }, sonando = '', pista: GainNode | null = null, compas = 0, n = 0, tension = 0, habia = false;
+export interface Escena_ {
+  tema: string; era?: number; /** Volumen de la música en esta pantalla. */ suave?: number;
+  /** Cómo viene la partida: cambia el arreglo sin cambiar el tema. */ momento?: Momento;
+  /** Fin de la partida: el tema cierra con una marcha o con un lamento, y después queda en calma. */ cierre?: 'victoria' | 'derrota';
+}
+let pedido: Escena_ = { tema: 'menu', era: 2 }, sonando = '', pista: GainNode | null = null, mesa: Mesa | null = null, compas = 0, n = 0, tension = 0, habia = false, ahora: Momento = 'calma', cierre = '';
 /** Cada pantalla o momento dice qué quiere oír; si cambia el tema, uno se funde en el otro. */
-export function ambientar(e: Escena_) { pedido = e; if (pista && ctx && e.tema === sonando) pista.gain.setTargetAtTime(e.suave ?? 1, ctx.currentTime, 0.4); }
+export function ambientar(e: Escena_) { if (e.tema !== pedido.tema) { pedido = e; void preparar(e.tema); } pedido = e; if (pista && ctx && e.tema === sonando) pista.gain.setTargetAtTime(e.suave ?? 1, ctx.currentTime, 0.4); }
 /** Hay pelea: entran los tambores por un rato. */
 export const musicaDeBatalla = () => { tension = 5; };
 export const hayBatalla = () => tension > 0;
+const URGENTE: Momento[] = ['batalla', 'final'];
 function tocar() {
   if (!ctx || ctx.state !== 'running' || mudo || musica <= 0) { if (ctx) compas = ctx.currentTime + 0.25; return; }
-  const t = ctx.currentTime;
-  if (pedido.tema !== sonando) {
-    const vieja = pista; if (vieja) { vieja.gain.setTargetAtTime(0, t, 0.35); setTimeout(() => vieja.disconnect(), 2500); }
-    sonando = pedido.tema; pista = ctx.createGain(); pista.gain.value = 0.0001; pista.gain.setTargetAtTime(pedido.suave ?? 1, t, 0.3);
-    pista.connect(busM); const lejos = ctx.createGain(); lejos.gain.value = 0.35; pista.connect(lejos).connect(eco);
-    n = 0; compas = t + 0.15; tension = 0; habia = false;
+  const t = ctx.currentTime, cierra = pedido.cierre ?? '';
+  if (pedido.tema !== sonando || (cierra && cierra !== cierre)) {
+    // Un instante para que se abran los instrumentos; si tardan, arranca con los sintetizados.
+    if (CONJUNTOS[pedido.tema] && pistas.chelos && !afinado(pedido.tema) && t < espera + 1.5) { if (!espera) espera = t; } else {
+      const vieja = pista; if (vieja) { vieja.gain.setTargetAtTime(0, t, 0.35); setTimeout(() => vieja.disconnect(), 2500); }
+      sonando = pedido.tema; cierre = cierra; espera = 0; pista = ctx.createGain(); pista.gain.value = 0.0001; pista.gain.setTargetAtTime(pedido.suave ?? 1, t, 0.3);
+      pista.connect(busM); const lejos = ctx.createGain(); lejos.gain.value = 0.35; pista.connect(lejos).connect(eco); mesa = null; ecoPista = lejos;
+      n = 0; compas = t + 0.15; tension = 0; habia = false; ahora = pedido.momento ?? 'calma';
+    }
   }
   const T = TEMAS[sonando]; if (!T || !pista) return;
   while (compas < t + 0.6) {
-    const batalla = tension > 0;
-    // Al empezar la pelea, un llamado; al terminar, se vuelve a la calma desde el principio de la frase.
-    if (batalla !== habia) { habia = batalla; if (batalla) SOUNDS.llamado(busE); n -= n % 4; }
-    compas += tocarCompas(T, n, { era: pedido.era ?? 1, batalla }, compas - t, pista);
-    if (!batalla && Math.random() < 0.16) pajaro();
+    const batalla = tension > 0; compas = Math.max(compas, t);
+    if (afinado(sonando)) {
+      if (!mesa) { mesa = armarMesa(ctx, indice, grabados, pista); if (ecoPista) ecoPista.gain.value = 0; }
+      if (cierre && n < 5) { compas += cerrar(mesa, T, CONJUNTOS[sonando], n, cierre === 'victoria', compas); n++; continue; }
+      if (cierre && n === 5) n = 8;
+      const quiere: Momento = cierre ? 'calma' : pedido.momento === 'final' ? 'final' : batalla ? 'batalla' : pedido.momento ?? 'calma';
+      // La pelea entra en el compás que viene; los demás cambios esperan a que termine la frase.
+      if (quiere !== ahora && (URGENTE.includes(quiere) || n % 4 === 0)) {
+        if (URGENTE.includes(quiere)) { golpe(mesa, 'timbal', compas, 1, n); golpe(mesa, 'gong', compas, 0.6, n); for (const g of [0, 7]) notaGrabada(mesa, 'corno', 45 + g, compas, 1.6, 0.8); n -= n % 4; }
+        else golpe(mesa, 'platillo', compas, 0.5, n);
+        ahora = quiere;
+      }
+      compas += orquestar(mesa, T, CONJUNTOS[sonando], n, ahora, compas);
+      if (ahora === 'calma' && Math.random() < 0.16) pajaro();
+    } else {
+      // Al empezar la pelea, un llamado; al terminar, se vuelve a la calma desde el principio de la frase.
+      if (batalla !== habia) { habia = batalla; if (batalla) SOUNDS.llamado(busE); n -= n % 4; }
+      compas += tocarCompas(T, n, { era: pedido.era ?? 1, batalla }, compas - t, pista);
+      if (!batalla && Math.random() < 0.16) pajaro();
+    }
     tension--; n++;
   }
 }
+let espera = 0, ecoPista: GainNode | null = null;
 
 // ---------- prueba: cada sonido se genera fuera de línea y se mide ----------
 export async function medirSonidos() {
@@ -319,11 +386,12 @@ export async function medirSonidos() {
 export const TIENEN_SONIDO = { unidades: Object.keys(OFICIO), edificios: Object.keys(EDIFICIO), facciones: Object.keys(LEMA), get temas() { return Object.keys(TEMAS); }, get acciones() { return Object.keys(SOUNDS); } };
 
 /** Genera fuera de línea unos compases de un tema y los mide. */
-export async function medirTema(nombre: string, compases = 8, batalla = false, era = 3) {
+export async function medirTema(nombre: string, compases = 8, batalla = false, era = 3, momento?: Momento) {
   const vivo = { ctx, busE, busM, ruidoB, eco, efectos, musica, mudo }, T = TEMAS[nombre], seg = (compases * T.compas * 30) / T.pulso + 2;
+  if (momento) for (const k of quienes(nombre)) await abrir(k);
   const c = new OfflineAudioContext(1, Math.ceil(22050 * seg), 22050);
   ctx = c as unknown as AudioContext; efectos = 1; musica = 1; mudo = false;
-  try { cadena(c); let t = 0; for (let i = 0; i < compases; i++) t += tocarCompas(T, i + 4, { era, batalla }, t, busM); } finally { ({ ctx, busE, busM, ruidoB, eco, efectos, musica, mudo } = vivo); }
+  try { cadena(c); let t = 0; if (momento) { const m = armarMesa(c, indice, grabados, busM); for (let i = 0; i < compases; i++) t += orquestar(m, T, CONJUNTOS[nombre], i + 4, momento, t); } else for (let i = 0; i < compases; i++) t += tocarCompas(T, i + 4, { era, batalla }, t, busM); } finally { ({ ctx, busE, busM, ruidoB, eco, efectos, musica, mudo } = vivo); }
   const d = (await c.startRendering()).getChannelData(0); let pico = 0, suma = 0;
   for (const x of d) { const a = Math.abs(x); if (a > pico) pico = a; suma += a * a; }
   return { nombre, pico: +pico.toFixed(3), rms: +Math.sqrt(suma / d.length).toFixed(4), dura: +seg.toFixed(1) };

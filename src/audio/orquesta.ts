@@ -5,6 +5,17 @@ import { type Tema, leer } from './musica';
 export type Momento = 'calma' | 'prospera' | 'acecho' | 'batalla' | 'ganando' | 'perdiendo' | 'final';
 export interface Conjunto { canta: string; responde: string; contra: string; pulsa: string; bajo: string; percusion: string }
 
+/** Quién toca cada tema. */
+const C = (canta: string, responde: string, contra: string, pulsa: string, bajo: string, percusion: string): Conjunto => ({ canta, responde, contra, pulsa, bajo, percusion });
+export const CONJUNTOS: Record<string, Conjunto> = {
+  menu: C('oboe', 'flauta', 'corno', 'arpa', 'contrabajo', 'pandero'), historia: C('tenor', 'violin', 'chelos', 'laud', 'contrabajo', 'pandero'), armar: C('salterio', 'flauta', 'fagot', 'laud', 'pizz', 'pandero'),
+  talleres: C('salterio', 'oboe', 'fagot', 'clave', 'pizz', 'yunque'), liga: C('flauta', 'violin', 'corno', 'arpa', 'contrabajo', 'pandero'), propiedad: C('clave', 'violin', 'chelos', 'arpa', 'pizz', 'madera'),
+  destruccion: C('violin', 'salterio', 'trombon', 'clave', 'cortograve', 'darbuka'), comuna: C('corno', 'violas', 'chelos', 'laud', 'contrabajo', 'palmas'), vanguardia: C('trompeta', 'corno', 'trombon', 'laud', 'cortograve', 'caja'),
+  planificacion: C('organo', 'fagot', 'corno', 'clave', 'pizz', 'madera'), hegemonia: C('violin', 'tenor', 'chelos', 'laud', 'contrabajo', 'cascabel'),
+};
+/** Lo que puede entrar en cualquier tema cuando cambia el momento. */
+export const SIEMPRE = ['chelos', 'violas', 'violines', 'cortograve', 'corto', 'corno', 'trombon', 'trompeta', 'timbal', 'tambor', 'marco', 'caja', 'platillo', 'gong'];
+
 /** Qué cambia en cada momento: velocidad, cuánto se llena y qué familias entran. */
 const MOMENTO: Record<Momento, { pulso: number; percusion: number; metales: number; nervio: number; oscuro: boolean; pulsa: boolean }> = {
   calma: { pulso: 1, percusion: 0, metales: 0, nervio: 0, oscuro: false, pulsa: true },
@@ -117,4 +128,13 @@ export function orquestar(m: Mesa, T: Tema, C: Conjunto, n: number, momento: Mom
     }
   }
   return largo;
+}
+
+/** El final de la partida: cuatro compases del tema, en marcha o en lamento, y un acorde largo que lo cierra. */
+export function cerrar(m: Mesa, T: Tema, C: Conjunto, n: number, gano: boolean, en: number): number {
+  if (n < 4) return orquestar(m, T, C, 16 + n, gano ? 'ganando' : 'perdiendo', en);
+  const base = 69 + 12 * Math.log2(T.base / 440), tercera = gano ? 4 : 3, en8 = (p: number, z: number) => { let x = p; while (z - x > 6) x += 12; while (x - z > 6) x -= 12; return x; };
+  for (const [quien, g, z, f] of [['chelos', 0, 43, 0.8], ['violas', tercera, 58, 0.7], ['violines', 7, 67, 0.7], ['corno', 0, 53, 0.8], ...(gano ? [['trombon', 7, 48, 0.7], ['trompeta', tercera, 70, 0.6], ['violines', 0, 76, 0.6]] : [])] as [string, number, number, number][]) nota(m, quien, en8(base + g, z), en, 3, f, gano ? 0.02 : 0.25);
+  golpe(m, 'timbal', en, gano ? 1 : 0.6, 1); if (gano) { golpe(m, 'platillo', en, 0.8, 0); golpe(m, 'gong', en, 0.5, 1); }
+  return 4.2;
 }

@@ -1,5 +1,6 @@
 /** Una partida en pantalla: cámara, selección, órdenes, ritmo del juego y modo espectador. */
 import { ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, voz } from './audio/audio';
+import type { Momento } from './audio/orquesta';
 import { bindInput, type Caja } from './input/input';
 import type { Arte } from './iso/arte';
 import { Escena, type Vista } from './iso/escena';
@@ -11,7 +12,7 @@ import { canPlace, centerOf, entityVisible, popCap, popUsed, sizeOf } from './si
 import { events, step } from './sim/step';
 import type { Building, Entity, State, Unit } from './sim/types';
 import { porRecuadro } from './seleccion';
-import { IDEAS } from './sim/victoria';
+import { IDEAS, puntos } from './sim/victoria';
 import { usarFacciones } from './ui/iconos';
 import { STEPS } from './tutorial';
 import { h } from './ui/dom';
@@ -449,7 +450,19 @@ export class Partida {
     if (this.papel !== 'demo' && s.tick % 4 === 0) this.marcha(s, pl);
     if (pelea && this.papel !== 'demo' && this.calor.length > 12) musicaDeBatalla();
     // Al mirar dos bots, la música crece con la era más adelantada.
-    if (this.papel === 'mira' && s.tick % 100 === 0) ambientar({ tema: s.players[0].civ, era: Math.max(s.players[0].era, s.players[1].era) });
+    if (this.papel !== 'demo' && s.tick % 20 === 0 && s.winner === null) ambientar({ tema: s.players[0].civ, era: this.papel === 'mira' ? Math.max(s.players[0].era, s.players[1].era) : s.players[0].era, momento: this.momento() });
+  }
+
+  /** Cómo viene la partida, para la música. Solo usa lo que el jugador puede saber: el tablero y lo que ve. */
+  momento(): Momento {
+    const s = this.state!, yo = s.players[0];
+    if (s.players.some((p) => p.idea?.falta != null) || s.tick >= (RULES.limitMin - 3) * 60 / DT) return 'final';
+    if (this.papel !== 'mira') {
+      const casa = s.ents.filter((e) => e.owner === 0 && e.kind === 'building');
+      if (s.ents.some((e) => e.kind === 'unit' && e.owner === 1 && isTroop(e.type) && entityVisible(yo, e) && casa.some((b) => Math.abs(b.x - e.x) + Math.abs(b.y - e.y) < 18))) return 'acecho';
+      if (s.tick > 300 / DT) { const a = puntos(s, 0).total, b = puntos(s, 1).total; if (a > b * 1.3) return 'ganando'; if (a < b * 0.75) return 'perdiendo'; }
+    }
+    return Math.max(yo.era, this.papel === 'mira' ? s.players[1].era : 0) >= 2 ? 'prospera' : 'calma';
   }
 
   /** Alguien está por ganar por su idea, o se la frenaron. */
@@ -492,7 +505,7 @@ export class Partida {
     for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit' && !this.visto.units.has(e.id)) { this.visto.units.add(e.id); play('unidad'); }
     for (const e of events) if (e.t === 'lista' && e.owner === 0) play('listo');
     const pl = s.players[0];
-    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); lema(pl.civ, 1.5); ambientar({ tema: pl.civ, era: pl.era }); this.toast('¡Avanzaste de era!'); }
+    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); lema(pl.civ, 1.5); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.toast('¡Avanzaste de era!'); }
     if (pl.alert && s.tick - pl.alert.tick < 5 && s.tick - this.visto.alert > 150) { if (!this.enPantalla(pl.alert.x, pl.alert.y)) play('alerta'); this.visto.alert = s.tick; }
   }
 

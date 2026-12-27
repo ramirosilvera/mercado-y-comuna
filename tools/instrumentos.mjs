@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const [bib, solo] = process.argv.slice(2), SR = 44100, OUT = 'arte/sonido', CACHE = '.tmp/notas';
 mkdirSync(OUT, { recursive: true }); mkdirSync(CACHE, { recursive: true });
 const V = 'vsco-2-ce', C = 'vcsl';
-/** nombre: [biblioteca, archivos, segundos por nota, de grave a agudo (nota MIDI), separación mínima en semitonos] */
+/** nombre: [biblioteca, archivos, segundos por nota, de grave a agudo (nota MIDI), separación mínima en semitonos, y en las campanas (que confunden al medidor) cuánto sumarle a la nota del nombre] */
 const NOTAS = {
   flauta: [C, /Baroque Alto Recorder\/SusVib\/.*wav$/, 2.6, 53, 90, 2],
   flautin: [C, /Baroque Soprano Recorder\/Staccato\/.*wav$/, 0.6, 60, 100, 2],
@@ -31,6 +31,8 @@ const NOTAS = {
   trombon: [V, /Tenor Trombone\/sus\/.*_v2_1.wav$/, 2.4, 34, 70, 3],
   trompeta: [V, /Trumpet\/sus\/.*_v1_rr1.wav$/, 2.2, 50, 88, 3],
   oboe: [V, /Oboe\/Vib\/.*_v1_Main.wav$/, 2.4, 55, 90, 3],
+  campanitas: [C, /Tubular Glockenspiel\/.*medium1.wav$/, 1.2, 84, 110, 2, 72],
+  campanas: [C, /Tubular Bells 1\/.*(_f_|_ff_|_fff_).*wav$/, 2.2, 60, 100, 2, 24],
   fagot: [V, /Bassoon\/vib\/.*_v1_1.wav$/, 2.2, 34, 70, 3],
 };
 /** Golpes y efectos: hasta cuatro variantes de cada uno, sin altura. */
@@ -38,6 +40,7 @@ const GOLPES = {
   timbal: [C, /Timpani 1\/Hit\/.*wav$/, 1.8, 4], marco: [C, /Frame Drum\/.*wav$/, 0.9, 4], tambor: [C, /Bass Drum 1\/.*wav$/, 1.2, 4],
   caja: [C, /Snare Drum, Rope Tension\/Low\/.*wav$/, 0.5, 4], pandero: [C, /Tambourine 1\/.*wav$/, 0.5, 4], yunque: [C, /Anvil\/.*wav$/, 0.9, 4],
   palmas: [C, /Struck Idiophones\/Claps\/.*wav$/, 0.4, 4], madera: [C, /Woodblock\/.*wav$/, 0.35, 4], darbuka: [C, /Darbuka\/.*wav$/, 0.6, 4],
+  gong: [C, /Gong 1\/.*wav$/, 2.8, 2],
   platillo: [V, /Cymbals\/susp\/.*wav$/, 2.6, 2], cascabel: [C, /Sleigh Bells\/.*wav$/, 0.6, 2],
 };
 
@@ -83,13 +86,13 @@ function codificar(trozos, nombre) {
 }
 
 const FI = `${OUT}/indice.json`, indice = existsSync(FI) ? JSON.parse(readFileSync(FI)) : {}; let total = 0;
-for (const [k, [repo, re, seg, de, a, paso]] of Object.entries(NOTAS)) {
+for (const [k, [repo, re, seg, de, a, paso, fija]] of Object.entries(NOTAS)) {
   if (solo && !solo.split(',').includes(k)) continue;
   const v = []; let raras = 0;
   for (const ruta of listas[repo].filter((x) => re.test(x))) {
     const m = dicha(ruta); if (m === null) continue;
     const d = recortar(pcm(traer(repo, ruta)), seg); if (!d.length) continue;
-    const [q, nota] = altura(d, m); if (q < 0.55) { raras++; continue; }
+    const [q, nota] = fija ? [1, m + fija] : altura(d, m); if (q < 0.55) { raras++; continue; }
     if (nota < de - 0.7 || nota > a + 0.7) continue;
     v.push([nota, d]);
   }

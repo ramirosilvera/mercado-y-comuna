@@ -40,7 +40,13 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - La resolución llega a 3 píxeles por punto, no baja de 2 en modo automático y se recupera sola. Opción «Calidad de imagen».
 - Victoria de las ideas: una por facción, con obra final y cuenta de tres minutos (`src/sim/victoria.ts`, `data/ideas.json`). Las partidas guardadas viejas siguen por conquista.
 - Tablero de puntajes, detalle por rubro, avisos y gráfico del puntaje.
-- Medido con bots: MEDIDAS
+- Medido con las metas finales, 224 partidas entre bots: cada facción gana entre 39% y 55%; 58% de las partidas terminan por la idea (entre 30% y 89% según la facción); mediana de 20 minutos; quien lidera el puntaje a los 15 minutos gana 76%; ninguna trabada. El primer jugador gana 42–47% en cuatro tandas: hay una leve desventaja sin corregir.
+
+## Música y efectos con instrumentos grabados
+- 24 instrumentos de cuerda, viento, teclado y campanas y 12 de percusión, todos CC0 (VSCO 2 CE y VCSL), recortados por `tools/instrumentos.mjs` a `arte/sonido` (4,3 MB). Viajan en `sonido.js` y se abren con el primer toque; si faltan, suenan los sintetizados.
+- `src/audio/orquesta.ts` arregla cada tema en doce partes (48 compases) con contracanto, bajo que camina y percusión con variantes, y siete momentos: calma, prosperidad, rival cerca, batalla, ganando, perdiendo y cuenta final, más un cierre de victoria o derrota.
+- Los efectos usan cornos, campanas, tambores, yunque y madera grabados, con variantes, y lo lejano suena más opaco.
+- Medido: 77 arreglos sin saturar; 33 MB de memoria; un compás de batalla cuesta cerca de 6% de un procesador de escritorio. Nadie lo escuchó todavía en un teléfono.
 
 ## Pendiente del usuario
 - Probar en el teléfono, con el volumen arriba.
