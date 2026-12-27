@@ -1,5 +1,5 @@
 /** Una partida en pantalla: cámara, selección, órdenes, ritmo del juego y modo espectador. */
-import { ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, voz } from './audio/audio';
+import { pregon, ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, voz } from './audio/audio';
 import type { Momento } from './audio/orquesta';
 import { bindInput, type Caja } from './input/input';
 import type { Arte } from './iso/arte';
@@ -35,6 +35,9 @@ const ALTOS: Partial<Record<BuildingType, number>> = { sede: 2.2, torre: 2.3, gr
 
 export interface Avisos { pausa(): void; fin(s: State): void; estadisticas(): void; terminarTutorial(): void }
 export type Papel = 'juega' | 'mira' | 'tutorial' | 'demo';
+
+/** Como lo dice el pregonero: «la era de los Gremios», «de la Industria». */
+const articulo = (era: number) => ['de la Aldea', 'de los Gremios', 'de la Industria', 'de las Máquinas'][era - 1];
 
 export class Partida {
   state: State | null = null;
@@ -97,7 +100,7 @@ export class Partida {
     // Al retomar una partida no se repiten los avisos ya pasados.
     this.avisado = { lleno: false, peligro: -999, visto: s.tick > 20, eraRival: s.players[1].era, tiempo: s.tick >= 35 * 60 / DT };
     this.toastBox.classList.add('oculto'); this.tutBox.classList.add('oculto');
-    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
+    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.barraEra, this.tutBox); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
     if (this.tut) this.mostrarPaso();
   }
@@ -416,7 +419,7 @@ export class Partida {
     this.escena.iso.ponerCalidad(this.op.calidad); this.escena.barras = this.op.barras; this.escena.sinBarras = this.papel === 'demo';
     this.escena.dibujar(s, v, this.prev, Math.min(1, this.acc / DT), dt, ahora);
     if (this.papel !== 'demo') {
-      if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.tutorial(s); }
+      if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.avance(s); this.tutorial(s); }
       if (ahora - this.miniAt > 330) { this.miniAt = ahora; this.escena.minimapa(this.hud.minimap, s, v, ahora, this.calor); }
     }
     const R = this.ritmo; R.cpu += performance.now() - t0; R.n++;
@@ -455,6 +458,7 @@ export class Partida {
       if (e.t === 'rasgo') { if (e.p === v.lado) { this.hud.flotar(e.res, e.n); if (!this.mirando) play('moneda'); } continue; }
       if (e.t === 'plan') { if (e.p === v.lado && !this.mirando) { this.toast(e.ok ? '¡Meta cumplida! Llegó el premio.' : 'No llegaste a la meta: rendís 10% menos por un minuto.'); play(e.ok ? 'era' : 'error'); } continue; }
       if (e.t === 'idea') { this.avisoIdea(s, e.p, e.que); continue; }
+      if (e.t === 'mejora' && e.id === 'era' && this.mirando && this.papel !== 'demo') this.avisarEra(s, e.p);
       if (e.t === 'mejora') { if (e.p === v.lado && !this.mirando && e.id !== 'era') { play('mejora'); this.toast(ESCALONES.includes(e.id as Upgrade) ? `Tu tropa cambió de equipo: ${Object.values(RULES.tropa.nombres).map((l) => l[ESCALONES.indexOf(e.id as Upgrade) + 1]).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : `Mejora lista: ${RULES.upgrades[e.id as Upgrade].nombre}`); } continue; }
       if (e.t === 'suma' && !this.mirando) {
         // Cambió de bando: se avisa aunque pase fuera de la pantalla.
@@ -516,7 +520,7 @@ export class Partida {
     const sede = s.ents.find((e) => e.owner === 0 && e.type === 'sede');
     if (sede && sede.hp < BUILDINGS.sede.hp * 0.35 && s.tick - M.peligro > 120) { M.peligro = s.tick; play('peligro'); }
     if (!M.visto && s.tick % 5 === 0 && s.ents.some((e) => e.kind === 'unit' && e.owner === 1 && isTroop(e.type) && entityVisible(pl, e))) { M.visto = true; play('avistado'); this.toast('Se ven tropas rivales'); }
-    if (s.players[1].era > M.eraRival) { M.eraRival = s.players[1].era; play('rivalEra'); this.toast(`El rival llegó a la era ${RULES.eras[M.eraRival - 1].nombre}`); }
+    if (s.players[1].era > M.eraRival) { M.eraRival = s.players[1].era; play('rivalEra'); void pregon(`era-rival-${M.eraRival}`, 0.7); this.avisarEra(s, 1); }
     if (!M.tiempo && s.tick >= 35 * 60 / DT) { M.tiempo = true; play('quedaPoco'); this.toast('Quedan 5 minutos'); }
   }
 
@@ -526,8 +530,28 @@ export class Partida {
     for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit' && !this.visto.units.has(e.id)) { this.visto.units.add(e.id); play('unidad'); }
     for (const e of events) if (e.t === 'lista' && e.owner === 0) play('listo');
     const pl = s.players[0];
-    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); lema(pl.civ, 1.5); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
+    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); void pregon(`era-${pl.era}`, 0.5); lema(pl.civ, 2.8); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
     if (pl.alert && s.tick - pl.alert.tick < 5 && s.tick - this.visto.alert > 150) { if (!this.enPantalla(pl.alert.x, pl.alert.y)) play('alerta'); this.visto.alert = s.tick; }
+  }
+
+  /** Mientras avanzás de era, cuánto falta. */
+  private barraEra = h('div', { class: 'avanzando oculto', role: 'status' }, h('span', {}), h('i', {}, h('b', {})));
+  private avance(s: State) {
+    const j = this.mirando ? undefined : s.ents.flatMap((e) => (e.kind === 'building' && e.owner === 0 ? e.queue : [])).find((q) => q.t === 'age');
+    this.barraEra.classList.toggle('oculto', !j); if (!j) return;
+    const hecho = Math.round((1 - j.left / j.total) * 100);
+    this.barraEra.firstElementChild!.textContent = `Avanzando a la era ${RULES.eras[s.players[0].era].nombre} · ${hecho}%`;
+    (this.barraEra.querySelector('b') as HTMLElement).style.width = `${hecho}%`;
+  }
+
+  /** Cartel chico cuando otro pasa de era: el rival o, mirando, cualquiera de los dos. */
+  private otroCartel: HTMLElement | null = null;
+  private avisarEra(s: State, p: number) {
+    const pl = s.players[p], nombre = RULES.eras[pl.era - 1].nombre;
+    this.otroCartel?.remove();
+    const box = this.otroCartel = h('div', { class: 'ceremonia ajena', role: 'status', style: `--c:${CIVS[pl.civ].color}` }, emblema(pl.civ),
+      h('small', {}, this.mirando ? CIVS[pl.civ].corto : 'El rival'), h('b', {}, `Llegó a la era ${nombre}`));
+    this.ui.append(box); setTimeout(() => { box.classList.add('se-va'); setTimeout(() => box.remove(), 700); }, 4500);
   }
 
   /** Al pasar de era: cartel con lo que se abre y fiesta sobre la Sede. No frena la partida ni tapa los toques. */
@@ -536,7 +560,7 @@ export class Partida {
     const pl = s.players[0], sede = s.ents.find((e) => e.owner === 0 && e.type === 'sede');
     if (sede) { const c = centerOf(sede); this.escena.festejar(c.x, c.y, 0); }
     this.cartel?.remove();
-    const box = this.cartel = h('div', { class: 'ceremonia', role: 'status', style: `--c:${CIVS[pl.civ].color}` }, emblema(pl.civ, 'grande'), h('small', {}, `Era ${pl.era} de ${RULES.eras.length}`), h('b', {}, RULES.eras[pl.era - 1].nombre),
+    const box = this.cartel = h('div', { class: 'ceremonia', role: 'status', style: `--c:${CIVS[pl.civ].color}` }, emblema(pl.civ, 'grande'), h('small', {}, `Era ${pl.era} de ${RULES.eras.length}`), h('b', {}, RULES.eras[pl.era - 1].nombre), h('q', {}, `¡Comienza la era ${articulo(pl.era)}!`),
       h('div', { class: 'abre' }, ...abre(pl.era, pl.civ).map((x) => h('span', {}, x.img ? h('img', { src: x.img, alt: '' }) : icono(x.ico!), x.nombre))));
     this.ui.append(box); setTimeout(() => { box.classList.add('se-va'); setTimeout(() => box.remove(), 700); }, 6500);
   }

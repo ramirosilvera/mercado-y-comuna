@@ -1,0 +1,52 @@
+"""Genera las voces del juego (arte/voz) a partir de data/voces.json. Se corre a mano; el juego lleva los MP3 ya hechos.
+  python tools/voces.py <carpeta de kokoro-multi-lang-v1_0> [prefijo de frase]
+Voz: Kokoro-82M (Apache 2.0), https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+Necesita: pip install piper-tts numpy  (de ahí salen onnxruntime y el paso de texto a fonemas) y ffmpeg."""
+import json, os, re, subprocess, sys
+import numpy as np, onnxruntime as ort
+try: from piper_tts.phonemize_espeak import EspeakPhonemizer
+except ImportError: from piper.phonemize_espeak import EspeakPhonemizer
+
+K, solo = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else ''
+OUT, SR = 'arte/voz', 24000
+D = json.load(open('data/voces.json', encoding='utf-8'))
+o = ort.SessionOptions(); o.intra_op_num_threads = 4
+S = ort.InferenceSession(f'{K}/model.onnx', o)
+meta = S.get_modelmeta().custom_metadata_map
+ID = {n: int(i) for n, i in (p.split('->') for p in meta['speaker2id'].split(','))}
+T = {l.rstrip('\n').rsplit(' ', 1)[0]: int(l.rsplit(' ', 1)[1]) for l in open(f'{K}/tokens.txt', encoding='utf-8')}
+V = np.fromfile(f'{K}/voices.bin', dtype=np.float32).reshape(len(ID), -1, 256)
+F = EspeakPhonemizer()
+
+def fonemas(t):
+    s = ''.join(''.join(f) for f in F.phonemize('es-419', t))
+    # Rioplatense: «ll» e «y» suenan «sh».
+    s = s.replace('ɟʝ', 'ʃ').replace('ʝ', 'ʃ').replace('ʎ', 'ʃ')
+    return re.sub(r'\s+', ' ', s).strip()
+
+def decir(quien, t):
+    h, f = D['hablantes'][quien], fonemas(t)
+    falta = {c for c in f if c not in T}
+    if falta: print('  sin sonido para', falta, 'en', f)
+    ids = [T[c] for c in f if c in T]
+    estilo = sum(p * V[ID[n]][len(ids)] for n, p in h['mezcla'].items())[None].astype(np.float32)
+    x = {'tokens': np.array([[0, *ids, 0]], np.int64), 'style': estilo, 'speed': np.array([h['ritmo'] / h['tono']], np.float32)}
+    d = S.run(None, {i.name: x[i.name] for i in S.get_inputs()})[0].ravel()
+    u = np.where(np.abs(d) > np.abs(d).max() * 0.02)[0]
+    return d[max(0, u[0] - 360):u[-1] + 1440], f
+
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True); total = 0
+    for k, (quien, t) in {**D['frases'], **D.get('muestra', {})}.items():
+        if not k.startswith(solo): continue
+        d, f = decir(quien, t)
+        # El tono se corre cambiando la velocidad de lectura; el ritmo ya lo compensa. Todas quedan al mismo volumen.
+        sr = round(SR * D['hablantes'][quien]['tono'])
+        fil = f'asetrate={sr},aresample=24000,highpass=f=90,acompressor=threshold=-20dB:ratio=3:attack=4:release=80,apad=pad_dur=0.05'
+        crudo = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-af', fil, '-f', 'f32le', '-'], input=d.astype(np.float32).tobytes(), stdout=subprocess.PIPE, check=True).stdout
+        x = np.frombuffer(crudo, np.float32); fuerte = np.abs(x) > np.abs(x).max() * 0.1
+        x = x * 0.13 / np.sqrt((x[fuerte] ** 2).mean()); x = np.tanh(x * 1.0 / 0.95) * 0.95
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', '24000', '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '40k', f'{OUT}/{k}.mp3'], input=x.astype(np.float32).tobytes(), check=True)
+        n = os.path.getsize(f'{OUT}/{k}.mp3'); total += n
+        print(f'{k:22} {len(x) / 24000:.2f} s {n // 1024:3} KB  {f}')
+    print(total // 1024, 'KB')

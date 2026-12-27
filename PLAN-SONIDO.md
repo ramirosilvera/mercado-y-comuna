@@ -1,6 +1,6 @@
 # Plan: avisos, voces y sonidos
 
-Estado: propuesta, sin implementar (27/12/2026).
+Estado: fase 1 (muestra) hecha el 27/12/2026; falta que se apruebe. La voz elegida para la muestra es Kokoro (Apache 2.0) en lugar de Piper, que arrastra la duda de licencia de su voz base.
 
 **Objetivo:** que el juego le cuente al jugador lo que pasa, por pantalla y por oído, como en los clásicos de estrategia.
 

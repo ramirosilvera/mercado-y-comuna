@@ -78,3 +78,9 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Medido en 800 partidas: Mercado 48%, Comuna 52%; detalle en el plan.
 - `node tools/sim.mjs bandos N` mide; el flujo `equilibrio.yml` avisa si se vuelve a desparejar.
 - 76 pruebas pasan.
+
+## Sonido: muestra de voces (27/12/2026)
+- `data/voces.json` + `tools/voces.py` generan las frases con Kokoro en `arte/voz` (41 KB/s; viajan en `dist/voz.js` solo los anuncios de era).
+- Aviso de era: barra «Avanzando a la era…», cartel con la frase del pregonero y su voz; cartel y voz propios cuando avanza el rival (mirando bot contra bot, cartel para los dos).
+- Comprobado: pruebas, abre sin conexión, las dos frases suenan en 852×393 y 667×375. Las 20 frases de la muestra se revisaron con un reconocedor de voz; nadie las escuchó.
+- Pendiente de aprobación: voces de unidades, registro de avisos, ambiente (fases 2 a 4 de PLAN-SONIDO.md).

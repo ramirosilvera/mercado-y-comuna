@@ -51,7 +51,7 @@ const suena = () => !!ctx && !mudo && efectos > 0 && (ctx.state === 'running' ||
 /** Para las pruebas: si el audio anda y cuánto está sonando ahora. */
 export function estadoAudio() {
   const b = new Float32Array(2048); oido?.getFloatTimeDomainData(b);
-  return { tema: sonando, momento: ahora, cierre, grabados: [...grabados.keys()].length, orquesta: !!mesa, memoria: +([...grabados.values()].reduce((a, x) => a + x.length * 4, 0) / 1e6).toFixed(1), batalla: tension > 0, estado: ctx?.state ?? 'sin arrancar', nivel: b.reduce((a, x) => Math.max(a, Math.abs(x)), 0) };
+  return { frases: [...frases], tema: sonando, momento: ahora, cierre, grabados: [...grabados.keys()].length, orquesta: !!mesa, memoria: +([...grabados.values()].reduce((a, x) => a + x.length * 4, 0) / 1e6).toFixed(1), batalla: tension > 0, estado: ctx?.state ?? 'sin arrancar', nivel: b.reduce((a, x) => Math.max(a, Math.abs(x)), 0) };
 }
 
 // ---------- instrumentos grabados ----------
@@ -87,6 +87,30 @@ export async function cargarGrabados() { try { await traerArchivo(); for (const 
 /** Un efecto con instrumento grabado; cada vez toca otra variante. */
 const real = (quien: string, midi: number | null, en: number, dur: number, vol: number, a: AudioNode) => suelta(ctx!, indice, grabados, quien, midi, en, dur, vol, a, cuento++);
 const aMidi = (f: number) => 69 + 12 * Math.log2(f / 440);
+
+// ---------- la voz del pregonero ----------
+let voces_: Promise<Record<string, string>> | null = null; const dichos = new Map<string, AudioBuffer>(); let libre = 0; const frases: string[] = [];
+/** Las frases grabadas van en su propio archivo, que se pide al primer anuncio. */
+function traerVoces() {
+  return (voces_ ??= new Promise<Record<string, string>>((bien, mal) => {
+    const w = window as unknown as { VOZ?: Record<string, string> }; if (w.VOZ) return bien(w.VOZ);
+    const e = document.createElement('script'); e.src = 'voz.js'; e.onload = () => (w.VOZ ? bien(w.VOZ) : mal(new Error('voz.js vacío'))); e.onerror = () => mal(new Error('Falta voz.js')); document.head.append(e);
+  }).catch((e) => { voces_ = null; throw e; }));
+}
+/** Dice una frase. Una sola a la vez: la que llega mientras habla otra espera su turno. La música baja mientras tanto. */
+export async function pregon(clave: string, en = 0) {
+  if (!suena()) return;
+  try {
+    let a = dichos.get(clave);
+    if (!a) {
+      const t = (await traerVoces())[clave]; if (!t) return;
+      const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      a = await ctx!.decodeAudioData(u.buffer); dichos.set(clave, a);
+    }
+    const s = ctx!.createBufferSource(), t = Math.max(ctx!.currentTime + en, libre); libre = t + a.duration + 0.2; s.buffer = a; s.connect(salida(1.1, 0, busE)); s.start(t); frases.push(clave); if (frases.length > 8) frases.shift();
+    if (!mudo) { busM.gain.setTargetAtTime(musica * 0.3, t, 0.15); busM.gain.setTargetAtTime(musica, t + a.duration, 0.4); }
+  } catch { /* sin voz: el cartel ya lo dice */ }
+}
 
 // ---------- ladrillos ----------
 function salida(vol: number, pan: number, bus: AudioNode) {

@@ -46,6 +46,8 @@ Las melodías y los arreglos son propios: un tema para el menú, otro para la hi
 
 Las grabaciones son de dominio público (CC0): [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) y [VCSL](https://github.com/sgossner/VCSL), de Versilian Studios. `tools/instrumentos.mjs` las recorta y las comprime; viajan dentro del juego, sin internet.
 
+Las voces se generan con [Kokoro](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (licencia Apache 2.0) a partir de las frases de `data/voces.json`, que son propias. Se rehacen con `tools/voces.py` y viajan ya grabadas dentro del juego.
+
 ## Controles
 | | Dedo | Mouse y teclado |
 |---|---|---|

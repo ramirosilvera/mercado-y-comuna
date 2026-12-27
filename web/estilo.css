@@ -114,7 +114,7 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 .marco-mini { position: relative; width: clamp(10.5rem, 22vw, 18rem); aspect-ratio: 2; padding: 5px 10px; background: linear-gradient(#e2bd66, #7d5a22); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); pointer-events: auto; }
 .mini { width: 100%; height: 100%; display: block; touch-action: none; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: #0e0b07; }
 .grupos { display: flex; gap: 4px; } .grupo-n { position: relative; width: 48px; height: 48px; padding: 0; font-weight: 700; } .grupo-n.vacio { opacity: .6; }
-.aviso-ataque { position: absolute; top: calc(2.9rem + var(--t)); left: 50%; transform: translateX(-50%); background: linear-gradient(#a8402f, #6b2014); display: flex; align-items: center; gap: .4em; }
+.aviso-ataque { z-index: 7; position: absolute; top: calc(2.9rem + var(--t)); left: 50%; transform: translateX(-50%); background: linear-gradient(#a8402f, #6b2014); display: flex; align-items: center; gap: .4em; }
 .ayuda { position: fixed; z-index: 6; max-width: 17rem; padding: 6px 10px; background: rgba(26, 17, 7, .96); border: 1px solid var(--oro); border-radius: 6px; font-size: .85rem; } .ayuda p { margin: 3px 0 0; }
 .brindis { position: fixed; z-index: 14; left: 50%; top: 32%; transform: translateX(-50%); background: rgba(26, 17, 7, .94); border: 1px solid var(--oro); border-radius: 6px; padding: 8px 14px; max-width: 80%; text-align: center; pointer-events: none; }
 .tutorial { position: fixed; z-index: 3; top: calc(2.8rem + var(--t)); left: calc(8px + var(--l)); width: min(36rem, calc(100% - 9rem)); display: flex; gap: 10px; align-items: center; background: rgba(26, 17, 7, .94); border: 1px solid var(--oro); border-radius: 8px; padding: 4px 6px 4px 12px; font-size: .88rem; } .tutorial span { flex: 1; } .tutorial b { color: var(--oro); }
@@ -153,6 +153,12 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 /* Al pasar de era: no tapa los toques. */
 .ceremonia { position: absolute; left: 50%; top: calc(48px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 18px 8px; max-width: min(56vw, 560px); color: #fff3d6; background: linear-gradient(#4a3018f2, #2a1a0cf2); border: 2px solid var(--c); border-radius: 12px; box-shadow: 0 6px 30px #000a, 0 0 40px color-mix(in srgb, var(--c) 45%, transparent); animation: llega .6s cubic-bezier(.2, 1.5, .4, 1); transition: opacity .6s; text-align: center; }
 .ceremonia.se-va { opacity: 0; }
+.ceremonia > q { font-style: italic; font-size: 13px; }
+.ceremonia.ajena { top: auto; bottom: 46%; padding: 4px 16px 6px 26px; }
+.ceremonia.ajena > b { font-size: 16px; }
+.avanzando { position: absolute; left: calc(8px + env(safe-area-inset-left)); top: calc(56px + env(safe-area-inset-top)); z-index: 5; pointer-events: none; width: min(38vw, 250px); padding: 3px 10px 5px; text-align: center; font-size: 12px; color: #fff3d6; background: rgba(26, 17, 7, .88); border: 1px solid var(--oro); border-radius: 6px; }
+.avanzando i { display: block; height: 4px; margin-top: 3px; background: rgba(255, 255, 255, .2); border-radius: 2px; }
+.avanzando i b { display: block; height: 100%; background: var(--oro); border-radius: 2px; }
 .ceremonia > small { opacity: .8; }
 .ceremonia > b { font-size: 22px; letter-spacing: .5px; line-height: 1.1; }
 .ceremonia .abre { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin-top: 6px; }
