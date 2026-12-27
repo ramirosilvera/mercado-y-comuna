@@ -1,62 +1,79 @@
-# Plan: puntajes, sonido y nitidez
+# Plan: nitidez, formas de ganar, puntajes, UX y sonido
 
-Todavía no hay nada implementado. Las causas de abajo salen de leer el código; falta confirmarlas en un aparato.
+Todavía no hay nada implementado. Los números marcados «de arranque» se ajustan midiendo.
 
-## 1. Gráficos borrosos (va primero)
+## 1. Nitidez en iPhone 15 Pro (va primero)
+Ese teléfono tiene 3 píxeles por punto. Causas, según el código:
+1. El juego dibuja como mucho a 2 y la pantalla estira la imagen 1,5 veces.
+2. Si anda a menos de 45 cuadros por segundo baja hasta 1 y no vuelve a subir (`src/iso/gl.ts`, `aliviar`). Con el modo de bajo consumo, iOS limita los cuadros a 30, así que ahí pasa siempre.
+3. Los dibujos tienen 128 píxeles por casilla y en ese teléfono se muestran a unos 196.
+4. Los retratos de los botones se arman a 112 píxeles.
 
-### Causas probables, de mayor a menor
-1. **El juego se baja la resolución solo** (`src/iso/gl.ts`, `aliviar`): si anda a menos de 45 cuadros por segundo reduce la nitidez hasta 1 punto por punto y **no la vuelve a subir**. En las pruebas se midió entre 12 y 24, así que en un teléfono lento o a medio cargar queda así.
-2. **Tope de 2 píxeles por punto.** Muchos teléfonos tienen entre 2,6 y 3,5: la imagen entera se estira.
-3. **Dibujos de 128 píxeles por casilla.** Con el zoom al máximo se estiran hasta 2,7 veces.
-4. **Con el zoom alejado** puede elegirse una versión a media resolución (64 píxeles) y estirarse.
-
-### Qué se hace
 | Paso | Cambio |
 |---|---|
-| 1 | Bajar la nitidez solo por debajo de 28 cuadros sostenidos, nunca a menos de 1,5, y recuperarla cuando mejora |
-| 2 | Opciones → Calidad: Automática, Nítida o Fluida |
-| 3 | Permitir hasta 3 píxeles por punto en «Nítida» |
-| 4 | Corregir la elección de la versión reducida al alejar |
-| 5 | Redibujar edificios y naturaleza a 192 (son pocos cuadros) y bajar el zoom máximo; las unidades, a 192 solo si la memoria alcanza |
+| 1 | Dibujar a 3 píxeles por punto; bajar solo por debajo de 27 cuadros sostenidos, nunca a menos de 2, y volver a subir |
+| 2 | Paquete de dibujos en alta (192 por casilla), unidades incluidas, para pantallas densas; el actual queda para teléfonos modestos |
+| 3 | Retratos a 168; corregir la versión reducida al alejar |
+| 4 | Opciones → Calidad: Automática, Nítida o Fluida |
 
-**Se da por hecho cuando:** capturas antes y después, a 2,625 píxeles por punto, muestran la diferencia; los cuadros por segundo no bajan y la memoria de video se mide antes y después.
+**Riesgo:** el paquete en alta ocupa unas 2,25 veces más memoria de video. Se mide antes de dejarlo por defecto, sobre todo en la versión web.
+**Listo cuando:** capturas a 852×393 a 3× muestran la diferencia, la fluidez no empeora y se confirma en el teléfono.
 
-## 2. Tablero de puntajes
+## 2. Cómo se gana
+Hoy todas las facciones ganan igual: destruir la Sede, o a los 40 minutos la Sede con más vida.
 
-- **En la partida:** tabla chica arriba a la derecha, ordenada, con color, facción y puntos de cada bando. Al tocarla se abre el detalle. Se puede ocultar. También al mirar bot contra bot.
-- **Cuatro rubros:** Economía (recursos juntados), Ejército (valor de lo que derrotaste y de lo que tenés vivo), Tecnología (mejoras y eras) y Pueblo (edificios y población).
-- **Al final:** la tabla por rubro y el gráfico de puntaje a lo largo del tiempo (hoy el gráfico muestra recursos juntados).
-- Muestra solo números del rival, no dónde está.
-- No cambia las reglas. Las partidas guardadas siguen cargando.
+Pasa a haber dos caminos:
+- **Conquista:** destruir la Sede rival. Sigue para todas.
+- **Victoria de las ideas:** cada facción cumple su objetivo. El Mercado gana acumulando; la Comuna, organizando gente.
 
-**Se da por hecho cuando:** en partidas entre bots, quien va arriba a los 15 minutos gana al menos 7 de cada 10; los pesos se ajustan hasta lograrlo. La tabla no tapa botones en 667×375.
+Al llegar al 100% se levanta su obra final y corre una cuenta de 3 minutos. El rival la frena destruyendo la obra o deshaciendo el objetivo. A los 40 minutos gana el porcentaje más alto.
 
-## 3. Sonido y música
+| Facción | Objetivo (números de arranque) | Cómo lo frena el rival |
+|---|---|---|
+| Mano Invisible | **La riqueza de las naciones:** producir 12.000 recursos | Atacar sus grupos de trabajo |
+| Ventaja Comparativa | **El mercado mundial:** 30 entregas de comercio | Cortar las caravanas |
+| Propiedad Privada | **El Valle escriturado:** que tu terreno cubra 30% del mapa | Derribar edificios de los bordes |
+| Destrucción Creativa | **El último invento:** última era y todas las mejoras | Destruir Laboratorio y Taller antes de que termine |
+| Conciencia de Clase | **La gran asamblea:** 45 personas, sin nadie parado | Bajar su población |
+| Revolución Permanente | **En todas partes:** 6 minutos sumados con puestos junto al rival | Derribar los puestos |
+| Planificación | **El plan cumplido:** 4 metas logradas | Frustrar la meta en curso |
+| Hegemonía | **El sentido común:** sumar 20 unidades rivales | Cazar a sus Maestros |
 
-Hoy todo se sintetiza con osciladores simples y cada tema es una melodía, un acompañamiento, un bajo y percusión. Por eso suena plano.
+- Opción al armar la partida: «Solo conquista».
+- El bot tiene que perseguir su objetivo y frenar el tuyo. Es la parte más difícil.
+- Las partidas guardadas siguen con las reglas viejas.
 
-### Fase de muestra (antes de rehacer todo)
-Una página con botones para escuchar el mismo tema de dos maneras:
-- **A:** instrumentos sintetizados mejores (cuerda pulsada modelada, conjunto de cuerdas, vientos, reverberación y estéreo).
-- **B:** notas grabadas de instrumentos reales con licencia libre (CC0, a verificar al bajarlas). Suma varios MB.
+**Listo cuando:** cada facción gana entre 40% y 60%; al menos un tercio de sus victorias son por su objetivo; la partida típica dura 20 a 30 minutos.
 
-Se elige escuchando. Yo puedo medir la señal pero no oírla.
+## 3. Tablero de puntajes
+- **En la partida:** dos barras arriba, «vos» y «rival», con el porcentaje de su objetivo y los puntos. Al tocarlas se abre el detalle.
+- **Rubros:** Economía, Ejército, Tecnología y Pueblo.
+- **Al final:** cómo se ganó, tabla por rubro y gráfico en el tiempo. También al mirar bot contra bot.
 
-### Fase completa
-| Parte | Qué cambia |
-|---|---|
-| Composición | Formas más largas, contracanto, variaciones y remates; la música es propia |
-| Situaciones | Arranque, prosperidad, rival a la vista, batalla, ganando, perdiendo (según el puntaje), últimos minutos, victoria y derrota |
-| Transiciones | Cambian al final de la frase, con un enlace, sin cortes |
-| Efectos | 3 o 4 variantes de cada uno, para que no se repitan; suenan a izquierda o derecha y más bajo si están lejos |
-| Mezcla | La música baja cuando hay un aviso; tope de sonidos a la vez |
+**Listo cuando:** quien va arriba a los 15 minutos gana al menos 7 de cada 10 partidas entre bots, y la tabla no tapa botones.
 
-**Se da por hecho cuando:** aprobaste la muestra; cada situación tiene su música en las pruebas; no satura; el costo de procesador por cuadro no sube más de 1 ms.
+## 4. UX
+- Al empezar, una ficha con tu objetivo y el del rival.
+- Aviso cuando alguien llega a 75% y cuando arranca la cuenta, con botón «Ir a verlo».
+- Cada ficha de facción explica cómo gana; un paso nuevo en el tutorial.
+- Márgenes para la isla de la cámara del iPhone, botones de 48 como mínimo y menos cosas tapando el mapa.
+
+**Listo cuando:** en capturas de 852×393 nada se superpone y se puede saber quién va ganando sin abrir menús.
+
+## 5. Sonido con instrumentos reales grabados
+Fuentes CC0 (licencia leída en sus repositorios): [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE), orquesta, y [VCSL](https://github.com/sgossner/VCSL), instrumentos varios y percusión. Falta ver qué instrumentos trae cada una; si no hay laúd, se reemplaza por otra cuerda.
+
+1. **Muestra:** un tema con instrumentos grabados, para aprobar antes de hacer todo.
+2. **Grabaciones:** solo las notas necesarias, comprimidas, sin pasar de unos 10 MB; todo sigue funcionando sin internet.
+3. **Música propia más elaborada:** formas largas, contracanto, variaciones; música distinta al arrancar, prosperar, ver al rival, pelear, ir ganando, ir perdiendo y en la cuenta final.
+4. **Efectos:** varias variantes, izquierda y derecha, más bajos si están lejos. Grabados cuando haya una fuente CC0 verificada; el resto, sintetizado.
+
+**Listo cuando:** aprobaste la muestra, cada situación tiene su música, no satura y no suma más de 1 ms por cuadro.
 
 ## Orden
 1. Nitidez → publicar.
-2. Puntajes → publicar.
-3. Muestra de sonido → la escuchás y elegís.
-4. Sonido completo → publicar y correr recorridos y descargas.
+2. Formas de ganar, puntajes y UX → publicar.
+3. Muestra de sonido → aprobación.
+4. Sonido completo → publicar.
 
-Cada entrega cierra con pruebas, commit y `PROGRESO.md`.
+Cada entrega cierra con pruebas, commit, `PROGRESO.md`, recorridos y descargas verificadas.
