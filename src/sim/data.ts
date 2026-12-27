@@ -20,7 +20,7 @@ export type MapSize = 'chico' | 'grande';
 export interface UnitDef {
   nombre: string; hp: number; dmg: number; cd: number; range: number; speed: number; sight: number;
   cost: Cost; time: number; pop: number; era: number; at: BuildingType; vs: Record<string, number>;
-  splash?: number; pierce?: number; solo?: boolean; heal?: number; /** no pega: suma unidades rivales */ convence?: boolean; desc: string;
+  splash?: number; pierce?: number; /** lo que se le resta a cada golpe y a cada flecha */ armadura?: [golpe: number, flecha: number]; /** cuánto ocupa */ radio?: number; /** cuánto multiplica el primer golpe si llega corriendo */ carga?: number; solo?: boolean; heal?: number; /** no pega: suma unidades rivales */ convence?: boolean; desc: string;
 }
 export interface BuildingDef {
   nombre: string; size: number; hp: number; cost: Cost; time: number; era: number; desc: string;
@@ -30,6 +30,11 @@ export interface BuildingDef {
 export const UNITS = units as unknown as Record<UnitType, UnitDef>;
 export const BUILDINGS = buildings as unknown as Record<BuildingType, BuildingDef>;
 export const RULES = rules as unknown as Omit<typeof rules, 'upgrades'> & { upgrades: Record<Upgrade, { nombre: string; era: number; cost: Cost; time: number; desc: string }> };
+/** Contra quién conviene mandar a esta unidad y de quién hay que cuidarla. Sale de los números, no de un texto aparte. */
+export function ventajas(t: UnitType): { gana: UnitType[]; pierde: UnitType[] } {
+  const pelean = (Object.keys(UNITS) as UnitType[]).filter((k) => UNITS[k].dmg > 0 && k !== 'trabajador' && k !== 'explorador');
+  return { gana: pelean.filter((k) => (UNITS[t].vs[k] ?? 1) >= 1.3), pierde: pelean.filter((k) => (UNITS[k].vs[t] ?? 1) >= 1.3) };
+}
 export const CIVS = civs;
 export const METAS = Object.keys(civs.planificacion.metas) as MetaId[];
 /** Los dos bloques: capitalistas (mercado) y comunistas (comuna). */

@@ -50,3 +50,14 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 
 ## Pendiente del usuario
 - Probar en el teléfono, con el volumen arriba.
+
+## Vista panorámica y batallas (fases A, 0 y 1 de `PLAN-COMBATE.md`)
+- Cámara a 40° (antes 30°), definida en un solo lugar: `src/iso/camara.ts`. En un teléfono arranca en 40 puntos por casilla (antes 65) y se puede alejar hasta 28; la elección se recuerda. Todos los dibujos se rehicieron con ese ángulo.
+- Barra, minimapa y tablero más chicos; los mandos se aclaran al mover el mapa; el minimapa se agranda con un botón y marca dónde se pelea.
+- Una hoja de dibujos por unidad (`arte/hoja-*.webp`): cada partida carga solo las de sus dos facciones.
+- Combate: flechas y balas que viajan y se pueden esquivar, armadura contra golpe y contra flecha, carga del Jinete que el Lancero quieto frena, tropas que rodean sin apilarse, caballería a los costados.
+- Se ve: destello al recibir un golpe, polvo, flechas clavadas, segundo golpe y segunda caída en Milicia y Lancero (y caída en Tirador), cuerpos que quedan 35 segundos. La ficha muestra a quién le gana y con quién pierde.
+- El orden de proceso de los dos lados se alterna en cada paso, para que ninguno saque ventaja.
+- Si el teléfono cierra el motor web por falta de memoria, la app vuelve a abrir el juego (Android e iPhone).
+- Equilibrio con los valores finales, 168 partidas entre bots: entre 38% y 69% por facción (con 42 partidas por facción, el margen de error ronda 15 puntos); mediana de 20 minutos; ninguna trabada.
+- La versión 2.0.23 falló el tutorial en el simulador de iPhone: el menú apareció a los 102 segundos y después dejó de responder. Los demás recorridos pasaron.

@@ -36,6 +36,7 @@ const DIBUJOS = {
   mercado: L('M12 4v15M7 20h10M5 7h14', '#c79a3c') + R('M2 13l3-6 3 6a3 3 0 0 1-6 0z', '#e6b13d') + R('M16 13l3-6 3 6a3 3 0 0 1-6 0z', '#e6b13d'),
   prioridad: L('M6 20V10M12 20V4M18 20v-7', '#e5523d', 3.4), rotar: L('M19 8a8 8 0 1 0 .800 6M19.500 3.500V8.500H14.500', '#ffd977'),
   volver: L('M10 5l-6 7 6 7M4.500 12H20'), cancelar: L('M6 6l12 12M18 6L6 18', '#ff8a70', 2.6), aceptar: L('M4.500 13l5 5L20 6.500', '#9be37f', 3),
+  lupa: L('M4 10V4h6M20 14v6h-6M4 4l6.500 6.500M20 20l-6.500-6.500', '#f3e6c4', 2.4),
   mas: L('M9 5l7 7-7 7', '#f3e6c4', 2.6), sonido: R('M3 9.500v5h4l5.500 4.500v-14L7 9.500z', '#f3e6c4') + L('M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11', '#ffd977', 2), mudo: R('M3 9.500v5h4l5.500 4.500v-14L7 9.500z', '#c9bd9d') + L('M16 9.500l5 5M21 9.500l-5 5', '#ff8a70', 2.2), pausa: R('M6 4.500h4v15H6zM14 4.500h4v15h-4z', '#f3e6c4'), seguir: R('M7 4l13 8-13 8z', '#f3e6c4'),
   arbol: L('M12 6v6M5.500 18v-6h13v6M12 12v6', '#c9bd9d', 1.6) + [[12, 5], [5.5, 18.5], [12, 18.5], [18.5, 18.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.600" fill="#e6b13d" ${T}/>`).join(''),
   camara: R('M3 7h4l2-2.500h6L17 7h4v12H3z', '#c9bd9d') + `<circle cx="12" cy="13" r="3.600" fill="#4c8dff" ${T}/>`,
@@ -86,19 +87,18 @@ export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 
   if (tipo === 'vivienda' && era > 1) nombre = 'vivienda2';
   const k = `${nombre}.${q}`, ya = cache.get(k);
   if (ya) return ya;
-  const { cuadros, unidades, fijos } = arte.indice, u = unidades[tipo], c = document.createElement('canvas'), n = c.width = c.height = 168;
+  const u = arte.unidades[tipo], F = arte.foto(u ? tipo : nombre); if (!F) return '';
+  const [x, y, w, h, ox, oy] = F.r, c = document.createElement('canvas'), n = c.width = c.height = 168;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.imageSmoothingQuality = 'high';
   if (u) {
-    const [ini, cant] = u.quieto, [p, x, y, w, h, ox, oy] = cuadros[ini + 1 * cant];
     // El punto (ox, oy) son los pies: se encuadra de ahí para arriba.
-    const E = arte.indice.twU / 128, maquina = ['ariete', 'artilleria', 'caravana'].includes(tipo), jinete = ['jinete', 'explorador'].includes(tipo), lado = maquina ? 134 : jinete ? 112 : 62, alto = maquina ? 88 : jinete ? 118 : 86;
-    const esc = n / (lado * E); g.drawImage(arte.atlas[p], x, y, w, h, n / 2 - ox * esc, (alto * E - oy) * esc, w * esc, h * esc);
+    const E = arte.twU / 128, maquina = ['ariete', 'artilleria', 'caravana'].includes(tipo), jinete = ['jinete', 'explorador'].includes(tipo), lado = maquina ? 134 : jinete ? 112 : 62, alto = maquina ? 88 : jinete ? 118 : 86;
+    const esc = n / (lado * E); g.drawImage(F.im, x, y, w, h, n / 2 - ox * esc, (alto * E - oy) * esc, w * esc, h * esc);
   } else {
-    const [p, x, y, w, h, ox] = cuadros[fijos[nombre]];
     // Las sombras caen a la derecha: se centra por el pie y no por el recorte.
     const lado = Math.max(h, ox * 2) * 1.02, esc = n / lado;
-    g.drawImage(arte.atlas[p], x, y, w, h, n / 2 - ox * esc, (n - h * esc) / 2, w * esc, h * esc);
+    g.drawImage(F.im, x, y, w, h, n / 2 - ox * esc, (n - h * esc) / 2, w * esc, h * esc);
   }
   const im = g.getImageData(0, 0, n, n), d = im.data;
   for (let i = 0; i < d.length; i += 4) {

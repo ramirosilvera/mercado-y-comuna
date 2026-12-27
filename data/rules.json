@@ -1,4 +1,5 @@
 {
+  "tiro": { "flecha": 12, "bala": 9, "margen": 0.75 },
   "tickRate": 10,
   "start": {
     "comida": 200,

@@ -13,8 +13,8 @@ await build({
 });
 // Los dibujos van como texto dentro de un script: abiertos como archivo suelto, WebGL los rechaza en Android.
 const uri = (f) => `data:image/webp;base64,${readFileSync(f).toString('base64')}`;
-const paginas = readdirSync('arte').filter((f) => /^atlas\d+\.webp$/.test(f)).sort();
-writeFileSync('dist/arte.js', `window.ARTE=${JSON.stringify({ indice: JSON.parse(readFileSync('arte/atlas.json', 'utf8')), atlas: paginas.map((f) => uri(`arte/${f}`)), terreno: uri('arte/terreno.webp') })};`);
+const ATLAS = JSON.parse(readFileSync('arte/atlas.json', 'utf8'));
+writeFileSync('dist/arte.js', `window.ARTE=${JSON.stringify({ indice: ATLAS, hojas: Object.fromEntries(Object.keys(ATLAS.hojas).map((k) => [k, uri(`arte/hoja-${k}.webp`)])), terreno: uri('arte/terreno.webp') })};`);
 // Los instrumentos grabados (CC0) van en su propio archivo, que se pide recién al primer toque.
 const indice = JSON.parse(readFileSync('arte/sonido/indice.json', 'utf8'));
 writeFileSync('dist/sonido.js', `window.SONIDO=${JSON.stringify({ indice, pistas: Object.fromEntries(Object.keys(indice).map((k) => [k, readFileSync(`arte/sonido/${k}.mp3`).toString('base64')])) })};`);

@@ -47,6 +47,11 @@ final class Recorridos: XCTestCase {
         Thread.sleep(forTimeInterval: 0.6)
         return true
     }
+    /// El juego tapa el mapa hasta tener subidos los dibujos: recién ahí corre y recibe toques.
+    func cargada() {
+        let t = app.staticTexts["Preparando el Valle…"]
+        for _ in 0..<150 where t.exists { Thread.sleep(forTimeInterval: 1) }
+    }
     func hay(_ texto: String, _ espera: Double = 8) -> Bool {
         app.webViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", texto)).firstMatch.waitForExistence(timeout: espera)
     }
@@ -73,8 +78,11 @@ final class Recorridos: XCTestCase {
         abrir()
         ver(boton("Jugar").waitForExistence(timeout: 300), String(format: "el menú aparece (%.1f s en el simulador)", Date().timeIntervalSince(t0)))
         foto("menu")
+        // En un simulador muy lento la primera carga puede cortarse: se anota y se vuelve a abrir.
+        if !boton("Tutorial").waitForExistence(timeout: 60) { anotar("  ojo: el menú dejó de responder tras abrir; se reabre"); abrir(); _ = boton("Tutorial").waitForExistence(timeout: 200) }
         anotar("R2 tutorial")
         tocar("Tutorial")
+        cargada()
         ver(hay("1/9", 20), "arranca en el paso 1 de 9")
         foto("tutorial-1")
         app.webViews.firstMatch.pinch(withScale: 1.8, velocity: 1.5)
@@ -111,11 +119,13 @@ final class Recorridos: XCTestCase {
         ver(hay("7/9", 1), "el paso del jinete espera: no se cumple solo")
         foto("tutorial-7")
         tocar("Todo el ejército")
-        // El rival está dos casillas al este de donde queda la cámara.
-        let f = app.frame, tw = max(58.0, min(96.0, f.height / 6))
-        for (dx, dy) in [(1.0, 0.25), (1.0, 0.5), (1.0, 0.0)] {
-            punto(0.5 + dx * tw / f.width, 0.5 + dy * tw / f.height).tap()
-            if hay("8/9", 4) { break }
+        // El rival está dos casillas al este de donde queda la cámara. El zoom puede ser el inicial o el del pellizco.
+        let f = app.frame, base = max(40.0, min(66.0, f.height / 9.8))
+        intentos: for tw in [base, base * 1.8] {
+            for (dx, dy) in [(1.0, 0.3), (1.0, 0.55), (1.0, 0.05)] {
+                punto(0.5 + dx * tw / f.width, 0.5 + dy * tw / f.height).tap()
+                if hay("8/9", 4) { break intentos }
+            }
         }
         ver(hay("8/9", 60), "atacar al Jinete rival")
         foto("tutorial-8")
@@ -146,6 +156,7 @@ final class Recorridos: XCTestCase {
         tocar("Conciencia de Clase")
         foto("armar-conciencia")
         tocar("Empezar")
+        cargada()
         Thread.sleep(forTimeInterval: 2)
         foto("presentacion")
         tocar("Ir a la Sede")
@@ -164,6 +175,7 @@ final class Recorridos: XCTestCase {
         abrir()
         ver(boton("Continuar partida").waitForExistence(timeout: 60), "después de cerrar la app aparece «Continuar partida»")
         tocar("Continuar partida")
+        cargada()
         Thread.sleep(forTimeInterval: 1.5)
         foto("continuada")
         anotar("R7 perder")
@@ -181,6 +193,7 @@ final class Recorridos: XCTestCase {
         tocar("Observar", espera: 60)
         foto("observar")
         tocar("Mirar la partida")
+        cargada()
         Thread.sleep(forTimeInterval: 3)
         for _ in 0..<3 { tocar("Más rápido") }
         Thread.sleep(forTimeInterval: 30)
@@ -197,6 +210,7 @@ final class Recorridos: XCTestCase {
         tocar("Jugar", espera: 60)
         tocar("La Planificación")
         tocar("Empezar")
+        cargada()
         Thread.sleep(forTimeInterval: 7)
         tocar("Elegir una meta")
         foto("metas")
@@ -211,6 +225,7 @@ final class Recorridos: XCTestCase {
         tocar("Jugar")
         tocar("La Propiedad Privada")
         tocar("Empezar")
+        cargada()
         Thread.sleep(forTimeInterval: 7)
         tocar("Ir a la Sede")
         foto("terreno")
@@ -224,6 +239,7 @@ final class Recorridos: XCTestCase {
         tocar("La Destrucción Creativa")
         foto("ocho-facciones")
         tocar("Empezar")
+        cargada()
         Thread.sleep(forTimeInterval: 8)
         foto("destruccion")
         tocar("Pausa")
@@ -237,6 +253,7 @@ final class Recorridos: XCTestCase {
         tocar("Jugar")
         tocar("La Hegemonía")
         tocar("Empezar")
+        cargada()
         Thread.sleep(forTimeInterval: 8)
         foto("hegemonia")
         ver(app.state == .runningForeground, "la app sigue abierta")

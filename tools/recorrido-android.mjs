@@ -49,6 +49,8 @@ async function js(expr) {
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
   return r.result.value;
 }
+/** El juego espera a tener subidos los dibujos antes de correr. */
+const cargada = async () => { for (let i = 0; i < 120 && !(await js('window.juego.partida.escena.lista')); i++) await dormir(0.5); };
 let dpr = 2.625;
 const px = (v) => Math.round(v * dpr);
 const toque = async (x, y) => { await sh(`input tap ${px(x)} ${px(y)}`); await dormir(0.6); };
@@ -100,7 +102,7 @@ async function menu() {
 
 async function tutorial() {
   anotar('R2 tutorial completo, solo con el dedo');
-  await boton('Tutorial'); await dormir(2); await foto('tutorial-1');
+  await boton('Tutorial'); await cargada(); await dormir(1); await foto('tutorial-1');
   const [w, h] = [await js('innerWidth'), await js('innerHeight')];
   await deslizar(w * 0.7, h * 0.55, w * 0.25, h * 0.55, 500); await pasoHecho(1); await foto('tutorial-2');
   let p = await cosa('trabajador'); ver(p && p.x > 0 && p.x < w && p.y > 0 && p.y < h, 'después de mover la cámara, los trabajadores vuelven a estar a la vista');
@@ -154,7 +156,7 @@ async function partida() {
   ver((await texto()).includes('Comunista') || (await texto()).includes('Comunistas'), 'la ficha de facciones dice quién es quién');
   await sh('input keyevent KEYCODE_BACK'); await dormir(1); ver(!!(await donde('Jugar')), 'el botón atrás vuelve al menú');
   await boton('Jugar'); await dormir(1); await foto('armar');
-  await boton('Conciencia de Clase'); await foto('armar-conciencia'); await boton('Empezar'); await dormir(2.5); await foto('presentacion');
+  await boton('Conciencia de Clase'); await foto('armar-conciencia'); await boton('Empezar'); await cargada(); await dormir(2.5); await foto('presentacion');
   ver(await js(`window.juego.state.players[0].civ === 'comuna'`), 'empezó con La Conciencia de Clase');
   const antes = await js('window.juego.partida.vista.x');
   await boton('Ir a la Sede'); ver((await elegidas()).includes('sede'), 'la casita elige la Sede');
@@ -180,13 +182,13 @@ async function partida() {
 
 async function nuevas() {
   anotar('R10 La Planificación y La Propiedad Privada');
-  await boton('Jugar'); await dormir(1); await boton('La Planificación'); await boton('Empezar'); await dormir(6);
+  await boton('Jugar'); await dormir(1); await boton('La Planificación'); await boton('Empezar'); await cargada(); await dormir(6);
   ver(await js(`window.juego.state.players[0].civ === 'planificacion'`), 'empezó con La Planificación');
   await boton('Elegir una meta'); await foto('metas');
   await boton('Obra'); ver(await js(`window.juego.state.players[0].plan?.meta === 'obra'`), 'eligió la meta Obra tocando'); await dormir(1); await foto('meta-en-curso');
   ver((await texto()).includes('Obra 0/5'), 'la meta y lo que falta quedan a la vista');
   await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
-  await boton('Jugar'); await dormir(1); await boton('La Propiedad Privada'); await boton('Empezar'); await dormir(6);
+  await boton('Jugar'); await dormir(1); await boton('La Propiedad Privada'); await boton('Empezar'); await cargada(); await dormir(6);
   ver(await js(`window.juego.state.players[0].civ === 'propiedad'`), 'empezó con La Propiedad Privada');
   await boton('Ir a la Sede'); await dormir(1); await foto('terreno');
   await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
@@ -196,14 +198,14 @@ async function nuevas() {
 const levantar = (tipo) => js(`(() => { const j = window.juego, s = j.state, b = s.ents.find((e) => e.owner === 0 && e.type === 'sede'), w = s.ents.filter((e) => e.owner === 0 && e.type === 'trabajador').map((e) => e.id); Object.assign(s.players[0].res, { comida: 900, materiales: 900, metal: 300, piedra: 200 }); [4,5,6,7,8,-4,-5,-6].some((dx) => [0,3,4,5,6,-4,-5].some((dy) => j.command(s, 0, { t: 'build', ids: w, type: '${tipo}', x: b.x + dx, y: b.y + dy }))); for (let i = 0; i < 400; i++) j.step(s); const l = s.ents.find((e) => e.type === '${tipo}'); if (l) j.partida.elegir([l.id]); return !!l?.done; })()`);
 async function otras() {
   anotar('R11 La Destrucción Creativa y La Hegemonía');
-  await boton('Jugar'); await dormir(1); await boton('La Destrucción Creativa'); await boton('Empezar'); await dormir(8);
+  await boton('Jugar'); await dormir(1); await boton('La Destrucción Creativa'); await boton('Empezar'); await cargada(); await dormir(8);
   ver(await levantar('laboratorio'), 'levantó el Laboratorio'); await dormir(1);
   await boton('Herramientas'); await foto('laboratorio');
   ver(await js(`window.juego.state.ents.some((e) => e.type === 'laboratorio' && e.queue[0]?.id === 'herramientas')`), 'investiga en la primera era tocando');
   await js(`(() => { for (let i = 0; i < 320; i++) window.juego.step(window.juego.state); })()`); await dormir(1);
   ver((await texto()).includes('+30%'), 'el impulso queda a la vista'); await foto('impulso');
   await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
-  await boton('Jugar'); await dormir(1); await boton('La Hegemonía'); await boton('Empezar'); await dormir(8);
+  await boton('Jugar'); await dormir(1); await boton('La Hegemonía'); await boton('Empezar'); await cargada(); await dormir(8);
   ver(await levantar('ateneo'), 'levantó el Ateneo'); await dormir(1);
   await boton('Maestro'); ver(await js(`window.juego.state.ents.some((e) => e.type === 'ateneo' && e.queue[0]?.id === 'maestro')`), 'entrena un Maestro tocando'); await foto('ateneo');
   await js(`(() => { const j = window.juego, s = j.state; for (let i = 0; i < 220; i++) j.step(s); const m = s.ents.find((e) => e.type === 'maestro'), r = s.ents.find((e) => e.owner === 1 && e.type === 'trabajador'); r.x = m.x + 3; r.y = m.y; r.path = []; r.order = { t: 'idle' }; j.partida.enfocar(m.x, m.y); window.convencida = r.id;
@@ -224,7 +226,7 @@ async function otras() {
 
 async function ideas() {
   anotar('R13 tablero y victoria por la idea');
-  await boton('Jugar'); await dormir(1); await boton('La Mano Invisible'); await boton('Empezar'); await dormir(8);
+  await boton('Jugar'); await dormir(1); await boton('La Mano Invisible'); await boton('Empezar'); await cargada(); await dormir(8);
   ver((await texto()).includes('Rival'), 'el tablero está a la vista');
   await boton('Tablero de puntajes'); await dormir(1);
   const t = await texto(); ver(['Economía', 'Ejército', 'Tecnología', 'Pueblo', 'Para frenarlo'].every((q) => t.includes(q)), 'el detalle muestra los cuatro rubros y cómo frenar al rival'); await foto('tablero');

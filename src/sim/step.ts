@@ -10,7 +10,7 @@ import { findPath, inRect } from './path';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog,
 } from './state';
-import type { Building, Entity, Rect, State, Unit } from './types';
+import type { Building, Entity, Proyectil, Rect, State, Unit } from './types';
 
 const PATHS_PER_TICK = 16;
 /** Unidades que entraron a un edificio en este paso. */
@@ -20,7 +20,10 @@ const grids = [new Uint8Array(MAX_SIZE * MAX_SIZE), new Uint8Array(MAX_SIZE * MA
 /** Lo que pasó en el último paso, para dibujarlo y que suene. No es parte de la partida. */
 export type SimEvent =
   | { t: 'tiro'; x0: number; y0: number; x1: number; y1: number; tipo: 'flecha' | 'bala'; id: number }
-  | { t: 'golpe'; x: number; y: number; id: number; edificio: boolean }
+  /** `a`: a quién; `carga`: un Jinete que llegó corriendo; `frenada`: lo esperaba un Lancero quieto. */
+  | { t: 'golpe'; x: number; y: number; id: number; a: number; edificio: boolean; carga?: boolean; frenada?: boolean }
+  /** Llegó un tiro. Sin `a`, cayó en el piso. */
+  | { t: 'impacto'; x: number; y: number; x0: number; y0: number; a?: number; bala: boolean; edificio: boolean }
   | { t: 'cae'; e: Entity }
   | { t: 'cura'; x: number; y: number }
   | { t: 'obra' | 'lista'; x: number; y: number; owner: number }
@@ -47,8 +50,10 @@ export function step(s: State) {
   useSize(s.size);
   events.length = 0;
   s.tick++;
-  botStep(s, 0);
-  botStep(s, 1);
+  // Se alterna quién va primero, para que ningún lado saque ventaja del orden.
+  const alReves = s.tick % 2 === 1;
+  botStep(s, alReves ? 1 : 0);
+  botStep(s, alReves ? 0 : 1);
   byId = new Map(s.ents.map((e) => [e.id, e]));
   blockedGrid(s, 0, grids[0]);
   blockedGrid(s, 1, grids[1]);
@@ -58,7 +63,8 @@ export function step(s: State) {
   let budget = PATHS_PER_TICK;
 
   // La lista puede crecer mientras se recorre (unidades nuevas): se recorre una copia.
-  for (const e of s.ents.slice()) {
+  const lista = s.ents.slice(); if (alReves) lista.reverse();
+  for (const e of lista) {
     if (e.hp <= 0 || gone.has(e.id)) continue;
     if (e.kind === 'building') { buildingTick(s, e); continue; }
     if (e.cd > 0) e.cd -= DT;
@@ -68,6 +74,7 @@ export function step(s: State) {
     move(s, e);
   }
   if (gone.size) { s.ents = s.ents.filter((e) => !gone.has(e.id)); gone.clear(); }
+  volar(s);
   separate(s);
   civTick(s, rasgo, avisoPlan);
   cleanup(s);
@@ -131,7 +138,12 @@ function plan(s: State, u: Unit) {
 }
 
 function move(s: State, u: Unit) {
-  if (!u.path.length) return;
+  if (!u.path.length) { if (u.corre && u.order.t !== 'attack') u.corre = 0; return; }
+  const x0 = u.x, y0 = u.y;
+  avanzar(s, u);
+  if (UNITS[u.type].carga) u.corre = Math.min(9, (u.corre ?? 0) + Math.hypot(u.x - x0, u.y - y0));
+}
+function avanzar(s: State, u: Unit) {
   const next = u.path[0];
   if (grids[u.owner][next]) { u.path = []; u.needPath = true; return; }
   let tx = (next % SIZE) + 0.5, ty = ((next / SIZE) | 0) + 0.5;
@@ -236,7 +248,13 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
       // Último paso: cuerpo a cuerpo se va derecho al blanco, que puede estar en diagonal.
       if (t.kind === 'unit' && !u.path.length && d < 2.3) {
         const k = Math.min(1, (speedOf(s, u) * DT) / d), x = u.x + (t.x - u.x) * k, y = u.y + (t.y - u.y) * k, g = grids[u.owner];
-        if (!g[idx(Math.floor(x), Math.floor(y))] && !g[idx(Math.floor(x), Math.floor(u.y))] && !g[idx(Math.floor(u.x), Math.floor(y))]) { u.x = x; u.y = y; u.needPath = false; return; }
+        if (!g[idx(Math.floor(x), Math.floor(y))] && !g[idx(Math.floor(x), Math.floor(u.y))] && !g[idx(Math.floor(u.x), Math.floor(y))]) {
+          // Si un compañero ya ocupa ese lado, lo rodea en vez de empujarlo.
+          const lado = rodeo(s, u, t);
+          if (!lado) { u.x = x; u.y = y; } else { const lx = u.x - ((t.y - u.y) * k) * lado, ly = u.y + ((t.x - u.x) * k) * lado; if (!g[idx(Math.floor(lx), Math.floor(ly))]) { u.x = lx; u.y = ly; } }
+          if (def.carga) u.corre = Math.min(9, (u.corre ?? 0) + speedOf(s, u) * DT);
+          u.needPath = false; return;
+        }
       }
       // Persecución: recalcular cada tanto porque el blanco se mueve.
       if (t.kind === 'unit' && (s.tick + u.id) % 10 === 0) u.needPath = true;
@@ -535,28 +553,73 @@ function hit(s: State, u: Unit, t: Entity) {
   const def = UNITS[u.type];
   const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1) * (isTroop(u.type) ? rasgosDe(s, u.owner).golpe ?? 1 : 1);
   const at = centerOf(t);
-  if (def.range > 2) events.push({ t: 'tiro', x0: u.x, y0: u.y, x1: at.x, y1: at.y, tipo: u.type === 'artilleria' ? 'bala' : 'flecha', id: u.id });
-  else events.push({ t: 'golpe', x: at.x, y: at.y, id: u.id, edificio: t.kind === 'building' });
-  damage(s, u, t, power);
-  if (def.splash) {
-    const c = centerOf(t);
-    for (const e of s.ents) {
-      if (e === t || e.owner === u.owner || e.kind !== 'unit' || e.hp <= 0) continue;
-      if (Math.hypot(e.x - c.x, e.y - c.y) <= def.splash) damage(s, u, e, power * 0.5);
-    }
+  if (def.range > 2) return disparar(s, u, u.x, u.y, t, power);
+  const carga = !!def.carga && (u.corre ?? 0) > 3 && t.kind === 'unit', frenada = carga && t.type === 'lancero' && !t.path.length;
+  events.push({ t: 'golpe', x: at.x, y: at.y, id: u.id, a: t.id, edificio: t.kind === 'building', ...(carga && { carga }), ...(frenada && { frenada }) });
+  if (def.carga) u.corre = 0;
+  if (frenada) damage(s, t, u, UNITS.lancero.dmg);
+  damage(s, u, t, power * (carga && !frenada ? def.carga! : 1));
+}
+
+/** Un compañero que ya le pega al mismo blanco está en el camino: +1 o −1, el lado por el que conviene rodear. */
+function rodeo(s: State, u: Unit, t: Unit): number {
+  const dx = t.x - u.x, dy = t.y - u.y, d = Math.hypot(dx, dy) || 1;
+  for (const e of s.ents) {
+    if (e.kind !== 'unit' || e === u || e.owner !== u.owner || e.hp <= 0) continue;
+    const ex = e.x - u.x, ey = e.y - u.y, frente = (ex * dx + ey * dy) / d, costado = (ex * dy - ey * dx) / d;
+    if (frente > 0 && frente < d && Math.abs(costado) < radioDe(u) + radioDe(e) - 0.08 && Math.hypot(ex, ey) < 0.95) return costado > 0 ? 1 : costado < 0 ? -1 : u.id % 2 ? 1 : -1;
+  }
+  return 0;
+}
+
+// ---------- tiros ----------
+
+/** Lanza un tiro hacia donde está el blanco, adelantándose en parte a su marcha. */
+function disparar(s: State, de: Unit | Building, x0: number, y0: number, t: Entity, poder: number) {
+  const bala = de.type === 'artilleria', c = centerOf(t), v = bala ? RULES.tiro.bala : RULES.tiro.flecha;
+  let { x, y } = c;
+  if (t.kind === 'unit' && t.path.length) {
+    const n = t.path[0], dx = (n % SIZE) + 0.5 - t.x, dy = ((n / SIZE) | 0) + 0.5 - t.y, d = Math.hypot(dx, dy) || 1;
+    const lejos = speedOf(s, t) * (Math.hypot(x - x0, y - y0) / v) * (has(s, de.owner, 'punteria') ? 0.9 : 0.6);
+    x += (dx / d) * lejos; y += (dy / d) * lejos;
+  }
+  const falta = Math.max(1, Math.round(Math.hypot(x - x0, y - y0) / v / DT));
+  events.push({ t: 'tiro', x0, y0, x1: x, y1: y, tipo: bala ? 'bala' : 'flecha', id: de.id });
+  (s.tiros ??= []).push({ x0, y0, x, y, falta, blanco: t.id, poder, de: { id: de.id, kind: de.kind, type: de.type, owner: de.owner } });
+}
+
+function volar(s: State) {
+  if (!s.tiros?.length) return;
+  const llegan: Proyectil[] = [], siguen: Proyectil[] = [];
+  for (const p of s.tiros) (--p.falta <= 0 ? llegan : siguen).push(p);
+  s.tiros = siguen;
+  for (const p of llegan) {
+    const bala = p.de.type === 'artilleria', t = byId.get(p.blanco), aviso = (a?: Entity) => events.push({ t: 'impacto', x: p.x, y: p.y, x0: p.x0, y0: p.y0, ...(a && { a: a.id }), bala, edificio: a?.kind === 'building' });
+    const vivo = (e: Entity | undefined): e is Entity => !!e && e.hp > 0 && e.owner !== p.de.owner && !gone.has(e.id);
+    let a: Entity | undefined;
+    if (vivo(t) && (t.kind === 'building' || Math.hypot(t.x - p.x, t.y - p.y) <= RULES.tiro.margen)) a = t;
+    // Le erró: si justo hay otro rival en ese lugar, le toca a él.
+    else for (const e of s.ents) if (e.kind === 'unit' && vivo(e) && Math.hypot(e.x - p.x, e.y - p.y) <= 0.4) { a = e; break; }
+    aviso(a);
+    if (a) damage(s, p.de, a, p.poder);
+    const splash = p.de.kind === 'unit' ? UNITS[p.de.type as UnitType].splash : 0;
+    if (splash) for (const e of s.ents) if (e !== a && e.kind === 'unit' && vivo(e) && Math.hypot(e.x - p.x, e.y - p.y) <= splash) damage(s, p.de, e, p.poder * 0.5);
   }
 }
 
-function damage(s: State, attacker: Unit | Building, t: Entity, power: number) {
+function damage(s: State, attacker: Unit | Building | Proyectil['de'], t: Entity, power: number) {
   if (gone.has(t.id)) return; // recién entró a un refugio
   const key = t.kind === 'building' ? 'edificio' : t.type;
   let amount = power;
-  if (attacker.kind === 'unit') amount *= UNITS[attacker.type].vs[key] ?? 1;
+  if (attacker.kind === 'unit') amount *= UNITS[attacker.type as UnitType].vs[key] ?? 1;
   if (t.kind === 'building') amount *= RULES.buildingArmor * siegeMultiplier(s.tick) * (has(s, t.owner, 'mamposteria') ? 0.8 : 1) / (rasgosDe(s, t.owner).aguante ?? 1);
   else {
     if (has(s, t.owner, 'blindaje') && isTroop(t.type)) amount *= 0.85;
+    const flecha = attacker.kind === 'building' || isRanged(attacker.type as UnitType) && attacker.type !== 'artilleria';
+    if (flecha) amount *= UNITS[t.type].pierce ?? 1;
+    // La armadura resta parejo: contra golpes chicos se nota más. Nunca frena más de dos tercios.
+    if (attacker.type !== 'artilleria') amount = Math.max(amount / 3, amount - (UNITS[t.type].armadura?.[flecha ? 1 : 0] ?? 0));
     if (t.vieja) amount /= 1 - CIVS.destruccion.vieja;
-    if (attacker.kind === 'building' || isRanged(attacker.type) && attacker.type !== 'artilleria') amount *= UNITS[t.type].pierce ?? 1;
   }
   const before = t.hp;
   t.hp -= amount;
@@ -599,9 +662,8 @@ function buildingTick(s: State, b: Building) {
       }
       if (best) {
         b.cd = def.cd!;
-        events.push({ t: 'tiro', x0: c.x, y0: c.y, x1: best.x, y1: best.y, tipo: 'flecha', id: b.id });
         // Cada refugiado suma su tiro.
-        damage(s, b, best, def.dmg * (1 + 0.25 * b.inside.length));
+        disparar(s, b, c.x, c.y, best, def.dmg * (1 + 0.25 * b.inside.length));
       }
       else b.cd = 0.3;
     }
@@ -677,7 +739,8 @@ function spawn(s: State, b: Building, type: UnitType) {
 
 // ---------- varios ----------
 
-/** Empuja un poco a las unidades superpuestas, sin meterlas en obstáculos. */
+const radioDe = (u: Unit) => UNITS[u.type].radio ?? 0.38;
+/** Cada unidad ocupa su lugar: aparta a las superpuestas, sin meterlas en obstáculos. */
 function separate(s: State) {
   const cells = new Map<number, Unit[]>();
   const units: Unit[] = [];
@@ -698,9 +761,11 @@ function separate(s: State) {
         if (b.id <= a.id) continue;
         let vx = b.x - a.x, vy = b.y - a.y;
         let d = Math.hypot(vx, vy);
-        if (d >= 0.55) continue;
+        // Los que trabajan se aprietan más: si no, se traban alrededor de un depósito.
+        const min = isTroop(a.type) && isTroop(b.type) ? radioDe(a) + radioDe(b) : 0.5;
+        if (d >= min) continue;
         if (d < 0.01) { vx = (b.id % 2) - 0.5; vy = 0.5; d = Math.hypot(vx, vy); }
-        const k = Math.min(0.08, (0.55 - d) * 0.5) / d;
+        const k = Math.min(0.1, (min - d) * 0.5) / d;
         push(a, a.x - vx * k, a.y - vy * k);
         push(b, b.x + vx * k, b.y + vy * k);
       }

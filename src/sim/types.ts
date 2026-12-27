@@ -35,7 +35,12 @@ export interface Unit {
   duda?: number; dudaEn?: number;
   /** La Destrucción Creativa: es de una era anterior y aguanta menos. */
   vieja?: boolean;
+  /** Casillas que viene corriendo sin frenar: el Jinete carga. */
+  corre?: number;
 }
+
+/** Un tiro en el aire: pega donde apuntó, así que se puede esquivar. */
+export interface Proyectil { x0: number; y0: number; x: number; y: number; /** pasos que faltan */ falta: number; blanco: number; poder: number; de: { id: number; kind: 'unit' | 'building'; type: UnitType | BuildingType; owner: number } }
 
 export interface Job { t: 'unit' | 'age' | 'upgrade'; id: string; left: number; total: number }
 
@@ -98,6 +103,7 @@ export interface State {
   starts: { x: number; y: number }[];
   players: Player[];
   ents: Entity[];
+  tiros?: Proyectil[];
   winner: number | null;
   endReason: 'sede' | 'rendicion' | 'tiempo' | 'idea' | null;
   bots: unknown[];

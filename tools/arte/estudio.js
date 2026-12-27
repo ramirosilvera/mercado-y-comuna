@@ -2,11 +2,12 @@
 // Cámara isométrica 2:1. TW = ancho de una casilla en píxeles del atlas. Las personas se muestran
 // más chicas que el modelo (TAM en escena.ts): con menos píxeles quedan igual de nítidas.
 import * as THREE from 'three';
+import { ANGULO, BAJA } from '../../src/iso/camara';
 import { EDIFICIOS } from './edificios.js';
 import { UNIDADES } from './unidades.js';
 import { NATURALEZA } from './naturaleza.js';
 
-const TW_FIJOS = 192, TW_UNIDADES = 148;
+const TW_FIJOS = 192, TW_UNIDADES = 136;
 let TW = TW_FIJOS, PX = TW / Math.SQRT2, E = TW / 128; // PX: píxeles por unidad de mundo; E: respecto de las medidas de los modelos
 const medida = (tw) => { TW = tw; PX = TW / Math.SQRT2; E = TW / 128; };
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
@@ -22,7 +23,7 @@ escena.add(rebote);
 const piso = new THREE.Mesh(new THREE.PlaneGeometry(30, 30).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 1 }));
 piso.receiveShadow = true; escena.add(piso);
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 60);
-const DIR = new THREE.Vector3(1, Math.sqrt(2 / 3), 1).normalize(); // 30° de elevación
+const DIR = new THREE.Vector3(1, Math.SQRT2 * Math.tan((ANGULO * Math.PI) / 180), 1).normalize();
 const SOL = new THREE.Vector3(-0.35, 1.7, 0.95).normalize();
 const objetivo = new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
 
@@ -101,7 +102,7 @@ const liberar = (o) => o.traverse((x) => x.geometry?.dispose());
 function fijo(def, N) {
   const o = def.armar(), n = def.n;
   medida(TW_FIJOS);
-  const w = Math.ceil(n * TW * 1.4 + 150 * E), arriba = Math.ceil(def.alto * PX * 0.87 + (n * TW) / 4 + 24 * E), h = arriba + Math.ceil((n * TW) / 4 + 40 * E);
+  const w = Math.ceil(n * TW * 1.4 + 150 * E), arriba = Math.ceil(def.alto * PX * Math.cos((ANGULO * Math.PI) / 180) + n * TW * BAJA + 24 * E), h = arriba + Math.ceil(n * TW * BAJA + 40 * E);
   const f = recortar(retratar(o, w, h, w >> 1, arriba, Math.max(n * 0.95, def.alto * 0.95), N), w >> 1, arriba);
   liberar(o);
   return f;
@@ -125,15 +126,15 @@ function unidad(def, N) {
 }
 
 /** Acomoda los recortes en páginas de tamaño fijo, por filas. */
-function empaquetar(lista, P) {
+function empaquetar(lista, P, H = P) {
   const orden = lista.map((f, i) => i).sort((a, b) => lista[b].h - lista[a].h || lista[b].w - lista[a].w), M = 3, paginas = [];
   let c, g, x = M, y = M, alto = 0;
-  const nueva = () => { c = document.createElement('canvas'); c.width = c.height = P; g = c.getContext('2d', { willReadFrequently: true }); paginas.push(c); x = y = M; alto = 0; };
+  const nueva = () => { c = document.createElement('canvas'); c.width = P; c.height = H; g = c.getContext('2d', { willReadFrequently: true }); paginas.push(c); x = y = M; alto = 0; };
   nueva();
   for (const i of orden) {
     const f = lista[i];
     if (x + f.w + M > P) { x = M; y += alto + M; alto = 0; }
-    if (y + f.h + M > P) nueva();
+    if (y + f.h + M > H) nueva();
     g.putImageData(f.img, x, y);
     f.r = [paginas.length - 1, x, y, f.w, f.h, f.ox, f.oy];
     x += f.w + M; alto = Math.max(alto, f.h);
@@ -153,22 +154,34 @@ window.modelo = (k, N1, N2) => {
 };
 window.nombres = () => ({ edificios: Object.keys(EDIFICIOS), naturaleza: Object.keys(NATURALEZA), unidades: Object.keys(UNIDADES) });
 
-/** Junta las hojas de todos los modelos en los atlas finales. */
-window.juntar = async (modelos, P, vista) => {
-  const cuadros = [], indice = { tw: TW_FIJOS, twU: TW_UNIDADES, fijos: {}, unidades: {} };
-  for (const [k, m] of modelos) {
-    const base = cuadros.length, g = [];
+/** Arma las hojas finales: una por unidad y, aparte, las cosas fijas y un retrato de cada unidad para los botones. */
+window.juntar = async (modelos) => {
+  const sueltos = async (m) => {
+    const g = [];
     for (const p of m.paginas) { const i = await aImagen(p), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); g.push(x); }
-    for (const [p, x, y, w, h, ox, oy] of m.cuadros) cuadros.push({ w, h, ox, oy, img: g[p].getImageData(x, y, w, h) });
-    if (m.anims) indice.unidades[k] = Object.fromEntries(Object.entries(m.anims).map(([a, [i, n]]) => [a, [i + base, n]]));
-    else indice.fijos[k] = base;
+    return m.cuadros.map(([p, x, y, w, h, ox, oy]) => ({ w, h, ox, oy, img: g[p].getImageData(x, y, w, h) }));
+  };
+  const indice = { tw: TW_FIJOS, twU: TW_UNIDADES, hojas: {}, fijos: {}, unidades: {}, retratos: {} }, urls = {};
+  // El alto va de a 8 para que la versión liviana (a 5/8) caiga en píxeles enteros.
+  const cerrar = (nombre, cuadros, ancho = 2048) => {
+    const { paginas, usado } = empaquetar(cuadros, ancho, 4096);
+    paginas.forEach((c, p) => {
+      const h = Math.ceil((p === paginas.length - 1 ? usado + 3 : 4096) / 8) * 8, r = document.createElement('canvas'); r.width = ancho; r.height = h; r.getContext('2d').drawImage(c, 0, 0);
+      const id = p ? `${nombre}_${p}` : nombre; urls[id] = r.toDataURL('image/png'); indice.hojas[id] = { w: ancho, h, cuadros: [] };
+    });
+    return cuadros.map((f) => { const [p, ...resto] = f.r, id = p ? `${nombre}_${p}` : nombre; return [id, indice.hojas[id].cuadros.push(resto) - 1]; });
+  };
+  const fijos = [], caras = [];
+  for (const [k, m] of modelos) {
+    const cs = await sueltos(m);
+    if (!m.anims) { fijos.push([k, cs[0]]); continue; }
+    cerrar(k, cs);
+    indice.unidades[k] = m.anims;
+    const [ini, n] = m.anims.quieto; caras.push([k, { ...cs[ini + n] }]);
   }
-  const { paginas, usado } = empaquetar(cuadros, P);
-  indice.cuadros = cuadros.map((f) => f.r);
-  // La última página se recorta a la potencia de 2 que alcance: es memoria de video que se ahorra.
-  const alto = [512, 1024, 2048, 4096].find((h) => h >= Math.min(usado, P)), u = paginas[paginas.length - 1];
-  if (alto < P) { const c = document.createElement('canvas'); c.width = P; c.height = alto; c.getContext('2d').drawImage(u, 0, 0); paginas[paginas.length - 1] = c; }
-  return { indice, usado, paginas: paginas.map((c) => c.toDataURL('image/png')) };
+  if (fijos.length) cerrar('fijos', fijos.map((x) => x[1])).forEach((r, i) => { indice.fijos[fijos[i][0]] = r; });
+  if (caras.length) { cerrar('retratos', caras.map((x) => x[1]), 1024); caras.forEach(([k, f]) => { indice.retratos[k] = f.r.slice(1); }); delete indice.hojas.retratos.cuadros; }
+  return { indice, urls };
 };
 window.terreno = () => texturaTerreno();
 

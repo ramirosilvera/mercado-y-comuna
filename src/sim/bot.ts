@@ -465,7 +465,7 @@ export class Bot {
       const arrived = attackers.some((u) => moving.includes(u.id) && Math.hypot(u.x - dest.x, u.y - dest.y) < 6);
       const other = known[0];
       const to = arrived && !sede && other ? { x: other.x + 0.5, y: other.y + 0.5 } : dest;
-      command(s, p, { t: 'amove', ids: moving, x: to.x, y: to.y });
+      command(s, p, { t: 'amove', ids: moving, x: to.x, y: to.y, ...(moving.length > 3 && { f: 'cuadro' as const }) });
     }
     const raiders = this.army.filter((u) => m.raiders.includes(u.id) && u.order.t === 'idle');
     if (raiders.length) {

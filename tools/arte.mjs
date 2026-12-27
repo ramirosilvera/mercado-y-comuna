@@ -6,7 +6,7 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import sharp from 'sharp';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 let pw;
 try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
@@ -28,7 +28,7 @@ const abrir = async () => {
 const [b0, p0] = await abrir();
 const nombres = await p0.evaluate(() => window.nombres());
 const fuente = (f) => readFileSync(`tools/arte/${f}.js`, 'utf8');
-const comun = ['materiales', 'formas', 'estudio'].map(fuente).join('');
+const comun = ['materiales', 'formas', 'estudio'].map(fuente).join('').split('/** Arma las hojas finales')[0] + readFileSync('src/iso/camara.ts', 'utf8').match(/ANGULO = [\d.]+/)[0];
 // Cada definición "nombre: {" entra por separado en la huella, junto con lo común de su archivo.
 const huella = (tipo, k) => {
   const t = fuente(tipo), i = t.search(/export const [A-Z]+ = \{/), cuerpo = t.slice(i), partes = cuerpo.split(/\n(?=  [a-zA-Z0-9]+: \{)/);
@@ -46,14 +46,15 @@ await Promise.all(Array.from({ length: Math.min(4, faltan.length) }, async () =>
   }
   await b.close();
 }));
-const r = await p0.evaluate(([m, P, v]) => window.juntar(m, P, v), [lista.map(([k, f]) => [k, JSON.parse(readFileSync(f))]), solo ? 2048 : 4096, !!solo]);
-for (const [i, d] of r.paginas.entries()) {
-  let b = Buffer.from(d.split(',')[1], 'base64');
+const r = await p0.evaluate((m) => window.juntar(m), lista.map(([k, f]) => [k, JSON.parse(readFileSync(f))]));
+if (!solo) for (const f of readdirSync(out)) if (/^(hoja-|atlas).*\.webp$/.test(f)) rmSync(`${out}/${f}`);
+let total = 0;
+await Promise.all(Object.entries(r.urls).map(async ([k, d]) => {
   // Casi sin pérdida: no toca los bordes de color de equipo y pesa un tercio menos.
-  if (!solo) b = await sharp(b).webp({ nearLossless: true, quality: 60, effort: 5 }).toBuffer();
-  const f = `atlas${i}.${solo ? 'png' : 'webp'}`; writeFileSync(`${out}/${f}`, b); console.log(f, (b.length / 1e6).toFixed(2), 'MB');
-}
+  const b = await sharp(Buffer.from(d.split(',')[1], 'base64')).webp({ nearLossless: true, quality: 60, effort: 5 }).toBuffer();
+  writeFileSync(`${out}/hoja-${k}.webp`, b); total += b.length;
+}));
 writeFileSync(`${out}/atlas.json`, JSON.stringify(r.indice));
+console.log(Object.keys(r.urls).length, 'hojas,', (total / 1e6).toFixed(1), 'MB,', (Object.values(r.indice.hojas).reduce((a, h) => a + h.w * h.h, 0) / 4096 ** 2).toFixed(2), 'páginas de 4096');
 writeFileSync(`${out}/terreno.webp`, Buffer.from((await p0.evaluate(() => window.terreno())).split(',')[1], 'base64'));
-console.log('alto usado en la última página:', r.usado);
 await b0.close();

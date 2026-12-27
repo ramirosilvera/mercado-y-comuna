@@ -179,6 +179,8 @@ export const play = (name: keyof typeof SOUNDS) => { if (suena()) SOUNDS[name](n
 // ---------- sonidos del mapa ----------
 const MAPA: Record<string, [cada: number, hacer: (a: AudioNode) => void]> = {
   golpe: [0.05, (a) => { real('yunque', 1.5 + Math.random() * 0.7, 0, 0.16, 0.16, a); const f = vario(2300); tono(f, 0, 0.1, 'square', 0.035, a, f * 0.94); tono(f * 1.51, 0, 0.16, 'sine', 0.06, a); soplo(0, 0.05, 0.22, 'bandpass', 3400, 1.5, a); }],
+  impacto: [0.06, (a) => { tono(vario(150), 0, 0.07, 'triangle', 0.2, a, 80); soplo(0, 0.05, 0.14, 'lowpass', 1500, 0.9, a); }],
+  carga: [0.2, (a) => { real('yunque', 0.9, 0, 0.3, 0.3, a); tono(vario(90), 0, 0.22, 'triangle', 0.5, a, 45); soplo(0, 0.2, 0.3, 'lowpass', 700, 0.8, a); }],
   golpeEdificio: [0.07, (a) => { tono(vario(130), 0, 0.16, 'triangle', 0.32, a, 70); soplo(0, 0.09, 0.26, 'lowpass', 900, 0.8, a); }],
   flecha: [0.05, (a) => { soplo(0, 0.16, 0.16, 'bandpass', vario(2600), 3, a, 900); tono(vario(190), 0, 0.05, 'triangle', 0.16, a, 120); }],
   bala: [0.08, (a) => { tono(95, 0, 0.6, 'sine', 0.8, a, 32); soplo(0, 0.55, 0.6, 'lowpass', 1300, 0.6, a, 160); }],

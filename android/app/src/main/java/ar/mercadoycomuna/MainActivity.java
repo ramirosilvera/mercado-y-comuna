@@ -10,7 +10,9 @@ import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
@@ -35,6 +37,14 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         web.addJavascriptInterface(new Puente(), "Android");
+        // Si a Android le falta memoria puede cerrar el motor web: se arma de nuevo la pantalla en vez de cerrarse la app.
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                recreate();
+                return true;
+            }
+        });
         // La prueba automática abre una pantalla puntual: am start ... --es vista observar
         String vista = getIntent().getStringExtra("vista");
         boolean valida = vista != null && vista.matches("[a-z]{1,20}");

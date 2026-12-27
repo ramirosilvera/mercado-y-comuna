@@ -36,6 +36,7 @@ struct Pantalla: UIViewRepresentable {
         config.userContentController.add(context.coordinator, name: "pantalla")
         config.mediaTypesRequiringUserActionForPlayback = []
         let web = WKWebView(frame: .zero, configuration: config)
+        web.navigationDelegate = context.coordinator
         web.isOpaque = false
         web.backgroundColor = .black
         web.scrollView.isScrollEnabled = false
@@ -51,7 +52,12 @@ struct Pantalla: UIViewRepresentable {
 }
 
 /// Mantiene la pantalla encendida durante la partida.
-final class Puente: NSObject, WKScriptMessageHandler {
+final class Puente: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+    /// Si a iOS le falta memoria puede cerrar el motor web y dejar la pantalla vacía: se vuelve a abrir el juego.
+    func webViewWebContentProcessDidTerminate(_ web: WKWebView) {
+        web.load(URLRequest(url: URL(string: "juego://app/index.html")!))
+    }
+
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         UIApplication.shared.isIdleTimerDisabled = (m.body as? Bool) ?? false
     }

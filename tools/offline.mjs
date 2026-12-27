@@ -28,7 +28,7 @@ await page.reload();
 await page.waitForFunction(() => window.juego?.partida?.state, null, { timeout: 30000 });
 await page.getByRole('button', { name: 'Jugar', exact: true }).click();
 await page.getByRole('button', { name: 'Empezar', exact: true }).click();
-await page.waitForTimeout(500);
+await page.waitForFunction(() => window.juego.partida.escena.lista, null, { timeout: 60000 }); await page.waitForTimeout(500);
 const ok = await page.evaluate(() => !!window.juego.state && window.juego.state.tick > 0);
 await browser.close();
 console.log(ok ? 'Sin conexión: abre y se puede jugar' : 'FALLA sin conexión');

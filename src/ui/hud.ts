@@ -2,7 +2,7 @@
 import { COLOR_CSS } from '../iso/escena';
 import { productionSpeed, taskCounts } from '../sim/civ';
 import { marketGain, unitCost, upgradeCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
-import { BUILDINGS, CIVS, DT, entrena, investiga, isTroop, METAS, RESOURCES, RULES, UNITS, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { BUILDINGS, CIVS, DT, entrena, investiga, isTroop, METAS, RESOURCES, RULES, UNITS, ventajas, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { avancePlan, bureaucracy, metaDe, premioCon, RASGOS } from '../sim/rasgos';
 import { isTired, popCap, popUsed } from '../sim/state';
 import type { Building, Entity, Stance, State, Unit } from '../sim/types';
@@ -48,7 +48,7 @@ export interface HudHost {
   };
 }
 
-interface Btn {
+interface Btn { mas?: () => HTMLElement | string;
   label: string; run: () => void;
   icono?: Icono; img?: string;
   cost?: Cost; off?: string; cls?: string; desc?: string; n?: string;
@@ -75,6 +75,12 @@ const META_QUE: Record<MetaId, (n: number) => string> = { cosecha: (n) => `Junt�
 const jobName = (id: string) => UNITS[id as UnitType]?.nombre ?? RULES.upgrades[id as Upgrade]?.nombre ?? 'Era nueva';
 export const costo = (c: Cost, tengo?: Record<Res, number>) =>
   h('span', { class: 'costo' }, ...RESOURCES.filter((r) => c[r]).map((r) => h('span', { class: tengo && tengo[r] < c[r]! ? 'falta' : '' }, icono(RES_ICONO[r]), c[r])));
+
+/** Con íconos: a quién le gana y con quién pierde. */
+const contraQuien = (t: UnitType, eq: number) => {
+  const v = ventajas(t), fila = (cls: string, l: UnitType[], titulo: string) => l.length > 0 && h('span', { class: cls, title: `${titulo}: ${l.map((k) => UNITS[k].nombre).join(', ')}` }, cls === 'gana' ? '▲' : '▼', ...l.map((k) => h('img', { src: retrato(k, eq), alt: UNITS[k].nombre })));
+  return v.gana.length || v.pierde.length ? h('div', { class: 'contra-quien' }, fila('gana', v.gana, 'Fuerte contra'), fila('pierde', v.pierde, 'Débil contra')) : '';
+};
 
 export class Hud {
   root: HTMLElement;
@@ -105,7 +111,7 @@ export class Hud {
     this.aviso.addEventListener('click', () => host.ultimoAviso());
     this.izquierda = h('div', { class: 'abajo-izq' }, this.mandos, this.grupos, this.guia, h('div', { class: 'panel' }, this.grilla, this.ficha));
     this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.emblema, this.barra, this.mia, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.tablero, this.cuenta, this.meta, this.aviso, this.izquierda,
-      h('div', { class: 'abajo-der' }, this.rapidos, h('div', { class: 'marco-mini' }, this.minimap)), this.ayuda);
+      h('div', { class: 'abajo-der' }, this.rapidos, h('div', { class: 'caja-mini' }, h('button', { class: 'agranda', 'aria-label': 'Agrandar el minimapa', onclick: () => this.root.classList.toggle('mapa-grande') }, icono('lupa')), h('div', { class: 'marco-mini' }, this.minimap))), this.ayuda);
     // Mientras se aprieta un botón no se rearma nada: si no, el toque se pierde.
     this.root.addEventListener('pointerdown', () => { this.apretado = true; });
     const soltar = () => { setTimeout(() => { this.apretado = false; }, 60); };
@@ -185,7 +191,7 @@ export class Hud {
       this.mantener(b, () => this.host.grupo(n, true), () => (cant ? this.host.grupo(n, false) : this.host.grupo(n, true)));
       return b;
     }));
-    this.aviso.classList.toggle('oculto', !(pl.alert && s.tick - pl.alert.tick < 50));
+    this.aviso.classList.toggle('oculto', !(pl.alert && s.tick - pl.alert.tick < 150));
     this.mandos.replaceChildren(); delete this.mandos.dataset.k;
     this.ordenes(s, p);
   }
@@ -234,7 +240,7 @@ export class Hud {
         h('span', { class: 'rotulo' }, b.label), b.cost && Object.keys(b.cost).length ? costo(b.cost, b.premio ? undefined : pl.res) : '',
         b.n ? h('em', {}, b.n) : '', h('kbd', {}, TECLAS[i]));
       const mostrar = () => {
-        this.ayuda.replaceChildren(h('b', {}, b.label), b.cost ? costo(b.cost, b.premio ? undefined : pl.res) : '', b.desc ? h('p', {}, b.desc) : '', b.off ? h('p', { class: 'falta' }, b.off) : '');
+        this.ayuda.replaceChildren(h('b', {}, b.label), b.cost ? costo(b.cost, b.premio ? undefined : pl.res) : '', b.desc ? h('p', {}, b.desc) : '', b.mas?.() ?? '', b.off ? h('p', { class: 'falta' }, b.off) : '');
         this.ayuda.classList.remove('oculto');
         const r = el.getBoundingClientRect(); this.ayuda.style.left = `${Math.max(8, Math.min(innerWidth - this.ayuda.offsetWidth - 8, r.left))}px`; this.ayuda.style.bottom = `${innerHeight - r.top + 8}px`;
       };
@@ -297,7 +303,7 @@ export class Hud {
       if (b.done) {
         for (const [id, u] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) if (u.at === b.type) {
           const n = b.queue.filter((j) => j.id === id).length;
-          act(u.nombre, 'unit', id, unitCost(s, p, id), { t: 'train', building: b.id, unit: id }, { img: retrato(id, p), desc: u.desc, n: n ? String(n) : '' });
+          act(u.nombre, 'unit', id, unitCost(s, p, id), { t: 'train', building: b.id, unit: id }, { img: retrato(id, p), desc: u.desc, mas: () => contraQuien(id, p), n: n ? String(n) : '' });
         }
         const sig = RULES.eras[pl.era];
         if (b.type === 'sede' && sig) act(`Era ${sig.nombre}`, 'age', 'era', sig.cost!, { t: 'age' }, { icono: 'era', cls: 'dorado', desc: 'Abre edificios, tropas y mejoras nuevas.' });
@@ -351,7 +357,8 @@ export class Hud {
       const d = UNITS[e.type], cansa = isTired(s, e), duda = Math.round(Math.min(1, e.duda ?? 0) * 20) * 5, dudando = duda > 0 && s.tick - (e.dudaEn ?? 0) < 20, lleva = e.carry >= 1 && e.carryRes ? `Lleva ${Math.floor(e.carry)} de ${RES_NAME[e.carryRes].toLowerCase()}` : '';
       poner(this.ficha, `u|${e.id}|${Math.ceil(e.hp)}|${cansa}|${lleva}|${e.vieja}|${dudando && duda}|${e.cd > 1.5 && d.convence ? Math.ceil(e.cd) : ''}`, () => [
         h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner), alt: '' }), h('div', {}, h('b', {}, d.nombre), barra(e.hp / d.hp), h('small', {}, `${Math.ceil(e.hp)}/${d.hp}`))),
-        h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), d.dmg), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : '', e.vieja && h('span', { class: 'falta' }, 'Vieja: aguanta menos')),
+        h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), d.dmg), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : '', d.armadura && h('span', { title: 'Armadura contra golpes / contra flechas' }, icono('defensiva'), d.armadura.join('/')), e.vieja && h('span', { class: 'falta' }, 'Vieja: aguanta menos')),
+        contraQuien(e.type, e.owner),
         h('small', { class: cansa || dudando ? 'falta' : 'desc' }, dudando ? `La están convenciendo: ${duda}%` : cansa ? 'Cansado: tocá Rotar' : d.convence && e.cd > 1.5 ? `Descansa ${Math.ceil(e.cd)} s antes de volver a hablar` : lleva || d.desc)]);
       return;
     }

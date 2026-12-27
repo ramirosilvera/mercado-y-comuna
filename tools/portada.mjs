@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const browser = await chromium.launch();
 // Una partida entre bots, adelantada hasta que hay pueblo y tropas.
-const { page, espera, ctx } = await abrir(browser, { width: 1200, height: 630, tactil: false });
+const { page, espera, ctx, cargada } = await abrir(browser, { width: 1200, height: 630, tactil: false });
 await page.getByRole('button', { name: 'Historia y facciones', exact: true }).click();
 const [mano, puno] = await page.evaluate(() => [...document.querySelectorAll('.comparar .emblema')].filter((_, i) => i === 0 || i === 4).map((e) => e.outerHTML));
 await page.getByRole('button', { name: 'Volver', exact: true }).click();
@@ -13,7 +13,7 @@ await page.evaluate(() => {
   j.begin(j.createGame(9, [{ civ: 'talleres', bot: 'normal' }, { civ: 'comuna', bot: 'normal' }]), 'mira');
   for (let i = 0; i < 4200; i++) j.step(j.state);
 });
-await espera(1500);
+await cargada(); await espera(1500);
 await page.addStyleTag({ content: '#ui, .hud, .presentacion, .brindis { display: none !important; }' });
 await page.evaluate(() => {
   const j = window.juego, s = j.state, v = j.partida.vista, sede = s.ents.find((e) => e.type === 'sede' && e.owner === 0);

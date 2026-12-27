@@ -5,7 +5,7 @@
  "talleres": {
   "nombre": "La riqueza de las naciones",
   "obra": "Bolsa del Valle",
-  "meta": 13500,
+  "meta": 12800,
   "corto": "Riqueza",
   "que": "Producí {n} recursos en total.",
   "frena": "Atacá a sus trabajadores.",
@@ -41,7 +41,7 @@
  "comuna": {
   "nombre": "La gran asamblea",
   "obra": "Casa del Pueblo",
-  "meta": 46,
+  "meta": 45,
   "corto": "Asamblea",
   "que": "Reuní {n} personas, sin nadie parado.",
   "frena": "Bajale la población.",
@@ -68,7 +68,7 @@
  "hegemonia": {
   "nombre": "El sentido común",
   "obra": "Biblioteca del Valle",
-  "meta": 12,
+  "meta": 14,
   "corto": "Ideas",
   "que": "Sumá {n} unidades rivales a tu bando.",
   "frena": "Cazá a sus Maestros.",

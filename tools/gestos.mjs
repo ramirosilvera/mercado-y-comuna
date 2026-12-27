@@ -2,7 +2,8 @@
 import { abrir, chromium, planilla } from './navegador.mjs';
 const browser = await chromium.launch(), { ver, fin } = planilla();
 const cam = (page) => page.evaluate(() => { const v = window.juego.partida.vista; return { x: v.x, y: v.y, tw: v.tw }; });
-const empezar = (page) => page.evaluate(() => { const j = window.juego; j.begin(j.createGame(5, [{ civ: 'talleres', bot: null }, { civ: 'liga', bot: 'facil' }]), 'juega'); });
+const cargada = (page) => page.waitForFunction(() => window.juego.partida.escena.lista, null, { timeout: 60000 });
+const empezar = async (page) => { await page.evaluate(() => { const j = window.juego; j.begin(j.createGame(5, [{ civ: 'talleres', bot: null }, { civ: 'liga', bot: 'facil' }]), 'juega'); }); await cargada(page); };
 const elegidas = (page) => page.evaluate(() => window.juego.partida.vista.selection.size);
 
 async function telefono(width, height) {
@@ -55,7 +56,7 @@ async function telefono(width, height) {
   await page.evaluate(() => window.juegoAtras()); await page.evaluate(() => window.juegoAtras()); await espera(200); await apretar('Guardar y salir'); await apretar('Continuar partida'); await espera(300);
   ver(await page.evaluate(() => window.juego.state.ents.some((e) => e.type === 'muralla')), `${T} guardar, salir y continuar`);
   // Espectador: no puede dar órdenes.
-  await page.evaluate(() => { const j = window.juego; j.begin(j.createGame(9, [{ civ: 'comuna', bot: 'normal' }, { civ: 'vanguardia', bot: 'normal' }]), 'mira'); }); await espera(400);
+  await page.evaluate(() => { const j = window.juego; j.begin(j.createGame(9, [{ civ: 'comuna', bot: 'normal' }, { civ: 'vanguardia', bot: 'normal' }]), 'mira'); }); await cargada(page); await espera(400);
   await apretar('Más rápido'); await apretar('Más rápido'); const t0 = await page.evaluate(() => window.juego.state.tick); await espera(2000); const t1 = await page.evaluate(() => window.juego.state.tick);
   ver(t1 - t0 > 45, `${T} espectador a 4×: ${t1 - t0} pasos en 2 segundos`);
   p = await donde('trabajador', 0); if (p) await page.touchscreen.tap(p.x, p.y); await page.touchscreen.tap(cx, cy); await espera(250);

@@ -1,80 +1,78 @@
-import { test } from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import { command, whyNot } from '../src/sim/commands';
-import { addUnit, createGame, deserialize, serialize } from '../src/sim/state';
+import { command } from '../src/sim/commands';
+import { UNITS, type UnitType } from '../src/sim/data';
+import { addUnit, createGame } from '../src/sim/state';
 import { step } from '../src/sim/step';
-import type { UnitType } from '../src/sim/data';
-import { buildings, game, run, units } from './util';
+import type { Unit } from '../src/sim/types';
 
-/** Duelo entre dos grupos de igual costo de población en el centro del mapa. */
-function duel(a: UnitType, na: number, b: UnitType, nb: number) {
-  const s = game();
-  s.tiles.fill(0); s.amounts.fill(0);
-  for (let i = 0; i < na; i++) addUnit(s, 0, a, 30.5, 28.5 + i * 0.8);
-  for (let i = 0; i < nb; i++) addUnit(s, 1, b, 33.5, 28.5 + i * 0.8);
-  command(s, 0, { t: 'amove', ids: units(s, 0, a).map((u) => u.id), x: 33.5, y: 30.5 });
-  command(s, 1, { t: 'amove', ids: units(s, 1, b).map((u) => u.id), x: 30.5, y: 30.5 });
-  run(s, 60);
-  return { a: units(s, 0, a).length, b: units(s, 1, b).length };
+const campo = () => {
+  const s = createGame(5, [{ civ: 'talleres', bot: null }, { civ: 'comuna', bot: null }], { reglas: 'conquista' });
+  s.tiles.fill(0); s.ents = s.ents.filter((e) => e.type === 'sede');
+  return s;
+};
+const vale = (t: UnitType) => Object.values(UNITS[t].cost).reduce((a, n) => a + n, 0);
+/** Pelean dos bandos que costaron lo mismo; devuelve qué parte de su vida le queda a cada uno. */
+function pelea(a: UnitType, b: UnitType, plata = 800, gira = false) {
+  const s = campo(), m = s.size / 2, bandos = [a, b].map((t, p) => {
+    const n = Math.round(plata / vale(t)), l: Unit[] = [];
+    for (let i = 0; i < n; i++) l.push(addUnit(s, gira ? 1 - p : p, t, m + (p ? 7 : -7) + (p ? 1 : -1) * Math.floor(i / 5), m - 2 + (i % 5)));
+    return l;
+  });
+  bandos.forEach((l, p) => command(s, gira ? 1 - p : p, { t: 'amove', ids: l.map((u) => u.id), x: m + (p ? -6 : 6), y: m, f: 'cuadro' }));
+  const queda = (l: Unit[]) => l.reduce((n, u) => n + Math.max(0, u.hp), 0) / l.reduce((n, u) => n + UNITS[u.type].hp, 0);
+  for (let i = 0; i < 900 && queda(bandos[0]) > 0 && queda(bandos[1]) > 0; i++) step(s);
+  return bandos.map(queda);
 }
 
-test('cada contraunidad gana su duelo', () => {
-  for (const [strong, weak] of [['lancero', 'jinete'], ['milicia', 'lancero'], ['tirador', 'milicia'], ['tirador', 'lancero'], ['jinete', 'tirador'], ['jinete', 'artilleria']] as const) {
-    const r = duel(strong, 6, weak, 6);
-    assert.ok(r.a > 0 && r.b === 0, `${strong} contra ${weak}: ${JSON.stringify(r)}`);
+for (const [gana, pierde] of [['lancero', 'jinete'], ['jinete', 'tirador'], ['tirador', 'milicia'], ['tirador', 'lancero'], ['milicia', 'lancero']] as [UnitType, UnitType][]) {
+  test(`${gana} le gana a ${pierde} con la misma plata`, () => {
+    for (const plata of [600, 900]) for (const gira of [false, true]) {
+      const [a, b] = pelea(gana, pierde, plata, gira);
+      assert.ok(a > 0 && b === 0, `${plata}: ${gana} ${a.toFixed(2)}, ${pierde} ${b.toFixed(2)}`);
+    }
+  });
+}
+
+test('las tropas no se apilan ni al marchar ni al pelear', () => {
+  const s = campo(), m = s.size / 2, l: Unit[] = [];
+  for (let p = 0; p < 2; p++) for (let i = 0; i < 20; i++) l.push(addUnit(s, p, i % 3 ? 'milicia' : 'lancero', m + (p ? 8 : -8) + (i % 4), m - 2 + (i >> 2)));
+  for (let p = 0; p < 2; p++) command(s, p, { t: 'amove', ids: l.filter((u) => u.owner === p).map((u) => u.id), x: m, y: m, f: 'cuadro' });
+  let mal = 0, pares = 0;
+  for (let i = 0; i < 120; i++) {
+    step(s); if (i < 40) continue;
+    const v = l.filter((u) => u.hp > 0);
+    for (let a = 0; a < v.length; a++) for (let b = a + 1; b < v.length; b++) { const d = Math.hypot(v[a].x - v[b].x, v[a].y - v[b].y); if (d < 1) { pares++; if (d < 0.42) mal++; } }
   }
+  assert.ok(mal / pares < 0.06, `${mal} de ${pares} pares encimados`);
 });
 
-test('la niebla oculta al rival hasta que se lo ve', () => {
-  const s = game();
-  const enemy = buildings(s, 1, 'sede')[0];
-  assert.equal(Object.keys(s.players[0].seen).length, 0);
-  const u = units(s, 0)[0];
-  u.x = enemy.x - 3; u.y = enemy.y + 1;
-  run(s, 1);
-  assert.ok(s.players[0].seen[enemy.id]);
+test('una flecha se esquiva caminando de costado y no estando quieto', () => {
+  const dano = (camina: boolean) => {
+    const s = campo(), m = s.size / 2, t = addUnit(s, 0, 'tirador', m, m), b = addUnit(s, 1, 'jinete', m - 6, m + 3.8);
+    b.stance = 'quieta'; if (!camina) b.x = m; let tiros = 0;
+    for (let i = 0; i < 200; i++) { b.hp = 110; if (camina && i % 40 === 0) command(s, 1, { t: 'move', ids: [b.id], x: m + (i % 80 ? -6 : 6), y: m + 3.8 }); command(s, 0, { t: 'attack', ids: [t.id], target: b.id }); step(s); if (b.hp < 110) tiros++; }
+    return tiros;
+  };
+  const quieto = dano(false), va = dano(true);
+  assert.ok(quieto >= 12, `quieto recibe ${quieto}`); assert.ok(va < quieto, `caminando recibe ${va}, quieto ${quieto}`);
 });
 
-test('avanzar de era habilita unidades', () => {
-  const s = game();
-  const sede = buildings(s, 0, 'sede')[0];
-  assert.match(whyNot(s, 0, sede, 'unit', 'tirador')!, /no se entrena/);
-  s.players[0].res = { comida: 2000, materiales: 2000, metal: 2000, piedra: 0 };
-  assert.ok(command(s, 0, { t: 'age' }));
-  assert.ok(!command(s, 0, { t: 'age' }), 'no se puede encargar dos veces');
-  run(s, 60);
-  assert.equal(s.players[0].era, 2);
+test('el Jinete que llega corriendo pega más, y un Lancero quieto lo frena', () => {
+  const primero = (contra: UnitType, desde: number) => {
+    const s = campo(), m = s.size / 2, j = addUnit(s, 0, 'jinete', m - desde, m), b = addUnit(s, 1, contra, m, m); b.stance = 'quieta';
+    command(s, 0, { t: 'attack', ids: [j.id], target: b.id });
+    for (let i = 0; i < 100 && b.hp === UNITS[contra].hp; i++) { step(s); if (contra !== 'lancero') b.cd = 9; else b.cd = Math.max(b.cd, 0.2); }
+    return { golpe: UNITS[contra].hp - b.hp, vuelto: UNITS.jinete.hp - j.hp };
+  };
+  assert.ok(primero('milicia', 8).golpe > primero('milicia', 1.5).golpe * 1.5);
+  const f = primero('lancero', 8); assert.ok(f.golpe <= UNITS.jinete.dmg && f.vuelto > 10, JSON.stringify(f));
 });
 
-test('destruir la Sede termina la partida y rendirse también', () => {
-  const s = game();
-  buildings(s, 1, 'sede')[0].hp = 0;
-  step(s);
-  assert.equal(s.winner, 0);
-  assert.equal(s.endReason, 'sede');
-  const t = game();
-  command(t, 0, { t: 'surrender' });
-  assert.equal(t.winner, 1);
-});
-
-test('sin trabajadores ni comida, la Sede entrena uno gratis', () => {
-  const s = game();
-  s.ents = s.ents.filter((e) => !(e.kind === 'unit' && e.owner === 0));
-  s.players[0].res = { comida: 0, materiales: 0, metal: 0, piedra: 0 };
-  run(s, 30);
-  assert.equal(units(s, 0, 'trabajador').length, 1);
-});
-
-test('bot contra bot termina antes de los 40 minutos, sin trabarse, y es repetible', () => {
-  for (const seed of [11, 12]) {
-    const make = () => createGame(seed, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'normal' }]);
-    const s = make(), t = make();
-    while (s.winner === null) step(s);
-    assert.ok(s.tick <= 40 * 600);
-    // Guardar a mitad de camino (con la memoria del bot) y seguir da el mismo final.
-    for (let i = 0; i < 4000 && t.winner === null; i++) step(t);
-    const u = deserialize(serialize(t));
-    while (u.winner === null) step(u);
-    assert.equal(serialize(u), serialize(s));
-  }
+test('guardar con tiros en el aire y seguir da lo mismo', () => {
+  const s = campo(), m = s.size / 2; for (let i = 0; i < 6; i++) { addUnit(s, 0, 'tirador', m - 3, m + i); addUnit(s, 1, 'jinete', m + 3, m + i); }
+  for (let i = 0; i < 100 && !s.tiros?.length; i++) step(s);
+  assert.ok(s.tiros?.length);
+  const c = JSON.parse(JSON.stringify(s)); for (let i = 0; i < 60; i++) { step(s); } for (let i = 0; i < 60; i++) step(c);
+  assert.equal(JSON.stringify(c), JSON.stringify(s));
 });

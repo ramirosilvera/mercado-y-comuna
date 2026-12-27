@@ -18,10 +18,18 @@ import { STEPS } from './tutorial';
 import { h } from './ui/dom';
 import { Hud, type Mode } from './ui/hud';
 import { button, type Options } from './ui/screens';
+import { BAJA, SUBE } from './iso/camara';
 
 export const VELOCIDADES = [0.5, 1, 2, 4, 8];
 const BLANCO: RGB = [255, 255, 255], VERDE: RGB = [130, 225, 110], ROJO: RGB = [255, 96, 74], ORO: RGB = [255, 211, 90];
-const ZOOM = [40, 170];
+const ZOOM = [28, 170];
+const BASE = () => Math.max(40, Math.min(66, window.innerHeight / 9.8));
+/** Ancho de casilla con el que arranca una partida: que entre el pueblo y su alrededor. Si alguien eligió otro, vale ese. */
+const inicial = () => {
+  let k = 1; try { k = Number(localStorage.getItem('myc.zoom')) || 1; } catch { /* sin guardado */ }
+  return Math.max(ZOOM[0], Math.min(ZOOM[1], BASE() * k));
+};
+const recordar = (tw: number) => { try { localStorage.setItem('myc.zoom', (tw / BASE()).toFixed(3)); } catch { /* sin guardado */ } };
 /** Alto aproximado de los edificios, para poder tocarlos también por el techo. */
 const ALTOS: Partial<Record<BuildingType, number>> = { sede: 2.2, torre: 2.3, granja: 0, vivienda: 1.3, puesto: 1.4, muralla: 0.8, puerta: 1.2 };
 
@@ -48,6 +56,8 @@ export class Partida {
   private teclas = new Set<string>(); private mouse = { x: -1, y: -1, en: false };
   private toastT = 0; private toastBox = h('div', { class: 'brindis oculto', role: 'status' }); private tutBox = h('div', { class: 'tutorial oculto' });
   private ritmo = { n: 0, desde: 0, cpu: 0 }; medicion = { fps: 0, cpu: 0 };
+  /** Tapa el mapa mientras suben a la placa de video los dibujos de esta partida. */
+  private telon = h('div', { class: 'telon oculto', role: 'status' }, 'Preparando el Valle…');
   private turno = 0; private arrastre = { x: 0, y: 0 }; private muro: { x0: number; y0: number; x1: number; y1: number } | null = null;
 
   constructor(lienzo: HTMLCanvasElement, arte: Arte, private ui: HTMLElement, public op: Options, private avisos: Avisos) {
@@ -72,7 +82,7 @@ export class Partida {
   private get host() { return (this.hud as unknown as { host: { formacion: Formation; grupos: Map<number, number[]> } }).host; }
   private get mirando() { return this.papel === 'mira' || this.papel === 'demo'; }
 
-  private nuevaVista(): Vista { return { x: 10, y: 10, tw: Math.max(58, Math.min(96, window.innerHeight / 6)), selection: new Set(), ghost: null, box: null, marker: null, lado: 0 }; }
+  private nuevaVista(): Vista { return { x: 10, y: 10, tw: inicial(), selection: new Set(), ghost: null, box: null, marker: null, lado: 0 }; }
 
   abrir(s: State, papel: Papel) {
     this.cerrar();
@@ -87,26 +97,34 @@ export class Partida {
     // Al retomar una partida no se repiten los avisos ya pasados.
     this.avisado = { lleno: false, peligro: -999, visto: s.tick > 20, eraRival: s.players[1].era, tiempo: s.tick >= 35 * 60 / DT };
     this.toastBox.classList.add('oculto'); this.tutBox.classList.add('oculto');
-    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.hud.root, this.toastBox, this.tutBox); this.hud.update(); }
+    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
     if (this.tut) this.mostrarPaso();
   }
-  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); }
+  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); }
 
   toast(t: string) { this.toastBox.textContent = t; this.toastBox.classList.remove('oculto'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastBox.classList.add('oculto'), 2600); }
 
   // ---------- cámara ----------
   enfocar(x: number, y: number) { this.vista.x = Math.max(1, Math.min(SIZE - 1, x)); this.vista.y = Math.max(1, Math.min(SIZE - 1, y)); }
   private correr(dx: number, dy: number) {
-    const a = (-dx / this.vista.tw) * 2, b = (-dy / this.vista.tw) * 4;
+    const a = (-dx / this.vista.tw) * 2, b = -dy / this.vista.tw / BAJA;
     this.enfocar(this.vista.x + (a + b) / 2, this.vista.y + (b - a) / 2);
     if (this.tut) this.tut.panned += Math.abs(dx) + Math.abs(dy);
     if (this.mirando) this.sigue = false;
   }
+  private quietoT = 0;
+  /** Mientras se mueve el mapa los controles se vuelven casi transparentes, para ver más. */
+  private apartar() {
+    this.hud.root.classList.add('moviendo'); clearTimeout(this.quietoT);
+    this.quietoT = window.setTimeout(() => { this.hud.root.classList.remove('moviendo'); }, 450);
+  }
+  private zoomT = 0;
   private acercar(f: number, x: number, y: number) {
     const a = this.escena.aMundo(this.vista, x, y);
     this.vista.tw = Math.max(ZOOM[0], Math.min(ZOOM[1], this.vista.tw * f));
     const b = this.escena.aMundo(this.vista, x, y); this.enfocar(this.vista.x + a.x - b.x, this.vista.y + a.y - b.y);
+    if (this.papel !== 'demo') { clearTimeout(this.zoomT); const tw = this.vista.tw; this.zoomT = window.setTimeout(() => recordar(tw), 600); }
   }
   private enPantalla(x: number, y: number) { const p = this.escena.aPantalla(this.vista, x, y); return p.x > 0 && p.y > 0 && p.x < this.escena.w && p.y < this.escena.h; }
   private base() { const e = this.state!.ents.find((x) => x.owner === 0 && x.type === 'sede'); if (e) { const c = centerOf(e); this.enfocar(c.x, c.y); this.elegir([e.id]); } }
@@ -190,13 +208,14 @@ export class Partida {
     const ve = (e: Entity) => !pl || e.owner === v.lado || entityVisible(pl, e);
     let mejor: Entity | null = null, md = alcance;
     for (const e of s.ents) if (e.kind === 'unit' && ve(e)) { const p = this.escena.aPantalla(v, e.x, e.y), d = Math.hypot(p.x - sx, (p.y - tw * 0.24 - sy) * 0.8); if (d < md) { md = d; mejor = e; } }
-    if (mejor) return mejor;
-    let k = -1;
+    // Si el dedo cayó sobre un edificio, una unidad solo le gana si está bien cerca: de lejos todo queda junto.
+    const cerca = md <= Math.max(14, tw * 0.33) ? mejor : null; if (cerca) return cerca;
+    let k = -1, casa: Entity | null = null;
     for (const e of s.ents) if (e.kind === 'building' && e.x + e.y > k && ve(e)) {
       const n = sizeOf(e), alto = ALTOS[e.type] ?? 1.5;
-      for (let z = 0; z <= alto; z += 0.25) { const w = this.escena.aMundo(v, sx, sy + z * 0.612 * tw); if (w.x >= e.x && w.x <= e.x + n && w.y >= e.y && w.y <= e.y + n) { mejor = e; k = e.x + e.y; break; } }
+      for (let z = 0; z <= alto; z += 0.25) { const w = this.escena.aMundo(v, sx, sy + z * SUBE * tw); if (w.x >= e.x && w.x <= e.x + n && w.y >= e.y && w.y <= e.y + n) { casa = e; k = e.x + e.y; break; } }
     }
-    return mejor;
+    return casa ?? mejor;
   }
 
   // ---------- construir ----------
@@ -310,7 +329,7 @@ export class Partida {
         const g = v().ghost;
         if (this.mode.t === 'place' && g && !g.cells) {
           // El dedo arrastra el edificio; con dos dedos se mueve la cámara… y el edificio va con ella.
-          const n = BUILDINGS[g.type].size, A = this.arrastre, a = (dx / v().tw) * 2, b = (dy / v().tw) * 4;
+          const n = BUILDINGS[g.type].size, A = this.arrastre, a = (dx / v().tw) * 2, b = dy / v().tw / BAJA;
           A.x += (a + b) / 2; A.y += (b - a) / 2; const mx = Math.trunc(A.x), my = Math.trunc(A.y);
           if (mx || my) {
             A.x -= mx; A.y -= my; this.moverFantasma(g.x + mx + n / 2, g.y + my + n / 2);
@@ -319,7 +338,7 @@ export class Partida {
           }
           return;
         }
-        this.correr(dx, dy);
+        this.apartar(); this.correr(dx, dy);
       },
       zoom: (f, x, y) => { if (this.listo) this.acercar(f, x, y); },
       trazo: (x, y, fase) => {
@@ -378,7 +397,7 @@ export class Partida {
     const dt = Math.min(0.25, (ahora - this.last) / 1000 || 0); this.last = ahora;
     const s = this.state; if (!s || document.hidden) return;
     const t0 = performance.now(), v = this.vista;
-    if (!this.pausada) {
+    if (!this.pausada && this.escena.lista) {
       this.acc += dt * (this.mirando ? this.velocidad : this.op.speed);
       const tope = performance.now() + 28;
       while (this.acc >= DT) {
@@ -390,6 +409,7 @@ export class Partida {
         if (performance.now() > tope) { this.acc = Math.min(this.acc, DT); break; }
       }
     }
+    if (this.escena.lista) this.telon.classList.add('oculto');
     if (this.listo) this.moverCamara(dt);
     if (this.mirando && this.sigue) this.seguirAccion(s, dt, ahora);
     for (const id of v.selection) if (!s.ents.some((e) => e.id === id)) v.selection.delete(id);
@@ -397,7 +417,7 @@ export class Partida {
     this.escena.dibujar(s, v, this.prev, Math.min(1, this.acc / DT), dt, ahora);
     if (this.papel !== 'demo') {
       if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.tutorial(s); }
-      if (ahora - this.miniAt > 330) { this.miniAt = ahora; this.escena.minimapa(this.hud.minimap, s, v, ahora); }
+      if (ahora - this.miniAt > 330) { this.miniAt = ahora; this.escena.minimapa(this.hud.minimap, s, v, ahora, this.calor); }
     }
     const R = this.ritmo; R.cpu += performance.now() - t0; R.n++;
     if (ahora - R.desde > 1000) {
@@ -413,7 +433,7 @@ export class Partida {
 
   // ---------- espectador: seguir la acción ----------
   private seguirAccion(s: State, dt: number, ahora: number) {
-    const T = s.tick; this.calor = this.calor.filter((c) => T - c.t < 35);
+    const T = s.tick;
     if (ahora > this.foco.hasta) {
       let mejor: { x: number; y: number } | null = null, top = 3;
       for (const c of this.calor) { let n = 0, x = 0, y = 0; for (const q of this.calor) if (Math.hypot(q.x - c.x, q.y - c.y) < 6) { n += q.p; x += q.x * q.p; y += q.y * q.p; } if (n > top) { top = n; mejor = { x: x / n, y: y / n }; } }
@@ -445,8 +465,9 @@ export class Partida {
       if (e.t === 'golpe' || e.t === 'tiro' || e.t === 'cae') { this.calor.push({ x: q.x, y: q.y, t: s.tick, p: e.t === 'cae' ? 4 : 1 }); pelea++; }
       if (this.papel === 'demo' || (pl && !pl.visible[idx(Math.min(SIZE - 1, q.x | 0), Math.min(SIZE - 1, q.y | 0))])) continue;
       const p = this.escena.aPantalla(v, q.x, q.y), dx = (p.x / this.escena.w) * 2 - 1, dy = (p.y / this.escena.h) * 2 - 1, d = Math.max(Math.abs(dx), Math.abs(dy));
-      if (d < 1.5) eventoSonoro(e.t === 'cae' ? (e.e.kind === 'unit' ? 'caida' : 'derrumbe') : e.t === 'tiro' ? e.tipo : e.t === 'golpe' && e.edificio ? 'golpeEdificio' : e.t, Math.min(1, 1.5 - d) * Math.min(1, v.tw / 90), dx);
+      if (d < 1.5) eventoSonoro(e.t === 'cae' ? (e.e.kind === 'unit' ? 'caida' : 'derrumbe') : e.t === 'tiro' ? e.tipo : e.t === 'golpe' && e.edificio ? 'golpeEdificio' : e.t === 'golpe' && e.carga ? 'carga' : e.t, Math.min(1, 1.5 - d) * Math.min(1, v.tw / 45), dx);
     }
+    if (this.calor.length) this.calor = this.calor.filter((c) => s.tick - c.t < 35);
     if (this.papel !== 'demo' && s.tick % 4 === 0) this.marcha(s, pl);
     if (pelea && this.papel !== 'demo' && this.calor.length > 12) musicaDeBatalla();
     // Al mirar dos bots, la música crece con la era más adelantada.
@@ -482,7 +503,7 @@ export class Partida {
       const p = this.escena.aPantalla(v, e.x, e.y); if (p.x < 0 || p.y < 0 || p.x > this.escena.w || p.y > this.escena.h) continue;
       const k = ['jinete', 'explorador'].includes(e.type) ? 'galope' : ['ariete', 'artilleria', 'caravana'].includes(e.type) ? 'rueda' : 'paso'; n[k]++; x[k] += (p.x / this.escena.w) * 2 - 1;
     }
-    for (const k of ['paso', 'galope', 'rueda'] as const) if (n[k] > (k === 'paso' ? 2 : 0)) eventoSonoro(k, Math.min(0.75, 0.2 + n[k] * 0.05) * Math.min(1, v.tw / 90), x[k] / n[k]);
+    for (const k of ['paso', 'galope', 'rueda'] as const) if (n[k] > (k === 'paso' ? 2 : 0)) eventoSonoro(k, Math.min(0.75, 0.2 + n[k] * 0.05) * Math.min(1, v.tw / 45), x[k] / n[k]);
     if (s.tick % 12) return;
     let agua = 0; for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) { const a = Math.floor(v.x + dx), b = Math.floor(v.y + dy); if (inMap(a, b) && s.tiles[idx(a, b)] === WATER) agua++; }
     paisaje(agua / 14);

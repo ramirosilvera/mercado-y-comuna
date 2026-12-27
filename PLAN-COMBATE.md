@@ -97,6 +97,8 @@ Una mejora por era en el Cuartel: sube las estadísticas y cambia el dibujo.
 Alturas en el terreno, moral de las tropas y unidades navales: agregan trabajo y complican el control con el dedo.
 
 ## 5. Orden
+**Hechas: A, 0 y 1.** Se eligió la cámara a 40° y arranca en 40 puntos por casilla en el teléfono. Siguen 2, 3 y 4.
+
 A (vista) → 0 (lugar para dibujos) → 1 (batallas) → 2 (eras) → 3 (evolución) → 4 (tropas propias).
 
 ## 6. Cierre de cada fase

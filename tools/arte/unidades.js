@@ -110,6 +110,26 @@ function caer(J, t) {
   J.brazoI.rotation.z = k * 2.2; J.brazoD.rotation.z = k * 1.1; J.brazoD.rotation.x = k * 0.9; J.brazoI.rotation.x = -k * 0.7;
   J.piernaI.rotation.z = sin(k * PI) * 0.7 + k * 0.15; J.rodillaI.rotation.z = -sin(k * PI) - k * 0.35; J.cabeza.rotation.z = k * 0.2;
 }
+/** Segundo golpe: un revés de costado, a la altura del pecho. */
+function reves(J, t) {
+  J.brazoD.rotation.z = clave(t, [[0, 0.5], [0.35, 1.35], [0.55, 1.45], [0.8, 0.9], [1, 0.5]]);
+  J.brazoD.rotation.x = clave(t, [[0, 0], [0.35, -1.25], [0.55, 0.75], [0.8, 0.4], [1, 0]]);
+  J.codoD.rotation.z = clave(t, [[0, 0.5], [0.35, 1.1], [0.55, 0.05], [1, 0.5]]);
+  J.torso.rotation.y = clave(t, [[0, 0], [0.35, 0.75], [0.55, -0.7], [0.8, -0.35], [1, 0]]);
+  J.torso.rotation.z = clave(t, [[0, 0], [0.55, -0.16], [1, 0]]);
+  J.piernaD.rotation.z = clave(t, [[0, 0.1], [0.55, 0.48], [1, 0.1]]); J.piernaI.rotation.z = clave(t, [[0, -0.1], [0.55, -0.4], [1, -0.1]]);
+  J.rodillaD.rotation.z = clave(t, [[0, -0.1], [0.55, -0.4], [1, -0.1]]);
+  J.brazoI.rotation.z = 0.9; J.codoI.rotation.z = 1.05;
+}
+/** Segunda caída: se le aflojan las rodillas y queda boca abajo. */
+function doblarse(J, t) {
+  const a = suave(min(1, t * 1.9)), b = suave(max(0, min(1, (t - 0.42) * 2)));
+  J.raiz.position.y = -a * 0.17 * (1 - b) + b * 0.06; J.raiz.rotation.z = -b * 1.5; J.raiz.position.x = -b * 0.24;
+  J.piernaI.rotation.z = a * 0.55 * (1 - b) - b * 0.12; J.piernaD.rotation.z = a * 0.35 * (1 - b) + b * 0.2;
+  J.rodillaI.rotation.z = -a * 1.5 * (1 - b) - b * 0.25; J.rodillaD.rotation.z = -a * 1.35 * (1 - b) - b * 0.1;
+  J.torso.rotation.z = -a * 0.35 * (1 - b); J.cabeza.rotation.z = -a * 0.35;
+  J.brazoI.rotation.z = a * 0.5 + b * 1.7; J.brazoD.rotation.z = a * 0.3 + b * 2.3; J.brazoD.rotation.x = b * 0.5; J.brazoI.rotation.x = -b * 0.6;
+}
 const A_PIE = { quieto: [4, pararse], caminar: [8, caminar], atacar: [8, golpear], morir: [6, caer] };
 
 // ---- caballo ----
@@ -243,11 +263,11 @@ export const UNIDADES = {
       const h = anim === 'minar' ? pico() : anim === 'construir' ? martillo() : anim === 'cosechar' ? azada() : hacha();
       h.rotation.z = -PI / 2 - 0.2; J.manoD.add(h);
     } }) },
-  milicia: { anims: A_PIE, armar: () => persona({
+  milicia: { anims: { ...A_PIE, atacar2: [8, reves], morir2: [6, doblarse] }, armar: () => persona({
     manga: malla_(), pantalon: liso('#4c4a48'), gorro: casco, hombrera: metal('#9aa0a5'), barba: true,
     extra: (J) => { const e = espada(); e.rotation.z = -PI / 2 + 0.25; J.manoD.add(e); const r = rodela(); r.rotation.set(-PI / 2, 0, 0); r.position.set(0.01, -0.03, -0.045); J.codoI.add(r); },
   }) },
-  tirador: { anims: { ...A_PIE, atacar: [8, disparar] }, armar: () => persona({
+  tirador: { anims: { ...A_PIE, atacar: [8, disparar], morir2: [6, doblarse] }, armar: () => persona({
     tunica: mat('tela', '#6d5a3c', 3, 0.8), manga: equipo(0.6), pantalon: liso('#4e4030'), gorro: capelina,
     extra: (J) => {
       const b = ballesta(); b.rotation.z = -PI / 2 + 0.1; J.manoD.add(b);
@@ -260,7 +280,7 @@ export const UNIDADES = {
     manga: malla_(), pantalon: liso('#4c4a48'), gorro: casco, hombrera: metal('#9aa0a5'),
     extra: (K) => { const e = espada(); e.scale.setScalar(1.2); e.rotation.z = -PI / 2 + 0.5; K.manoD.add(e); const r = rodela(0.12); r.rotation.set(-PI / 2, 0, 0); r.position.set(0.01, -0.03, -0.045); K.codoI.add(r); },
   }); caballo(J); return J; } },
-  lancero: { lado: 280, radio: 1.4, anims: { quieto: [4, conLanza(pararse, () => 0.06)], caminar: [8, conLanza(caminar, () => -0.35)], atacar: [8, conLanza(estocada, () => -PI / 2 + 0.12)], morir: [6, conLanza(caer, (t) => -0.4 - t * 0.6)] }, armar: () => persona({
+  lancero: { lado: 330, radio: 1.5, anims: { quieto: [4, conLanza(pararse, () => 0.06)], caminar: [8, conLanza(caminar, () => -0.35)], atacar: [8, conLanza(estocada, () => -PI / 2 + 0.12)], atacar2: [8, conLanza(golpear, (t) => clave(t, [[0, -0.5], [0.35, -0.9], [0.55, -PI / 2 - 0.1], [1, -0.5]]))], morir: [6, conLanza(caer, (t) => -0.4 - t * 0.6)], morir2: [6, conLanza(doblarse, (t) => -0.3 - t * 0.9)] }, armar: () => persona({
     tunica: equipo(0.6), manga: mat('tela', '#a89468', 3, 0.6), pantalon: liso('#5c4b34'), gorro: capelina,
     extra: (J) => {
       J.lanza = lanza(1.15); J.manoD.add(J.lanza);

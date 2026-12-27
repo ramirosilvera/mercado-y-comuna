@@ -162,10 +162,10 @@
   "building": "comunal",
   "color": "#ff5a48",
   "base": "Inspirada en Karl Marx: la conciencia de clase.",
-  "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 15% más.",
+  "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 18% más.",
   "minus": "En la era 1 entrena 10% más lento.",
   "ficha": "Para la tradición de Marx, los trabajadores pesan en la historia cuando dejan de verse cada uno por su lado y reconocen un interés común: de ahí que lo que se usa para producir pase a ser de todos. Acá es una simplificación: el trabajo se reparte según prioridades compartidas, y organizarse lleva un tiempo.",
-  "gatherBonus": 0.15,
+  "gatherBonus": 0.18,
   "slowEra1": 0.1,
   "corto": "Conciencia de Clase",
   "bloque": "comuna",
@@ -181,7 +181,7 @@
   "debil": "Arrancan lento: en la primera era entrenan 10% más despacio.",
   "pasos": [
    "Abrí Prioridades y decidí qué hace falta.",
-   "Aguantá la primera era: después recolectás 15% más.",
+   "Aguantá la primera era: después recolectás 18% más.",
    "Levantá Casas Comunales: +14 de población cada una."
   ],
   "medidas": {
@@ -278,9 +278,9 @@
    }
   },
   "premio": [
-   180,
-   280,
-   380
+   170,
+   260,
+   350
   ],
   "corto": "Planificación",
   "bloque": "comuna",

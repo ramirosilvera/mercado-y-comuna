@@ -1,6 +1,6 @@
 // Costo por cuadro con 120 unidades peleando y el procesador frenado 4x. La placa de video es simulada: no reemplaza a un teléfono.
 import { abrir, chromium } from './navegador.mjs';
-const browser = await chromium.launch(), { page, cdp, espera } = await abrir(browser, { width: 844, height: 390 });
+const browser = await chromium.launch(), { page, cdp, espera, cargada } = await abrir(browser, { width: 844, height: 390 });
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 for (const tw of [44, 80]) {
   await page.evaluate((tw) => {
@@ -11,7 +11,7 @@ for (const tw of [44, 80]) {
     for (const p of [0, 1]) j.command(s, p, { t: 'amove', ids: s.ents.filter((e) => e.kind === 'unit' && e.owner === p).map((e) => e.id), x: p ? 25 : 39, y: 32 });
     j.begin(s, 'mira'); const P = j.partida; P.sigue = false; Object.assign(P.vista, { x: 32, y: 32, tw });
   }, tw);
-  await espera(9000);
+  await cargada(); await espera(9000);
   const r = await page.evaluate(() => ({ ...window.juego.partida.medicion, n: window.juego.state.ents.filter((e) => e.kind === 'unit').length, t: window.juego.state.tick / 10, d: window.juego.partida.escena.iso.cuadros, l: window.juego.partida.escena.iso.lotes }));
   console.log(`casilla ${tw}: ${r.cpu.toFixed(1)} ms de procesador por cuadro (motor + dibujo), ${r.fps.toFixed(0)} fps con placa simulada, ${r.n} unidades, ${r.d} dibujos en ${r.l} llamadas, ${r.t.toFixed(1)} s de juego en 9 s`);
   if (r.cpu > 16) process.exitCode = 1;

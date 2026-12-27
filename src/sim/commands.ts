@@ -60,6 +60,8 @@ export function formation(units: { x: number; y: number; type: UnitType }[], x: 
   const ancho = Math.max(1, Math.ceil(Math.sqrt(n) * (f === 'linea' ? 1.9 : 1)));
   const lado = (u: { x: number; y: number }) => -dy * (u.x - cx) + dx * (u.y - cy);
   // Primero por fila; dentro de la fila, cada uno al lugar que tiene más cerca de costado.
+  const mixta = units.some((u) => ALA.has(u.type)) && units.filter((u) => !ALA.has(u.type)).length >= 4;
+  if (mixta) return conAlas(units, x, y, f, dx, dy, lado);
   const orden = units.map((u, i) => ({ i, k: FILA[u.type] ?? 0, l: lado(u) })).sort((a, b) => a.k - b.k || a.i - b.i);
   const out = new Array<{ x: number; y: number }>(n), filas = Math.ceil(n / ancho);
   for (let q = 0; q < filas; q++) {
@@ -69,6 +71,23 @@ export function formation(units: { x: number; y: number; type: UnitType }[], x: 
       out[o.i] = { x: x + dx * a - dy * l, y: y + dy * a + dx * l };
     });
   }
+  return out;
+}
+
+const ALA = new Set<UnitType>(['jinete', 'explorador']);
+/** Mezcla de infantería y caballería: el cuerpo al medio y los montados repartidos a los costados, un paso adelante. */
+function conAlas(units: { x: number; y: number; type: UnitType }[], x: number, y: number, f: Formation, dx: number, dy: number, lado: (u: { x: number; y: number }) => number) {
+  const out = new Array<{ x: number; y: number }>(units.length), pie = units.map((_, i) => i).filter((i) => !ALA.has(units[i].type));
+  // Se le pasa el rumbo del grupo entero moviendo el cuerpo a su propia formación.
+  const mx = pie.reduce((a, i) => a + units[i].x, 0) / pie.length, my = pie.reduce((a, i) => a + units[i].y, 0) / pie.length;
+  formation(pie.map((i) => ({ x: units[i].x - mx + x - dx * 10, y: units[i].y - my + y - dy * 10, type: units[i].type })), x, y, f).forEach((q, j) => { out[pie[j]] = q; });
+  const de = (q: { x: number; y: number }) => -dy * (q.x - x) + dx * (q.y - y), al = (q: { x: number; y: number }) => dx * (q.x - x) + dy * (q.y - y);
+  const borde = Math.max(...pie.map((i) => Math.abs(de(out[i])))), frente = Math.max(...pie.map((i) => al(out[i])));
+  const montados = units.map((_, i) => i).filter((i) => ALA.has(units[i].type)).sort((a, b) => lado(units[a]) - lado(units[b]) || a - b), mitad = Math.ceil(montados.length / 2);
+  montados.forEach((i, k) => {
+    const izq = k < mitad, n = izq ? k : k - mitad, l = (borde + 1.3 + (n % 2) * 1.1) * (izq ? -1 : 1), a = frente + 0.4 - (n >> 1) * 1.1;
+    out[i] = { x: x + dx * a - dy * l, y: y + dy * a + dx * l };
+  });
   return out;
 }
 

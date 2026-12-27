@@ -188,6 +188,8 @@ window.juegoAtras = () => {
 window.juegoFondo = () => { if (enJuego() && !overlay) showPause(); else save(); suspendAudio(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) window.juegoFondo!(); else resumeAudio(); });
 window.addEventListener('pagehide', () => save());
+// Cada medio minuto, por si el teléfono cierra el juego sin avisar.
+setInterval(() => { if (enJuego() && !overlay) save(); }, 30000);
 // Todo botón de los menús suena; los de la partida tienen cada uno lo suyo.
 document.addEventListener('click', (e) => { const b = (e.target as Element).closest?.('.pantalla button'); if (b) play(/^(Volver|Menú|No|Seguir)$/.test(b.textContent ?? '') ? 'volver' : 'toque'); }, true);
 window.addEventListener('resize', () => partida?.escena.iso.medir());
