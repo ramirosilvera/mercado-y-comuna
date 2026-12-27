@@ -3,7 +3,7 @@
  * preguntan acá: sumar una facción es sumar una entrada, sin tocar el resto.
  */
 import type { Bot } from './bot';
-import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, METAS, type BuildingType, type CivId, type MetaId, type Res, type Suelo, type UnitType } from './data';
+import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, METAS, sueloDe, type BuildingType, type CivId, type MetaId, type Res, type Suelo, type UnitType } from './data';
 import { assignTo, workRes } from './civ';
 import { command, whyNotBuild } from './commands';
 import { conIdeas } from './victoria';
@@ -16,8 +16,8 @@ export interface Rasgos {
   inicio?: () => Partial<Player>;
   /** Rendimiento de un trabajador: recibe el valor hasta acá y devuelve el corregido. */
   recolecta?: (s: State, u: Unit, res: Res, counts: Record<Res, number>[], m: number) => number;
-  /** Junta más en un tipo de yacimiento, si hay `desde` o más en ese recurso. Solo se nota en los mapas que lo tienen. */
-  suelo?: { tipo: Suelo; desde: number; bono: number };
+  /** Lo que aprovecha de un tipo de terreno; en los demás mapas no hace nada. Con `junta`, es lo que recolecta de más si hay `desde` o más en ese recurso; si no, cada facción lo usa en lo suyo. */
+  suelo: { tipo: Suelo; bono: number; junta?: { desde: number } };
   /** Velocidad de producción de un edificio propio. */
   produccion?: (s: State, b: Building, v: number) => number;
   /** Lo que la facción `p` le hace a la producción de un edificio rival. */
@@ -81,9 +81,12 @@ export function bureaucracy(s: State, p: number): number {
   return Math.max(0, extra) * CIVS.vanguardia.bureaucracy;
 }
 
+/** Cuánto suma el terreno a la facción de p; cero si el mapa no es el suyo. */
+export const delSuelo = (s: State, p: number) => { const q = RASGOS[s.players[p].civ].suelo; return sueloDe(s.kind) === q.tipo ? q.bono : 0; };
+
 export const RASGOS: Record<CivId, Rasgos> = {
   talleres: {
-    suelo: { tipo: 'grande', desde: CIVS.talleres.groupMin, bono: CIVS.talleres.suelo.bono },
+    suelo: { tipo: 'grande', bono: CIVS.talleres.suelo.bono, junta: { desde: CIVS.talleres.groupMin } },
     cansancio: CIVS.talleres.tiredAfter,
     recolecta(s, u, res, counts, m) {
       if (counts[u.owner][res] >= CIVS.talleres.groupMin) m *= 1 + CIVS.talleres.groupBonus + CIVS.talleres.porManufactura * Math.min(2, listos(s, u.owner, 'manufactura'));
@@ -97,18 +100,21 @@ export const RASGOS: Record<CivId, Rasgos> = {
     },
   },
   liga: {
+    suelo: { tipo: 'ruta', bono: CIVS.liga.suelo.bono },
     especialidad: true,
     comision: RULES.market.feeLiga,
     recolecta: (s, u, res, _c, m) => m * (s.players[u.owner].favorite === res ? 1 + CIVS.liga.bonus + CIVS.liga.porCaravana * Math.min(CIVS.liga.topeCaravanas, caravanas(s, u.owner)) : 1 - CIVS.liga.penalty),
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('lonja') ? 'lonja' : null) },
   },
   propiedad: {
+    suelo: { tipo: 'parcelas', bono: CIVS.propiedad.suelo.bono },
     terreno: true,
     aguante: CIVS.propiedad.aguante,
-    recolecta: (s, u, _r, _c, m) => m * (enTerreno(s, u.owner, u.x, u.y) ? 1 + CIVS.propiedad.bonus + CIVS.propiedad.porRegistro * Math.min(CIVS.propiedad.maxRegistros, listos(s, u.owner, 'registro')) : 1 - CIVS.propiedad.penalty),
+    recolecta: (s, u, _r, _c, m) => m * (enTerreno(s, u.owner, u.x, u.y) ? 1 + CIVS.propiedad.bonus + delSuelo(s, u.owner) + CIVS.propiedad.porRegistro * Math.min(CIVS.propiedad.maxRegistros, listos(s, u.owner, 'registro')) : 1 - CIVS.propiedad.penalty),
     bot: { torres: 1, acopio: 5, edificio: (b) => (b.workers.length >= 10 && b.count('registro') < (b.pl.era > 1 ? 2 : 1) ? 'registro' : null), jugada: ampliarTerreno },
   },
   destruccion: {
+    suelo: { tipo: 'veta', bono: CIVS.destruccion.suelo.bono },
     mejora: 1 - CIVS.destruccion.descuento,
     adelanto: 1,
     produccion: (s, b, v) => (s.tick < s.players[b.owner].impulso ? v * (1 + CIVS.destruccion.impulso) : v),
@@ -122,7 +128,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('laboratorio') ? 'laboratorio' : null) },
   },
   comuna: {
-    suelo: { tipo: 'chico', desde: 1, bono: CIVS.comuna.suelo.bono },
+    suelo: { tipo: 'chico', bono: CIVS.comuna.suelo.bono, junta: { desde: 1 } },
     prioridades: true,
     inicio: () => ({ priorities: { comida: 45, materiales: 40, metal: 15, piedra: 0 } }),
     recolecta: (s, u, _r, _c, m) => m * (1 + CIVS.comuna.organizacion[s.players[u.owner].era - 1]),
@@ -130,6 +136,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
     bot: { casa: 'comunal', edificio: (b) => (b.workers.length >= 10 && !b.count('comunal') ? 'comunal' : null) },
   },
   vanguardia: {
+    suelo: { tipo: 'pasos', bono: CIVS.vanguardia.suelo.bono },
     // La Revolución Permanente moviliza: sus tropas cuestan menos.
     costo: (type) => (isTroop(type) ? 1 - CIVS.vanguardia.discount : 1),
     tope: { type: 'puesto', max: CIVS.vanguardia.maxPosts, motivo: 'Llegaste al máximo de puestos' },
@@ -138,7 +145,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
       if (!postsActive(s, p)) return v;
       const c = centerOf(b);
       // No se acumula: con uno alcanza.
-      return postsOf(s, p).some((q) => distTo(c.x, c.y, q) <= CIVS.vanguardia.radius) ? v * (1 - CIVS.vanguardia.slow) : v;
+      return postsOf(s, p).some((q) => distTo(c.x, c.y, q) <= CIVS.vanguardia.radius) ? v * (1 - CIVS.vanguardia.slow * (1 + delSuelo(s, p))) : v;
     },
     tick(s, p) {
       const pl = s.players[p];
@@ -150,6 +157,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
     },
   },
   planificacion: {
+    suelo: { tipo: 'llano', bono: CIVS.planificacion.suelo.bono },
     metas: true,
     recolecta: (s, u, _r, _c, m) => (s.tick < s.players[u.owner].castigo ? m * (1 - CIVS.planificacion.falla) : m),
     produccion: (s, b, v) => (s.tick < s.players[b.owner].castigo ? v * (1 - CIVS.planificacion.falla) : v),
@@ -168,6 +176,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('oficina') ? 'oficina' : null), jugada: (b) => { if (!b.pl.plan) command(b.s, b.p, { t: 'plan', meta: metaPosible(b) }); } },
   },
   hegemonia: {
+    suelo: { tipo: 'plaza', bono: CIVS.hegemonia.suelo.bono },
     recolecta: (s, u, _r, _c, m) => (cercaDelAteneo(s, u) ? m * (1 + CIVS.hegemonia.aula) : m),
     bot: { edificio: (b) => (b.workers.length >= 10 && !b.count('ateneo') ? 'ateneo' : null) },
   },
@@ -186,22 +195,25 @@ export function enTerreno(s: State, p: number, x: number, y: number): boolean {
 const cuenta = (pl: Player, m: MetaId) => (m === 'cosecha' ? pl.stats.gathered : m === 'obra' ? pl.stats.obras : pl.stats.trained);
 export const avancePlan = (pl: Player) => (pl.plan ? cuenta(pl, pl.plan.meta) - pl.plan.desde : 0);
 /** Meta y premio según la era: cuanto más avanzado, más se pide y más se gana. */
-export const metaDe = (pl: Player, m: MetaId) => ({ objetivo: CIVS.planificacion.metas[m].objetivo[pl.era - 1], premio: CIVS.planificacion.premio[pl.era - 1] });
+export const metaDe = (s: State, p: number, m: MetaId) => { const e = s.players[p].era - 1; return { objetivo: Math.round(CIVS.planificacion.metas[m].objetivo[e] * (1 - delSuelo(s, p))), premio: CIVS.planificacion.premio[e] }; };
+/** Cuántos segundos dura cada meta. */
+export const cicloPlan = (s: State, p: number) => CIVS.planificacion.cada * (1 - delSuelo(s, p));
 export const premioCon = (s: State, p: number, n: number) => Math.round(n * (listos(s, p, 'oficina') ? 1 + CIVS.planificacion.oficina : 1));
 export function elegirMeta(s: State, p: number, meta: MetaId): boolean {
   const pl = s.players[p];
   if (!RASGOS[pl.civ].metas || pl.plan || !METAS.includes(meta)) return false;
-  pl.plan = { meta, ...metaDe(pl, meta), desde: cuenta(pl, meta), hasta: s.tick + CIVS.planificacion.cada / DT, cumplida: false };
+  pl.plan = { meta, ...metaDe(s, p, meta), desde: cuenta(pl, meta), hasta: s.tick + Math.round(cicloPlan(s, p) / DT), cumplida: false };
   return true;
 }
 /** El bot elige, entre las metas a las que calcula llegar, la que premia con lo que más le falta. */
 function metaPosible(b: Bot): MetaId {
-  const w = b.workers.length, obj = (m: MetaId) => metaDe(b.pl, m).objetivo;
+  // Con metas más cortas hay menos tiempo: se compara contra lo que se llega a hacer en ese rato.
+  const w = b.workers.length, obj = (m: MetaId) => metaDe(b.s, b.p, m).objetivo * (CIVS.planificacion.cada / cicloPlan(b.s, b.p));
   // Medido en partidas de bots: cada trabajador junta unos 135 en 4 minutos; al principio llegan sumándose.
   const llega: Record<MetaId, boolean> = {
     cosecha: Math.max(w, 9) * 120 >= obj('cosecha'),
     obra: w < 10 && b.pl.era === 1,
-    tropa: b.blds.filter((q) => q.type === 'cuartel' && q.done).length * 9 + 5 >= obj('tropa') && w * 100 >= obj('tropa') * 70,
+    tropa: b.blds.filter((q) => q.type === 'cuartel' && q.done).length * 9 + 2 >= obj('tropa') && w * 100 >= obj('tropa') * 70,
   };
   const premio = (m: MetaId) => b.pl.res[CIVS.planificacion.metas[m].premio as Res];
   return METAS.filter((m) => llega[m]).sort((x, y) => premio(x) - premio(y))[0] ?? 'cosecha';

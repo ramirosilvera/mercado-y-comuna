@@ -20,7 +20,8 @@
   "favorece": "talleres",
   "porque": "En un yacimiento grande entran más manos: con 3 o más en la tarea, junta 5% más.",
   "freno": "Atacá a sus trabajadores: con menos de 3 en la tarea pierde la ventaja.",
-  "rinde": 1.4
+  "rinde": 1.4,
+  "suelo": "grande"
  },
  "mosaico": {
   "nombre": "El Mosaico",
@@ -30,6 +31,55 @@
   "freno": "Su gente trabaja desparramada: buscala lejos de la Sede.",
   "rinde": 0.6,
   "depositos": 8,
-  "acopio": 5
+  "acopio": 5,
+  "suelo": "chico"
+ },
+ "camino": {
+  "nombre": "El Camino Largo",
+  "terreno": "Dos rutas largas a cada feria, y el mejor metal lejos de casa.",
+  "favorece": "liga",
+  "porque": "Las rutas son largas y de ida y vuelta: cada viaje de caravana le paga 15% más.",
+  "freno": "Cortale la ruta: sus caravanas van solas.",
+  "suelo": "ruta"
+ },
+ "llano": {
+  "nombre": "El Campo Llano",
+  "terreno": "Abierto y parejo: todo queda a la vista y a distancias iguales.",
+  "favorece": "planificacion",
+  "porque": "Sin sorpresas se calcula mejor: cada meta le pide 18% menos y dura 18% menos.",
+  "freno": "Atacala en la mitad de una meta, así no llega.",
+  "suelo": "llano"
+ },
+ "quintas": {
+  "nombre": "Las Quintas",
+  "terreno": "Parcelas separadas por setos, con lo bueno al medio de cada una.",
+  "favorece": "propiedad",
+  "porque": "Su terreno cubre justo una parcela: ahí adentro junta 2% más.",
+  "freno": "Derribale los edificios de los bordes: sin ellos la parcela deja de ser suya.",
+  "suelo": "parcelas"
+ },
+ "pasos": {
+  "nombre": "Los Tres Pasos",
+  "terreno": "Bases cercanas, separadas por una sierra con tres pasos.",
+  "favorece": "vanguardia",
+  "porque": "El rival queda cerca: sus tropas baratas y sus puestos llegan antes.",
+  "freno": "Cerrá los pasos con muralla y derribá los puestos apenas aparecen.",
+  "suelo": "pasos"
+ },
+ "veta": {
+  "nombre": "La Veta",
+  "terreno": "Un cerro de metal al medio y poca madera cerca de casa.",
+  "favorece": "destruccion",
+  "porque": "Con el metal a mano, sus mejoras cuestan otro 20% menos.",
+  "freno": "Disputale el cerro: sin metal no hay mejoras.",
+  "suelo": "veta"
+ },
+ "plaza": {
+  "nombre": "La Plaza Grande",
+  "terreno": "Una plaza vieja al medio, con lo mejor alrededor.",
+  "favorece": "hegemonia",
+  "porque": "Los ejércitos se cruzan en la plaza, y en este mapa sus Maestros convencen 30% más rápido.",
+  "freno": "No mandes tropas sueltas a la plaza y cazá a sus Maestros.",
+  "suelo": "plaza"
  }
 }

@@ -106,6 +106,9 @@ export class Escena {
     for (let i = 0; i < s.tiles.length; i++) this.plantar(i, s.tiles[i]);
     this.natura.sort((a, b) => a.k - b.k);
     for (const f of s.ferias) this.suelo.pisar(f.x - 1, f.y - 1, 3);
+    // Lo que gastó la gente antes de que empezara la partida: la plaza vieja y las rutas a las ferias.
+    if (s.kind === 'plaza') this.suelo.pisar(SIZE / 2 - 7, SIZE / 2 - 7, 14);
+    if (s.kind === 'camino') for (const b of s.starts) for (const f of s.ferias) for (let k = 0.12; k < 0.95; k += 0.02) this.suelo.pisar(Math.round(b.x + (f.x - b.x) * k), Math.round(b.y + (f.y - b.y) * k), 1, 0.85);
     this.suelo.pintar(0, 0, SIZE, SIZE);
     this.iso.terreno(this.suelo.datos);
   }

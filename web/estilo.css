@@ -213,3 +213,5 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 @media (max-height: 430px) { .con-terreno { grid-template-columns: 1fr 10rem; } .con-terreno .misiones { margin: 2px 0; line-height: 1.35; } .miniatura { max-width: 6rem; } }
 /* Con el dedo, el último aviso con lugar es un blanco cómodo; los de arriba quedan para leer (están todos en Pausa → Mensajes). */
 @media (pointer: coarse) { .registro button.msj { pointer-events: none; } .registro button.msj:last-child { pointer-events: auto; min-height: 48px; } }
+/* En pantallas bajas: once mapas en dos filas y la descripción del terreno sin cortarse. */
+@media (max-height: 430px) { .mapas { grid-template-columns: repeat(auto-fill, minmax(5.7rem, 1fr)); } .mapa span { font-size: .72rem; } .con-terreno { grid-template-columns: 1fr 12rem; } .terreno-c .miniatura { max-width: 6.4rem; margin: 0 auto; } .terreno-c p { font-size: .74rem; } }

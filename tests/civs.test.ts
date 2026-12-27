@@ -125,7 +125,7 @@ test('La Propiedad Privada: sus edificios aguantan más', () => {
 });
 
 test('La Planificación: elegir, cumplir, cobrar y esperar', () => {
-  const s = game('planificacion', 'liga'), pl = s.players[0], { objetivo, premio } = metaDe(pl, 'cosecha');
+  const s = game('planificacion', 'liga'), pl = s.players[0], { objetivo, premio } = metaDe(s, 0, 'cosecha');
   assert.ok(!command(s, 1, { t: 'plan', meta: 'cosecha' }), 'solo La Planificación tiene metas');
   assert.ok(command(s, 0, { t: 'plan', meta: 'cosecha' }));
   assert.ok(!command(s, 0, { t: 'plan', meta: 'tropa' }), 'la meta no se cambia');

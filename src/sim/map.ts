@@ -6,11 +6,12 @@ export const idx = (x: number, y: number) => y * SIZE + x;
 export const inMap = (x: number, y: number) => x >= 0 && y >= 0 && x < SIZE && y < SIZE;
 const mirror = (i: number) => SIZE * SIZE - 1 - i;
 
-export const starts = () => [{ x: 9, y: 9 }, { x: SIZE - 10, y: SIZE - 10 }];
+/** En Los Tres Pasos las bases están más cerca una de la otra. */
+export const starts = (kind: MapKind = 'llanura') => { const n = kind === 'pasos' ? Math.round((SIZE / 64) * 11) : 9; return [{ x: n, y: n }, { x: SIZE - 1 - n, y: SIZE - 1 - n }]; };
 
 /** Mapa con simetría central: lo que hay en una punta está también, girado, en la otra. */
 export function generateMap(seed: number, kind: MapKind = 'llanura') {
-  const START = starts(), area = (SIZE / 64) ** 2;
+  const START = starts(kind), area = (SIZE / 64) ** 2;
   const r = { rng: seed | 0 };
   const tiles = new Array<number>(SIZE * SIZE).fill(FREE);
   const set = (x: number, y: number, t: number) => {
@@ -45,7 +46,9 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
     blob(cx, cy, n, t, 4);
   };
   const lejos = (x: number, y: number, n: number, t: number) => blob(Math.round(x * e) + randInt(r, 4), Math.round(y * e) + randInt(r, 4), n, t, 12);
-  if (kind === 'cuenca') cuenca(); else if (kind === 'mosaico') mosaico(); else parejo();
+  const DIBUJOS: Partial<Record<MapKind, () => void>> = { cuenca, mosaico, camino, quintas, veta, pasos, llano, plaza };
+  (DIBUJOS[kind] ?? parejo)();
+  if (kind === 'camino' || kind === 'veta' || kind === 'pasos' || kind === 'plaza') masGrande();
 
   /** Pocos yacimientos, juntos y enormes; el mayor, al medio. */
   function cuenca() {
@@ -74,6 +77,67 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
     // Una huella limpia hacia cada feria: entre tanto manchón, las caravanas se la pasaban esquivando.
     for (let i = 10; i < SIZE - 8; i++) for (let j = -1; j <= 1; j++) { set(s.x + i, s.y - 1 + j, FREE); set(s.x - 1 + j, s.y + i, FREE); }
   }
+  /** Dos rutas a cada feria, separadas por una loma con monte; el metal queda del lado de la feria. */
+  function camino() {
+    near(7, -3, 8, FOOD); near(-6, 3, 16, WOOD); near(2, 8, 16, WOOD); near(8, 6, 5, ORE); near(-5, -5, 5, STONE);
+    const hueco = 34 + randInt(r, 5);
+    // La loma, a lo largo de las dos rutas: corta entre la de afuera y la del centro, con un paso.
+    for (let i = Math.round(20 * e); i < 50 * e; i++) if (Math.abs(i - hueco * e) > 2 * e) for (let a = 0; a < 2 * e; a++) {
+      const o = Math.round((15 + Math.sin(i / e / 4) * 1.5) * e + a), t = i % 5 < 2 ? ROCK : WOOD;
+      set(i, o, t); set(o, i, t);
+    }
+    lejos(46, 11, 8, ORE); lejos(11, 46, 8, ORE); lejos(28, 22, 7, FOOD); lejos(22, 28, 6, STONE); lejos(27, 27, 7, ORE);
+  }
+  /** Parcelas separadas por setos con pasos; lo bueno de cada una queda junto, al medio. */
+  function quintas() {
+    near(6, -3, 8, FOOD); near(-5, 3, 14, WOOD); near(2, 6, 12, WOOD); near(6, 5, 6, ORE); near(-5, -4, 5, STONE);
+    const P = 13, abre = randInt(r, 3), tipos = [ORE, FOOD, STONE, WOOD, FOOD, ORE];
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      if (nearStart(x, y, 9) || x + y >= SIZE) continue;
+      const a = (x + 5) % P, b = (y + 5) % P;
+      if ((a === 0 && Math.abs(b - 6 - abre) > 2) || (b === 0 && Math.abs(a - 6 - abre) > 2)) set(x, y, WOOD);
+    }
+    let k = randInt(r, tipos.length);
+    for (let y = 14; y < SIZE; y += P) for (let x = 1; x < SIZE; x += P, k++) if (x + y < SIZE) { blob(x, y, 5, tipos[k % 6], 10); blob(x + 2, y + 1, 3, tipos[(k + 1) % 6], 10); }
+    for (let x = 27; x < SIZE - 12; x += P, k++) { blob(x, 3, 5, tipos[k % 6], 10); blob(x + 2, 4, 3, tipos[(k + 1) % 6], 10); }
+  }
+  /** Un cerro de metal al medio, y poca madera cerca de casa. */
+  function veta() {
+    const m = SIZE / 2;
+    near(7, -3, 8, FOOD); near(-6, 3, 13, WOOD); near(2, 8, 12, WOOD); near(8, 5, 6, ORE); near(-5, -5, 5, STONE);
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI + random(r) * 0.4; blob(Math.round(m + Math.cos(a) * 4 * e), Math.round(m + Math.sin(a) * 4 * e), 6, i % 2 ? ROCK : ORE, 12); }
+    blob(Math.round(m - 1), Math.round(m - 1), 16, ORE, 12);
+    lejos(21, 25, 9, ORE); lejos(26, 14, 7, FOOD); lejos(14, 27, 7, STONE); lejos(38, 13, 18, WOOD); lejos(13, 39, 18, WOOD); lejos(43, 20, 7, FOOD);
+  }
+  /** Una sierra cruza el Valle y deja tres pasos; las bases quedan más cerca. */
+  function pasos() {
+    const lado = Math.round(SIZE * 0.42);
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const largo = x - y, ancho = x + y - (SIZE - 1);
+      if (Math.abs(ancho) > 2 || Math.abs(largo) > SIZE - 24) continue;
+      if (Math.abs(largo) < 5 || Math.abs(Math.abs(largo) - lado) < 4) continue;
+      set(x, y, ROCK);
+    }
+    near(7, -4, 8, FOOD); near(-7, 3, 18, WOOD); near(1, 8, 16, WOOD); near(8, 2, 6, ORE); near(-5, -6, 5, STONE);
+    lejos(5, 8, 8, FOOD); lejos(8, 28, 8, ORE); lejos(31, 10, 8, ORE); lejos(36, 16, 7, FOOD); lejos(16, 36, 6, STONE); lejos(4, 24, 20, WOOD); lejos(27, 4, 20, WOOD);
+  }
+  /** Sin obstáculos y todo repartido a distancias parejas. */
+  function llano() {
+    near(7, -3, 9, FOOD); near(-6, 3, 18, WOOD); near(2, 8, 18, WOOD); near(8, 6, 7, ORE); near(-5, -5, 5, STONE);
+    const orden = [ORE, FOOD, WOOD, ORE, STONE, WOOD, FOOD]; let k = 0;
+    for (let y = 8; y < SIZE; y += 12) for (let x = 8; x < SIZE; x += 12, k++) if (x + y < SIZE && !nearStart(x, y, 13)) blob(x, y, orden[k % 7] === WOOD ? 18 : 7, orden[k % 7], 12);
+  }
+  /** Una plaza vieja y despejada al medio; lo mejor la rodea y las calles llevan ahí. */
+  function plaza() {
+    near(7, -3, 7, FOOD); near(-6, 3, 16, WOOD); near(2, 8, 16, WOOD); near(8, 6, 5, ORE); near(-5, -5, 4, STONE);
+    const m = SIZE / 2, que = [FOOD, ORE, STONE, ORE, FOOD];
+    for (let i = 0; i < 5; i++) { const a = Math.PI * (0.58 + i * 0.21); blob(Math.round(m + Math.cos(a) * 12), Math.round(m - Math.sin(a) * 12), 8, que[i], 12); }
+    for (const [x, y] of [[36, 9], [9, 36], [46, 18], [18, 46]]) lejos(x, y, 22, WOOD);
+    for (const [x, y] of [[29, 6], [6, 29]]) lejos(x, y, 8, ROCK);
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (Math.hypot(x + 0.5 - m, y + 0.5 - m) < 8) set(x, y, FREE);
+  }
+  /** El mapa grande tiene más lugar: lleva más para juntar lejos de casa. */
+  function masGrande() { if (SIZE > 64) { lejos(28, 26, 8, ORE); lejos(20, 14, 8, FOOD); lejos(12, 22, 8, FOOD); lejos(40, 10, 7, ORE); } }
   function parejo() {
   // Obstáculos y bosques del resto del mapa.
   const veces = (n: number) => Math.round(n * area);
@@ -93,7 +157,7 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
   lejos(14, 34, 8, ORE);
   lejos(26, 14, 6, STONE);
   lejos(18, 24, 5, STONE);
-  if (SIZE > 64) { lejos(28, 26, 8, ORE); lejos(20, 14, 8, FOOD); lejos(12, 22, 8, FOOD); lejos(40, 10, 7, ORE); }
+  masGrande();
   }
 
   // Claro alrededor de las bases.

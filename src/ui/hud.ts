@@ -3,7 +3,7 @@ import { COLOR_CSS } from '../iso/escena';
 import { productionSpeed, taskCounts } from '../sim/civ';
 import { marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
 import { BUILDINGS, CIVS, DT, entrena, escalon, ESCALONES, isTroop, METAS, RESOURCES, RULES, seInvestiga, nombreDe, UNITS, ventajas, type BuildingType, type CivId, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
-import { avancePlan, bureaucracy, metaDe, premioCon, RASGOS } from '../sim/rasgos';
+import { avancePlan, bureaucracy, cicloPlan, metaDe, premioCon, RASGOS } from '../sim/rasgos';
 import { propiaActiva } from '../sim/propias';
 import { isTired, popCap, popUsed, vidaMax } from '../sim/state';
 import type { Building, Entity, Stance, State, Unit } from '../sim/types';
@@ -309,8 +309,8 @@ export class Hud {
     if (mode.t === 'plan') {
       const q = pl.plan, C = CIVS.planificacion;
       if (!q) for (const m of METAS) {
-        const { objetivo, premio } = metaDe(pl, m), res = C.metas[m].premio as Res;
-        add(`${C.metas[m].nombre} ${objetivo}`, () => { if (host.order({ t: 'plan', meta: m })) { host.toast(`Meta: ${META_QUE[m](objetivo).toLowerCase()} en 4 minutos`); normal(); } }, { icono: META_ICONO[m], cls: 'dorado', cost: { [res]: premioCon(s, p, premio) }, premio: true, desc: `${META_QUE[m](objetivo)} en 4 minutos. Premio: ${premioCon(s, p, premio)} de ${RES_NAME[res].toLowerCase()}.` });
+        const { objetivo, premio } = metaDe(s, p, m), res = C.metas[m].premio as Res;
+        add(`${C.metas[m].nombre} ${objetivo}`, () => { if (host.order({ t: 'plan', meta: m })) { host.toast(`Meta: ${META_QUE[m](objetivo).toLowerCase()} en ${reloj(cicloPlan(s, p) / DT)}`); normal(); } }, { icono: META_ICONO[m], cls: 'dorado', cost: { [res]: premioCon(s, p, premio) }, premio: true, desc: `${META_QUE[m](objetivo)} en ${reloj(cicloPlan(s, p) / DT)}. Premio: ${premioCon(s, p, premio)} de ${RES_NAME[res].toLowerCase()}.` });
       }
       add('Volver', normal, { icono: 'volver', fijo: true });
       return r(!q ? 'Elegí una meta para 4 minutos. Abajo, el premio.' : q.cumplida ? 'Meta cumplida. Cuando se termine el tiempo elegís otra.' : `${META_QUE[q.meta](q.objetivo)}. Vas ${Math.floor(avancePlan(pl))}.`);

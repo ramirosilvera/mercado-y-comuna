@@ -2,7 +2,7 @@
 import { ESCALONES, seInvestiga, BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from './data';
 import { costoPropio } from './propias';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
-import { elegirMeta, rasgosDe } from './rasgos';
+import { elegirMeta, delSuelo, rasgosDe } from './rasgos';
 import { addBuilding, blockedGrid, canAfford, canPlace, pay, popCap, popUsed } from './state';
 import type { Building, Entity, Job, Order, Stance, State, Unit } from './types';
 
@@ -110,7 +110,7 @@ export function unitCost(s: State, p: number, type: UnitType): Cost {
 
 const parte = (cost: Cost, k: number): Cost => (k === 1 ? cost : Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.round(n * k)])));
 /** Lo que paga este jugador por una mejora, y en qué era se le abre. */
-export const upgradeCost = (s: State, p: number, id: Upgrade) => parte(RULES.upgrades[id].cost, rasgosDe(s, p).mejora ?? 1);
+export const upgradeCost = (s: State, p: number, id: Upgrade) => parte(RULES.upgrades[id].cost, (rasgosDe(s, p).mejora ?? 1) * (s.players[p].civ === 'destruccion' ? 1 - delSuelo(s, p) : 1));
 export const upgradeEra = (s: State, p: number, id: Upgrade) => Math.max(1, RULES.upgrades[id].era - (RULES.upgrades[id].at ? 0 : rasgosDe(s, p).adelanto ?? 0));
 
 /** Edificios que no cuentan para pasar de era: los tiene cualquiera o se repiten. */

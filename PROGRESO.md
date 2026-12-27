@@ -107,9 +107,10 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Un reconocedor de voz entendió casi todas las frases y se reescribieron las que no. Falta que las escuche una persona.
 - Toque propio por facción (`TOQUE` en `src/audio/audio.ts`) y rival que comenta (`Comentarios` en `src/audio/turnos.ts`, frases en `rival` de `data/voces-facciones.json`). Prueba de pantalla: `node tools/rival.mjs`.
 
-## Mapas con ventaja leve (muestra)
-- `data/mapas.json`: nombre, terreno, a quién le conviene, por qué, cómo frenarla, cuánto rinde cada yacimiento y parámetros del bot. Generadores en `src/sim/map.ts`. Llanura, Ríos y Bosque salen idénticos a antes.
-- `suelo` en `data/civs.json` y `rasgos.ts`: la facción junta más en un tipo de yacimiento.
-- Al armar la partida: tarjetas con miniatura del mapa y a quién le conviene. En la campaña, capítulos 1 y 2 en su terreno, y revancha desde el otro bando (`state.revancha`, se guarda junto a la campaña).
-- Medir: `MAPA=cuenca node tools/sim.mjs civs 40 talleres` y `node tools/sim.mjs bandos 16 91000 normal cuenca`. Resultados en `PLAN-MAPAS.md`.
-- Recorridos de la 2.0.30: en Android la única falla era de la prueba (tocaba «Rendirme» sin esperar la carga). En iPhone el simulador agotó el tiempo al tocar «Tutorial»; el resto pasó y el arreglo del Jinete solo está confirmado en Android.
+## Ocho mapas con ventaja leve
+- `data/mapas.json`: nombre, terreno, a quién le conviene, por qué, cómo frenarla, tipo de `suelo` y parámetros del bot. Generadores en `src/sim/map.ts`, uno por función. Llanura, Ríos, Bosque, La Cuenca y El Mosaico salen idénticos a antes. En Los Tres Pasos las bases están más cerca: usar siempre `state.starts`.
+- `suelo` en `data/civs.json` y `rasgos.ts` (`delSuelo`): lo que cada facción aprovecha de su terreno. Una prueba exige que el número esté escrito igual en la ficha y en la tarjeta del mapa.
+- Los ocho capítulos se juegan en su mapa y tienen revancha desde el otro bando (`state.revancha`).
+- Se corrigió cómo el bot de La Planificación calcula si llega a la meta de tropa: la elegía y fallaba.
+- Medir: `MAPA=veta node tools/sim.mjs civs 40 destruccion` y `node tools/sim.mjs bandos 16 91000 normal veta`. Resultados en `PLAN-MAPAS.md`.
+- Recorrido de la 2.0.31: Android pasó entero. En iPhone pasó todo el tutorial, incluido el Jinete; las dos fallas fueron el arranque del simulador (353 s) y una prueba que buscaba el texto viejo de la misión, ya corregida.

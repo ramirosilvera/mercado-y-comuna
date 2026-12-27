@@ -5,7 +5,7 @@ import { botStep } from './bot';
 import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
 import { aguantePropio, desanimado, golpePropio, pasoPropio } from './propias';
-import { rasgosDe } from './rasgos';
+import { delSuelo, rasgosDe } from './rasgos';
 import { conIdeas, pasoIdeas, puntos, ventajaTiempo } from './victoria';
 import { findPath, inRect } from './path';
 import {
@@ -328,7 +328,7 @@ function convencer(s: State, u: Unit, o: Extract<Unit['order'], { t: 'convence' 
   if (u.cd > 0) return; // todavía recupera el aliento
   // Si lo dejaron de lado un rato, se enfría la duda.
   const solo = Math.max(0, s.tick - (t.dudaEn ?? s.tick) - 5) * DT;
-  t.duda = Math.max(0, (t.duda ?? 0) - (solo * C.olvida) / C.segundos) + DT / C.segundos;
+  t.duda = Math.max(0, (t.duda ?? 0) - (solo * C.olvida) / C.segundos) + (DT / C.segundos) * (1 + (s.players[u.owner].civ === 'hegemonia' ? delSuelo(s, u.owner) : 0));
   t.dudaEn = s.tick;
   if ((s.tick + u.id) % 14 === 0) events.push({ t: 'habla', x: u.x, y: u.y, id: u.id });
   if (t.duda < 1) return;
@@ -484,7 +484,7 @@ function trade(s: State, u: Unit, o: Extract<Unit['order'], { t: 'trade' }>) {
       // Comercio: trae lo que más falta, salvo la especialidad y la piedra.
       const wanted = RESOURCES.filter((r) => r !== pl.favorite && r !== 'piedra').sort((a, b) => pl.res[a] - pl.res[b])[0];
       const c = centerOf(lonja);
-      const gain = Math.hypot(f.x - c.x, f.y - c.y) * CIVS.liga.caravanPerTile;
+      const gain = Math.hypot(f.x - c.x, f.y - c.y) * CIVS.liga.caravanPerTile * (1 + (pl.civ === 'liga' ? delSuelo(s, u.owner) : 0));
       pl.res[wanted] += gain;
       pl.stats.gathered += gain;
       pl.stats.viajes = (pl.stats.viajes ?? 0) + 1;

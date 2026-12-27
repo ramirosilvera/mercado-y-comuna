@@ -273,7 +273,7 @@ final class Recorridos: XCTestCase {
         tocar("Empezar")
         cargada()
         Thread.sleep(forTimeInterval: 5)
-        ver(boton("Poné a 3 o más").waitForExistence(timeout: 20), "la misión queda a la vista")
+        ver(boton("poné a 3 o más").waitForExistence(timeout: 20), "la misión queda a la vista")
         foto("campana-mision")
         tocar("Pausa")
         tocar("Guardar y salir")
