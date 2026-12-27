@@ -203,7 +203,7 @@ async function otras() {
   await boton('Herramientas'); await foto('laboratorio');
   ver(await js(`window.juego.state.ents.some((e) => e.type === 'laboratorio' && e.queue[0]?.id === 'herramientas')`), 'investiga en la primera era tocando');
   await js(`(() => { for (let i = 0; i < 320; i++) window.juego.step(window.juego.state); })()`); await dormir(1);
-  ver((await texto()).includes('+30%'), 'el impulso queda a la vista'); await foto('impulso');
+  ver(await js(`!!document.querySelector('.rec.impulso')`), 'el impulso queda a la vista'); await foto('impulso');
   await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
   await boton('Jugar'); await dormir(1); await boton('La Hegemonía'); await boton('Empezar'); await cargada(); await dormir(8);
   ver(await levantar('ateneo'), 'levantó el Ateneo'); await dormir(1);
