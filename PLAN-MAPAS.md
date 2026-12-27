@@ -1,11 +1,11 @@
 # Plan: mapas que inclinan la cancha y el Valle vivo
 
-Estado: **muestra hecha** (La Cuenca, El Mosaico, sus dos capítulos y la revancha); faltan los otros seis mapas, los sucesos y el ambiente. 27/12/2026. Reemplaza la fase 2 de `PLAN-DETALLES.md` (el Valle vivo entra acá).
+Estado: **hechos los ocho mapas**, sus ocho capítulos y las revanchas; faltan los sucesos y el ambiente. 27/12/2026. Reemplaza la fase 2 de `PLAN-DETALLES.md` (el Valle vivo entra acá).
 
 ## Idea
 En los juegos del género, el terreno conviene más a unos que a otros. Acá la ventaja sale de **cómo es el mapa**, cruzado con lo que cada facción ya sabe hacer. No hay bonos escondidos por facción.
 
-**Lo que enseñó la muestra:** el terreno solo no alcanza. Sin una regla que dependa de él, La Mano Invisible y La Conciencia de Clase juntaban lo mismo en su mapa que en la llanura. Por eso cada facción lleva una regla propia ligada al suelo, que solo sirve donde ese suelo existe, y que se lee en su ficha y en la tarjeta del mapa. Los seis mapas que faltan necesitan la suya: conviene medir primero si la caravana por distancia, el terreno propio y los puestos ya la cumplen, porque esos sí dependen del lugar.
+**Lo que enseñó la muestra:** el terreno solo no alcanza. Sin una regla que dependa de él, La Mano Invisible y La Conciencia de Clase juntaban lo mismo en su mapa que en la llanura. Por eso cada facción lleva una regla propia ligada al suelo, que solo sirve donde ese suelo existe, y que se lee en su ficha y en la tarjeta del mapa. Con los otros seis se midió primero el mapa solo: inclinaba bien en Los Tres Pasos (demasiado: hubo que alejar las bases) y algo en El Camino Largo; en los demás, nada. Por eso solo La Revolución Permanente no lleva número: a ella le alcanza con la cercanía.
 
 No hay barcos en el juego, así que no se puede copiar el caso «mapa de agua, facción naval» sin agregarlos (ver «Agua»).
 
@@ -71,15 +71,25 @@ Un noveno mapa, «Los Esteros», pide pesca y barcos: unidades nuevas, caminos s
 4. **Ambiente**.
 5. Agua, solo si se pide.
 
-## Resultados de la muestra (bots nivel Normal)
+## Resultados (bots nivel Normal)
 
-| Facción | En la llanura | En su mapa | Diferencia |
-|---|---|---|---|
-| La Mano Invisible en La Cuenca | 42,5% | 53,2% | +10,7 |
-| La Conciencia de Clase en El Mosaico | 46,4% | 57,1% | +10,7 |
+| Mapa | Facción | En la llanura | En su mapa | Diferencia | Bando: gana el Mercado |
+|---|---|---|---|---|---|
+| La Cuenca | La Mano Invisible | 48,9% | 57,1% | +8,2 | 51% |
+| El Camino Largo | La Ventaja Comparativa | 42,1% | 52,5% | +10,4 | 54% |
+| Las Quintas | La Propiedad Privada | 51,8% | 56,1% | +4,3 | 53% |
+| La Veta | La Destrucción Creativa | 51,1% | 59,3% | +8,2 | 54% |
+| El Mosaico | La Conciencia de Clase | 44,3% | 55,4% | +11,1 | 43% |
+| Los Tres Pasos | La Revolución Permanente | 46,1% | 57,5% | +11,4 | 43% |
+| El Campo Llano | La Planificación | 58,6% | 64,3% | +5,7 | 46% |
+| La Plaza Grande | La Hegemonía | 57,1% | 63,6% | +6,5 | 49% |
 
-280 partidas por casillero, contra las otras siete (±6 cada uno). Con la regla en 4% la primera subía 6 puntos y con 8%, 23: es muy sensible, hay que medir cada cambio.
+- Por facción: 280 partidas por casillero contra las otras siete (±6 cada uno). Por bando: 256 partidas por mapa (±6). La Llanura da 47% para el Mercado en 448 partidas (±5).
+- Casos flojos vueltos a medir con 280 partidas: La Conciencia de Clase en La Cuenca, 48,2%; La Destrucción Creativa en El Mosaico, 52,5% y en Los Tres Pasos, 45,0%; La Revolución Permanente en Las Quintas, 33,9%.
+- El Mosaico y Los Tres Pasos quedan en 43% para el Mercado, un poco fuera de la meta de 45–55% por mapa, dentro del margen.
+- A los 10 minutos el Mercado va arriba el 57% de las veces en la Llanura, igual que antes. En Las Quintas y La Veta sube a 65–67%, con 10% más de puntaje, aunque al final ganan 53–54%.
 
-Bando contra bando, 256 partidas por mapa (±6): el Mercado gana 49% en La Cuenca y 47% en El Mosaico. La más floja es La Destrucción Creativa en La Cuenca, con 39% (64 partidas, ±12).
+**Reglas del terreno:** La Mano Invisible y La Conciencia de Clase juntan 5% más; los viajes de caravana pagan 15% más; La Propiedad Privada junta 2% más en su terreno; las mejoras de La Destrucción Creativa cuestan otro 20% menos; las metas de La Planificación piden y duran 18% menos; los Maestros convencen 30% más rápido; La Revolución Permanente no necesita número.
 
-De paso se corrigió La Conciencia de Clase, que estaba fuerte en todos lados: su organización pasó de 12/18/24% a 10/15/20%.
+**Ajustes generales que salieron de medir:** tropas de La Revolución Permanente 33% más baratas (antes 30%); grupo de La Mano Invisible 7% (antes 6%); terreno de La Propiedad Privada 14% (antes 15%); organización de La Conciencia de Clase 11/16/20% (la 2.0.30 tenía 12/18/24%); Ateneo 10% (antes 11%); premios de La Planificación 7% más chicos.
+
