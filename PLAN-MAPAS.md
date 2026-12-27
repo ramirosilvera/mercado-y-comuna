@@ -77,7 +77,7 @@ Un noveno mapa, «Los Esteros», pide pesca y barcos: unidades nuevas, caminos s
 |---|---|---|---|---|---|
 | La Cuenca | La Mano Invisible | 48,9% | 57,1% | +8,2 | 51% |
 | El Camino Largo | La Ventaja Comparativa | 42,1% | 52,5% | +10,4 | 54% |
-| Las Quintas | La Propiedad Privada | 51,8% | 56,1% | +4,3 | 53% |
+| Las Quintas | La Propiedad Privada | 51,8% | 58,9% | +7,1 | 53% |
 | La Veta | La Destrucción Creativa | 51,1% | 59,3% | +8,2 | 54% |
 | El Mosaico | La Conciencia de Clase | 44,3% | 55,4% | +11,1 | 43% |
 | Los Tres Pasos | La Revolución Permanente | 46,1% | 57,5% | +11,4 | 43% |
@@ -85,9 +85,10 @@ Un noveno mapa, «Los Esteros», pide pesca y barcos: unidades nuevas, caminos s
 | La Plaza Grande | La Hegemonía | 57,1% | 63,6% | +6,5 | 49% |
 
 - Por facción: 280 partidas por casillero contra las otras siete (±6 cada uno). Por bando: 256 partidas por mapa (±6). La Llanura da 47% para el Mercado en 448 partidas (±5).
-- Casos flojos vueltos a medir con 280 partidas: La Conciencia de Clase en La Cuenca, 48,2%; La Destrucción Creativa en El Mosaico, 52,5% y en Los Tres Pasos, 45,0%; La Revolución Permanente en Las Quintas, 33,9%.
+- Casos flojos vueltos a medir con 280 partidas: La Conciencia de Clase en La Cuenca, 48,2%; La Destrucción Creativa en El Mosaico, 52,5% y en Los Tres Pasos, 45,0%.
+- **Caso flojo sin resolver:** La Revolución Permanente gana 37,9% en Las Quintas (46,1% en la Llanura), debajo del piso de 40%. Con los pasos entre setos angostos era 33,9%; se ensancharon de 5 a 7 casillas. Contra La Propiedad Privada pierde casi siempre ahí (1 de 16).
 - El Mosaico y Los Tres Pasos quedan en 43% para el Mercado, un poco fuera de la meta de 45–55% por mapa, dentro del margen.
-- A los 10 minutos el Mercado va arriba el 57% de las veces en la Llanura, igual que antes. En Las Quintas y La Veta sube a 65–67%, con 10% más de puntaje, aunque al final ganan 53–54%.
+- A los 10 minutos el Mercado va arriba el 57% de las veces en la Llanura, igual que antes. En Las Quintas y La Veta sube a 63–65%, con 10% más de puntaje, aunque al final ganan 53–54%.
 
 **Reglas del terreno:** La Mano Invisible y La Conciencia de Clase juntan 5% más; los viajes de caravana pagan 15% más; La Propiedad Privada junta 2% más en su terreno; las mejoras de La Destrucción Creativa cuestan otro 20% menos; las metas de La Planificación piden y duran 18% menos; los Maestros convencen 30% más rápido; La Revolución Permanente no necesita número.
 

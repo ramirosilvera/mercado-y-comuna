@@ -95,7 +95,7 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
       if (nearStart(x, y, 9) || x + y >= SIZE) continue;
       const a = (x + 5) % P, b = (y + 5) % P;
-      if ((a === 0 && Math.abs(b - 6 - abre) > 2) || (b === 0 && Math.abs(a - 6 - abre) > 2)) set(x, y, WOOD);
+      if ((a === 0 && Math.abs(b - 6 - abre) > 3) || (b === 0 && Math.abs(a - 6 - abre) > 3)) set(x, y, WOOD);
     }
     let k = randInt(r, tipos.length);
     for (let y = 14; y < SIZE; y += P) for (let x = 1; x < SIZE; x += P, k++) if (x + y < SIZE) { blob(x, y, 5, tipos[k % 6], 10); blob(x + 2, y + 1, 3, tipos[(k + 1) % 6], 10); }
