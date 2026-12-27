@@ -40,10 +40,19 @@ async function choque(a, c, tw, dpr = 1) {
   }, { a, c, tw });
   await j.cargada(); return j;
 }
+/** Un suceso del Valle en pleno, con el mapa entero a la vista. */
+async function suceso(nombre, kind, semilla, extra) {
+  const j = await abrir(b, { width: W, height: H, tactil: false });
+  await j.page.evaluate(({ nombre, kind, semilla, extra }) => { const J = window.juego, s = J.createGame(semilla, [{ civ: 'talleres', bot: 'normal' }, { civ: 'comuna', bot: 'normal' }], { kind, sucesos: true });
+    for (let i = 0; i < 4500; i++) { s.valle.prox = 1e9; J.step(s); } s.valle.prox = 0; s.valle.n = nombre === 'incendio' ? 0 : 0; for (let i = 0; i < 311 + extra; i++) J.step(s);
+    J.begin(s, 'mira'); const P = J.partida; P.sigue = false; P.pausada = true; const t = s.valle.ahora?.tiles ?? []; if (t.length) { const c = t.map((i) => [i % 64, (i / 64) | 0]).sort((a, z) => Math.hypot(a[0] - 32, a[1] - 32) - Math.hypot(z[0] - 32, z[1] - 32))[0]; P.enfocar(c[0], c[1]); } P.vista.tw = 74; }, { nombre, kind, semilla, extra });
+  await j.cargada(); await j.page.addStyleTag({ content: '.presentacion { display: none !important; }' }); await j.espera(5000); await guardar(j.page, nombre); await j.ctx.close();
+}
 if (que !== 'video') {
   const solo = process.argv[3];
   let j = await partida({ semilla: 9, a: 'talleres', c: 'comuna', ticks: 8400, tw: 74 }); await guardar(j.page, 'pueblo'); await pelado(j.page); await j.ctx.close();
   j = await partida({ semilla: 4, a: 'demanda', c: 'huelga', kind: 'seca', ticks: 6000, tw: 66 }); await guardar(j.page, 'seca'); await j.ctx.close();
+  await suceso('incendio', 'bosque', 11, 90); await suceso('crecida', 'rios', 11, 60);
   if (solo === 'pueblos') { await b.close(); process.exit(0); }
   j = await choque('destruccion', 'huelga', 84); await j.espera(3200); await guardar(j.page, 'batalla'); await j.ctx.close();
   j = await abrir(b, { width: W, height: H, tactil: false });

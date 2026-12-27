@@ -94,8 +94,6 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
     const P = 13, abre = randInt(r, 3), tipos = [ORE, FOOD, STONE, WOOD, FOOD, ORE];
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
       if (nearStart(x, y, 9) || x + y >= SIZE) continue;
-      // El camino real va de una base a la otra y ningún seto lo corta.
-      if (Math.abs(x - y) < 4) continue;
       const a = (x + 5) % P, b = (y + 5) % P;
       if ((a === 0 && Math.abs(b - 6 - abre) > 3) || (b === 0 && Math.abs(a - 6 - abre) > 3)) set(x, y, WOOD);
     }

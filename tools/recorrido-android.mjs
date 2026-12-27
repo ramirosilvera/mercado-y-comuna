@@ -252,8 +252,8 @@ async function campana() {
   await boton('Dejarles un paso'); await dormir(1); ver((await texto()).includes('Elegiste'), 'se ve qué trajo la elección'); await foto('eleccion'); await boton('Seguir'); await dormir(1);
   ver(await esperar(`!!document.querySelector('.tarjeta-c')`, 90), 'aparece una explicación'); await foto('explicacion');
   await boton('Saber más'); await dormir(1); ver((await texto()).includes('En la teoría'), '«Saber más» abre el cuaderno'); await foto('cuaderno'); await boton('Volver'); await dormir(1);
-  await js(`(() => { const s = window.juego.state; s.campana.eligio = [0, 1]; s.campana.paso = 3; (s.players[0].idea ??= {}).terreno = 30; })()`); await dormir(3);
-  ver((await texto()).includes('Capítulo terminado'), 'llega al informe'); await foto('informe');
+  await js(`(() => { const s = window.juego.state; s.campana.eligio = [0, 1]; s.campana.paso = 3; (s.players[0].idea ??= {}).terreno = 30; })()`);
+  ver(await esperar(`document.body.innerText.toLowerCase().includes('capítulo terminado')`, 60), 'llega al informe'); await foto('informe');
   await boton('Capítulos'); await dormir(1); ver((await texto()).includes('1 de 6'), 'queda anotado'); await boton('Volver'); await dormir(1);
 }
 

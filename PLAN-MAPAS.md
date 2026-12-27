@@ -1,6 +1,6 @@
 # Plan: mapas que inclinan la cancha y el Valle vivo
 
-Estado: **hechos los ocho mapas**, sus ocho capítulos y las revanchas; faltan los sucesos y el ambiente. 27/12/2026. Reemplaza la fase 2 de `PLAN-DETALLES.md` (el Valle vivo entra acá).
+Estado: **hecho**. Los mapas, sus capítulos y revanchas, los seis sucesos (`src/sim/sucesos.ts`, `data/sucesos.json`) y el ambiente (`src/iso/ambiente.ts`). 27/12/2026. «Los Esteros» (agua) sigue fuera.
 
 ## Idea
 En los juegos del género, el terreno conviene más a unos que a otros. Acá la ventaja sale de **cómo es el mapa**, cruzado con lo que cada facción ya sabe hacer. No hay bonos escondidos por facción.

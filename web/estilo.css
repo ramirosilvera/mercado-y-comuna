@@ -158,6 +158,7 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 .ceremonia > q { font-style: italic; font-size: 13px; }
 .ceremonia.ajena { top: auto; bottom: 46%; padding: 4px 16px 6px 26px; }
 .ceremonia.ajena > b { font-size: 16px; }
+.mirando .pila { top: calc(var(--t, 0px) + 3.6rem); }
 .suceso { pointer-events: none; max-width: min(46vw, 330px); padding: 4px 10px; text-align: center; font-size: 12px; line-height: 1.3; color: #fff3d6; background: rgba(26, 17, 7, .88); border: 1px solid #8fb7c9; border-radius: 6px; }
 .suceso b { display: block; color: #bfe3f2; }
 .suceso.ya { border-color: var(--oro); }
