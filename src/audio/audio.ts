@@ -211,6 +211,7 @@ const EDIFICIO: Record<string, (a: AudioNode) => void> = {
   puesto: (a) => { tambor(0, 0.8, a); soplo(0.05, 0.5, 0.18, 'bandpass', 500, 0.8, a, 1200); },
   oficina: (a) => { papel(0, a); madera(0.22, a, 130); campana(1568, 0.34, a); },
   ateneo: (a) => { papel(0, a); papel(0.2, a); campana(659, 0.36, a); },
+  obrafinal: (a) => { tambor(0, 0.9, a); cuerno(196, 0.05, 0.3, a); cuerno(294, 0.3, 0.7, a); campana(587, 0.3, a, 0.7); },
 };
 const previoVoz = { t: 0 };
 const espaciado = () => { const t = performance.now(); if (t - previoVoz.t < 130) return false; previoVoz.t = t; return true; };

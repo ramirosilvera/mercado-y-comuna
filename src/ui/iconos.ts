@@ -71,6 +71,9 @@ const cache = new Map<string, string>();
 /** Emblema de una facción sobre su color. */
 export function emblema(c: CivId, cls = '', color = CIVS[c].color) { const e = icono(c, `emblema ${cls}`); e.style.setProperty('--c', color); return e; }
 export const usarArte = (a: Arte) => { arte = a; cache.clear(); };
+/** La obra final es distinta en cada facción: la partida dice quién juega con cada color. */
+let civDeEquipo: (p: number) => CivId = () => 'talleres';
+export const usarFacciones = (f: (p: number) => CivId) => { civDeEquipo = f; };
 const EDIF: Partial<Record<BuildingType, string>> = { muralla: 'muroC', puerta: 'puertaX' };
 
 /** Imagen de una unidad o edificio con el color de su bando, lista para usar en la interfaz. */
@@ -79,17 +82,18 @@ export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 
   const q = typeof equipo === 'string' ? rgbDe(equipo) : EQUIPO[equipo];
   let nombre = EDIF[tipo as BuildingType] ?? tipo;
   if (tipo === 'sede') nombre = era === 1 ? 'sede1' : era === 3 ? 'sede3' : 'sede';
+  if (tipo === 'obrafinal') nombre = `o_${typeof equipo === 'string' ? equipo : civDeEquipo(equipo)}`;
   if (tipo === 'vivienda' && era > 1) nombre = 'vivienda2';
   const k = `${nombre}.${q}`, ya = cache.get(k);
   if (ya) return ya;
-  const { cuadros, unidades, fijos } = arte.indice, u = unidades[tipo], c = document.createElement('canvas'), n = c.width = c.height = 112;
+  const { cuadros, unidades, fijos } = arte.indice, u = unidades[tipo], c = document.createElement('canvas'), n = c.width = c.height = 168;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.imageSmoothingQuality = 'high';
   if (u) {
     const [ini, cant] = u.quieto, [p, x, y, w, h, ox, oy] = cuadros[ini + 1 * cant];
     // El punto (ox, oy) son los pies: se encuadra de ahí para arriba.
-    const maquina = ['ariete', 'artilleria', 'caravana'].includes(tipo), jinete = ['jinete', 'explorador'].includes(tipo), lado = maquina ? 134 : jinete ? 112 : 62, alto = maquina ? 88 : jinete ? 118 : 86;
-    const esc = n / lado; g.drawImage(arte.atlas[p], x, y, w, h, n / 2 - ox * esc, (alto - oy) * esc, w * esc, h * esc);
+    const E = arte.indice.twU / 128, maquina = ['ariete', 'artilleria', 'caravana'].includes(tipo), jinete = ['jinete', 'explorador'].includes(tipo), lado = maquina ? 134 : jinete ? 112 : 62, alto = maquina ? 88 : jinete ? 118 : 86;
+    const esc = n / (lado * E); g.drawImage(arte.atlas[p], x, y, w, h, n / 2 - ox * esc, (alto * E - oy) * esc, w * esc, h * esc);
   } else {
     const [p, x, y, w, h, ox] = cuadros[fijos[nombre]];
     // Las sombras caen a la derecha: se centra por el pie y no por el recorte.

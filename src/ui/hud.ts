@@ -9,6 +9,8 @@ import type { Building, Entity, Stance, State, Unit } from '../sim/types';
 import { h, poner, reloj } from './dom';
 import { emblema, icono, RES_ICONO, retrato, type Icono } from './iconos';
 import { fichaCorta, RES_NAME } from './screens';
+import { filasTablero, obraDe } from './tablero';
+import { IDEAS } from '../sim/victoria';
 
 export type Mode =
   | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'patrol' | 'move' | 'garrison' }
@@ -38,6 +40,8 @@ export interface HudHost {
   grupos: Map<number, number[]>;
   grupo(n: number, asignar: boolean): void;
   ultimoAviso(): void;
+  mirando(): boolean;
+  mirar(x: number, y: number): void;
   espectador: {
     velocidad(): number; cambiar(paso: number): void; pausado(): boolean; pausar(): void;
     vista(): number; ver(lado: number): void; sigue(): boolean; seguir(): void; estadisticas(): void;
@@ -84,6 +88,10 @@ export class Hud {
   private grupos = h('div', { class: 'grupos' });
   private mandos = h('div', { class: 'mandos' });
   private aviso = h('button', { class: 'aviso-ataque oculto' }, icono('campana'), '¡Te atacan!');
+  /** Quién va ganando; al tocarlo, el detalle. */
+  private tablero = h('button', { class: 'tablero', 'aria-label': 'Tablero de puntajes', onclick: () => this.host.espectador.estadisticas() });
+  /** Una obra final en pie: cuánto falta y dónde está. */
+  private cuenta = h('button', { class: 'cuenta oculto', onclick: () => { const o = obraDe(this.host.state()); if (o) this.host.mirar(o.x, o.y); } });
   private ayuda = h('div', { class: 'ayuda oculto' });
   private pagina = 0; private contexto = ''; private apretado = false; private vende: Res = 'materiales';
   private visibles: Btn[] = [];
@@ -96,7 +104,7 @@ export class Hud {
   constructor(private host: HudHost) {
     this.aviso.addEventListener('click', () => host.ultimoAviso());
     this.izquierda = h('div', { class: 'abajo-izq' }, this.mandos, this.grupos, this.guia, h('div', { class: 'panel' }, this.grilla, this.ficha));
-    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.emblema, this.barra, this.mia, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.meta, this.aviso, this.izquierda,
+    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.emblema, this.barra, this.mia, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.tablero, this.cuenta, this.meta, this.aviso, this.izquierda,
       h('div', { class: 'abajo-der' }, this.rapidos, h('div', { class: 'marco-mini' }, this.minimap)), this.ayuda);
     // Mientras se aprieta un botón no se rearma nada: si no, el toque se pierde.
     this.root.addEventListener('pointerdown', () => { this.apretado = true; });
@@ -130,6 +138,14 @@ export class Hud {
     const s = this.host.state(), lado = this.host.lado();
     this.root.classList.toggle('mirando', lado < 0);
     if (lado < 0) this.espectador(s); else this.jugador(s, lado);
+    const T = filasTablero(s, lado < 0 || this.host.mirando()), o = obraDe(s);
+    poner(this.tablero, T.clave, T.hacer);
+    this.cuenta.classList.toggle('oculto', !o);
+    if (o) {
+      const I = IDEAS[s.players[o.p].civ], mira = lado < 0 || this.host.mirando();
+      this.cuenta.classList.toggle('mia-c', !mira && o.p === lado);
+      poner(this.cuenta, `${o.p}|${reloj(o.falta)}`, () => [icono('reloj'), h('b', {}, reloj(o.falta)), h('span', {}, mira ? `${CIVS[s.players[o.p].civ].corto}: ${I.obra}` : o.p === lado ? `Cuidá tu obra: ${I.obra}` : `¡Derribá ${I.art} ${I.obra}!`), h('u', {}, 'Ir a verla')]);
+    }
     this.fichaDe(s, s.ents.filter((e) => this.host.selection().has(e.id)));
   }
 

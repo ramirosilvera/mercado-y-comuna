@@ -9,7 +9,7 @@ export const RESOURCES: Res[] = ['comida', 'materiales', 'metal', 'piedra'];
 export type Cost = Partial<Record<Res, number>>;
 export type UnitType = 'trabajador' | 'milicia' | 'lancero' | 'explorador' | 'tirador' | 'jinete' | 'sanitario' | 'ariete' | 'artilleria' | 'caravana' | 'maestro';
 export type BuildingType = 'sede' | 'vivienda' | 'deposito' | 'granja' | 'cuartel' | 'taller' | 'torre' | 'mercado' | 'muralla' | 'puerta'
-  | 'manufactura' | 'lonja' | 'comunal' | 'consejo' | 'puesto' | 'registro' | 'oficina' | 'laboratorio' | 'ateneo';
+  | 'manufactura' | 'lonja' | 'comunal' | 'consejo' | 'puesto' | 'registro' | 'oficina' | 'laboratorio' | 'ateneo' | 'obrafinal';
 export type CivId = 'talleres' | 'liga' | 'propiedad' | 'destruccion' | 'comuna' | 'vanguardia' | 'planificacion' | 'hegemonia';
 /** Metas de La Planificación. */
 export type MetaId = 'cosecha' | 'obra' | 'tropa';

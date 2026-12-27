@@ -1,7 +1,8 @@
 /** Carga de los dibujos. Viajan dentro de arte.js como texto: así andan igual en la web y dentro de las apps. */
 export type Cuadro = [pagina: number, x: number, y: number, w: number, h: number, ox: number, oy: number];
 export interface Indice {
-  tw: number;
+  /** Ancho de una casilla en píxeles del atlas: edificios y naturaleza, y unidades. */
+  tw: number; twU: number;
   fijos: Record<string, number>;
   unidades: Record<string, Record<string, [inicio: number, cuadros: number]>>;
   cuadros: Cuadro[];

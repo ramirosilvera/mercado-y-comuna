@@ -222,6 +222,21 @@ async function otras() {
   await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
 }
 
+async function ideas() {
+  anotar('R13 tablero y victoria por la idea');
+  await boton('Jugar'); await dormir(1); await boton('La Mano Invisible'); await boton('Empezar'); await dormir(8);
+  ver((await texto()).includes('Rival'), 'el tablero está a la vista');
+  await boton('Tablero de puntajes'); await dormir(1);
+  const t = await texto(); ver(['Economía', 'Ejército', 'Tecnología', 'Pueblo', 'Para frenarlo'].every((q) => t.includes(q)), 'el detalle muestra los cuatro rubros y cómo frenar al rival'); await foto('tablero');
+  await boton('Volver'); await dormir(0.5);
+  // Se acerca el final a mano: una partida entera ya la juega el bot en las pruebas de equilibrio.
+  await js(`(() => { const j = window.juego, s = j.state; s.players[0].stats.gathered = 1e5; for (let i = 0; i < 20; i++) j.step(s); })()`); await dormir(1.5);
+  ver((await texto()).includes('Cuidá tu obra'), 'aparece la obra final con su cuenta'); await boton('Ir a verla'); await dormir(1); await foto('obra-final');
+  await js(`window.juego.state.players[0].idea.falta = 5`); await dormir(3);
+  ver((await texto()).includes('Victoria de las ideas'), 'se gana por la idea'); await foto('ganaste-idea');
+  await boton('Menú'); await dormir(1);
+}
+
 async function espectador() {
   anotar('R8 espectador');
   await boton('Observar'); await dormir(1); await foto('observar'); await boton('Mirar la partida'); await dormir(3);
@@ -241,7 +256,7 @@ await adb('install', '-r', process.argv[2]);
 await sh('settings put secure immersive_mode_confirmations confirmed');
 await sh('cmd connectivity airplane-mode enable');
 await adb('logcat', '-c');
-for (const recorrido of [menu, tutorial, partida, nuevas, otras, espectador]) {
+for (const recorrido of [menu, tutorial, partida, nuevas, otras, ideas, espectador]) {
   try { await recorrido(); } catch (e) { ver(false, `${recorrido.name} se cortó: ${e.message}`); await foto(`corte-${recorrido.name}`); try { await sh(`am force-stop ${APP}`); await abrirApp(); } catch { /* sigue con el siguiente */ } }
 }
 const registro = (await adb('logcat', '-d')).toString();

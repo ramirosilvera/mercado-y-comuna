@@ -7,6 +7,7 @@ import type { Arte, Cuadro } from './arte';
 import { POR_CASILLA } from './terreno';
 
 export interface Camara { x: number; y: number; /** ancho de una casilla en px de pantalla */ tw: number }
+export type Calidad = 'automatica' | 'nitida' | 'fluida';
 export type RGB = readonly [number, number, number];
 
 const PREC = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
@@ -52,9 +53,15 @@ void main(){
 }`;
 const VS_SPR = 'attribute vec2 p; attribute vec2 uv; attribute vec4 col; attribute vec4 ext; uniform vec2 pant; varying vec2 u; varying vec4 c; varying vec4 e; void main(){ u = uv; c = col; e = ext; gl_Position = vec4(p.x / pant.x * 2.0 - 1.0, 1.0 - p.y / pant.y * 2.0, 0.0, 1.0); }';
 // Lo que en el atlas es magenta se tiñe con el color del bando.
-const FS_SPR = 'precision mediump float; varying vec2 u; varying vec4 c; varying vec4 e; uniform sampler2D t0, t1, t2, t3; void main(){ float k = e.x * 255.0; vec4 s; if (k < 0.5) s = texture2D(t0, u); else if (k < 1.5) s = texture2D(t1, u); else if (k < 2.5) s = texture2D(t2, u); else s = texture2D(t3, u); float m = max(0.0, min(s.r, s.b) - s.g); s.rgb = vec3(s.r - m, s.g, s.b - m) + m * c.rgb * 1.25; if (e.z > 0.99) { s.a *= smoothstep(0.6, 0.95, s.a); s.rgb = c.rgb * s.a; } else s.rgb = mix(s.rgb, vec3(s.a), e.z); s *= e.y; s.a *= 1.0 - e.w; gl_FragColor = s; }';
+const FS_SPR = 'precision mediump float; varying vec2 u; varying vec4 c; varying vec4 e; uniform sampler2D t0, t1, t2, t3; void main(){ float k = e.x * 255.0; vec4 s; if (k < 0.5) s = texture2D(t0, u, -0.45); else if (k < 1.5) s = texture2D(t1, u, -0.45); else if (k < 2.5) s = texture2D(t2, u, -0.45); else s = texture2D(t3, u, -0.45); float m = max(0.0, min(s.r, s.b) - s.g); s.rgb = vec3(s.r - m, s.g, s.b - m) + m * c.rgb * 1.25; if (e.z > 0.99) { s.a *= smoothstep(0.6, 0.95, s.a); s.rgb = c.rgb * s.a; } else s.rgb = mix(s.rgb, vec3(s.a), e.z); s *= e.y; s.a *= 1.0 - e.w; gl_FragColor = s; }';
 
 const MAX = 4096, PASO = 24;
+/** Si la vez pasada el juego se cerró mientras cargaba los dibujos, fue por memoria: esta vez van livianos. */
+const CARGA = 'myc.carga';
+const marca = (v: string) => { try { localStorage.setItem(CARGA, v); } catch { /* sin guardado */ } };
+let seCayo = false; try { seCayo = localStorage.getItem(CARGA) === 'cargando'; } catch { /* sin guardado */ }
+if (seCayo) marca('liviana'); else try { seCayo = localStorage.getItem(CARGA) === 'liviana'; } catch { /* sin guardado */ }
+export const pocaMemoria = (c: Calidad) => c === 'fluida' || (c === 'automatica' && (seCayo || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 3));
 /** Página con marcas simples: se dibuja al arrancar. */
 const MARCAS = { aro: [0, 0, 128, 64], rombo: [128, 0, 128, 64], punto: [0, 64, 64, 64], lleno: [72, 72, 8, 8], suave: [128, 64, 64, 64], losa: [192, 64, 64, 32] } as const;
 export type Marca = keyof typeof MARCAS;
@@ -72,11 +79,13 @@ export class Iso {
   private u = new Map<string, WebGLUniformLocation | null>();
   perdido = false;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly arte: Arte) {
+  constructor(readonly canvas: HTMLCanvasElement, readonly arte: Arte, private calidad: Calidad = 'automatica') {
     const o: WebGLContextAttributes = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' };
     const gl = (canvas.getContext('webgl2', o) ?? canvas.getContext('webgl', o)) as WebGLRenderingContext | null;
     if (!gl) throw new Error('Este dispositivo no tiene WebGL');
     this.gl = gl;
+    // Cerrar a propósito avisa (pagehide); quedarse sin memoria, no.
+    if (!seCayo) { marca('cargando'); setTimeout(() => marca('bien'), 6000); window.addEventListener('pagehide', () => marca('bien')); }
     this.preparar();
     // Al volver de segundo plano el sistema puede haber borrado la placa: se arma todo de nuevo.
     canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.perdido = true; });
@@ -94,7 +103,7 @@ export class Iso {
     for (let i = 0; i < MAX; i++) ind.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
     this.ib = gl.createBuffer()!; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ind, gl.STATIC_DRAW);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
-    this.tex = [0, 1, 2].map((i) => this.textura(this.arte.atlas[i] ?? this.arte.terreno, false));
+    this.tex = [0, 1, 2].map((i) => this.textura(this.arte.atlas[i] ? this.liviana(this.arte.atlas[i]) : this.arte.terreno, false));
     this.tex.push(this.textura(this.marcas(), false));
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
     this.det = this.textura(this.arte.terreno, true);
@@ -115,6 +124,13 @@ export class Iso {
     return p;
   }
 
+  /** En aparatos con poca memoria los dibujos se suben a dos tercios. Las posiciones son relativas, así que no cambia nada más. */
+  private liviana(a: HTMLImageElement): TexImageSource {
+    if (!pocaMemoria(this.calidad)) return a;
+    const c = document.createElement('canvas'), k = 2 / 3; c.width = Math.round(a.width * k); c.height = Math.round(a.height * k);
+    const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, c.width, c.height);
+    return c;
+  }
   private textura(src: TexImageSource, repetir: boolean) {
     const gl = this.gl, t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -157,20 +173,30 @@ export class Iso {
     return c;
   }
 
-  /** Si el teléfono no llega a dibujar fluido, baja la nitidez de a poco. Devuelve si cambió algo. */
+  /** Píxeles por punto: hasta 3, que es lo que tienen los teléfonos más nítidos. */
+  private get maximo() { return Math.min(this.calidad === 'fluida' ? 1.5 : 3, window.devicePixelRatio || 1); }
+  private get minimo() { return Math.min(this.calidad === 'automatica' ? 2 : 3, this.maximo); }
+  private tope = 3; private lentos = 0; private rapidos = 0; private caidas = 0;
+  ponerCalidad(c: Calidad) { if (c === this.calidad) return; this.calidad = c; this.tope = 3; this.lentos = this.rapidos = this.caidas = 0; this.medir(); }
+  /**
+   * En automática, si no se llega a dibujar fluido baja la nitidez de a poco, y la recupera cuando mejora.
+   * El límite es 27 porque con el modo de bajo consumo los iPhone van fijo a 30: eso no es lentitud.
+   */
   aliviar(fps: number) {
-    this.lentos = fps < 45 ? this.lentos + 1 : 0;
-    if (this.lentos < 3 || this.tope <= 1) return false;
-    this.lentos = 0; this.tope = Math.max(1, this.tope - 0.35); this.medir();
+    if (this.calidad !== 'automatica') return false;
+    this.lentos = fps < 27 ? this.lentos + 1 : 0; this.rapidos = fps > 50 ? this.rapidos + 1 : 0;
+    const antes = this.escala;
+    if (this.lentos >= 4 && antes > this.minimo) { this.lentos = 0; this.caidas++; this.tope = Math.max(this.minimo, antes - 0.5); }
+    // Si ya cayó tres veces, este aparato no da para más: se queda donde está.
+    else if (this.rapidos >= 8 && antes < this.maximo && this.caidas < 3) { this.rapidos = 0; this.tope = Math.min(this.maximo, antes + 0.5); }
+    else return false;
+    this.medir();
     return true;
   }
-  private lentos = 0;
-  private tope = 2;
 
   medir() {
     this.w = this.canvas.clientWidth || window.innerWidth; this.h = this.canvas.clientHeight || window.innerHeight;
-    // Más de 2 px por punto no se nota y cuesta mucha batería.
-    this.escala = Math.min(this.tope, window.devicePixelRatio || 1);
+    this.escala = Math.min(this.tope, this.maximo);
     this.canvas.width = Math.round(this.w * this.escala); this.canvas.height = Math.round(this.h * this.escala);
   }
 

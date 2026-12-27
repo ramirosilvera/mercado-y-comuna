@@ -35,5 +35,12 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Probado en navegador: `npm test` (55), `tools/sonidos.mjs`, gestos, sin conexión, mono, espectador, instalador y recorrido de teléfono simulado.
 - El sonido se verificó midiendo la señal; ninguna persona lo escuchó todavía.
 
+## Nitidez, formas de ganar y tablero
+- Dibujos rehechos en alta (edificios a 192 px por casilla, unidades a 148; antes 128). Tres hojas de 4096.
+- La resolución llega a 3 píxeles por punto, no baja de 2 en modo automático y se recupera sola. Opción «Calidad de imagen».
+- Victoria de las ideas: una por facción, con obra final y cuenta de tres minutos (`src/sim/victoria.ts`, `data/ideas.json`). Las partidas guardadas viejas siguen por conquista.
+- Tablero de puntajes, detalle por rubro, avisos y gráfico del puntaje.
+- Medido con bots: MEDIDAS
+
 ## Pendiente del usuario
 - Probar en el teléfono, con el volumen arriba.

@@ -1,12 +1,14 @@
 // Estudio fotográfico: ilumina cada modelo con sol y cielo y devuelve sprites con sombra.
-// Cámara isométrica 2:1. TW = ancho de una casilla en píxeles del atlas.
+// Cámara isométrica 2:1. TW = ancho de una casilla en píxeles del atlas. Las personas se muestran
+// más chicas que el modelo (TAM en escena.ts): con menos píxeles quedan igual de nítidas.
 import * as THREE from 'three';
 import { EDIFICIOS } from './edificios.js';
 import { UNIDADES } from './unidades.js';
 import { NATURALEZA } from './naturaleza.js';
 
-export const TW = 128;
-const PX = TW / Math.SQRT2; // píxeles por unidad de mundo
+const TW_FIJOS = 192, TW_UNIDADES = 148;
+let TW = TW_FIJOS, PX = TW / Math.SQRT2, E = TW / 128; // PX: píxeles por unidad de mundo; E: respecto de las medidas de los modelos
+const medida = (tw) => { TW = tw; PX = TW / Math.SQRT2; E = TW / 128; };
 const renderer = new THREE.WebGLRenderer({ antialias: false, alpha: true });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -98,14 +100,16 @@ const liberar = (o) => o.traverse((x) => x.geometry?.dispose());
 /** Un edificio u objeto fijo. */
 function fijo(def, N) {
   const o = def.armar(), n = def.n;
-  const w = Math.ceil(n * TW * 1.4 + 150), arriba = Math.ceil(def.alto * PX * 0.87 + (n * TW) / 4 + 24), h = arriba + Math.ceil((n * TW) / 4 + 40);
+  medida(TW_FIJOS);
+  const w = Math.ceil(n * TW * 1.4 + 150 * E), arriba = Math.ceil(def.alto * PX * 0.87 + (n * TW) / 4 + 24 * E), h = arriba + Math.ceil((n * TW) / 4 + 40 * E);
   const f = recortar(retratar(o, w, h, w >> 1, arriba, Math.max(n * 0.95, def.alto * 0.95), N), w >> 1, arriba);
   liberar(o);
   return f;
 }
 /** Todas las animaciones de una unidad en 8 direcciones. */
 function unidad(def, N) {
-  const w = def.lado ?? (def.montado ? 256 : 208), h = w, cx = w >> 1, cy = Math.round(h * 0.66), anims = {}, frames = [];
+  medida(TW_UNIDADES);
+  const w = Math.ceil((def.lado ?? (def.montado ? 256 : 208)) * E), h = w, cx = w >> 1, cy = Math.round(h * 0.66), anims = {}, frames = [];
   for (const [nombre, [n, postura]] of Object.entries(def.anims)) {
     anims[nombre] = [frames.length, n];
     const J = def.armar(nombre), caja = new THREE.Group();
@@ -151,7 +155,7 @@ window.nombres = () => ({ edificios: Object.keys(EDIFICIOS), naturaleza: Object.
 
 /** Junta las hojas de todos los modelos en los atlas finales. */
 window.juntar = async (modelos, P, vista) => {
-  const cuadros = [], indice = { tw: TW, fijos: {}, unidades: {} };
+  const cuadros = [], indice = { tw: TW_FIJOS, twU: TW_UNIDADES, fijos: {}, unidades: {} };
   for (const [k, m] of modelos) {
     const base = cuadros.length, g = [];
     for (const p of m.paginas) { const i = await aImagen(p), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); g.push(x); }

@@ -3,16 +3,18 @@ import { h } from './dom';
 import type { State } from '../sim/types';
 import { COLOR_CSS } from '../iso/escena';
 
-const SERIES = [['Población', 0], ['Ejército', 1], ['Recolectado', 2]] as const;
+const SERIES = [['Población', 0], ['Ejército', 1], ['Recolectado', 2], ['Puntaje', 3]] as const;
 
 export function grafico(s: State, nombres: [string, string]) {
-  let cual = 1;
+  // Las partidas guardadas de versiones viejas no tienen el puntaje anotado.
+  const P = s.puntaje ?? [], hay = P.length > 0 && P.length === s.history.length;
+  let cual: number = hay ? 3 : 1;
   const lienzo = h('canvas', { class: 'grafico', role: 'img' }), lectura = h('div', { class: 'lectura' });
   const botones = h('div', { class: 'fila chica' });
-  const datos = (p: number) => [0, ...s.history.map((r) => r[p * 3 + cual])];
+  const datos = (p: number) => [0, ...(cual === 3 ? P.map((r) => r[p]) : s.history.map((r) => r[p * 3 + cual]))];
   let marca = -1;
   const pintar = () => {
-    botones.replaceChildren(...SERIES.map(([t, i]) => h('button', { class: i === cual ? 'elegido' : '', onclick: () => { cual = i; marca = -1; pintar(); } }, t)));
+    botones.replaceChildren(...SERIES.filter(([, i]) => i < 3 || hay).reverse().map(([t, i]) => h('button', { class: i === cual ? 'elegido' : '', onclick: () => { cual = i; marca = -1; pintar(); } }, t)));
     const w = lienzo.clientWidth || 520, a = lienzo.clientHeight || 170, e = Math.min(2, devicePixelRatio || 1);
     lienzo.width = w * e; lienzo.height = a * e;
     const g = lienzo.getContext('2d')!; g.scale(e, e);

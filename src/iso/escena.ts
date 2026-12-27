@@ -1,11 +1,11 @@
 /** Dibuja la partida en isométrico: terreno, edificios, unidades, efectos, niebla y minimapa. */
-import { BUILDINGS, CIVS, rgbDe, SIZE, UNITS, type BuildingType, type CivId, type UnitType } from '../sim/data';
+import { BUILDINGS, CIV_IDS, CIVS, rgbDe, SIZE, UNITS, type BuildingType, type CivId, type UnitType } from '../sim/data';
 import { haceTerreno, radioTerreno, RASGOS } from '../sim/rasgos';
 import { centerOf, entityVisible, isTired, sizeOf } from '../sim/state';
 import type { SimEvent } from '../sim/step';
 import type { Building, State, Unit } from '../sim/types';
 import type { Arte, Cuadro } from './arte';
-import { Iso, type Camara, type RGB } from './gl';
+import { Iso, type Camara, type RGB, type Calidad } from './gl';
 import { Suelo } from './terreno';
 
 export interface Vista extends Camara {
@@ -37,7 +37,7 @@ const CHIMENEA: Record<string, [number, number, number]> = {
   manufactura: [-1.0, 2.85, -1.0], laboratorio: [-0.8, 2.5, -0.95], ateneo: [-0.75, 2.15, -0.85], taller: [-0.62, 2.25, -0.95], sede1: [0.42, 0.35, 1.02],
 };
 /** Altura visible de cada dibujo, para barras de vida y para saber si tapa a alguien. */
-const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, manufactura: 1.6, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, laboratorio: 2.4, ateneo: 2.0, puesto: 1.6, muralla: 0.9, puerta: 1.3 };
+const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, manufactura: 1.6, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, laboratorio: 2.4, ateneo: 2.0, puesto: 1.6, muralla: 0.9, puerta: 1.3, ...Object.fromEntries(CIV_IDS.map((c) => [`o_${c}`, 3.4])) };
 
 interface Pose { dir: number; fase: number; anim: string; x: number; y: number; t: number }
 interface Caido { tipo: UnitType; dir: number; x: number; y: number; eq: number; t: number }
@@ -65,8 +65,8 @@ export class Escena {
   /** El fondo del menú no lleva barras: se dibujaban encima del título. */
   sinBarras = false;
 
-  constructor(canvas: HTMLCanvasElement, arte: Arte) {
-    this.iso = new Iso(canvas, arte);
+  constructor(canvas: HTMLCanvasElement, arte: Arte, calidad: Calidad) {
+    this.iso = new Iso(canvas, arte, calidad);
     this.Q = arte.indice.cuadros; this.F = arte.indice.fijos; this.U = arte.indice.unidades;
   }
 
@@ -178,6 +178,7 @@ export class Escena {
   dibujo(s: State, type: BuildingType, owner: number, x: number, y: number): string {
     const era = s.players[owner].era;
     if (type === 'sede') return era === 1 ? 'sede1' : era === 2 ? 'sede' : 'sede3';
+    if (type === 'obrafinal') return `o_${s.players[owner].civ}`;
     if (type === 'vivienda') return era === 1 ? 'vivienda' : 'vivienda2';
     if (type !== 'muralla' && type !== 'puerta') return type;
     const m = (dx: number, dy: number) => this.muros.has((y + dy) * SIZE + x + dx) ? 1 : 0;
@@ -234,7 +235,7 @@ export class Escena {
     this.actualizarSuelo(s, vista);
     this.temblor = Math.max(0, this.temblor - dt * 9);
     const v: Vista = this.temblor > 0.05 ? { ...vista, x: vista.x + (Math.random() - 0.5) * this.temblor * 0.03, y: vista.y + (Math.random() - 0.5) * this.temblor * 0.03 } : vista;
-    const tw = v.tw, k = tw / 128, ku = k * TAM, P = (x: number, y: number) => I.aPantalla(v, x, y);
+    const tw = v.tw, k = tw / this.iso.arte.indice.tw, ku = (tw / this.iso.arte.indice.twU) * TAM, P = (x: number, y: number) => I.aPantalla(v, x, y);
     I.empezar(v, this.reloj);
 
     const rival = (o: number) => (vista.lado < 0 ? o === 1 : o !== vista.lado);

@@ -36,6 +36,11 @@ Murió el rey del Valle, sin herederos. ¿De quién son ahora la tierra, las min
 
 Los capitalistas cobran interés por el metal guardado. Los comunistas recuperan parte de lo que costó cada unidad caída.
 
+## Cómo se gana
+Hay dos caminos: destruir la Sede rival, o cumplir la idea de tu facción. Al llegar al 100% se levanta una obra final que todos ven; si aguanta tres minutos en pie, ganaste. El Mercado gana acumulando y la Comuna, organizando. Los números están en `data/ideas.json` y las reglas en `src/sim/victoria.ts`. También se puede jugar solo por conquista.
+
+El tablero de arriba a la derecha muestra quién va ganando; al tocarlo se ve el detalle por economía, ejército, tecnología y pueblo.
+
 ## Música y sonido
 Todo es propio y se genera en el momento, sin archivos de audio: un tema para el menú, otro para la historia, otro para armar la partida y uno por facción. La música suma instrumentos con cada era y entra en modo batalla al pelear. Hay sonidos para las acciones, las voces de cada unidad, los edificios y los avisos (población llena, tropas a la vista, peligro en la Sede). El botón **Sonido** del menú y de la pausa (o la tecla M) lo apaga; en Opciones se regulan música y efectos por separado.
 

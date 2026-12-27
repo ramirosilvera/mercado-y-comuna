@@ -5,12 +5,14 @@ import type { Arte } from './iso/arte';
 import { Escena, type Vista } from './iso/escena';
 import type { RGB } from './iso/gl';
 import { command, resOfTile, wallLine, type Command, type Formation } from './sim/commands';
-import { BUILDINGS, DT, entrena, isTroop, RULES, SIZE, UNITS, type BuildingType, type Upgrade } from './sim/data';
+import { BUILDINGS, CIVS, DT, entrena, isTroop, RULES, SIZE, UNITS, type BuildingType, type Upgrade } from './sim/data';
 import { idx, inMap, WATER } from './sim/map';
 import { canPlace, centerOf, entityVisible, popCap, popUsed, sizeOf } from './sim/state';
 import { events, step } from './sim/step';
 import type { Building, Entity, State, Unit } from './sim/types';
 import { porRecuadro } from './seleccion';
+import { IDEAS } from './sim/victoria';
+import { usarFacciones } from './ui/iconos';
 import { STEPS } from './tutorial';
 import { h } from './ui/dom';
 import { Hud, type Mode } from './ui/hud';
@@ -48,7 +50,7 @@ export class Partida {
   private turno = 0; private arrastre = { x: 0, y: 0 }; private muro: { x0: number; y0: number; x1: number; y1: number } | null = null;
 
   constructor(lienzo: HTMLCanvasElement, arte: Arte, private ui: HTMLElement, public op: Options, private avisos: Avisos) {
-    this.escena = new Escena(lienzo, arte);
+    this.escena = new Escena(lienzo, arte, op.calidad);
     this.vista = this.nuevaVista();
     const yo = this;
     this.hud = new Hud({
@@ -56,7 +58,7 @@ export class Partida {
       setMode: (m) => this.modo(m), order: (c) => this.ordenar(c), startPlacing: (t) => this.ubicar(t), confirmPlacing: () => this.confirmar(false), tramos: () => this.vista.ghost?.cells?.filter((c) => c.ok).length ?? 0,
       idleWorker: () => this.inactivo(), army: () => this.elegirDonde((u) => isTroop(u.type), true), base: () => this.base(), pause: () => avisos.pausa(),
       select: (ids) => this.elegir(ids), focus: (x, y) => this.enfocar(x, y), toast: (t) => this.toast(t),
-      formacion: 'cuadro' as Formation, grupos: new Map(), grupo: (n, a) => this.grupo(n, a), ultimoAviso: () => this.irAlAviso(),
+      formacion: 'cuadro' as Formation, grupos: new Map(), grupo: (n, a) => this.grupo(n, a), ultimoAviso: () => this.irAlAviso(), mirando: () => this.mirando, mirar: (x, y) => { this.sigue = false; this.enfocar(x, y); },
       espectador: {
         velocidad: () => yo.velocidad, cambiar: (d) => { yo.velocidad = VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, VELOCIDADES.indexOf(yo.velocidad) + d))]; },
         pausado: () => yo.pausada, pausar: () => { yo.pausada = !yo.pausada; }, vista: () => yo.vista.lado, ver: (l) => { yo.vista.lado = l; yo.vista.selection.clear(); },
@@ -76,7 +78,7 @@ export class Partida {
     this.state = s; this.papel = papel; this.vista = this.nuevaVista(); this.mode = { t: 'normal' }; this.pausada = false; this.tapada = papel === 'demo';
     this.acc = 0; this.hudAt = 0; this.prev.clear(); this.calor = []; this.host.grupos.clear(); this.host.formacion = 'cuadro'; this.velocidad = papel === 'demo' ? 1 : this.op.speed >= 1 ? 1 : 0.5; this.sigue = true; this.foco.hasta = 0; this.muro = null;
     this.vista.lado = this.mirando ? -1 : 0;
-    this.escena.abrir(s);
+    this.escena.abrir(s); usarFacciones((p) => s.players[p].civ);
     const sede = s.ents.find((e) => e.owner === 0 && e.type === 'sede');
     if (sede) { const c = centerOf(sede); this.enfocar(c.x, c.y); }
     if (papel === 'demo') { this.vista.tw = Math.max(76, Math.min(130, window.innerHeight / 5)); this.vista.lado = -1; }
@@ -390,7 +392,7 @@ export class Partida {
     if (this.listo) this.moverCamara(dt);
     if (this.mirando && this.sigue) this.seguirAccion(s, dt, ahora);
     for (const id of v.selection) if (!s.ents.some((e) => e.id === id)) v.selection.delete(id);
-    this.escena.barras = this.op.barras; this.escena.sinBarras = this.papel === 'demo';
+    this.escena.iso.ponerCalidad(this.op.calidad); this.escena.barras = this.op.barras; this.escena.sinBarras = this.papel === 'demo';
     this.escena.dibujar(s, v, this.prev, Math.min(1, this.acc / DT), dt, ahora);
     if (this.papel !== 'demo') {
       if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.tutorial(s); }
@@ -431,6 +433,7 @@ export class Partida {
     for (const e of events) {
       if (e.t === 'rasgo') { if (e.p === v.lado) { this.hud.flotar(e.res, e.n); if (!this.mirando) play('moneda'); } continue; }
       if (e.t === 'plan') { if (e.p === v.lado && !this.mirando) { this.toast(e.ok ? '¡Meta cumplida! Llegó el premio.' : 'No llegaste a la meta: rendís 10% menos por un minuto.'); play(e.ok ? 'era' : 'error'); } continue; }
+      if (e.t === 'idea') { this.avisoIdea(s, e.p, e.que); continue; }
       if (e.t === 'mejora') { if (e.p === v.lado && !this.mirando && e.id !== 'era') { play('mejora'); this.toast(`Mejora lista: ${RULES.upgrades[e.id as Upgrade].nombre}`); } continue; }
       if (e.t === 'suma' && !this.mirando) {
         // Cambió de bando: se avisa aunque pase fuera de la pantalla.
@@ -447,6 +450,15 @@ export class Partida {
     if (pelea && this.papel !== 'demo' && this.calor.length > 12) musicaDeBatalla();
     // Al mirar dos bots, la música crece con la era más adelantada.
     if (this.papel === 'mira' && s.tick % 100 === 0) ambientar({ tema: s.players[0].civ, era: Math.max(s.players[0].era, s.players[1].era) });
+  }
+
+  /** Alguien está por ganar por su idea, o se la frenaron. */
+  private avisoIdea(s: State, p: number, que: 'cerca' | 'obra' | 'frenada') {
+    const I = IDEAS[s.players[p].civ], C = CIVS[s.players[p].civ].corto, mio = !this.mirando && p === this.vista.lado;
+    if (this.papel === 'demo' || this.papel === 'tutorial') return;
+    if (que === 'cerca') { this.toast(this.mirando ? `${C} está cerca de ganar por su idea` : mio ? `¡Ya casi! Te falta poco para «${I.nombre}»` : `El rival está cerca de ganar: «${I.nombre}». ${I.frena}`); play(mio || this.mirando ? 'mejora' : 'avistado'); }
+    if (que === 'obra') { play(mio || this.mirando ? 'era' : 'peligro'); lema(s.players[p].civ, 1.2); }
+    if (que === 'frenada') { this.toast(this.mirando ? `Derribaron la obra de ${C}` : mio ? `Derribaron tu ${I.obra}. Podés volver a intentarlo en ${IDEAS.espera / 60} minutos` : '¡Le derribaste la obra! Frenaste al rival'); play(mio ? 'pierde' : 'listo'); }
   }
 
   /** Pasos, cascos y ruedas de lo que se mueve en pantalla, y el agua si hay cerca. */

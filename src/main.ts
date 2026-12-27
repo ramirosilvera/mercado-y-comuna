@@ -10,6 +10,7 @@ import { createTutorial } from './tutorial';
 import { h } from './ui/dom';
 import { grafico } from './ui/grafico';
 import { icono, usarArte } from './ui/iconos';
+import { caminos, tablaPuntos } from './ui/tablero';
 import { button, civsScreen, endScreen, menu, nombres, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
 declare global {
@@ -32,8 +33,8 @@ const store = {
   leer(k: string): object { try { return JSON.parse(store.get(k) ?? '{}') as object; } catch { return {}; } },
 };
 const pc = !!window.escritorio || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, speed: 1, escala: 1, barras: false, bordes: !!window.escritorio, ...store.leer(PREFS) };
-const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', ...store.leer(ARMADO) };
+const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, speed: 1, escala: 1, barras: false, calidad: 'automatica', bordes: !!window.escritorio, ...store.leer(PREFS) };
+const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', reglas: 'ideas', ...store.leer(ARMADO) };
 
 const ui = document.getElementById('ui')!;
 let partida: Partida | null = null;
@@ -132,7 +133,7 @@ function armar(mirar: boolean) {
 function empezar(s: Setup) {
   Object.assign(setup, s); store.set(ARMADO, JSON.stringify(setup));
   const seed = s.semilla ? Number(s.semilla) : (Math.random() * 1e9) | 0;
-  const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size });
+  const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size, reglas: s.reglas });
   begin(g, s.mirar ? 'mira' : 'juega');
   if (!s.mirar) { store.del(SAVE); save(); }
 }
@@ -161,9 +162,9 @@ function showPause() {
 
 function showStats() {
   const s = enJuego(); if (!s) return;
-  const p = partida!, antes = p.pausada, n = nombres(s, true), volver = () => { p.pausada = antes; show(null); };
+  const p = partida!, antes = p.pausada, mira = p.papel === 'mira', n = mira ? nombres(s, true) : ['Vos', 'Rival'] as [string, string], volver = () => { p.pausada = antes; show(null); };
   p.pausada = true; play('pantalla');
-  show(h('div', { class: 'pantalla' }, h('div', { class: 'caja fin' }, h('h2', {}, 'Cómo viene la partida'), h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)), h('div', { class: 'fila pie' }, button('Volver', volver, 'principal')))), volver);
+  show(h('div', { class: 'pantalla' }, h('div', { class: 'caja fin' }, h('h2', {}, 'Quién va ganando'), tablaPuntos(s, n), caminos(s, mira), h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)), h('div', { class: 'fila pie' }, button('Volver', volver, 'principal')))), volver);
 }
 
 function finish(s: State) {

@@ -4,14 +4,17 @@ import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, HISTORIA, RESOURCES, RULES, UNITS, 
 import { RASGOS } from '../sim/rasgos';
 import { popUsed } from '../sim/state';
 import type { Player, State } from '../sim/types';
+import { conIdeas, IDEAS, textoIdea } from '../sim/victoria';
 import { h, reloj } from './dom';
 import { grafico } from './grafico';
+import { caminos, tablaPuntos } from './tablero';
 import { costo } from './hud';
 import { emblema, icono, retrato, type Icono } from './iconos';
 
-export interface Options { sonido: boolean; efectos: number; musica: number; speed: number; escala: number; barras: boolean; bordes: boolean }
+import type { Calidad } from '../iso/gl';
+export interface Options { sonido: boolean; efectos: number; musica: number; speed: number; escala: number; barras: boolean; bordes: boolean; calidad: Calidad }
 export type Nivel = NonNullable<Player['bot']>;
-export interface Setup { mirar: boolean; civ: CivId; rival: CivId; nivelA: Nivel; level: Nivel; favorite: Res; favoriteB: Res; kind: MapKind; size: MapSize; semilla: string }
+export interface Setup { mirar: boolean; civ: CivId; rival: CivId; nivelA: Nivel; level: Nivel; favorite: Res; favoriteB: Res; kind: MapKind; size: MapSize; semilla: string; reglas: NonNullable<State['reglas']> }
 
 export const RES_NAME: Record<Res, string> = { comida: 'Comida', materiales: 'Madera', metal: 'Metal', piedra: 'Piedra' };
 export const NIVELES: [Nivel, string][] = [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']];
@@ -28,18 +31,20 @@ export const chapa = (b: BloqueId, plural = false) => h('span', { class: `chapa 
 const dato = (clase: string, titulo: string, texto: string) => h('p', { class: `dato ${clase}` }, h('b', {}, titulo), ' ', texto);
 const medidas = (c: CivId) => h('div', { class: 'medidas' }, ...Object.entries(CIVS[c].medidas).map(([k, n]) => h('div', { title: `${k}: ${n} de 5` }, h('span', {}, k), h('i', { style: `--n:${n}`, role: 'img', 'aria-label': `${n} de 5` }))));
 
+/** Qué tiene que lograr la facción para ganar sin derribar la Sede. */
+const gana = (c: CivId, detalle = false) => h('p', { class: 'dato gana' }, h('b', {}, 'Gana si:'), ` ${textoIdea(c)}`, detalle && ` Entonces se levanta su ${IDEAS[c].obra} y, si aguanta ${IDEAS.cuenta / 60} minutos, gana. Para frenarla: ${IDEAS[c].frena}`);
 const laIdea = (c: CivId) => h('p', { class: 'idea' }, h('b', {}, `Idea de ${CIVS[c].autor}: `), CIVS[c].idea);
 
 /** Lo mínimo para jugar con una facción: se ve al tocar el emblema durante la partida. */
 export function fichaCorta(c: CivId) {
   const C = CIVS[c], b = HISTORIA.bloques[bloqueDe(c)];
-  return h('div', {}, h('div', { class: 'titulo-f' }, emblema(c), h('div', {}, h('b', {}, C.nombre), chapa(bloqueDe(c)))), laIdea(c),
+  return h('div', {}, h('div', { class: 'titulo-f' }, emblema(c), h('div', {}, h('b', {}, C.nombre), chapa(bloqueDe(c)))), laIdea(c), gana(c),
     dato('truco', 'Tu truco:', C.truco), dato('debil', 'Cuidado:', C.debil), dato('', `${b.rasgo}:`, b.regla));
 }
 
 /** Presentación al empezar: quién es quién. Se va sola. */
 export function presentacion(s: State, mirando: boolean) {
-  const lado = (p: number) => { const c = s.players[p].civ, C = CIVS[c]; return h('div', { class: 'contra', style: `--c:${COLOR_CSS[p]}` }, emblema(c, 'gigante', COLOR_CSS[p]), h('div', {}, h('small', {}, mirando ? '' : p ? 'Rival' : 'Vos'), h('h3', {}, C.nombre), chapa(bloqueDe(c)), laIdea(c))); };
+  const lado = (p: number) => { const c = s.players[p].civ, C = CIVS[c]; return h('div', { class: 'contra', style: `--c:${COLOR_CSS[p]}` }, emblema(c, 'gigante', COLOR_CSS[p]), h('div', {}, h('small', {}, mirando ? '' : p ? 'Rival' : 'Vos'), h('h3', {}, C.nombre), chapa(bloqueDe(c)), conIdeas(s) ? gana(c) : laIdea(c))); };
   return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
 }
 
@@ -72,9 +77,9 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
     const bajo = window.innerHeight <= 430, titulo = h('h3', {}, s.mirar ? (p ? 'Segundo bot' : 'Primer bot') : p ? 'Tu rival' : 'Vos');
     const dificultad = bot && choices('Dificultad', NIVELES, p ? s.level : s.nivelA, (v) => { if (p) s.level = v; else s.nivelA = v; });
     return h('div', { class: 'bando-caja', style: `--c:${color}` },
-      bajo ? h('div', { class: 'cabeza-b' }, titulo, dificultad || h('p', {}, C.truco)) : titulo,
+      bajo ? h('div', { class: 'cabeza-b' }, titulo, dificultad || (s.reglas === 'ideas' ? gana(civ) : h('p', {}, C.truco))) : titulo,
       h('div', { class: 'cuatro' }, ...BLOQUES.map((b) => h('div', { class: 'col-bloque' }, chapa(b, true), ...CIV_IDS.filter((c) => bloqueDe(c) === b).map(tarjeta)))),
-      h('div', { class: 'resumen' }, laIdea(civ), h('p', { class: 'lema' }, `«${C.lema}»`), dato('truco', 'Truco:', C.truco), dato('debil', 'Punto débil:', C.debil)),
+      h('div', { class: 'resumen' }, laIdea(civ), h('p', { class: 'lema' }, `«${C.lema}»`), s.reglas === 'ideas' && gana(civ), dato('truco', 'Truco:', C.truco), dato('debil', 'Punto débil:', C.debil)),
       RASGOS[civ].especialidad && choices('Qué recurso rinde más', RESOURCES.map((r) => [r, RES_NAME[r]] as [Res, string]), p ? s.favoriteB : s.favorite, (v) => { if (p) s.favoriteB = v; else s.favorite = v; }),
       !bajo && dificultad);
   };
@@ -92,6 +97,7 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
         choices('Mapa', Object.entries(RULES.kinds) as [MapKind, string][], s.kind, (v) => { s.kind = v; }),
         h('div', { class: 'dos' }, choices('Tamaño', (['chico', 'grande'] as MapSize[]).map((k) => [k, RULES.maps[k].nombre] as [MapSize, string]), s.size, (v) => { s.size = v; }),
           h('div', { class: 'grupo' }, h('span', {}, 'Número de mapa'), semilla))),
+      choices('Cómo se gana', [['ideas', 'Con las ideas o por conquista'], ['conquista', 'Solo por conquista']], s.reglas, (v) => { s.reglas = v; }),
       h('div', { class: 'fila pie' }, button('Volver', back), bajo && modos(), button(s.mirar ? 'Mirar la partida' : 'Empezar', () => start(s), 'principal'))));
     root.firstElementChild!.scrollTop = scroll;
   };
@@ -112,6 +118,9 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia', alV
     h('div', { class: 'dos bloques' }, ...BLOQUES.map((b) => { const B = HISTORIA.bloques[b]; return h('div', { class: `bloque ${b}` }, h('h3', {}, B.nombre), chapa(b, true), h('p', {}, h('b', {}, B.idea), ' ', B.detalle), dato('truco', `${B.rasgo}.`, B.regla)); })),
     h('h2', {}, 'En qué se diferencian'),
     h('div', { class: 'cuadro' }, ...CIV_IDS.map((c) => h('button', { class: 'comparar', style: `--c:${CIVS[c].color}`, onclick: () => render(c) }, emblema(c), h('b', {}, CIVS[c].nombre), chapa(bloqueDe(c)), h('em', {}, `${CIVS[c].estilo} · ${CIVS[c].autor}`), medidas(c), h('small', {}, CIVS[c].truco)))),
+    h('h2', {}, 'Cómo se gana'),
+    h('p', { class: 'relato' }, 'Hay dos caminos. Uno es el de siempre: destruir la Sede rival. El otro es ganar con tu idea: el Mercado, acumulando; la Comuna, organizando. Al llegar al 100% se levanta una obra que todos ven, y si aguanta tres minutos en pie, ganaste.'),
+    h('div', { class: 'dos' }, ...BLOQUES.map((b) => h('div', { class: `bloque ${b}` }, h('h3', {}, b === 'mercado' ? 'El Mercado acumula' : 'La Comuna organiza'), ...CIV_IDS.filter((c) => bloqueDe(c) === b).map((c) => h('p', { class: 'modo' }, emblema(c), h('span', {}, h('b', {}, `${CIVS[c].corto}. `), textoIdea(c))))))),
     h('p', { class: 'nota' }, HISTORIA.cierre),
     h('div', { class: 'pie' }, h('span', { class: 'detalle' }, 'Tocá una facción para conocerla.'), button('Volver', back, 'principal')));
 
@@ -124,7 +133,7 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia', alV
       const n = i + 1;
       return h('div', { class: 'era-col' }, h('h3', {}, `${n}. ${e.nombre}`), e.cost ? costo(e.cost) : h('span', { class: 'costo' }, 'Desde el principio'),
         h('div', { class: 'piezas' },
-          ...(Object.entries(BUILDINGS) as [BuildingType, typeof BUILDINGS[BuildingType]][]).filter(([, d]) => d.era === n && (!d.civ || d.civ === civ)).sort((x, y) => +!!y[1].civ - +!!x[1].civ).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, d.civ ? `Solo de ${c.nombre}. ${d.desc}` : d.desc, !!d.civ)),
+          ...(Object.entries(BUILDINGS) as [BuildingType, typeof BUILDINGS[BuildingType]][]).filter(([t, d]) => t !== 'obrafinal' && d.era === n && (!d.civ || d.civ === civ)).sort((x, y) => +!!y[1].civ - +!!x[1].civ).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, d.civ ? `Solo de ${c.nombre}. ${d.desc}` : d.desc, !!d.civ)),
           ...(Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]).filter(([t, d]) => d.era === n && (!BUILDINGS[d.at].civ || BUILDINGS[d.at].civ === civ)).map(([t, d]) => pieza(foto(t, n), d.nombre, d.cost, `${BUILDINGS[d.at].civ ? `Solo de ${c.nombre}. ` : ''}${d.desc} Vida ${d.hp}, ataque ${d.dmg}.`, !!BUILDINGS[d.at].civ)),
           ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => Math.max(1, d.era - (RASGOS[civ].adelanto ?? 0)) === n).map(([t, d]) => pieza(icono(t as Icono, 'ico grande'), d.nombre, conDescuento(d.cost, RASGOS[civ].mejora), `${d.desc} Se investiga en el ${RASGOS[civ].adelanto ? 'Laboratorio' : 'Taller'}.`))));
     });
@@ -132,7 +141,7 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia', alV
       h('div', { class: 'portada-f', style: `--c:${c.color}` }, emblema(civ, 'gigante'), h('div', {}, h('h2', {}, c.nombre), h('div', { class: 'chapas' }, chapa(bloqueDe(civ)), h('span', { class: 'chapa' }, c.estilo)), laIdea(civ), h('p', { class: 'lema' }, `«${c.lema}»`)), medidas(civ)),
       h('p', { class: 'relato' }, c.historia),
       h('div', { class: 'dos' },
-        h('div', { class: 'ficha', style: `border-color:${c.color}` }, dato('truco', 'Tu truco:', c.truco), dato('debil', 'Punto débil:', c.debil), dato('', `${b.rasgo}:`, b.regla)),
+        h('div', { class: 'ficha', style: `border-color:${c.color}` }, dato('truco', 'Tu truco:', c.truco), dato('debil', 'Punto débil:', c.debil), dato('', `${b.rasgo}:`, b.regla), gana(civ, true)),
         h('div', { class: 'ficha', style: `border-color:${c.color}` }, h('b', {}, 'Cómo se juega'), h('ol', {}, ...c.pasos.map((t) => h('li', {}, t))))),
       h('details', { class: 'nota' }, h('summary', {}, c.base), h('p', {}, c.ficha)),
       h('h3', { class: 'sub-t' }, 'Edificios, tropas y mejoras'),
@@ -150,12 +159,17 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
     return h('label', { class: 'grupo' }, h('span', {}, `${label}: `, out), input);
   };
   const llave = (label: string, k: 'barras' | 'bordes' | 'sonido') => { const b = h('button', { class: 'llave', role: 'switch', onclick: () => { o[k] = !o[k]; pinta(); change(); } }); const pinta = () => { b.textContent = `${label}: ${o[k] ? 'sí' : 'no'}`; b.classList.toggle('elegido', o[k]); b.setAttribute('aria-checked', String(o[k])); }; pinta(); return b; };
+  const calidad = h('div', { class: 'grupo' });
+  const pintaCalidad = () => calidad.replaceChildren(h('span', {}, 'Calidad de imagen'), h('div', { class: 'juntos ancho' }, ...([['automatica', 'Automática'], ['nitida', 'Nítida'], ['fluida', 'Fluida']] as [Calidad, string][]).map(([v, t]) =>
+    h('button', { class: v === o.calidad ? 'elegido' : '', 'aria-pressed': String(v === o.calidad), onclick: () => { o.calidad = v; pintaCalidad(); change(); } }, t))));
+  pintaCalidad();
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   return screen(h('h2', {}, 'Opciones'),
     h('div', { class: 'dos' },
       slider('Efectos', 0, 1, 0.1, o.efectos, (v) => { o.efectos = v; }, pct), slider('Música y ambiente', 0, 1, 0.1, o.musica, (v) => { o.musica = v; }, pct),
       slider('Velocidad del juego', 0.5, 2, 0.25, o.speed, (v) => { o.speed = v; }, (v) => `${String(v).replace('.', ',')}×`), slider('Tamaño de la interfaz', pc ? 0.8 : 1, 1.4, 0.1, o.escala, (v) => { o.escala = v; }, pct)),
     h('div', { class: 'fila' }, llave('Sonido', 'sonido'), llave('Barras de vida siempre visibles', 'barras'), pc && llave('Mover la cámara con los bordes', 'bordes')),
+    calidad,
     pc && h('p', { class: 'nota' }, 'Clic izquierdo elige, derecho ordena. Flechas o botón del medio: cámara. Rueda: acercar. Q a B: botones del panel. Ctrl + 1 a 9: armar grupo. Punto: trabajador inactivo. Coma: ejército. H: Sede. M: sonido. Espacio: último aviso. Escape: cancelar o pausa.'),
     button('Volver', back, 'principal'));
 }
@@ -173,12 +187,13 @@ export function statsTable(s: State, n: [string, string]) {
 
 export function endScreen(s: State, mirando: boolean, again: () => void, back: () => void) {
   const won = s.winner === 0, n = nombres(s, mirando), g = n[s.winner ?? 0];
-  const reason = s.endReason === 'rendicion' ? 'Te rendiste.' : s.endReason === 'tiempo' ? 'Se cumplieron los 40 minutos: ganó la Sede con más vida.' : mirando ? 'Destruyó la Sede rival.' : won ? 'Destruiste la Sede rival.' : 'Perdiste la Sede.';
+  const reason = s.endReason === 'rendicion' ? 'Te rendiste.' : s.endReason === 'tiempo' ? conIdeas(s) ? 'Se cumplieron los 40 minutos: ganó quien estaba más cerca de su objetivo.' : 'Se cumplieron los 40 minutos: ganó la Sede con más vida.' : s.endReason === 'idea' ? `Victoria de las ideas: ${IDEAS[s.players[s.winner ?? 0].civ].nombre}. ${IDEAS[s.players[s.winner ?? 0].civ].art === 'el' ? 'El' : 'La'} ${IDEAS[s.players[s.winner ?? 0].civ].obra} quedó en pie.` : mirando ? 'Destruyó la Sede rival.' : won ? 'Destruiste la Sede rival.' : 'Perdiste la Sede.';
   const gano = s.players[s.winner ?? 0].civ;
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja fin' },
     h('h1', {}, emblema(gano, '', COLOR_CSS[s.winner ?? 0]), mirando ? `Ganó: ${g}` : won ? '¡Ganaste!' : 'Perdiste'),
     h('p', { class: 'sub' }, `${reason} Duración: ${reloj(s.tick)}.`),
     h('div', {}, chapa(bloqueDe(gano))), h('p', { class: 'relato' }, CIVS[gano].victoria),
+    tablaPuntos(s, n), caminos(s, mirando),
     h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)),
     h('div', { class: 'fila pie' }, button('Menú', back), button(mirando ? 'Otra vez' : 'Otra partida', again, 'principal'))));
 }

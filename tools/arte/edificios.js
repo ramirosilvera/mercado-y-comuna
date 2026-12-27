@@ -567,6 +567,16 @@ export const EDIFICIOS = {
   m_hegemonia: { n: 1, alto: 1.7, armar: () => monumento('libro') },
   m_vanguardia: { n: 1, alto: 1.7, armar: () => monumento('fuego') },
 
+  // Obra final: el mismo símbolo, enorme, en una plaza con escalinata.
+  o_talleres: { n: 3, alto: 3.6, armar: () => obraFinal('mano') },
+  o_liga: { n: 3, alto: 3.6, armar: () => obraFinal('ancla') },
+  o_comuna: { n: 3, alto: 3.6, armar: () => obraFinal('puño') },
+  o_propiedad: { n: 3, alto: 3.6, armar: () => obraFinal('llave') },
+  o_planificacion: { n: 3, alto: 3.6, armar: () => obraFinal('barras') },
+  o_destruccion: { n: 3, alto: 3.6, armar: () => obraFinal('engranaje') },
+  o_hegemonia: { n: 3, alto: 3.6, armar: () => obraFinal('libro') },
+  o_vanguardia: { n: 3, alto: 3.6, armar: () => obraFinal('fuego') },
+
   // Obras en construcción y ruinas, por tamaño.
   obra1: { n: 1, alto: 1.0, armar: () => obra(1) }, obra2: { n: 2, alto: 1.4, armar: () => obra(2) }, obra3: { n: 3, alto: 1.7, armar: () => obra(3) },
   ruina1: { n: 1, alto: 0.6, armar: () => ruina(1) }, ruina2: { n: 2, alto: 0.8, armar: () => ruina(2) }, ruina3: { n: 3, alto: 0.9, armar: () => ruina(3) },
@@ -612,6 +622,13 @@ function ruina(n) {
 }
 
 /** Pedestal con el paño del bando y el emblema de la facción arriba. De frente a la cámara: el eje x del emblema cruza la pantalla. */
+function obraFinal(k) {
+  reseed(101);
+  const g = grupo(caja(M.piedraOsc(), 2.7, 0.1, 2.7), caja(M.piedra(), 2.35, 0.1, 2.35, 0, 0.1), caja(M.piedraOsc(), 2.0, 0.1, 2.0, 0, 0.2));
+  const m = monumento(k); m.scale.setScalar(2.05); m.position.y = 0.3; g.add(m);
+  for (const [x, z] of [[-1.12, 1.12], [1.12, 1.12], [1.12, -1.12], [-1.12, -1.12]]) g.add(cil(M.piedra(), 0.13, 0.16, 0.75, x, 0.1, z, 14), caja(M.piedraOsc(), 0.34, 0.07, 0.34, x, 0.85, z), bola(metal('#e6b23a'), 0.13, x, 1.02, z));
+  return g;
+}
 function monumento(k) {
   reseed(97);
   const g = grupo(caja(M.piedraOsc(), 0.84, 0.1, 0.84), caja(M.piedra(), 0.62, 0.36, 0.62, 0, 0.1), caja(M.piedraOsc(), 0.72, 0.07, 0.72, 0, 0.46));

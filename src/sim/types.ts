@@ -68,7 +68,11 @@ export interface Player {
   visible: number[];
   seen: Record<string, { type: BuildingType; x: number; y: number; owner: number }>;
   alert: { x: number; y: number; tick: number } | null;
-  stats: { gathered: number; trained: number; lost: number; killed: number; built: number; razed: number; /** sin murallas ni puertas */ obras: number };
+  stats: { gathered: number; trained: number; lost: number; killed: number; built: number; razed: number; /** sin murallas ni puertas */ obras: number;
+    /** Para las victorias por la idea: viajes de caravana, metas cumplidas, unidades sumadas y pasos con un puesto junto al rival. */
+    viajes?: number; metas?: number; sumadas?: number; frente?: number };
+  /** Camino a la victoria de su facción. `falta`: pasos de cuenta final que quedan, o null si no arrancó. */
+  idea?: { falta: number | null; espera: number; terreno: number; cerca: boolean };
 }
 
 export interface State {
@@ -78,7 +82,10 @@ export interface State {
   popMax: number;
   /** Precio de cada recurso en el mercado (1 = normal). */
   market: Record<Res, number>;
-  /** Cada 10 s: población, ejército y recolectado de cada bando. */
+  /** 'conquista': solo se gana por la Sede (también las partidas guardadas viejas). */
+  reglas?: 'ideas' | 'conquista';
+  /** Cada 10 s: población, ejército, recolectado y, con ideas, puntaje de cada bando. */
+  puntaje?: number[][];
   history: number[][];
   seed: number;
   rng: number;
@@ -92,6 +99,6 @@ export interface State {
   players: Player[];
   ents: Entity[];
   winner: number | null;
-  endReason: 'sede' | 'rendicion' | 'tiempo' | null;
+  endReason: 'sede' | 'rendicion' | 'tiempo' | 'idea' | null;
   bots: unknown[];
 }

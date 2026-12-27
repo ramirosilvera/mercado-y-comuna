@@ -5,7 +5,7 @@ import type { Building, Entity, Player, Rect, State, Unit } from './types';
 
 export interface PlayerSetup { civ: CivId; bot: Player['bot']; favorite?: Res }
 
-export interface MapSetup { kind?: MapKind; size?: MapSize }
+export interface MapSetup { kind?: MapKind; size?: MapSize; reglas?: State['reglas'] }
 
 export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: MapSetup = {}): State {
   const { size, pop } = RULES.maps[m.size ?? 'chico'];
@@ -13,7 +13,7 @@ export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: 
   const kind = m.kind ?? 'llanura';
   const map = generateMap(seed, kind);
   const s: State = {
-    version: 2, size, kind, popMax: pop, market: { comida: 1, materiales: 1, metal: 1, piedra: 1 }, history: [], seed, rng: (seed ^ 0x5f3759df) | 0, tick: 0, nextId: 1,
+    version: 2, reglas: m.reglas ?? 'ideas', puntaje: [], size, kind, popMax: pop, market: { comida: 1, materiales: 1, metal: 1, piedra: 1 }, history: [], seed, rng: (seed ^ 0x5f3759df) | 0, tick: 0, nextId: 1,
     ...map,
     players: setups.map((p) => newPlayer(p)),
     ents: [], winner: null, endReason: null, bots: [null, null],
@@ -161,6 +161,7 @@ export function deserialize(text: string): State {
   if (s.version !== 2 || !Array.isArray(s.ents)) throw new Error('Partida guardada incompatible');
   // Partidas guardadas antes de las facciones nuevas.
   for (const p of s.players) { p.plan ??= null; p.castigo ??= 0; p.impulso ??= 0; p.stats.obras ??= p.stats.built; }
+  s.reglas ??= 'conquista'; s.puntaje ??= [];
   useSize(s.size);
   return s;
 }

@@ -10,11 +10,12 @@ import { cpus } from 'node:os';
 import { CIV_IDS, DT, type CivId, type Res } from '../src/sim/data';
 import { createGame, popUsed } from '../src/sim/state';
 import { step } from '../src/sim/step';
+import { avanceIdea, puntos } from '../src/sim/victoria';
 import type { Player } from '../src/sim/types';
 
 type Level = NonNullable<Player['bot']>;
 interface Match { civ: [CivId, CivId]; bot: [Level, Level]; seed: number; key: string; a: number }
-interface Result { key: string; aWon: boolean; min: number; reason: string; winner: number; stuck: boolean }
+interface Result { key: string; aWon: boolean; civ0: string; va?: [number, number]; lider15?: boolean; ganoCiv: string; min: number; reason: string; winner: number; stuck: boolean }
 
 const N = CIV_IDS.length;
 const FAVORITES: Res[] = ['comida', 'materiales', 'metal'];
@@ -23,10 +24,11 @@ function play(m: Match, log = false): Result {
   const s = createGame(m.seed, [
     { civ: m.civ[0], bot: m.bot[0], favorite: FAVORITES[m.seed % 3] },
     { civ: m.civ[1], bot: m.bot[1], favorite: FAVORITES[m.seed % 3] },
-  ]);
-  let stuck = false;
+  ], { reglas: process.env.REGLAS === 'conquista' ? 'conquista' : 'ideas' });
+  let stuck = false, a15 = -1;
   while (s.winner === null) {
     step(s);
+    if (s.tick === 9000) a15 = puntos(s, 0).total >= puntos(s, 1).total ? 0 : 1;
     if (s.tick % 600 === 0) {
       for (const p of [0, 1]) {
         const workers = s.ents.filter((e) => e.owner === p && (e.type === 'trabajador' || (e.kind === 'building' && e.inside.some((u) => u.type === 'trabajador')))).length;
@@ -44,7 +46,7 @@ function play(m: Match, log = false): Result {
       }
     }
   }
-  return { key: m.key, aWon: s.winner === m.a, min: s.tick * DT / 60, reason: s.endReason!, winner: s.winner, stuck };
+  return { key: m.key, civ0: m.civ[0], aWon: s.winner === m.a, min: s.tick * DT / 60, reason: s.endReason!, winner: s.winner, stuck, ganoCiv: m.civ[s.winner], va: [avanceIdea(s, 0), avanceIdea(s, 1)], lider15: a15 < 0 ? undefined : a15 === s.winner };
 }
 
 function matches(mode: string, n: number): Match[] {
@@ -67,7 +69,7 @@ function matches(mode: string, n: number): Match[] {
       for (let k = 0; k < n; k++) {
         const a = k % 2;
         const civ: [CivId, CivId] = a ? [CIV_IDS[j], CIV_IDS[i]] : [CIV_IDS[i], CIV_IDS[j]];
-        out.push({ civ, bot: ['normal', 'normal'], seed: 5000 + (k >> 1), key: `${CIV_IDS[i]}>${CIV_IDS[j]}`, a });
+        out.push({ civ, bot: ['normal', 'normal'], seed: 5000 + Number(process.env.SEMILLA ?? 0) + (k >> 1) + (i * 8 + j) * 100, key: `${CIV_IDS[i]}>${CIV_IDS[j]}`, a });
       }
     }
   }
@@ -110,11 +112,15 @@ async function main() {
         if (x === c) { n++; if (r.aWon) w++; }
         if (y === c) { n++; if (!r.aWon) w++; }
       }
-      console.log(`TOTAL ${c.padEnd(12)} ${pct(w, n)} de ${n}`);
+      const g = results.filter((r) => r.ganoCiv === c), por = (q: string) => g.filter((r) => r.reason === q).length;
+      const va = results.filter((r) => r.key.split('>').includes(c)).map((r) => r.va![r.civ0 === c ? 0 : 1]).sort((q, z) => q - z);
+      console.log(`TOTAL ${c.padEnd(13)} ${pct(w, n).padStart(6)} de ${n} · por su idea ${pct(por('idea'), Math.max(1, g.length)).padStart(6)} · por tiempo ${por('tiempo')} (minuto ${g.filter((r) => r.reason === 'idea').map((r) => r.min).sort((q, z) => q - z).filter((_, i, l) => i === l.length >> 1).map((m) => m.toFixed(0))[0] ?? '-'}) · avance mediano ${pct(va[va.length >> 1] ?? 0, 1)}`);
     }
   }
   const mins = results.map((r) => r.min).sort((a, b) => a - b);
   console.log(`duración: mediana ${mins[mins.length >> 1].toFixed(1)} min, p10 ${mins[Math.floor(mins.length / 10)].toFixed(1)}, máx ${mins[mins.length - 1].toFixed(1)}`);
+  const con15 = results.filter((r) => r.lider15 !== undefined);
+  console.log(`por idea: ${pct(results.filter((r) => r.reason === 'idea').length, results.length)} · quien lideraba el puntaje a los 15 min ganó ${pct(con15.filter((r) => r.lider15).length, Math.max(1, con15.length))} de ${con15.length}`);
   console.log(`por tiempo: ${pct(results.filter((r) => r.reason === 'tiempo').length, results.length)} · gana el lado 0: ${pct(results.filter((r) => r.winner === 0).length, results.length)} · trabadas: ${results.filter((r) => r.stuck).length}`);
   console.log(`(${results.length} partidas en ${((Date.now() - started) / 1000).toFixed(0)} s con ${k} procesos)`);
 }

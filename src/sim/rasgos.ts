@@ -6,6 +6,8 @@ import type { Bot } from './bot';
 import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, METAS, type BuildingType, type CivId, type MetaId, type Res, type UnitType } from './data';
 import { assignTo, workRes } from './civ';
 import { command, whyNotBuild } from './commands';
+import { conIdeas } from './victoria';
+import { idx } from './map';
 import { centerOf, distTo } from './state';
 import type { Building, Player, State, Unit } from './types';
 
@@ -99,7 +101,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
     terreno: true,
     aguante: CIVS.propiedad.aguante,
     recolecta: (s, u, _r, _c, m) => m * (enTerreno(s, u.owner, u.x, u.y) ? 1 + CIVS.propiedad.bonus : 1 - CIVS.propiedad.penalty),
-    bot: { torres: 1, acopio: 5, edificio: (b) => (b.workers.length >= 10 && b.count('registro') < (b.pl.era > 1 ? 2 : 1) ? 'registro' : null) },
+    bot: { torres: 1, acopio: 5, edificio: (b) => (b.workers.length >= 10 && b.count('registro') < (b.pl.era > 1 ? 2 : 1) ? 'registro' : null), jugada: ampliarTerreno },
   },
   destruccion: {
     mejora: 1 - CIVS.destruccion.descuento,
@@ -150,7 +152,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
       const pl = s.players[p], q = pl.plan;
       if (!q) return;
       if (!q.cumplida && avancePlan(pl) >= q.objetivo) {
-        q.cumplida = true;
+        q.cumplida = true; pl.stats.metas = (pl.stats.metas ?? 0) + 1;
         const res = CIVS.planificacion.metas[q.meta].premio as Res, n = premioCon(s, p, q.premio);
         pl.res[res] += n; avisar(p, res, n); aviso(p, true);
       }
@@ -202,18 +204,47 @@ function metaPosible(b: Bot): MetaId {
 
 export const rasgosDe = (s: State, p: number) => RASGOS[s.players[p].civ];
 
-/** El bot planta un puesto cerca de un edificio rival conocido mientras ataca. */
+/** El bot de La Propiedad estira su terreno con depósitos hacia los bordes. */
+function ampliarTerreno(b: Bot) {
+  if (!conIdeas(b.s) || b.m.turn % 6 !== 0 || b.pl.era < 2 || b.m.mode === 'defensa' || b.workers.length < 14) return;
+  if (whyNotBuild(b.s, b.p, 'deposito') || !b.affordKeeping(BUILDINGS.deposito.cost) || b.blds.some((q) => !q.done && q.type === 'deposito')) return;
+  const r = radioTerreno(b.s, b.p), rival = b.s.starts[b.enemyP];
+  let mejor: { x: number; y: number } | null = null, menos = Infinity;
+  for (let i = 0; i < 16; i++) for (const d of [r * 1.6, r * 2.6, r * 3.6]) {
+    const x = Math.round(b.home.x + Math.cos((i * Math.PI) / 8) * d), y = Math.round(b.home.y + Math.sin((i * Math.PI) / 8) * d);
+    if (x < 3 || y < 3 || x > b.s.size - 4 || y > b.s.size - 4 || enTerreno(b.s, b.p, x, y)) continue;
+    const k = d - Math.hypot(x - rival.x, y - rival.y) * 0.5;
+    if (k < menos) { menos = k; mejor = { x, y }; }
+  }
+  if (mejor) b.place('deposito', mejor, 0);
+}
+
+/**
+ * El bot planta puestos: junto a los edificios rivales cuando su tropa ya está ahí para cubrirlo,
+ * y por los costados de la base rival, sin llamar la atención, para ganar por su idea.
+ */
 function plantarPuesto(b: Bot) {
   if (b.m.turn % 4 !== 0 || b.m.mode === 'defensa') return;
   const limit = CIVS.vanguardia.freePosts + b.blds.filter((q) => q.type === 'consejo' && q.done).length;
-  if (b.count('puesto') >= limit || b.m.mode !== 'ataque' || whyNotBuild(b.s, b.p, 'puesto')) return;
-  if (!b.affordKeeping(BUILDINGS.puesto.cost)) return;
-  const targets = Object.values(b.pl.seen).filter((q) => q.type === 'sede' || q.type === 'cuartel' || q.type === 'taller');
-  const free = targets.find((t) => !b.blds.some((q) => q.type === 'puesto' && Math.hypot(q.x - t.x, q.y - t.y) < 10));
-  if (!free) return;
-  const d = Math.hypot(b.home.x - free.x, b.home.y - free.y);
-  // A 7 casillas del blanco: alcanza a frenarlo sin quedar bajo sus disparos.
-  b.place('puesto', { x: Math.round(free.x + ((b.home.x - free.x) / d) * 8), y: Math.round(free.y + ((b.home.y - free.y) / d) * 8) }, 0);
+  if (b.count('puesto') >= limit || whyNotBuild(b.s, b.p, 'puesto') || !b.affordKeeping(BUILDINGS.puesto.cost)) return;
+  const lejos = (x: number, y: number, r: number) => !b.blds.some((q) => q.type === 'puesto' && Math.hypot(q.x - x, q.y - y) < r);
+  if (b.m.mode === 'ataque') {
+    const t = Object.values(b.pl.seen).find((q) => (q.type === 'sede' || q.type === 'cuartel' || q.type === 'taller') && lejos(q.x, q.y, 10)
+      && b.army.filter((u) => Math.hypot(u.x - q.x, u.y - q.y) < 11).length >= 3);
+    if (t) {
+      const d = Math.hypot(b.home.x - t.x, b.home.y - t.y);
+      // A 7 casillas del blanco: alcanza a frenarlo sin quedar bajo sus disparos.
+      b.place('puesto', { x: Math.round(t.x + ((b.home.x - t.x) / d) * 8), y: Math.round(t.y + ((b.home.y - t.y) / d) * 8) }, 0);
+      return;
+    }
+  }
+  if (!conIdeas(b.s) || b.m.turn % 12 !== 0 || b.workers.length < 12) return;
+  const e = b.s.starts[b.enemyP], a = Math.atan2(b.home.y - e.y, b.home.x - e.x);
+  for (let k = 0; k < 6; k++) {
+    const g = a + [0.75, -0.75, 1.05, -1.05, 0.4, -0.4][(k + (b.m.turn / 12)) % 6], x = Math.round(e.x + Math.cos(g) * 17), y = Math.round(e.y + Math.sin(g) * 17);
+    if (x < 3 || y < 3 || x > b.s.size - 4 || y > b.s.size - 4 || !b.pl.explored[idx(x, y)] || !lejos(x, y, 9)) continue;
+    b.place('puesto', { x, y }, 0); return;
+  }
 }
 
 /** Reparte a los trabajadores según las prioridades de la asamblea. */

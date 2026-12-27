@@ -1,0 +1,77 @@
+{
+ "cuenta": 180,
+ "espera": 180,
+ "aviso": 0.75,
+ "talleres": {
+  "nombre": "La riqueza de las naciones",
+  "obra": "Bolsa del Valle",
+  "meta": 13500,
+  "corto": "Riqueza",
+  "que": "Producí {n} recursos en total.",
+  "frena": "Atacá a sus trabajadores.",
+  "art": "la"
+ },
+ "liga": {
+  "nombre": "El mercado mundial",
+  "obra": "Gran Feria",
+  "meta": 58,
+  "corto": "Comercio",
+  "que": "Completá {n} viajes de caravana.",
+  "frena": "Cortale el paso a sus caravanas.",
+  "art": "la"
+ },
+ "propiedad": {
+  "nombre": "El Valle escriturado",
+  "obra": "Gran Escritura",
+  "meta": 46,
+  "corto": "Terreno",
+  "que": "Que tu terreno cubra {n}% del Valle.",
+  "frena": "Derribá sus edificios de los bordes.",
+  "art": "la"
+ },
+ "destruccion": {
+  "nombre": "El último invento",
+  "obra": "Máquina Final",
+  "meta": 21,
+  "corto": "Inventos",
+  "que": "Llegá a la última era, completá las siete mejoras y tené 12 tropas de la era nueva.",
+  "frena": "Destruí su Laboratorio y su Taller.",
+  "art": "la"
+ },
+ "comuna": {
+  "nombre": "La gran asamblea",
+  "obra": "Casa del Pueblo",
+  "meta": 46,
+  "corto": "Asamblea",
+  "que": "Reuní {n} personas, sin nadie parado.",
+  "frena": "Bajale la población.",
+  "art": "la"
+ },
+ "vanguardia": {
+  "nombre": "En todas partes",
+  "obra": "Llama Eterna",
+  "meta": 1260,
+  "corto": "Revolución",
+  "que": "Sostené puestos cerca de edificios rivales: {m} minutos en total, y cada puesto suma los suyos (hasta tres a la vez).",
+  "frena": "Derribá sus puestos.",
+  "art": "la"
+ },
+ "planificacion": {
+  "nombre": "El plan cumplido",
+  "obra": "Palacio del Plan",
+  "meta": 5,
+  "corto": "Plan",
+  "que": "Cumplí {n} metas.",
+  "frena": "Atacalo para que no llegue a la meta en curso.",
+  "art": "el"
+ },
+ "hegemonia": {
+  "nombre": "El sentido común",
+  "obra": "Biblioteca del Valle",
+  "meta": 12,
+  "corto": "Ideas",
+  "que": "Sumá {n} unidades rivales a tu bando.",
+  "frena": "Cazá a sus Maestros.",
+  "art": "la"
+ }
+}

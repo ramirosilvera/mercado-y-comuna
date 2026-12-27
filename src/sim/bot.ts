@@ -9,6 +9,7 @@ import { BUILDINGS, DT, investiga, isApoyo, RESOURCES, RULES, SIZE, UNITS, type 
 import { FREE, idx, inMap } from './map';
 import { rasgosDe } from './rasgos';
 import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf } from './state';
+import { avanceIdea, conIdeas, obraFinal } from './victoria';
 import type { Building, Entity, State, Unit } from './types';
 
 export interface Memory {
@@ -39,6 +40,8 @@ export function botStep(s: State, p: number) {
 export class Bot {
   pl; cfg; m: Memory; enemyP: number;
   own: Entity[]; workers: Unit[]; army: Unit[]; blds: Building[];
+  /** Obras finales en pie: la propia hay que cuidarla; la rival, derribarla. */
+  obra: Building | undefined; blanco: Building | undefined;
   sede: Building | undefined; home: { x: number; y: number };
 
   constructor(readonly s: State, readonly p: number) {
@@ -54,6 +57,7 @@ export class Bot {
     this.blds = this.own.filter((e): e is Building => e.kind === 'building');
     this.sede = this.blds.find((b) => b.type === 'sede');
     this.home = s.starts[p];
+    if (conIdeas(s)) { this.obra = obraFinal(s, p); this.blanco = obraFinal(s, this.enemyP); }
   }
 
   decide() {
@@ -390,7 +394,7 @@ export class Bot {
 
     if (m.mode === 'ataque') {
       const attackers = this.army.filter((u) => m.attackers.includes(u.id));
-      if (this.strength(attackers) < m.launched * 0.3) {
+      if (this.strength(attackers) < m.launched * 0.3 && !(this.blanco && attackers.length)) {
         m.mode = 'retirada';
         if (attackers.length) command(s, p, { t: 'move', ids: attackers.map((u) => u.id), x: this.home.x, y: this.home.y + 3 });
         m.attackers = []; m.raiders = [];
@@ -411,7 +415,9 @@ export class Bot {
     const wave = Math.min(26, this.cfg.wave + m.waves * this.cfg.waveGrow);
     const full = popUsed(s, p) >= popCap(s, p) - 2 && popCap(s, p) >= this.s.popMax;
     const late = s.tick * DT > 25 * 60;
-    if (s.tick * DT >= this.cfg.firstAttackMin * 60 && (pop >= wave || (full && pop > 0) || (late && pop >= 6))) {
+    // Con la obra propia en pie se cuida; con la del rival, se va con lo que haya.
+    if (this.obra && !this.blanco && !full) return;
+    if (s.tick * DT >= this.cfg.firstAttackMin * 60 && ((this.blanco && pop >= 5) || pop >= wave || (full && pop > 0) || (late && pop >= 6))) {
       m.mode = 'ataque';
       m.waves++;
       let group = [...this.army];
@@ -439,9 +445,9 @@ export class Bot {
     const { s, p, m } = this;
     const e = s.starts[this.enemyP];
     const known = Object.values(this.pl.seen);
-    const sede = known.find((b) => b.type === 'sede');
+    const sede = this.blanco ?? known.find((b) => b.type === 'sede');
     const dest = sede ? { x: sede.x + 1.5, y: sede.y + 1.5 } : { x: e.x + 0.5, y: e.y + 0.5 };
-    const enemySede = seen.find((x) => x.kind === 'building' && x.type === 'sede');
+    const enemySede = seen.find((x) => x.kind === 'building' && (this.blanco ? x.id === this.blanco.id : x.type === 'sede'));
     const attackers = this.army.filter((u) => m.attackers.includes(u.id));
     const moving: number[] = [];
     for (const u of attackers) {

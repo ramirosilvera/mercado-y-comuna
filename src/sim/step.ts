@@ -5,6 +5,7 @@ import { botStep } from './bot';
 import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
 import { rasgosDe } from './rasgos';
+import { conIdeas, pasoIdeas, puntos, ventajaTiempo } from './victoria';
 import { findPath, inRect } from './path';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog,
@@ -30,6 +31,8 @@ export type SimEvent =
   /** Un Maestro hablando; `suma`: la unidad cambió de bando y ahora es de `p`. */
   | { t: 'habla'; x: number; y: number; id: number }
   | { t: 'suma'; x: number; y: number; p: number; id: number }
+  /** Camino a la victoria de `p`: falta poco, levantó la obra final o se la frenaron. */
+  | { t: 'idea'; p: number; que: 'cerca' | 'obra' | 'frenada' }
   /** Terminó una mejora o una era. */
   | { t: 'mejora'; p: number; id: string };
 export const events: SimEvent[] = [];
@@ -73,6 +76,7 @@ export function step(s: State) {
     s.history.push([0, 1].flatMap((p) => [popUsed(s, p),
       Math.round(s.ents.reduce((n, e) => n + (e.kind === 'unit' && e.owner === p && isTroop(e.type) ? UNITS[e.type].pop : 0), 0)),
       Math.round(s.players[p].stats.gathered)]));
+    (s.puntaje ??= []).push([0, 1].map((p) => puntos(s, p).total));
   }
   checkEnd(s);
 }
@@ -313,6 +317,7 @@ function convencer(s: State, u: Unit, o: Extract<Unit['order'], { t: 'convence' 
 function sumar(s: State, t: Unit, p: number) {
   s.players[t.owner].stats.lost++;
   s.players[p].stats.killed++;
+  s.players[p].stats.sumadas = (s.players[p].stats.sumadas ?? 0) + 1;
   t.owner = p;
   delete t.duda; delete t.dudaEn; delete t.vieja;
   setOrder(t, { t: 'idle' });
@@ -456,6 +461,7 @@ function trade(s: State, u: Unit, o: Extract<Unit['order'], { t: 'trade' }>) {
       const gain = Math.hypot(f.x - c.x, f.y - c.y) * CIVS.liga.caravanPerTile;
       pl.res[wanted] += gain;
       pl.stats.gathered += gain;
+      pl.stats.viajes = (pl.stats.viajes ?? 0) + 1;
     }
     o.leg = o.leg === 0 ? 1 : 0;
     u.path = []; u.needPath = true; u.retries = 0;
@@ -720,15 +726,23 @@ export function score(s: State, p: number): number {
 }
 
 function checkEnd(s: State) {
-  if (s.winner !== null) return;
-  const sede = [0, 1].map((p) => s.ents.find((e) => e.kind === 'building' && e.owner === p && e.type === 'sede'));
-  const byScore = () => (score(s, 0) >= score(s, 1) ? 0 : 1);
-  if (!sede[0] || !sede[1]) {
-    s.winner = sede[0] ? 0 : sede[1] ? 1 : byScore();
+  const alive = [0, 1].map((p) => s.ents.some((e) => e.owner === p && e.type === 'sede'));
+  if (!alive[0] || !alive[1]) {
+    s.winner = alive[0] ? 0 : alive[1] ? 1 : score(s, 0) >= score(s, 1) ? 0 : 1;
     s.endReason = 'sede';
-  } else if (s.tick * DT >= RULES.limitMin * 60) {
-    const a = sede[0].hp, b = sede[1].hp;
-    s.winner = a > b ? 0 : b > a ? 1 : byScore();
+    return;
+  }
+  if (conIdeas(s)) {
+    const w = pasoIdeas(s, (p, que) => events.push({ t: 'idea', p, que }));
+    if (w !== null) { s.winner = w; s.endReason = 'idea'; return; }
+  }
+  if (s.tick * DT >= RULES.limitMin * 60) {
+    if (conIdeas(s)) s.winner = ventajaTiempo(s);
+    else {
+      const hp = [0, 1].map((p) => s.ents.find((e) => e.owner === p && e.type === 'sede')!.hp);
+      const r = hp[0] !== hp[1] ? hp : [score(s, 0), score(s, 1)];
+      s.winner = r[0] >= r[1] ? 0 : 1;
+    }
     s.endReason = 'tiempo';
   }
 }

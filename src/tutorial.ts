@@ -38,5 +38,5 @@ export const STEPS: Step[] = [
     },
     done: (s) => s.players[0].stats.killed > marks },
   { text: 'Con los trabajadores elegidos, tocá Construir, después Muralla, y arrastrá sobre el mapa para trazarla.', pc: 'Con trabajadores elegidos, hacé clic en Construir, después en Muralla, y arrastrá sobre el mapa para trazarla.', done: (s) => mine(s, 'muralla').length >= 3 },
-  { text: '¡Listo! El Lancero le gana al Jinete, el Jinete al Tirador y el Tirador a la infantería. El Ariete tira abajo edificios. Para ganar, destruí la Sede rival.', done: () => false },
+  { text: '¡Listo! El Lancero le gana al Jinete, el Jinete al Tirador y el Tirador a la infantería. El Ariete tira abajo edificios. Se gana destruyendo la Sede rival o cumpliendo la idea de tu facción: tocá el tablero de arriba a la derecha para ver cómo vas.', done: () => false },
 ];

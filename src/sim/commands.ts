@@ -130,6 +130,7 @@ export function whyNotBuild(s: State, p: number, type: BuildingType): string | n
   const pl = s.players[p];
   const def = BUILDINGS[type];
   if (type === 'sede') return 'No se puede construir otra Sede';
+  if (type === 'obrafinal') return 'Se levanta sola al cumplir tu objetivo';
   if (def.civ && def.civ !== pl.civ) return 'Es de otra civilización';
   if (def.era > pl.era) return `Necesita la era ${RULES.eras[def.era - 1].nombre}`;
   const { tope } = rasgosDe(s, p);

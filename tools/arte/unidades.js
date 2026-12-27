@@ -288,7 +288,7 @@ export const UNIDADES = {
       l.position.set(0.03, -0.02, 0); l.rotation.z = -1.35; J.manoI.add(l);
     },
   }) },
-  explorador: { montado: true, lado: 350, radio: 1.5, anims: { ...montado, quieto: [4, conLanza(montado.quieto[1], () => 0.05)], caminar: [8, conLanza(montado.caminar[1], () => -0.3)], atacar: [8, conLanza(montado.atacar[1], (t) => clave(t, [[0, -0.6], [0.38, -1.0], [0.58, -1.9], [1, -0.6]]))], morir: [6, conLanza(montado.morir[1], () => -0.8)] }, armar: () => { const J = persona({
+  explorador: { montado: true, lado: 384, radio: 1.5, anims: { ...montado, quieto: [4, conLanza(montado.quieto[1], () => 0.05)], caminar: [8, conLanza(montado.caminar[1], () => -0.3)], atacar: [8, conLanza(montado.atacar[1], (t) => clave(t, [[0, -0.6], [0.38, -1.0], [0.58, -1.9], [1, -0.6]]))], morir: [6, conLanza(montado.morir[1], () => -0.8)] }, armar: () => { const J = persona({
     tunica: mat('tela', '#7a5a3a', 3, 0.7), manga: equipo(0.62), pantalon: liso('#4c4030'),
     gorro: (c) => c.add(cabelloG(), bola(equipo(0.6), 0.096, -0.02, 0.125, 0, 1.05, 0.8, 1), barra(liso('#efe8d6'), [-0.05, 0.17, 0.05], [-0.2, 0.27, 0.07], 0.012, 0.022)),
     extra: (K) => { K.lanza = grupo(lanza(1.2), poli_(equipo(0.8), [[0, 0.72, 0], [-0.26, 0.67, 0.02], [-0.26, 0.62, 0.02], [0, 0.56, 0]], 1)); K.manoD.add(K.lanza); K.torso.add(caja(liso(CUERO), 0.09, 0.1, 0.05, -0.08, -0.02, 0.13)); },
