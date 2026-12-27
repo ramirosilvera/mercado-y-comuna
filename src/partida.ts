@@ -1,14 +1,15 @@
 /** Una partida en pantalla: cámara, selección, órdenes, ritmo del juego y modo espectador. */
-import { pregon, ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, voz } from './audio/audio';
+import { conVoz, decir, hayVoz, nuevosTurnos, ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, voz } from './audio/audio';
 import type { Momento } from './audio/orquesta';
 import { bindInput, type Caja } from './input/input';
 import type { Arte } from './iso/arte';
 import { Escena, type Vista } from './iso/escena';
 import type { RGB } from './iso/gl';
+import { bureaucracy, RASGOS } from './sim/rasgos';
 import { command, resOfTile, wallLine, type Command, type Formation } from './sim/commands';
-import { BUILDINGS, CIVS, DT, entrena, isTroop, RULES, SIZE, UNITS, type BuildingType, type Upgrade, aCaballo, ESCALONES } from './sim/data';
-import { idx, inMap, WATER } from './sim/map';
-import { canPlace, centerOf, entityVisible, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
+import { BUILDINGS, CIVS, DT, entrena, isTroop, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade, aCaballo, ESCALONES } from './sim/data';
+import { idx, inMap, WATER, WOOD } from './sim/map';
+import { canPlace, centerOf, entityVisible, isTired, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
 import { events, step } from './sim/step';
 import type { Building, Entity, State, Unit } from './sim/types';
 import { porRecuadro } from './seleccion';
@@ -16,7 +17,7 @@ import { IDEAS, puntos } from './sim/victoria';
 import { emblema, icono, usarFacciones } from './ui/iconos';
 import { STEPS } from './tutorial';
 import { h } from './ui/dom';
-import { abre, Hud, type Mode } from './ui/hud';
+import { abre, Hud, type Mode, type Tono } from './ui/hud';
 import { button, type Options } from './ui/screens';
 import { BAJA, SUBE } from './iso/camara';
 
@@ -37,6 +38,7 @@ export interface Avisos { pausa(): void; fin(s: State): void; estadisticas(): vo
 export type Papel = 'juega' | 'mira' | 'tutorial' | 'demo';
 
 /** Como lo dice el pregonero: «la era de los Gremios», «de la Industria». */
+const NOMBRE_RES: Record<Res, string> = { comida: 'comida', materiales: 'madera', metal: 'metal', piedra: 'piedra' };
 const articulo = (era: number) => ['de la Aldea', 'de los Gremios', 'de la Industria', 'de las Máquinas'][era - 1];
 
 export class Partida {
@@ -54,7 +56,9 @@ export class Partida {
   private velocidad = 1; private sigue = true; private foco = { x: 0, y: 0, hasta: 0 };
   private calor: { x: number; y: number; t: number; p: number }[] = [];
   private tut: { i: number; panned: number; dichos: number } | null = null;
-  private avisado = { lleno: false, peligro: -999, visto: false, eraRival: 1, tiempo: false };
+  private avisado = this.sinAvisar();
+  /** Los mensajes de la partida, para releerlos en la pausa. */
+  mensajes: { tick: number; texto: string; tipo: Tono; donde?: { x: number; y: number } }[] = [];
   private visto = { units: new Set<number>(), era: 1, alert: -999 };
   private teclas = new Set<string>(); private mouse = { x: -1, y: -1, en: false };
   private toastT = 0; private toastBox = h('div', { class: 'brindis oculto', role: 'status' }); private tutBox = h('div', { class: 'tutorial oculto' });
@@ -71,7 +75,7 @@ export class Partida {
       state: () => this.state!, lado: () => (this.papel === 'mira' || this.papel === 'demo' ? -1 : 0), selection: () => this.vista.selection, mode: () => this.mode,
       setMode: (m) => this.modo(m), order: (c) => this.ordenar(c), startPlacing: (t) => this.ubicar(t), confirmPlacing: () => this.confirmar(false), tramos: () => this.vista.ghost?.cells?.filter((c) => c.ok).length ?? 0,
       idleWorker: () => this.inactivo(), army: () => this.elegirDonde((u) => isTroop(u.type), true), base: () => this.base(), pause: () => avisos.pausa(),
-      select: (ids) => this.elegir(ids), focus: (x, y) => this.enfocar(x, y), toast: (t) => this.toast(t),
+      select: (ids) => this.elegir(ids), focus: (x, y) => this.enfocar(x, y), toast: (t) => this.toast(t), negar: (m, c) => this.negar(m, c),
       formacion: 'cuadro' as Formation, grupos: new Map(), grupo: (n, a) => this.grupo(n, a), ultimoAviso: () => this.irAlAviso(), mirando: () => this.mirando, mirar: (x, y) => { this.sigue = false; this.enfocar(x, y); },
       espectador: {
         velocidad: () => yo.velocidad, cambiar: (d) => { yo.velocidad = VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, VELOCIDADES.indexOf(yo.velocidad) + d))]; },
@@ -98,15 +102,32 @@ export class Partida {
     if (papel === 'demo') { this.vista.tw = Math.max(76, Math.min(130, window.innerHeight / 5)); this.vista.lado = -1; }
     this.visto = { units: new Set(s.ents.map((e) => e.id)), era: s.players[0].era, alert: -999 };
     // Al retomar una partida no se repiten los avisos ya pasados.
-    this.avisado = { lleno: false, peligro: -999, visto: s.tick > 20, eraRival: s.players[1].era, tiempo: s.tick >= 35 * 60 / DT };
+    this.avisado = { ...this.sinAvisar(), visto: s.tick > 20, eraRival: s.players[1].era, tiempo: s.tick >= 35 * 60 / DT };
+    this.mensajes = []; nuevosTurnos();
     this.toastBox.classList.add('oculto'); this.tutBox.classList.add('oculto');
-    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.barraEra, this.tutBox); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
+    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.hud.pila.append(this.barraEra); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
     if (this.tut) this.mostrarPaso();
   }
-  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); }
+  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); }
+  private sinAvisar() { return { lleno: false, peligro: -999, visto: false, eraRival: 1, tiempo: false, minuto: false, quietos: 0, ocio: -999, cansados: false, burocracia: false }; }
 
   toast(t: string) { this.toastBox.textContent = t; this.toastBox.classList.remove('oculto'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastBox.classList.add('oculto'), 2600); }
+
+  /** Un aviso: queda en el registro y, si hay frase, lo dice el pregonero. Con lugar, tocarlo lleva la cámara. */
+  avisar(grupo: string | null, texto: string, tipo: Tono = 'info', donde?: { x: number; y: number }, en = 0) {
+    if (grupo) decir(grupo, 'aviso', en);
+    this.hud.anotar(texto, tipo, donde); this.mensajes.push({ tick: this.state!.tick, texto, tipo, donde }); if (this.mensajes.length > 60) this.mensajes.shift();
+  }
+  /** La unidad dice algo, con su subtítulo. Devuelve si habló. */
+  private habla(grupo: string, nivel: 'unidad' | 'fondo' = 'unidad') { const t = decir(grupo, nivel); if (t) this.hud.decir(t); return !!t && hayVoz(); }
+  /** Algo que no se puede: el motivo y, si faltan recursos, cuál. */
+  private negar(motivo: string, cost?: Cost) {
+    play('error'); const pl = this.state!.players[0], r = cost && motivo === 'No alcanzan los recursos' ? RESOURCES.find((x) => pl.res[x] < (cost[x] ?? 0)) : undefined;
+    if (r) { decir(`falta-${r}`); return this.toast(`Falta ${NOMBRE_RES[r]}: tenés ${Math.floor(pl.res[r])} de ${cost![r]}`); }
+    if (motivo.startsWith('Falta población')) decir('lleno');
+    this.toast(motivo);
+  }
 
   // ---------- cámara ----------
   enfocar(x: number, y: number) { this.vista.x = Math.max(1, Math.min(SIZE - 1, x)); this.vista.y = Math.max(1, Math.min(SIZE - 1, y)); }
@@ -171,9 +192,11 @@ export class Partida {
   }
   /** Cada acción suena a lo que es. */
   private sonidoDe(c: Command) {
+    const quien = 'ids' in c && c.ids ? this.vocero(c.ids) : '';
     switch (c.t) {
-      case 'gather': play(`juntar-${c.ids.length ? resOfTile(this.state!.tiles[idx(c.x, c.y)]) : 'comida'}` as 'juntar-comida'); return;
-      case 'attack': play('ataque'); return;
+      case 'gather': { const r = resOfTile(this.state!.tiles[idx(c.x, c.y)]) ?? 'comida', p = this.habla(`trabajador-${NOMBRE_RES[r]}`); conVoz(() => play(`juntar-${r}`), p); return; }
+      case 'attack': { const p = this.habla(`${quien}-ataca`); conVoz(() => play(UNITS[quien as UnitType]?.convence ? 'orden' : 'ataque'), p); return; }
+      case 'heal': { const p = this.habla('sanitario-cura'); voz('sanitario', true, p); return; }
       case 'train': play('fila'); return;
       case 'upgrade': play('investiga'); return;
       case 'age': play('subirEra'); return;
@@ -186,11 +209,10 @@ export class Partida {
       case 'rotate': play('silbato'); return;
       case 'priority': play('asamblea'); return;
       case 'plan': play('meta'); return;
-      case 'work': play('obra'); return;
+      case 'work': { const b = this.state!.ents.find((e) => e.id === c.target); this.habla(b?.kind === 'building' && b.done ? (b.hp < BUILDINGS[b.type].hp ? 'trabajador-repara' : 'trabajador-granja') : 'trabajador-obra'); play('obra'); return; }
       case 'stop': play('orden'); return;
     }
-    const va = 'ids' in c ? this.vocero(c.ids) : '';
-    if (va) voz(va, true); else play('orden');
+    if (quien) voz(quien, true, this.habla(`${quien}-va`)); else play('orden');
   }
   /** De un grupo contesta el tipo que más hay. */
   private vocero(ids: number[]) {
@@ -200,8 +222,11 @@ export class Partida {
   }
   /** Suena lo que se acaba de elegir. */
   private presentarse() {
-    const v = this.vocero([...this.vista.selection]); if (v) return voz(v, false);
-    const b = this.state!.ents.find((e) => this.vista.selection.has(e.id)); if (b?.kind === 'building' && b.done) edificioSuena(b.type); else play('toque');
+    const v = this.vocero([...this.vista.selection]); if (v) return voz(v, false, !this.mirando && this.habla(`${v}-elige`));
+    const b = this.state!.ents.find((e) => this.vista.selection.has(e.id)); if (b?.kind !== 'building') return play('toque');
+    // En obra se oye el martillo; dañado, cruje.
+    if (!b.done) return eventoSonoro('obra', 1, 0);
+    edificioSuena(b.type); if (b.hp < BUILDINGS[b.type].hp * 0.5) eventoSonoro('golpeEdificio', 0.7, 0);
   }
   private marcar(x: number, y: number, color: RGB) { this.vista.marker = { x, y, color, t: performance.now() }; }
 
@@ -251,7 +276,7 @@ export class Partida {
     const g = this.vista.ghost, s = this.state; if (!g || !s) return;
     if (!g.ok) { play('error'); return this.toast('Ahí no entra'); }
     if (!command(s, 0, { t: 'build', ids: this.trabajadores(), type: g.type, x: g.x, y: g.y })) { play('error'); return this.toast('No se pudo construir'); }
-    play('obra'); if (!otra) this.modo({ t: 'normal' }); else g.ok = false;
+    play('obra'); this.habla('trabajador-obra'); if (!otra) this.modo({ t: 'normal' }); else g.ok = false;
   }
 
   // ---------- toques y clics ----------
@@ -456,14 +481,14 @@ export class Partida {
     const v = this.vista, pl = v.lado < 0 ? null : s.players[v.lado]; let pelea = 0;
     for (const e of events) {
       if (e.t === 'rasgo') { if (e.p === v.lado) { this.hud.flotar(e.res, e.n); if (!this.mirando) play('moneda'); } continue; }
-      if (e.t === 'plan') { if (e.p === v.lado && !this.mirando) { this.toast(e.ok ? '¡Meta cumplida! Llegó el premio.' : 'No llegaste a la meta: rendís 10% menos por un minuto.'); play(e.ok ? 'era' : 'error'); } continue; }
+      if (e.t === 'plan') { if (e.p === v.lado && !this.mirando) { this.avisar(e.ok ? 'meta-si' : 'meta-no', e.ok ? '¡Meta cumplida! Llegó el premio.' : 'No llegaste a la meta: rendís 10% menos por un minuto.', e.ok ? 'bien' : 'peligro', undefined, 0.6); play(e.ok ? 'era' : 'error'); } continue; }
       if (e.t === 'idea') { this.avisoIdea(s, e.p, e.que); continue; }
       if (e.t === 'mejora' && e.id === 'era' && this.mirando && this.papel !== 'demo') this.avisarEra(s, e.p);
-      if (e.t === 'mejora') { if (e.p === v.lado && !this.mirando && e.id !== 'era') { play('mejora'); this.toast(ESCALONES.includes(e.id as Upgrade) ? `Tu tropa cambió de equipo: ${Object.values(RULES.tropa.nombres).map((l) => l[ESCALONES.indexOf(e.id as Upgrade) + 1]).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : `Mejora lista: ${RULES.upgrades[e.id as Upgrade].nombre}`); } continue; }
+      if (e.t === 'mejora') { if (e.p === v.lado && !this.mirando && e.id !== 'era') { play('mejora'); this.avisar(`mejora-${e.id}`, ESCALONES.includes(e.id as Upgrade) ? `Tu tropa cambió de equipo: ${Object.values(RULES.tropa.nombres).map((l) => l[ESCALONES.indexOf(e.id as Upgrade) + 1]).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : `Mejora lista: ${RULES.upgrades[e.id as Upgrade].nombre}`, 'bien', undefined, 0.5); } continue; }
       if (e.t === 'suma' && !this.mirando) {
         // Cambió de bando: se avisa aunque pase fuera de la pantalla.
-        if (e.p === v.lado) { this.visto.units.add(e.id); this.toast('¡Se sumó a tu bando!'); if (!this.enPantalla(e.x, e.y)) play('suma'); }
-        else { this.vista.selection.delete(e.id); this.toast('Un Maestro rival convenció a una de tus unidades'); play('pierde'); continue; }
+        if (e.p === v.lado) { this.visto.units.add(e.id); this.avisar('suma', '¡Se sumó a tu bando!', 'bien', e); if (!this.enPantalla(e.x, e.y)) play('suma'); }
+        else { this.vista.selection.delete(e.id); this.avisar('resta', 'Un Maestro rival convenció a una de tus unidades', 'peligro', e); play('pierde'); continue; }
       }
       const q = e.t === 'cae' ? centerOf(e.e) : e.t === 'tiro' ? { x: e.x0, y: e.y0 } : e;
       if (e.t === 'golpe' || e.t === 'tiro' || e.t === 'cae') { this.calor.push({ x: q.x, y: q.y, t: s.tick, p: e.t === 'cae' ? 4 : 1 }); pelea++; }
@@ -494,9 +519,9 @@ export class Partida {
   private avisoIdea(s: State, p: number, que: 'cerca' | 'obra' | 'frenada') {
     const I = IDEAS[s.players[p].civ], C = CIVS[s.players[p].civ].corto, mio = !this.mirando && p === this.vista.lado;
     if (this.papel === 'demo' || this.papel === 'tutorial') return;
-    if (que === 'cerca') { this.toast(this.mirando ? `${C} está cerca de ganar por su idea` : mio ? `¡Ya casi! Te falta poco para «${I.nombre}»` : `El rival está cerca de ganar: «${I.nombre}». ${I.frena}`); play(mio || this.mirando ? 'mejora' : 'avistado'); }
-    if (que === 'obra') { play(mio || this.mirando ? 'era' : 'peligro'); lema(s.players[p].civ, 1.2); }
-    if (que === 'frenada') { this.toast(this.mirando ? `Derribaron la obra de ${C}` : mio ? `Derribaron tu ${I.obra}. Podés volver a intentarlo en ${IDEAS.espera / 60} minutos` : '¡Le derribaste la obra! Frenaste al rival'); play(mio ? 'pierde' : 'listo'); }
+    if (que === 'cerca') { this.avisar(this.mirando ? null : mio ? 'cerca' : 'cerca-rival', this.mirando ? `${C} está cerca de ganar por su idea` : mio ? `¡Ya casi! Te falta poco para «${I.nombre}»` : `El rival está cerca de ganar: «${I.nombre}». ${I.frena}`, mio ? 'bien' : 'peligro', undefined, 0.6); play(mio || this.mirando ? 'mejora' : 'avistado'); }
+    if (que === 'obra') { const o = s.ents.find((e) => e.owner === p && e.type === 'obrafinal'); this.avisado.minuto = false; this.avisar(this.mirando ? null : mio ? 'obra-mia' : 'obra-rival', this.mirando ? `${C} levantó ${I.art} ${I.obra}` : mio ? `Levantaste ${I.art} ${I.obra}: defendela` : `El rival levantó ${I.art} ${I.obra}: derribala`, mio ? 'bien' : 'peligro', o && centerOf(o), 1); play(mio || this.mirando ? 'era' : 'peligro'); lema(s.players[p].civ, 1.2); }
+    if (que === 'frenada') { this.avisar(this.mirando ? null : mio ? 'frenada-mia' : 'frenada-rival', this.mirando ? `Derribaron la obra de ${C}` : mio ? `Derribaron tu ${I.obra}. Podés volver a intentarlo en ${IDEAS.espera / 60} minutos` : '¡Le derribaste la obra! Frenaste al rival', mio ? 'peligro' : 'bien', undefined, 0.5); play(mio ? 'pierde' : 'listo'); }
   }
 
   /** Pasos, cascos y ruedas de lo que se mueve en pantalla, y el agua si hay cerca. */
@@ -509,29 +534,52 @@ export class Partida {
     }
     for (const k of ['paso', 'galope', 'rueda'] as const) if (n[k] > (k === 'paso' ? 2 : 0)) eventoSonoro(k, Math.min(0.75, 0.2 + n[k] * 0.05) * Math.min(1, v.tw / 45), x[k] / n[k]);
     if (s.tick % 12) return;
-    let agua = 0; for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) { const a = Math.floor(v.x + dx), b = Math.floor(v.y + dy); if (inMap(a, b) && s.tiles[idx(a, b)] === WATER) agua++; }
-    paisaje(agua / 14);
+    let agua = 0, monte = 0; for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) { const a = Math.floor(v.x + dx), b = Math.floor(v.y + dy); if (!inMap(a, b)) continue; const t = s.tiles[idx(a, b)]; if (t === WATER) agua++; else if (t === WOOD) monte++; }
+    let granja = 0, fuego = 0, gente = 0;
+    for (const e of s.ents) {
+      if (Math.abs(e.x - v.x) + Math.abs(e.y - v.y) > 14 || (pl && !entityVisible(pl, e))) continue;
+      if (e.type === 'trabajador') gente++; else if (e.type === 'granja') granja++; else if (e.kind === 'building' && e.done && e.hp < BUILDINGS[e.type].hp * 0.5) fuego++;
+    }
+    paisaje({ agua: agua / 14, monte: Math.min(1, monte / 12), granja: Math.min(1, granja / 3), fuego: Math.min(1, fuego / 2), gente: Math.min(1, gente / 10) });
   }
 
   /** Lo que el juego avisa solo: falta de casas, peligro, el rival a la vista, el tiempo que se acaba. */
   private momentos(s: State) {
     const M = this.avisado, pl = s.players[0];
-    if (popUsed(s, 0) >= popCap(s, 0) && popCap(s, 0) < s.popMax) { if (!M.lleno) { play('lleno'); this.toast('Población llena: levantá una Vivienda'); } M.lleno = true; } else M.lleno = false;
+    if (popUsed(s, 0) >= popCap(s, 0) && popCap(s, 0) < s.popMax) { if (!M.lleno) { play('lleno'); this.avisar('lleno', 'Población llena: levantá una Vivienda', 'info', undefined, 0.4); } M.lleno = true; } else M.lleno = false;
     const sede = s.ents.find((e) => e.owner === 0 && e.type === 'sede');
-    if (sede && sede.hp < BUILDINGS.sede.hp * 0.35 && s.tick - M.peligro > 120) { M.peligro = s.tick; play('peligro'); }
-    if (!M.visto && s.tick % 5 === 0 && s.ents.some((e) => e.kind === 'unit' && e.owner === 1 && isTroop(e.type) && entityVisible(pl, e))) { M.visto = true; play('avistado'); this.toast('Se ven tropas rivales'); }
-    if (s.players[1].era > M.eraRival) { M.eraRival = s.players[1].era; play('rivalEra'); void pregon(`era-rival-${M.eraRival}`, 0.7); this.avisarEra(s, 1); }
-    if (!M.tiempo && s.tick >= 35 * 60 / DT) { M.tiempo = true; play('quedaPoco'); this.toast('Quedan 5 minutos'); }
+    if (sede && sede.hp < BUILDINGS.sede.hp * 0.35 && s.tick - M.peligro > 300) { M.peligro = s.tick; play('peligro'); this.avisar('ataque-sede', '¡La Sede está por caer!', 'peligro', centerOf(sede), 0.5); }
+    if (!M.visto && s.tick % 5 === 0) { const r = s.ents.find((e) => e.kind === 'unit' && e.owner === 1 && isTroop(e.type) && entityVisible(pl, e)); if (r) { M.visto = true; play('avistado'); this.avisar('avistado', 'Se ven tropas rivales', 'info', { x: r.x, y: r.y }, 0.4); } }
+    // Gente parada un buen rato: se avisa de tanto en tanto.
+    if (s.tick % 10 === 0) {
+      const l = s.ents.filter((e) => e.kind === 'unit' && e.owner === 0 && e.type === 'trabajador' && e.order.t === 'idle'); M.quietos = l.length ? M.quietos + 1 : 0;
+      if (M.quietos >= 20 && s.tick - M.ocio > 900 && this.papel !== 'tutorial') { M.ocio = s.tick; this.avisar('inactivo', l.length > 1 ? `Hay ${l.length} trabajadores sin tarea` : 'Hay un trabajador sin tarea', 'info', { x: l[0].x, y: l[0].y }); }
+      if (!M.cansados && RASGOS[pl.civ].cansancio && s.ents.filter((e) => e.kind === 'unit' && e.owner === 0 && isTired(s, e)).length > 2) { M.cansados = true; this.avisar('cansados', 'Hay gente cansada: tocá Rotar'); }
+      if (!M.burocracia && bureaucracy(s, 0) > 0) { M.burocracia = true; this.avisar('burocracia', 'Demasiados puestos: la burocracia frena todo', 'peligro'); }
+      const o = s.players.findIndex((p) => p.idea?.falta != null);
+      if (o >= 0 && !M.minuto && s.players[o].idea!.falta! <= 600) { M.minuto = true; decir(o ? 'minuto-rival' : 'minuto-mio'); }
+    }
+    if (s.players[1].era > M.eraRival) { M.eraRival = s.players[1].era; play('rivalEra'); this.avisar(`era-rival-${M.eraRival}`, `El rival llegó a la era ${RULES.eras[M.eraRival - 1].nombre}`, 'info', undefined, 0.7); this.avisarEra(s, 1); }
+    if (!M.tiempo && s.tick >= 35 * 60 / DT) { M.tiempo = true; play('quedaPoco'); this.avisar('tiempo', 'Quedan 5 minutos', 'info', undefined, 0.5); }
   }
 
   private novedades(s: State) {
     if (this.mirando) return;
     this.momentos(s);
-    for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit' && !this.visto.units.has(e.id)) { this.visto.units.add(e.id); play('unidad'); }
-    for (const e of events) if (e.t === 'lista' && e.owner === 0) play('listo');
+    for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit' && !this.visto.units.has(e.id)) { this.visto.units.add(e.id); play('unidad'); if (s.tick > 20) this.habla(`${e.type}-nace`, 'fondo'); }
+    for (const e of events) {
+      if (e.t === 'lista' && e.owner === 0) { play('listo'); const b = s.ents.find((x) => x.kind === 'building' && x.owner === 0 && Math.abs(centerOf(x).x - e.x) + Math.abs(centerOf(x).y - e.y) < 1); if (b && b.type !== 'muralla' && b.type !== 'puerta') this.avisar(null, `Obra lista: ${BUILDINGS[(b as Building).type].nombre}`, 'bien', e); }
+      if (e.t === 'cae' && e.e.kind === 'building' && e.e.owner === 0 && e.e.type !== 'muralla' && e.e.type !== 'sede') this.avisar('perdido', `Perdiste: ${BUILDINGS[e.e.type].nombre}`, 'peligro', centerOf(e.e));
+    }
     const pl = s.players[0];
-    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); void pregon(`era-${pl.era}`, 0.5); lema(pl.civ, 2.8); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
-    if (pl.alert && s.tick - pl.alert.tick < 5 && s.tick - this.visto.alert > 150) { if (!this.enPantalla(pl.alert.x, pl.alert.y)) play('alerta'); this.visto.alert = s.tick; }
+    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); this.avisar(`era-${pl.era}`, `Empezó la era ${articulo(pl.era)}`, 'bien', undefined, 0.5); lema(pl.civ, 2.8); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
+    if (pl.alert && s.tick - pl.alert.tick < 5 && s.tick - this.visto.alert > 150) {
+      this.visto.alert = s.tick; const a = pl.alert, lejos = !this.enPantalla(a.x, a.y); if (lejos) play('alerta');
+      // Qué están atacando: cada cosa tiene su aviso. Si la tropa ya pelea a la vista, no hace falta decirlo.
+      let q: Entity | null = null, d = 2.5; for (const e of s.ents) if (e.owner === 0) { const c = centerOf(e), k = Math.hypot(c.x - a.x, c.y - a.y); if (k < d) { d = k; q = e; } }
+      const [g, t] = !q ? ['ataque-aldea', '¡Te atacan!'] : q.type === 'sede' ? ['ataque-sede', '¡Atacan tu Sede!'] : q.type === 'caravana' ? ['ataque-caravana', '¡Asaltan una caravana!'] : q.kind === 'building' ? ['ataque-edificio', `Atacan: ${BUILDINGS[q.type].nombre}`] : q.type === 'trabajador' ? ['ataque-aldea', '¡Atacan a tus trabajadores!'] : ['ataque-ejercito', '¡Atacan a tu tropa!'];
+      if (g !== 'ataque-ejercito' || lejos) this.avisar(g, t, 'peligro', { x: a.x, y: a.y }, lejos ? 0.7 : 0.1);
+    }
   }
 
   /** Mientras avanzás de era, cuánto falta. */

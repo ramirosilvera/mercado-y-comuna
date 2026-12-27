@@ -37,6 +37,8 @@ export interface HudHost {
   select(ids: number[]): void;
   focus(x: number, y: number): void;
   toast(text: string): void;
+  /** No se pudo: por qué y, si es por plata, qué falta. */
+  negar(motivo: string, cost?: Cost): void;
   formacion: Formation;
   grupos: Map<number, number[]>;
   grupo(n: number, asignar: boolean): void;
@@ -90,6 +92,8 @@ export const abre = (era: number, civ: CivId): { nombre: string; img?: string; i
   ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => d.era === era).map(([k, d]) => ({ nombre: d.nombre, ico: k as Icono })),
 ];
 
+export type Tono = 'peligro' | 'bien' | 'info';
+
 export class Hud {
   root: HTMLElement;
   minimap = h('canvas', { class: 'mini', width: 400, height: 200, 'aria-label': 'Minimapa' });
@@ -101,6 +105,11 @@ export class Hud {
   private rapidos = h('div', { class: 'rapidos' });
   private grupos = h('div', { class: 'grupos' });
   private mandos = h('div', { class: 'mandos' });
+  /** Lo que fue pasando: los últimos mensajes, y lo que dice la unidad elegida. */
+  private registro = h('div', { class: 'registro', role: 'log', 'aria-live': 'polite' });
+  private dicho = h('div', { class: 'dicho oculto' }); private dichoT = 0;
+  /** Arriba a la izquierda, una cosa debajo de la otra: meta del Plan, misión, barra de era, tarjeta. */
+  pila = h('div', { class: 'pila' });
   private aviso = h('button', { class: 'aviso-ataque oculto' }, icono('campana'), '¡Te atacan!');
   /** Quién va ganando; al tocarlo, el detalle. */
   private tablero = h('button', { class: 'tablero', 'aria-label': 'Tablero de puntajes', onclick: () => this.host.espectador.estadisticas() });
@@ -117,9 +126,10 @@ export class Hud {
 
   constructor(private host: HudHost) {
     this.aviso.addEventListener('click', () => host.ultimoAviso());
-    this.izquierda = h('div', { class: 'abajo-izq' }, this.mandos, this.grupos, this.guia, h('div', { class: 'panel' }, this.grilla, this.ficha));
-    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.emblema, this.barra, this.mia, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.tablero, this.cuenta, this.meta, this.aviso, this.izquierda,
+    this.izquierda = h('div', { class: 'abajo-izq' }, this.registro, this.dicho, this.mandos, this.grupos, this.guia, h('div', { class: 'panel' }, this.grilla, this.ficha));
+    this.root = h('div', { class: 'hud' }, h('div', { class: 'arriba' }, this.emblema, this.barra, this.mia, h('button', { class: 'pausa', 'aria-label': 'Pausa', onclick: () => host.pause() }, icono('menu'))), this.tablero, this.cuenta, this.pila, this.aviso, this.izquierda,
       h('div', { class: 'abajo-der' }, this.rapidos, h('div', { class: 'caja-mini' }, h('button', { class: 'agranda', 'aria-label': 'Agrandar el minimapa', onclick: () => this.root.classList.toggle('mapa-grande') }, icono('lupa')), h('div', { class: 'marco-mini' }, this.minimap))), this.ayuda);
+    this.pila.append(this.meta);
     // Mientras se aprieta un botón no se rearma nada: si no, el toque se pierde.
     this.root.addEventListener('pointerdown', () => { this.apretado = true; });
     const soltar = () => { setTimeout(() => { this.apretado = false; }, 60); };
@@ -136,6 +146,15 @@ export class Hud {
     this.root.append(e); setTimeout(() => e.remove(), 1600);
   }
 
+  /** Suma un mensaje al registro. Con lugar, tocarlo lleva la cámara. Se va solo. */
+  anotar(texto: string, tipo: Tono, donde?: { x: number; y: number }) {
+    const el = h(donde ? 'button' : 'div', { class: `msj ${tipo}`, onclick: () => { if (donde) this.host.mirar(donde.x, donde.y); } }, h('i', {}), texto, donde ? icono('ojo') : '');
+    this.registro.append(el); while (this.registro.childElementCount > 4) this.registro.firstElementChild!.remove();
+    setTimeout(() => { el.classList.add('se-va'); setTimeout(() => el.remove(), 500); }, tipo === 'peligro' ? 11000 : 8000);
+  }
+  /** Subtítulo de lo que contesta la unidad. */
+  decir(texto: string) { this.dicho.textContent = `«${texto}»`; this.dicho.classList.remove('oculto'); clearTimeout(this.dichoT); this.dichoT = window.setTimeout(() => this.dicho.classList.add('oculto'), 2200); }
+
   /** Atajo de teclado: devuelve si había un botón para esa tecla. */
   tecla(k: string) {
     const i = TECLAS.indexOf(k.toUpperCase()), b = i >= 0 ? this.visibles[i] : undefined;
@@ -143,8 +162,8 @@ export class Hud {
     this.usar(b);
     return true;
   }
-  private usar(b: Btn) { this.ayuda.classList.add('oculto'); if (b.off) this.host.toast(b.off); else b.run(); this.apretado = false; this.update(); }
-  reiniciar() { this.meta.classList.add('oculto'); this.mia.classList.add('oculto'); this.emblema.classList.add('oculto'); this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos, this.meta]) delete e.dataset.k; }
+  private usar(b: Btn) { this.ayuda.classList.add('oculto'); if (b.off) this.host.negar(b.off, b.cost); else b.run(); this.apretado = false; this.update(); }
+  reiniciar() { this.registro.replaceChildren(); this.dicho.classList.add('oculto'); this.meta.classList.add('oculto'); this.mia.classList.add('oculto'); this.emblema.classList.add('oculto'); this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos, this.meta]) delete e.dataset.k; }
 
   /** Se llama varias veces por segundo; solo toca lo que cambió. */
   update() {

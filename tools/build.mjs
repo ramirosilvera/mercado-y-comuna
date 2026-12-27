@@ -19,8 +19,9 @@ for (const k of Object.keys(ATLAS.hojas)) if (k !== 'retratos') writeFileSync(`d
 // Los instrumentos grabados (CC0) van en su propio archivo, que se pide recién al primer toque.
 const indice = JSON.parse(readFileSync('arte/sonido/indice.json', 'utf8'));
 writeFileSync('dist/sonido.js', `window.SONIDO=${JSON.stringify({ indice, pistas: Object.fromEntries(Object.keys(indice).map((k) => [k, readFileSync(`arte/sonido/${k}.mp3`).toString('base64')])) })};`);
-// Las frases habladas (tools/voces.py). Por ahora el juego usa los anuncios de era.
-writeFileSync('dist/voz.js', `window.VOZ=${JSON.stringify(Object.fromEntries(readdirSync('arte/voz').filter((f) => f.startsWith('era-')).map((f) => [f.slice(0, -4), readFileSync(`arte/voz/${f}`).toString('base64')])))};`);
+// Las frases habladas (tools/voces.py).
+const FRASES = JSON.parse(readFileSync('data/voces.json', 'utf8')).frases;
+writeFileSync('dist/voz.js', `window.VOZ=${JSON.stringify(Object.fromEntries(readdirSync('arte/voz').filter((f) => f.slice(0, -4) in FRASES).map((f) => [f.slice(0, -4), readFileSync(`arte/voz/${f}`).toString('base64')])))};`);
 // El código para pasar de la computadora al teléfono se dibuja al compilar.
 const INSTALAR = 'https://ramirosilvera.github.io/mercado-y-comuna/instalar.html';
 const svg = await qr.toString(INSTALAR, { type: 'svg', margin: 0 });

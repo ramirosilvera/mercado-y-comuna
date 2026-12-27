@@ -3,18 +3,19 @@
  * La música y buena parte de los efectos usan instrumentos grabados (sonido.js). Mientras cargan, o si faltan, suenan los sintetizados.
  */
 import { armarMesa, golpe, type Indice, type Mesa, nota as notaGrabada, suelta } from './instrumentos';
+import { FRASES, type Nivel, Turnos } from './turnos';
 import { TEMAS, tocarCompas } from './musica';
 import { cerrar, CONJUNTOS, type Momento, orquestar, SIEMPRE } from './orquesta';
 
 let ctx: AudioContext | null = null;
-let efectos = 0.7, musica = 0.4;
-let busE: GainNode, busM: GainNode, ruidoB: AudioBuffer, eco: DelayNode;
+let efectos = 0.7, musica = 0.4, voces = 0.9;
+let busE: GainNode, busM: GainNode, busV: GainNode, ruidoB: AudioBuffer, eco: DelayNode;
 
 let mudo = false, oido: AnalyserNode | null = null, gesto = 0;
 
-export function setVolumen(e: number, m: number, callado = false) {
-  efectos = e; musica = m; mudo = callado;
-  if (ctx) { busE.gain.setTargetAtTime(mudo ? 0 : e, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(mudo ? 0 : m, ctx.currentTime, mudo ? 0.03 : 0.2); }
+export function setVolumen(e: number, m: number, v: number, callado = false) {
+  efectos = e; musica = m; voces = v; mudo = callado;
+  if (ctx) { busE.gain.setTargetAtTime(mudo ? 0 : e, ctx.currentTime, 0.03); busV.gain.setTargetAtTime(mudo ? 0 : v, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(mudo ? 0 : m, ctx.currentTime, mudo ? 0.03 : 0.2); }
 }
 
 /** Arma la cadena de salida: efectos y música por separado, con un tope para que nunca sature. */
@@ -22,6 +23,7 @@ function cadena(c: BaseAudioContext) {
   const tope = c.createDynamicsCompressor(); tope.threshold.value = -14; tope.ratio.value = 6; tope.connect(c.destination);
   busE = c.createGain(); busE.gain.value = mudo ? 0 : efectos; busE.connect(tope);
   busM = c.createGain(); busM.gain.value = mudo ? 0 : musica; busM.connect(tope);
+  busV = c.createGain(); busV.gain.value = mudo ? 0 : voces; busV.connect(tope);
   // Un eco suave le da aire a la música.
   eco = c.createDelay(1); eco.delayTime.value = 0.31; const vuelta = c.createGain(); vuelta.gain.value = 0.28; const tapa = c.createBiquadFilter(); tapa.type = 'lowpass'; tapa.frequency.value = 1800;
   eco.connect(tapa).connect(vuelta).connect(eco); vuelta.connect(busM);
@@ -38,7 +40,7 @@ export function unlockAudio() {
       const ses = (navigator as unknown as { audioSession?: { type: string } }).audioSession; if (ses) ses.type = 'playback';
       ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       const tope = cadena(ctx); oido = ctx.createAnalyser(); oido.fftSize = 2048; tope.connect(oido);
-      ambiente(); compas = ctx.currentTime + 0.6; setInterval(tocar, 200); void cargarGrabados();
+      ambiente(); compas = ctx.currentTime + 0.6; setInterval(tocar, 200); void cargarGrabados(); traerVoces().catch(() => {});
     }
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
   } catch { ctx = null; }
@@ -97,20 +99,39 @@ function traerVoces() {
     const e = document.createElement('script'); e.src = 'voz.js'; e.onload = () => (w.VOZ ? bien(w.VOZ) : mal(new Error('voz.js vacío'))); e.onerror = () => mal(new Error('Falta voz.js')); document.head.append(e);
   }).catch((e) => { voces_ = null; throw e; }));
 }
-/** Dice una frase. Una sola a la vez: la que llega mientras habla otra espera su turno. La música baja mientras tanto. */
-export async function pregon(clave: string, en = 0) {
-  if (!suena()) return;
+let turnos = new Turnos(); let hablando: { s: AudioBufferSourceNode; g: GainNode; nivel: Nivel } | null = null;
+const reloj = () => performance.now() / 1000;
+/** Partida nueva: nadie dijo nada todavía. */
+export const nuevosTurnos = () => { silencio(); turnos = new Turnos(); };
+/** Hay voz grabada para esto y se va a oír. */
+const seOye = () => !!ctx && !mudo && voces > 0 && (ctx.state === 'running' || performance.now() - gesto < 400);
+function callar() { if (!hablando || !ctx) return; const { s, g } = hablando, t = ctx.currentTime; g.gain.setTargetAtTime(0, t, 0.02); try { s.stop(t + 0.1); } catch { /* ya terminó */ } hablando = null; }
+/** Pide una frase. Devuelve el texto para el subtítulo, o null si conviene no decir nada. Los avisos pisan a las unidades. */
+export function decir(grupo: string, nivel: Nivel = 'aviso', en = 0): string | null {
+  const q = turnos.pedir(grupo, nivel, reloj()); if (!q) return null;
+  if (seOye()) { if (nivel === 'aviso' && hablando?.nivel === 'unidad' || q.corta) { callar(); libre = 0; } void hablar(q.clave, nivel, en); }
+  return FRASES[q.clave][1];
+}
+let pedido_ = 0;
+/** Dice una frase por su nombre exacto; si otra todavía suena, espera su turno. La música baja mientras tanto. */
+export async function hablar(clave: string, nivel: Nivel = 'aviso', en = 0) {
+  if (!seOye()) return; const yo = ++pedido_, pedida = reloj();
   try {
     let a = dichos.get(clave);
     if (!a) {
       const t = (await traerVoces())[clave]; if (!t) return;
       const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-      a = await ctx!.decodeAudioData(u.buffer); dichos.set(clave, a);
+      a = await ctx!.decodeAudioData(u.buffer); dichos.set(clave, a); if (dichos.size > 60) dichos.delete(dichos.keys().next().value!);
+      // Mientras se abría llegó otra cosa: una unidad no contesta tarde.
+      if (nivel !== 'aviso' && (yo !== pedido_ || reloj() - pedida > 1)) return;
     }
-    const s = ctx!.createBufferSource(), t = Math.max(ctx!.currentTime + en, libre); libre = t + a.duration + 0.2; s.buffer = a; s.connect(salida(1.1, 0, busE)); s.start(t); frases.push(clave); if (frases.length > 8) frases.shift();
-    if (!mudo) { busM.gain.setTargetAtTime(musica * 0.3, t, 0.15); busM.gain.setTargetAtTime(musica, t + a.duration, 0.4); }
-  } catch { /* sin voz: el cartel ya lo dice */ }
+    const s = ctx!.createBufferSource(), g = salida(nivel === 'aviso' ? 1.1 : 0.85, 0, busV), t = Math.max(ctx!.currentTime + en, libre); libre = t + a.duration + 0.15; s.buffer = a; s.connect(g); s.start(t); hablando = { s, g, nivel };
+    frases.push(clave); if (frases.length > 12) frases.shift();
+    if (nivel === 'aviso' && !mudo) { busM.gain.setTargetAtTime(musica * 0.35, t, 0.15); busM.gain.setTargetAtTime(musica, t + a.duration, 0.4); }
+  } catch { /* sin voz: el texto ya lo dice */ }
 }
+/** Corta lo que se esté diciendo (al cerrar una tarjeta o una pantalla). */
+export const silencio = () => { callar(); libre = 0; };
 
 // ---------- ladrillos ----------
 function salida(vol: number, pan: number, bus: AudioNode) {
@@ -239,7 +260,10 @@ const madera = (en: number, a: AudioNode, f = 300) => { if (real('madera', vario
 const monedas = (en: number, n: number, a: AudioNode) => { for (let i = 0; i < n; i++) { const f = 2900 + Math.random() * 1700; tono(f, en + i * 0.055, 0.16, 'sine', 0.07, a); tono(f * 1.62, en + i * 0.055, 0.09, 'sine', 0.03, a); } };
 const papel = (en: number, a: AudioNode) => soplo(en, 0.2, 0.16, 'highpass', 2600, 0.6, a, 5200);
 /** Contesta: al elegirla pregunta (sube) y con una orden asiente (baja). */
+/** Si la unidad ya dice una frase, el murmullo sobra. */
+let conPalabras = false;
 function contesta(f: number, orden: boolean, en: number, a: AudioNode) {
+  if (conPalabras) return;
   const p = vario(f);
   if (orden) { vocal(p * 1.12, 'a', en, 0.1, 0.3, a); vocal(p, 'a', en + 0.13, 0.17, 0.34, a, p * 0.8); } else vocal(p, Math.random() < 0.5 ? 'i' : 'e', en, 0.2, 0.32, a, p * 1.35);
 }
@@ -292,7 +316,10 @@ const EDIFICIO: Record<string, (a: AudioNode) => void> = {
 const previoVoz = { t: 0 };
 const espaciado = () => { const t = performance.now(); if (t - previoVoz.t < 130) return false; previoVoz.t = t; return true; };
 /** La unidad contesta con el sonido de su oficio. */
-export const voz = (tipo: string, orden: boolean) => { if (suena() && espaciado()) (OFICIO[tipo] ?? SOUNDS.toque)(nivelado(tipo, busE), orden); };
+export const voz = (tipo: string, orden: boolean, palabras = false) => { if (suena() && espaciado()) { conPalabras = palabras; try { (OFICIO[tipo] ?? SOUNDS.toque)(nivelado(tipo, busE), orden); } finally { conPalabras = false; } } };
+/** Un efecto que acompaña a una frase, sin su murmullo. */
+export const conVoz = (hacer: () => void, palabras: boolean) => { conPalabras = palabras; try { hacer(); } finally { conPalabras = false; } };
+export const hayVoz = seOye;
 export const edificioSuena = (tipo: string) => { if (suena() && espaciado()) (EDIFICIO[tipo] ?? SOUNDS.toque)(nivelado(`edificio ${tipo}`, busE)); };
 
 const DORICA = [0, 2, 3, 5, 7, 9, 10];
@@ -320,21 +347,34 @@ function lemaEn(civ: string, a: AudioNode, en: number) {
 /** Suena al empezar la partida, al cambiar de era y al ganar. */
 export const lema = (civ: string, en = 0) => { if (suena()) lemaEn(civ, nivelado(`lema ${civ}`, busE), en); };
 
-const previo: Record<string, number> = {}; let voces = 0;
+const previo: Record<string, number> = {}; let juntas = 0;
 /** Suena según la distancia y el costado de la pantalla en el que pasa. */
 export function eventoSonoro(tipo: string, vol: number, pan: number) {
   const m = MAPA[tipo]; if (!m || !ctx || ctx.state !== 'running' || mudo || efectos <= 0) return;
-  const t = ctx.currentTime; if (t - (previo[tipo] ?? 0) < m[0] || voces > 14) return;
-  previo[tipo] = t; voces++; setTimeout(() => { voces--; }, 350); let a: AudioNode = salida(vol * 0.8, pan, busE);
+  const t = ctx.currentTime; if (t - (previo[tipo] ?? 0) < m[0] || juntas > 14) return;
+  previo[tipo] = t; juntas++; setTimeout(() => { juntas--; }, 350); let a: AudioNode = salida(vol * 0.8, pan, busE);
   // Lo que pasa lejos llega más opaco.
   if (vol < 0.6) { const b = ctx.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = 900 + vol * 7000; b.connect(a); a = b; }
   m[1](nivelado(`mapa ${tipo}`, a));
 }
 
 // ---------- ambiente ----------
-let agua: GainNode | null = null;
+let agua: GainNode | null = null, fuego: GainNode | null = null;
 /** Cuánta agua hay a la vista, de 0 a 1. */
-export const paisaje = (cuanta: number) => { if (ctx && agua) agua.gain.setTargetAtTime(Math.min(1, cuanta) * 0.14, ctx.currentTime, 0.6); };
+let alrededor = { agua: 0, monte: 0, granja: 0, fuego: 0, gente: 0 };
+/** Lo que hay a la vista, de 0 a 1: se oye el río, el monte, el gallinero, el fuego, el pueblo. */
+export function paisaje(que: typeof alrededor) {
+  if (!ctx || !agua || !fuego) return; alrededor = que; const t = ctx.currentTime;
+  agua.gain.setTargetAtTime(Math.min(1, que.agua) * 0.08, t, 0.6); fuego.gain.setTargetAtTime(Math.min(1, que.fuego) * 0.16, t, 0.5);
+  if (!suena() || tension > 0) return;
+  // Cada tanto, algo del lugar. Se llama cada 1,2 segundos.
+  const pan = Math.random() * 1.4 - 0.7;
+  if (Math.random() < que.granja * 0.12) gallina(pan);
+  if (Math.random() < que.monte * 0.1) pajaro();
+  if (Math.random() < que.gente * 0.07) { const a = salida(0.18, pan, busE); real('yunque', 0.6 + Math.random() * 0.4, 0, 0.3, 0.12, a); real('yunque', 0.6 + Math.random() * 0.4, 0.42, 0.3, 0.1, a); }
+  if (que.fuego > 0) for (let i = 0; i < 3; i++) soplo(Math.random() * 1.1, 0.03, 0.1 * que.fuego, 'highpass', 1800, 0.8, salida(0.6, pan, busE));
+}
+function gallina(pan: number) { const a = salida(0.3, pan, busE), n = 2 + Math.floor(Math.random() * 3); for (let i = 0; i < n; i++) vocal(vario(i === n - 1 ? 520 : 400), 'o', i * 0.17, i === n - 1 ? 0.22 : 0.08, 0.16, a, i === n - 1 ? 640 : 380); }
 function ambiente() {
   // Viento: ruido grave que va y viene.
   const s = ctx!.createBufferSource(), b = ctx!.createBiquadFilter(), g = ctx!.createGain(), l = ctx!.createOscillator(), lg = ctx!.createGain();
@@ -343,10 +383,13 @@ function ambiente() {
   // Agua: se oye cuando hay río o laguna a la vista.
   const w = ctx!.createBufferSource(), wb = ctx!.createBiquadFilter(), wl = ctx!.createOscillator(), wg = ctx!.createGain();
   w.buffer = ruidoB; w.loop = true; w.playbackRate.value = 0.7; wb.type = 'bandpass'; wb.frequency.value = 950; wb.Q.value = 0.9; wl.frequency.value = 0.31; wg.gain.value = 320; wl.connect(wg).connect(wb.frequency);
-  agua = ctx!.createGain(); agua.gain.value = 0; w.connect(wb).connect(agua).connect(busM); w.start(); wl.start();
+  agua = ctx!.createGain(); agua.gain.value = 0; w.connect(wb).connect(agua).connect(busE); w.start(); wl.start();
+  // Fuego: un rumor grave cuando algo se quema a la vista.
+  const q = ctx!.createBufferSource(), qb = ctx!.createBiquadFilter(); q.buffer = ruidoB; q.loop = true; q.playbackRate.value = 0.45; qb.type = 'lowpass'; qb.frequency.value = 480;
+  fuego = ctx!.createGain(); fuego.gain.value = 0; q.connect(qb).connect(fuego).connect(busE); q.start();
 }
 function pajaro() {
-  const a = salida(0.5, Math.random() * 1.4 - 0.7, busM), f = 2400 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4);
+  const a = salida(0.22, Math.random() * 1.4 - 0.7, busE), f = 2400 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4);
   for (let i = 0; i < n; i++) tono(f * (1 + Math.random() * 0.2), i * 0.13, 0.08, 'sine', 0.05, a, f * (0.8 + Math.random() * 0.5));
 }
 
