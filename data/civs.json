@@ -188,12 +188,12 @@
   "building": "tesoro",
   "color": "#c3d3e6",
   "base": "Inspirada en John Maynard Keynes: la demanda efectiva y el pleno empleo.",
-  "plus": "La rueda: cuanto más gastó en el último minuto, más junta su gente, hasta 9% más. Con el Tesoro Público puede pedir crédito: recibe recursos ya y los devuelve de a poco.",
+  "plus": "La rueda: cuanto más gastó en el último minuto, más junta su gente, hasta 8% más. Con el Tesoro Público puede pedir crédito: recibe recursos ya y los devuelve de a poco.",
   "minus": "Si guarda en vez de gastar, la rueda se frena. Y mientras debe, 25% de lo que junta se va en la deuda, que cuesta 15% más.",
   "ficha": "Keynes sostuvo que lo que uno gasta es lo que otro cobra. Si todos guardan a la vez, nadie vende, nadie contrata y la crisis se alimenta sola. Entonces alguien tiene que gastar primero, y ese alguien puede ser el Estado. Acá es una simplificación: gastar hace girar la rueda, y el crédito sirve para arrancarla.",
   "suelo": {
-   "bono": 0.3,
-   "texto": "En años flacos el crédito vale más: llega 30% más grande y se devuelve lo mismo."
+   "bono": 0.2,
+   "texto": "En años flacos el crédito vale más: llega 20% más grande y se devuelve lo mismo."
   },
   "corto": "Demanda Efectiva",
   "bloque": "mercado",
@@ -205,7 +205,7 @@
   "estilo": "Crédito",
   "lema": "Lo que gastás, otro lo cobra.",
   "historia": "El año de la sequía cada familia guardó lo poco que tenía. El herrero no vendía, así que despidió al carretero. El carretero no compraba pan, así que cerró el panadero. Había manos, había hornos y nadie hacía nada. Una mañana alguien pidió prestado y contrató a todos para levantar una represa. Con la primera paga, el pueblo volvió a prender los hornos.",
-  "truco": "Gastá seguido: con la rueda llena tu gente junta 9% más. Y pedí crédito en el Tesoro cuando tengas en qué usarlo.",
+  "truco": "Gastá seguido: con la rueda llena tu gente junta 8% más. Y pedí crédito en el Tesoro cuando tengas en qué usarlo.",
   "debil": "Si juntás para después, la rueda se frena. Mientras debés, una cuarta parte de lo que entra se va en la deuda.",
   "pasos": [
    "No guardes: entrená y construí todo el tiempo para llenar la rueda.",
@@ -215,14 +215,14 @@
   "medidas": {
    "Economía": 3,
    "Ejército": 3,
-   "Tecnología": 3,
+   "Tecnología": 2,
    "Pueblo": 3
   },
   "victoria": "La represa se llenó con la primera lluvia. Ya nadie se acordaba de quién había puesto la primera moneda.",
   "autor": "John Maynard Keynes",
   "idea": "Si nadie gasta, nadie cobra: alguien tiene que empezar.",
   "tropa": "zapador",
-  "tope": 0.09,
+  "tope": 0.08,
   "porTrabajador": 28,
   "credito": {
    "monto": [
@@ -244,7 +244,7 @@
   "building": "comunal",
   "color": "#ff5a48",
   "base": "Inspirada en Karl Marx: la conciencia de clase.",
-  "plus": "Reparte los trabajadores sola según tus prioridades y la organización crece con las eras: juntan 11% más en la Aldea, 16% en Gremios y 20% desde Industria.",
+  "plus": "Reparte los trabajadores sola según tus prioridades y la organización crece con las eras: juntan 12% más en la Aldea, 17% en Gremios y 21% desde Industria.",
   "minus": "Lo más fuerte llega tarde: si no avanzás de era, la ventaja se queda chica.",
   "ficha": "Para la tradición de Marx, los trabajadores pesan en la historia cuando dejan de verse cada uno por su lado y reconocen un interés común: de ahí que lo que se usa para producir pase a ser de todos. Acá es una simplificación: el trabajo se reparte según prioridades compartidas, y organizarse lleva un tiempo.",
   "corto": "Conciencia de Clase",
@@ -261,7 +261,7 @@
   "debil": "Al principio la ventaja es chica: hay que avanzar de era para que se note.",
   "pasos": [
    "Abrí Prioridades y decidí qué hace falta.",
-   "Avanzá de era: la organización sube de 11% a 20%.",
+   "Avanzá de era: la organización sube de 12% a 21%.",
    "Levantá Casas Comunales: +14 de población cada una."
   ],
   "medidas": {
@@ -279,10 +279,10 @@
    "texto": "En los manchones chicos su gente se turna y no se pisa: juntan 5% más."
   },
   "organizacion": [
-   0.11,
-   0.16,
-   0.2,
-   0.2
+   0.12,
+   0.17,
+   0.21,
+   0.21
   ]
  },
  "vanguardia": {
@@ -467,12 +467,12 @@
   "building": "sindicato",
   "color": "#d8456c",
   "base": "Inspirada en Rosa Luxemburgo: la huelga de masas.",
-  "plus": "Con el Sindicato puede llamar a la huelga: por 20 segundos el rival junta 30% menos y entrena a la mitad de velocidad, y su gente pega 25% más. Cada huelga le enseña: junta 7% más para siempre, hasta 21%.",
+  "plus": "Con el Sindicato puede llamar a la huelga: por 20 segundos el rival junta 30% menos y entrena a la mitad de velocidad, y su gente pega 25% más. Cada huelga le enseña: junta 8% más para siempre, hasta 24%.",
   "minus": "Mientras dura la huelga sus trabajadores no juntan nada, y hay que esperar para volver a convocar.",
   "ficha": "Luxemburgo estudió las huelgas de 1905 en el Imperio ruso y vio algo que no estaba en los planes de ningún partido: la gente aprende a organizarse peleando, no antes. Una huelga lleva a la otra. Acá es una simplificación: parar cuesta, frena al rival y deja una enseñanza.",
   "suelo": {
-   "bono": 0.25,
-   "texto": "En el cordón se trabaja codo a codo y la voz corre rápido: puede volver a parar 25% antes."
+   "bono": 0.2,
+   "texto": "En el cordón se trabaja codo a codo y la voz corre rápido: puede volver a parar 20% antes."
   },
   "corto": "Huelga General",
   "bloque": "comuna",
@@ -484,7 +484,7 @@
   "estilo": "Huelga",
   "lema": "Si paramos todos, para todo.",
   "historia": "Empezó en un solo galpón, por una ventana que no abría. Al mediodía habían parado los de al lado, sin que nadie los llamara. A la noche estaba quieto el Valle entero y se oían los grillos. No ganaron todo lo que pedían, pero volvieron distintos: ya sabían cuántos eran.",
-  "truco": "Llamá a la huelga cuando ataques o te ataquen: el rival se frena y tu gente pega 25% más. Y las tres primeras te dejan 7% más de rendimiento cada una.",
+  "truco": "Llamá a la huelga cuando ataques o te ataquen: el rival se frena y tu gente pega 25% más. Y las tres primeras te dejan 8% más de rendimiento cada una.",
   "debil": "Durante la huelga no entra nada, y tus trabajadores quedan a la intemperie.",
   "pasos": [
    "Levantá el Sindicato lo antes posible: sin él no hay huelga.",
@@ -492,9 +492,9 @@
    "Convocá apenas puedas, sobre todo con tropas en la puerta del rival."
   ],
   "medidas": {
-   "Economía": 3,
-   "Ejército": 3,
-   "Tecnología": 3,
+   "Economía": 2,
+   "Ejército": 2,
+   "Tecnología": 2,
    "Pueblo": 3
   },
   "victoria": "No hubo desfile. A la mañana siguiente abrieron los galpones ellos mismos, y esta vez la ventana abría.",
@@ -506,7 +506,7 @@
   "golpe": 0.25,
   "frenaTaller": 0.5,
   "frenaJunta": 0.3,
-  "aprende": 0.07,
+  "aprende": 0.08,
   "maxAprende": 3,
   "bandera": 0.12,
   "banderaRadio": 5

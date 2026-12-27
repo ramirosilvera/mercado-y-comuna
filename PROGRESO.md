@@ -1,7 +1,7 @@
 # Progreso
 
 ## Versión 2
-El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los identificadores de las apps y las claves de guardado, para actualizar sin perder partidas.
+El juego se llama **Age of Ideas: Lucha de clases** desde la versión 3 (ver `MARKETING.md`). Se mantienen los identificadores de las apps y las claves de guardado, para actualizar sin perder partidas.
 
 | Parte | Estado |
 |---|---|
@@ -114,3 +114,14 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Se corrigió cómo el bot de La Planificación calcula si llega a la meta de tropa: la elegía y fallaba.
 - Medir: `MAPA=veta node tools/sim.mjs civs 40 destruccion` y `node tools/sim.mjs bandos 16 91000 normal veta`. Resultados en `PLAN-MAPAS.md`.
 - Recorrido de la 2.0.31: Android pasó entero. En iPhone pasó todo el tutorial, incluido el Jinete; las dos fallas fueron el arranque del simulador (353 s) y una prueba que buscaba el texto viejo de la misión, ya corregida.
+
+## Versión 3: Age of Ideas (plan en `PLAN-V3.md`)
+- **Diez facciones:** se suman La Demanda Efectiva (Keynes: rueda del gasto, crédito, Tesoro Público, Zapador, Gran Represa, mapa La Seca) y La Huelga General (Luxemburgo: huelga, Sindicato, Abanderada, Monumento a las Manos, mapa El Cordón), con arte, música, toque, voces y fuentes.
+- **Dos campañas** en lugar de una mezclada: La hora del Mercado y La hora de la Comuna, con cinco capítulos, una batalla final con aliados y un cierre conjunto. El progreso anterior se conserva.
+- **Página para compartir** en `sitio/` → `…/mercado-y-comuna/age-of-ideas/`. Se prueba con `node tools/pagina.mjs` en ocho equipos simulados.
+- **Probado acá:** 115 pruebas, recorridos de tutorial, partida, novedades y campaña en teléfono simulado, campaña en 667 y 1366 px, sin conexión, instalador en nueve equipos.
+- **Equilibrio en la llanura, 25 cruces:** con los números finales, el Mercado gana 46% de 250 partidas (±6); con unos muy parecidos, 55% de 200. Facciones entre 30% (La Mano Invisible, 50 partidas) y 58%. Ventaja del Mercado a los 10 minutos: 7,6%.
+- **En su mapa:** La Demanda Efectiva gana 63% y La Huelga General 53% (60 partidas cada una, ±13).
+- **Batalla final:** un bot normal gana 19 de 30.
+- **Pendiente:** La Mano Invisible salió baja en la última tanda; El Mosaico y Los Tres Pasos siguen algo comunistas (57%, medido en la 2.0.32) y La Revolución Permanente floja en Las Quintas. Sucesos de mapa y ambiente vivo, sin aprobar.
+- **Sin probar:** teléfonos reales, y cómo suenan las voces y la música al oído.

@@ -247,7 +247,7 @@ async function campana() {
   await boton('Jugar'); await dormir(1); ver((await texto()).includes('Elvira'), 'la consejera presenta el capítulo'); await foto('campana-intro');
   await boton('Empezar'); await cargada(); await dormir(2); ver(await js(`!!document.querySelector('.mision:not(.oculto)')`), 'la misión queda a la vista');
   // El primer objetivo se cumple jugado por el bot; la decisión la toma el dedo.
-  await js(`(() => { const j = window.juego, s = j.state; s.players[0].bot = 'normal'; for (let i = 0; i < 300; i++) j.step(s); })()`);
+  await js(`(() => { const j = window.juego, s = j.state; s.players[0].bot = 'normal'; for (let i = 0; i < 6000 && s.campana.paso < 1 && !document.querySelector(".opciones-d"); i++) { j.step(s); if (i % 50 === 0 && s.ents.filter((e) => e.owner === 0 && e.type === "deposito" && e.done).length > 1) break; } })()`);
   ver(await esperar(`!!document.querySelector('.opciones-d')`, 40), 'aparece un dilema'); await foto('dilema');
   await boton('Dejarles un paso'); await dormir(1); ver((await texto()).includes('Elegiste'), 'se ve qué trajo la elección'); await foto('eleccion'); await boton('Seguir'); await dormir(1);
   ver(await esperar(`!!document.querySelector('.tarjeta-c')`, 90), 'aparece una explicación'); await foto('explicacion');

@@ -86,7 +86,7 @@
   "nombre": "La Seca",
   "terreno": "Un año sin lluvia: poco cerca de casa, y lo grande del otro lado del río seco.",
   "favorece": "demanda",
-  "porque": "Cuando falta todo, arrancar vale más: su crédito llega 30% más grande y se devuelve lo mismo.",
+  "porque": "Cuando falta todo, arrancar vale más: su crédito llega 20% más grande y se devuelve lo mismo.",
   "freno": "Apurate: al principio vive de prestado. Si le cortás el camino a lo lejano, no puede devolverlo.",
   "suelo": "seco"
  },
@@ -94,7 +94,7 @@
   "nombre": "El Cordón",
   "terreno": "Lo mejor está en una franja que va de un pueblo al otro, y todos trabajan ahí.",
   "favorece": "huelga",
-  "porque": "Con todos trabajando juntos la voz corre rápido: puede volver a llamar a la huelga 25% antes.",
+  "porque": "Con todos trabajando juntos la voz corre rápido: puede volver a llamar a la huelga 20% antes.",
   "freno": "Sus trabajadores están en fila sobre el cordón: atacalos ahí, y habrá menos huelguistas.",
   "suelo": "cordon"
  }

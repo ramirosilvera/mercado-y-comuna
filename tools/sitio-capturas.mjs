@@ -9,9 +9,14 @@ const pelado = (page) => page.addStyleTag({ content: '#ui > *, .hud, .presentaci
 /** Una partida entre bots, adelantada; se encuadra lo que se pida. */
 async function partida({ semilla, a, c, kind = 'llanura', ticks, tw, foco = 'sede' }, dpr = 1) {
   const j = await abrir(b, { width: W, height: H, dpr, tactil: false });
-  await j.page.evaluate(({ semilla, a, c, kind, ticks }) => { const j = window.juego; j.begin(j.createGame(semilla, [{ civ: a, bot: 'normal' }, { civ: c, bot: 'normal' }], { kind }), 'mira'); for (let i = 0; i < ticks && j.state.winner === null; i++) j.step(j.state); }, { semilla, a, c, kind, ticks });
+  await j.page.evaluate(({ semilla, a, c, kind, ticks }) => { const j = window.juego; j.begin(j.createGame(semilla, [{ civ: a, bot: 'normal' }, { civ: c, bot: 'normal' }], { kind }), 'mira'); for (let i = 0; i < ticks && j.state.winner === null; i++) j.step(j.state);
+    // La aldea nace en una esquina: para la foto se corre todo hacia el centro y se congela, así no sale el borde del mapa.
+    const s = structuredClone(j.state), D = 14, N = 64, viejo = s.tiles.slice(); s.tiles.fill(0);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const t = viejo[(y - D) * N + x - D]; s.tiles[y * N + x] = y >= D && x >= D ? t : ((x * 7 + y * 13) % 11 < 5 ? 4 : 0); }
+    s.ents = s.ents.filter((e) => e.x < N - D - 4 && e.y < N - D - 4); for (const e of s.ents) { e.x += D; e.y += D; }
+    j.begin(s, 'mira'); j.partida.pausada = true; }, { semilla, a, c, kind, ticks });
   await j.cargada();
-  await j.page.evaluate(({ tw, foco }) => { const P = window.juego.partida, s = P.state, e = s.ents.find((x) => x.type === foco && x.owner === 0) ?? s.ents[0]; P.sigue = false; P.enfocar(e.x + 8, e.y + 8); P.vista.tw = tw; }, { tw, foco });
+  await j.page.evaluate(({ tw, foco }) => { const P = window.juego.partida, s = P.state, e = s.ents.find((x) => x.type === foco && x.owner === 0) ?? s.ents[0]; P.sigue = false; P.enfocar(e.x + 3.5, e.y + 3.5); P.vista.tw = tw; }, { tw, foco });
   await j.page.addStyleTag({ content: '.presentacion { display: none !important; }' }); await j.espera(2500); return j;
 }
 /** Un decorado: un pueblo de cada lado, monte alrededor y dos ejércitos que se cruzan en el medio. */
@@ -36,8 +41,10 @@ async function choque(a, c, tw, dpr = 1) {
   await j.cargada(); return j;
 }
 if (que !== 'video') {
+  const solo = process.argv[3];
   let j = await partida({ semilla: 9, a: 'talleres', c: 'comuna', ticks: 8400, tw: 74 }); await guardar(j.page, 'pueblo'); await pelado(j.page); await j.ctx.close();
   j = await partida({ semilla: 4, a: 'demanda', c: 'huelga', kind: 'seca', ticks: 6000, tw: 66 }); await guardar(j.page, 'seca'); await j.ctx.close();
+  if (solo === 'pueblos') { await b.close(); process.exit(0); }
   j = await choque('destruccion', 'huelga', 84); await j.espera(3200); await guardar(j.page, 'batalla'); await j.ctx.close();
   j = await abrir(b, { width: W, height: H, tactil: false });
   await j.apretar('Historia y facciones'); await j.page.getByRole('button', { name: 'La Huelga General' }).first().click(); await j.espera(500); await guardar(j.page, 'facciones');

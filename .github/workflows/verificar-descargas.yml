@@ -45,12 +45,19 @@ jobs:
           PY
       - name: Abrir la página de instalación publicada en nueve dispositivos simulados
         run: |
-          curl -fsSL "$PAGINA/instalar.html" | grep -q 'Age of Ideas'
+          set -o pipefail
+          curl -fsSL -o instalar-publicada.html "$PAGINA/instalar.html" && grep -q 'Age of Ideas' instalar-publicada.html
           curl -fsSL -o /dev/null "$PAGINA/portada.jpg"
           curl -fsSL -o /dev/null "$PAGINA/index.html"
           npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
           URL_INSTALAR="$PAGINA/instalar.html" node tools/instalar.mjs | tee paginas.txt
           echo "::notice title=Página de instalación::$(sed ':a;N;$!ba;s/\n/%0A/g' paginas.txt)"
+      - name: Probar la página para compartir, publicada, en ocho equipos simulados
+        run: |
+          set -o pipefail
+          curl -fsSL -o compartir.html "$PAGINA/age-of-ideas/" && grep -q 'og:image' compartir.html
+          URL_PAGINA="$PAGINA/age-of-ideas/" node tools/pagina.mjs | tee compartir.txt
+          echo "::notice title=Página para compartir::$(sed ':a;N;$!ba;s/\n/%0A/g' compartir.txt)"
 
   windows:
     runs-on: windows-latest
