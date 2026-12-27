@@ -1,5 +1,6 @@
 """Genera las voces del juego (arte/voz) a partir de data/voces.json. Se corre a mano; el juego lleva los MP3 ya hechos.
   python tools/voces.py <carpeta de kokoro-multi-lang-v1_0> [prefijo de frase]
+  python tools/voces.py <carpeta de kokoro> facciones <salida> [prefijo]   (las de voces-facciones.json)
 Voz: Kokoro-82M (Apache 2.0), https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
 Necesita: pip install piper-tts numpy  (de ahí salen onnxruntime y el paso de texto a fonemas) y ffmpeg."""
 import json, os, re, subprocess, sys
@@ -27,7 +28,7 @@ F = EspeakPhonemizer()
 def fonemas(t):
     s = ''.join(''.join(f) for f in F.phonemize('es-419', t))
     # Rioplatense: «ll» e «y» suenan «sh».
-    s = s.replace('ɟʝ', 'ʃ').replace('ʝ', 'ʃ').replace('ʎ', 'ʃ')
+    s = s.replace('ɟʝ', 'ʃ').replace('ʝ', 'ʃ').replace('ʎ', 'ʃ').replace('jj', 'ʃ')
     return re.sub(r'\s+', ' ', s).strip()
 
 def decir(quien, t):
@@ -41,11 +42,30 @@ def decir(quien, t):
     u = np.where(np.abs(d) > np.abs(d).max() * 0.02)[0]
     return d[max(0, u[0] - 360):u[-1] + 1440], f
 
+def coro(voces, t):
+    """La misma frase dicha por varios, apenas corridos entre sí, como un grupo de verdad."""
+    partes, f = [], ''
+    for i, q in enumerate(voces):
+        d, f = decir(q, t); d = np.interp(np.arange(0, len(d), D['hablantes'][q]['tono']), np.arange(len(d)), d)
+        partes.append((d / (np.abs(d).max() + 1e-6) * [1, .85, .8, .7][i % 4], int(SR * [0, .028, .046, .07][i % 4])))
+    m = np.zeros(max(len(d) + n for d, n in partes), np.float32)
+    for d, n in partes: m[n:n + len(d)] += d
+    return m, f
+
 if __name__ == '__main__':
+    todas, FAC = {**D['frases'], **D.get('muestra', {})}, None
+    if solo == 'facciones':
+        OUT, solo = sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else ''
+        FAC = json.load(open('data/voces-facciones.json', encoding='utf-8'))
+        for c, hs in FAC['hablantes'].items():
+            D['hablantes'].update({f'{c}.{q}': h for q, h in hs.items()}); D['hablantes'][f'{c}.coro'] = {'tono': 1}
+        todas = {f'{c}.{k}': [f'{c}.{q}', t] for c, fs in FAC['frases'].items() for k, (q, t) in fs.items()}
     os.makedirs(OUT, exist_ok=True); total = 0
-    for k, (quien, t) in {**D['frases'], **D.get('muestra', {})}.items():
-        if not k.startswith(solo): continue
-        d, f = decir(quien, t)
+    for k, (quien, t) in todas.items():
+        if not (k in solo.split(',') if ',' in solo else k.startswith(solo)): continue
+        if quien.endswith('.coro'):
+            c = quien[:-5]; d, f = coro([f'{c}.tropa', f'{c}.trabajadora', f'{c}.trabajador', 'milicia'], t)
+        else: d, f = decir(quien, t)
         # El tono se corre cambiando la velocidad de lectura; el ritmo ya lo compensa. Todas quedan al mismo volumen.
         sr = round(SR * D['hablantes'][quien]['tono'])
         fil = f'asetrate={sr},aresample=24000,highpass=f=90,acompressor=threshold=-20dB:ratio=3:attack=4:release=80,apad=pad_dur=0.05'

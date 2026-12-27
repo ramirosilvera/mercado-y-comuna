@@ -1,5 +1,6 @@
 /** Tutorial interactivo: cada paso avanza cuando se cumple lo pedido. */
 import { addUnit, createGame, updateFog } from './sim/state';
+import { isTroop } from './sim/data';
 import type { State } from './sim/types';
 
 export interface Step { text: string; /** Texto para mouse, si cambia. */ pc?: string; enter?(s: State): { x: number; y: number } | void; done(s: State, ctx: Ctx): boolean }
@@ -10,6 +11,8 @@ export const createTutorial = () => createGame(3, [{ civ: 'talleres', bot: null 
 const mine = (s: State, type: string) => s.ents.filter((e) => e.owner === 0 && e.type === type);
 const listo = (s: State, type: string) => mine(s, type).some((b) => b.kind === 'building' && b.done);
 let marks = 0;
+/** Lo que ya estaba haciendo la tropa al empezar el paso del Jinete: cualquier orden distinta la dio el jugador. */
+let previas = new Set<object>();
 
 export const STEPS: Step[] = [
   { text: 'Arrastrá con un dedo para mover la cámara. Con dos dedos, pellizcá para acercar o alejar.', pc: 'Mové la cámara con las flechas o arrastrando con el botón del medio. La rueda acerca y aleja.', done: (_s, c) => c.panned > 120 },
@@ -28,6 +31,7 @@ export const STEPS: Step[] = [
       const st = s.starts[0];
       // Todos quietos (los propios y el rival): si no, lo matan antes de que se llegue a leer.
       for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit') e.stance = 'quieta';
+      previas = new Set(s.ents.flatMap((e) => (e.owner === 0 && e.kind === 'unit' ? [e.order] : [])));
       // Fuera del alcance de las flechas de la Sede (6) y dentro de su vista (9).
       const j = addUnit(s, 1, 'jinete', st.x + 8.5, st.y + 0.5);
       j.stance = 'quieta';
@@ -36,7 +40,12 @@ export const STEPS: Step[] = [
       // El rival queda cerca del centro (en un teléfono chico, más al costado lo tapan los botones) y el ejército se sigue viendo.
       return { x: st.x + 6.5, y: st.y + 0.5 };
     },
-    done: (s) => s.players[0].stats.killed > marks },
+    done: (s) => {
+      // Con la primera orden vuelven a pelear solos: quien toca apenas al costado del Jinete no se queda mirándolo.
+      const tropa = s.ents.flatMap((e) => (e.owner === 0 && e.kind === 'unit' && isTroop(e.type) ? [e] : []));
+      if (tropa.some((u) => u.stance === 'quieta' && (u.order.t === 'move' || u.order.t === 'amove' || u.order.t === 'attack') && !previas.has(u.order))) for (const u of tropa) u.stance = 'agresiva';
+      return s.players[0].stats.killed > marks;
+    } },
   { text: 'Con los trabajadores elegidos, tocá Construir, después Muralla, y arrastrá sobre el mapa para trazarla.', pc: 'Con trabajadores elegidos, hacé clic en Construir, después en Muralla, y arrastrá sobre el mapa para trazarla.', done: (s) => mine(s, 'muralla').length >= 3 },
   { text: '¡Listo! El Lancero le gana al Jinete, el Jinete al Tirador y el Tirador a la infantería. El Ariete tira abajo edificios. Se gana destruyendo la Sede rival o cumpliendo la idea de tu facción: tocá el tablero de arriba a la derecha para ver cómo vas.', done: () => false },
 ];

@@ -40,6 +40,8 @@ Límite honesto: hay solo tres voces base en español. La diferencia va a estar 
 
 **Primero una muestra:** una facción de cada bando. Si convence, las otras seis.
 
+Muestra hecha el 27/12/2026: La Mano Invisible y La Conciencia de Clase, 24 frases cada una (`data/voces-facciones.json`). Mercado habla de a uno y más rápido; Comuna habla más grave y pausado, y parte de sus frases van a coro. Falta que se apruebe; todavía no entran en el juego.
+
 ### Fase 2. El Valle vivo (solo adorno, no cambia las reglas)
 
 | Detalle | Costo |

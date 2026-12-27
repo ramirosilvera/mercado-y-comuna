@@ -97,3 +97,8 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - *Campaña* lleva el avance y la marca «Nuevo» hasta entrar. `data/novedades.json` se muestra una vez después de actualizar: para una tanda nueva, cambiar `id`.
 - La versión web también busca actualizaciones al volver a la app.
 - La prueba que abre el APK comprueba que el menú tenga la campaña y diga la misma versión que el paquete.
+
+## Tutorial y voces (27/12/2026)
+- Paso del Jinete: la tropa espera quieta hasta la primera orden, y desde ahí pelea sola. Antes, tocar al costado del Jinete la dejaba mirándolo. Lo mostró el recorrido de iPhone de la 2.0.26.
+- La «ll» de las voces ahora suena rioplatense: se rehicieron las frases que la tienen.
+- `python tools/voces.py <kokoro> facciones <salida>` genera las frases propias de cada facción, incluidas las que van a coro.
