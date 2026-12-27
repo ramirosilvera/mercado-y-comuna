@@ -94,6 +94,8 @@ export interface Player {
   idea?: { falta: number | null; espera: number; terreno: number; cerca: boolean };
 }
 
+export type SucesoId = 'feria' | 'cosecha' | 'incendio' | 'crecida' | 'niebla' | 'hallazgo';
+
 export interface State {
   version: 2;
   /** Cuántas eras hay. Las partidas de antes tenían tres. */
@@ -124,6 +126,8 @@ export interface State {
   /** Revancha de un capítulo: qué facción jugaba de local. */
   revancha?: CivId;
   campana?: { cap: CivId; paso: number; eligio: number[]; cansados: boolean; prioridades: string; /** La batalla que cierra la campaña de ese bando. */ final?: BloqueId; /** Pueblos que todavía están en camino. */ aliados?: CivId[]; llegaron?: number };
+  /** Sucesos del Valle. Sin esto (partidas viejas, tutorial o apagados) no pasa ninguno. */
+  valle?: { n: number; prox: number; ahora?: { que: SucesoId; desde: number; hasta: number; tiles: number[]; empezo: boolean; /** casillas ya quemadas */ van: number } };
   winner: number | null;
   endReason: 'sede' | 'rendicion' | 'tiempo' | 'idea' | null;
   bots: unknown[];

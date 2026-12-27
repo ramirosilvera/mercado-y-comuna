@@ -37,7 +37,7 @@ const store = {
 };
 const pc = !!window.escritorio || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, voces: 0.9, rival: true, explicaciones: 'breves', speed: 1, escala: 1, barras: false, calidad: 'automatica', bordes: !!window.escritorio, ...store.leer(PREFS) };
-const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', reglas: 'ideas', ...store.leer(ARMADO) };
+const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', reglas: 'ideas', sucesos: true, ...store.leer(ARMADO) };
 
 const ui = document.getElementById('ui')!;
 let partida: Partida | null = null;
@@ -99,7 +99,7 @@ function begin(s: State, papel: Papel = 'juega') {
 /** Detrás del menú se ve una partida de verdad entre dos bots. */
 function demo() {
   if (!partida) return;
-  partida.abrir(createGame(4711 + ((Math.random() * 5) | 0), [{ civ: 'comuna', bot: 'normal' }, { civ: 'talleres', bot: 'normal' }]), 'demo');
+  partida.abrir(createGame(4711 + ((Math.random() * 5) | 0), [{ civ: 'comuna', bot: 'normal' }, { civ: 'talleres', bot: 'normal' }], { sucesos: true }), 'demo');
   for (let i = 0; i < 900; i++) step(partida.state!);
   partida.abrir(partida.state!, 'demo');
 }
@@ -152,7 +152,7 @@ function armar(mirar: boolean) {
 function empezar(s: Setup) {
   Object.assign(setup, s); store.set(ARMADO, JSON.stringify(setup));
   const seed = s.semilla ? Number(s.semilla) : (Math.random() * 1e9) | 0;
-  const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size, reglas: s.reglas });
+  const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size, reglas: s.reglas, sucesos: s.sucesos });
   begin(g, s.mirar ? 'mira' : 'juega');
   if (!s.mirar) { store.del(SAVE); save(); }
 }
@@ -339,7 +339,7 @@ async function arrancar() {
   } catch (e) {
     return show(screen(h('h2', {}, 'No se pudo abrir el juego'), h('p', {}, (e as Error).message), h('p', { class: 'nota' }, 'El juego necesita aceleración gráfica (WebGL). Probá actualizar el sistema o el navegador.'), button('Reintentar', () => location.reload(), 'principal')));
   }
-  if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }]), 'mira');
+  if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }], { sucesos: true }), 'mira');
   const hayNovedades = tocaNovedades();
   demo(); showMenu(); if (hayNovedades) show(novedadesScreen(VERSION, showMenu, showCampana), showMenu);
 }

@@ -1,11 +1,12 @@
 import { BUILDINGS, escalon, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type CivId, type MapKind, type MapSize, type Res, type UnitType } from './data';
 import { FREE, generateMap, idx, inMap } from './map';
 import { RASGOS, rasgosDe } from './rasgos';
+import { nuevoValle, pasa, SUCESOS } from './sucesos';
 import type { Building, Entity, Player, Rect, State, Unit } from './types';
 
 export interface PlayerSetup { civ: CivId; bot: Player['bot']; favorite?: Res }
 
-export interface MapSetup { kind?: MapKind; size?: MapSize; reglas?: State['reglas'] }
+export interface MapSetup { kind?: MapKind; size?: MapSize; reglas?: State['reglas']; sucesos?: boolean }
 
 export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: MapSetup = {}): State {
   const { size, pop } = RULES.maps[m.size ?? 'chico'];
@@ -18,6 +19,7 @@ export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: 
     players: setups.map((p) => newPlayer(p)),
     ents: [], winner: null, endReason: null, bots: [null, null],
   };
+  if (m.sucesos) s.valle = nuevoValle();
   s.players.forEach((_, p) => {
     const st = s.starts[p];
     addBuilding(s, p, 'sede', st.x - 1, st.y - 1, true);
@@ -126,12 +128,13 @@ export function pay(pl: Player, cost: Partial<Record<Res, number>>, sign = 1) {
 
 export function updateFog(s: State) {
   useSize(s.size);
+  const corta = pasa(s, 'niebla') ? SUCESOS.niebla.vista : 1;
   s.players.forEach((pl, p) => {
     pl.visible.fill(0);
     for (const e of s.ents) {
       if (e.owner !== p) continue;
       const c = centerOf(e);
-      const r = e.kind === 'unit' ? UNITS[e.type].sight : (BUILDINGS[e.type].sight ?? 5);
+      const r = Math.max(2, Math.round((e.kind === 'unit' ? UNITS[e.type].sight : (BUILDINGS[e.type].sight ?? 5)) * corta));
       const cx = Math.floor(c.x), cy = Math.floor(c.y);
       for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
         if (dx * dx + dy * dy > r * r + 1 || !inMap(cx + dx, cy + dy)) continue;

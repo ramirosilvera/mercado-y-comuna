@@ -24,7 +24,7 @@ function play(m: Match, log = false): Result {
   const s = createGame(m.seed, [
     { civ: m.civ[0], bot: m.bot[0], favorite: FAVORITES[m.seed % 3] },
     { civ: m.civ[1], bot: m.bot[1], favorite: FAVORITES[m.seed % 3] },
-  ], { reglas: process.env.REGLAS === 'conquista' ? 'conquista' : 'ideas', kind: process.env.MAPA as MapKind | undefined });
+  ], { reglas: process.env.REGLAS === 'conquista' ? 'conquista' : 'ideas', sucesos: !process.env.SIN, kind: process.env.MAPA as MapKind | undefined });
   let stuck = false, a15 = -1, m10: [number, number][] | undefined;
   while (s.winner === null) {
     step(s);

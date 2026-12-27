@@ -7,11 +7,12 @@ import { FREE, idx } from './map';
 import { aguantePropio, desanimado, golpePropio, pasoPropio } from './propias';
 import { delSuelo, entregar, rasgosDe } from './rasgos';
 import { conIdeas, pasoIdeas, puntos, ventajaTiempo } from './victoria';
+import { pasa, pasoValle, SUCESOS, type FaseValle } from './sucesos';
 import { findPath, inRect } from './path';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog, vidaMax,
 } from './state';
-import type { Building, Entity, Proyectil, Rect, State, Suceso, Unit } from './types';
+import type { Building, Entity, Proyectil, Rect, State, Suceso, SucesoId, Unit } from './types';
 
 const PATHS_PER_TICK = 16;
 /** Unidades que entraron a un edificio en este paso. */
@@ -41,7 +42,9 @@ export type SimEvent =
   /** Camino a la victoria de `p`: falta poco, levantó la obra final o se la frenaron. */
   | { t: 'idea'; p: number; que: 'cerca' | 'obra' | 'frenada' }
   /** Terminó una mejora o una era. */
-  | { t: 'mejora'; p: number; id: string };
+  | { t: 'mejora'; p: number; id: string }
+  /** Un suceso del Valle: se anuncia, empieza o termina. */
+  | { t: 'valle'; que: SucesoId; fase: FaseValle; lugar?: { x: number; y: number } };
 export const events: SimEvent[] = [];
 const rasgo = (p: number, res: Res, n: number) => { events.push({ t: 'rasgo', p, res, n }); };
 const avisoPlan = (p: number, ok: boolean) => { events.push({ t: 'plan', p, ok }); };
@@ -83,6 +86,7 @@ export function step(s: State) {
   volar(s);
   separate(s);
   civTick(s, rasgo, avisoPlan);
+  pasoValle(s, (que, fase, lugar) => { events.push({ t: 'valle', que, fase, lugar }); });
   s.players.forEach((pl, p) => { if (pl.sucesos) { for (const que of pl.sucesos) events.push({ t: 'suceso', p, que }); delete pl.sucesos; } });
   cleanup(s);
   if (s.tick % 5 === 0) updateFog(s);
@@ -495,7 +499,7 @@ function trade(s: State, u: Unit, o: Extract<Unit['order'], { t: 'trade' }>) {
       // Comercio: trae lo que más falta, salvo la especialidad y la piedra.
       const wanted = RESOURCES.filter((r) => r !== pl.favorite && r !== 'piedra').sort((a, b) => pl.res[a] - pl.res[b])[0];
       const c = centerOf(lonja);
-      const gain = Math.hypot(f.x - c.x, f.y - c.y) * CIVS.liga.caravanPerTile * (1 + (pl.civ === 'liga' ? delSuelo(s, u.owner) : 0));
+      const gain = Math.hypot(f.x - c.x, f.y - c.y) * CIVS.liga.caravanPerTile * (1 + (pl.civ === 'liga' ? delSuelo(s, u.owner) : 0)) * (pasa(s, 'feria') ? SUCESOS.feria.ruta : 1);
       pl.res[wanted] += gain;
       pl.stats.gathered += gain;
       pl.stats.viajes = (pl.stats.viajes ?? 0) + 1;

@@ -20,11 +20,18 @@ export { M };
 
 // ---- detalles ----
 export function puerta(w, h, x, y, z, ry = 0) {
-  const g = grupo(caja(M.viga(), w + 0.12, h + 0.07, 0.05), caja(M.madera(), w, h, 0.07), caja(M.hierro(), w, 0.025, 0.08, 0, h * 0.25), caja(M.hierro(), w, 0.025, 0.08, 0, h * 0.72), bola(M.hierro(), 0.018, w * 0.3, h * 0.5, 0.045));
+  const g = grupo(caja(M.viga(), w + 0.12, h + 0.07, 0.05), caja(M.piedra(), w + 0.2, 0.035, 0.17, 0, -0.012, 0.05), caja(M.viga(), w + 0.2, 0.045, 0.09, 0, h + 0.05), ...farol(w * 0.5 + 0.13, h * 0.78), caja(M.madera(), w, h, 0.07), caja(M.hierro(), w, 0.025, 0.08, 0, h * 0.25), caja(M.hierro(), w, 0.025, 0.08, 0, h * 0.72), bola(M.hierro(), 0.018, w * 0.3, h * 0.5, 0.045));
   return en(g, x, y, z, ry);
 }
+/** Farolito de pared, prendido. */
+const farol = (x, y) => [barra(M.hierro(), [x, y + 0.07, 0.01], [x, y + 0.07, 0.085], 0.009), caja(liso('#ffd98a', 0.4), 0.036, 0.055, 0.036, x, y, 0.085), caja(M.hierro(), 0.05, 0.012, 0.05, x, y + 0.055, 0.085), caja(M.hierro(), 0.046, 0.01, 0.046, x, y - 0.01, 0.085)];
+const FLORES = ['#d8483c', '#f0b93a', '#e9e2f0', '#c86aa8'];
 export function ventana(x, y, z, ry = 0, w = 0.17, h = 0.22, postigos = true) {
-  const g = grupo(caja(M.viga(), w + 0.06, h + 0.06, 0.03), caja(M.oscuro(), w, h, 0.045, 0, 0.03), caja(M.viga(), 0.02, h, 0.055, 0, 0.03), caja(M.viga(), w, 0.02, 0.055, 0, 0.03 + h / 2));
+  const g = grupo(caja(M.viga(), w + 0.06, h + 0.06, 0.03), caja(liso('#2c3a46', 0.25), w, h, 0.045, 0, 0.03), caja(M.viga(), 0.02, h, 0.055, 0, 0.03), caja(M.viga(), w, 0.02, 0.055, 0, 0.03 + h / 2),
+    caja(M.piedra(), w + 0.12, 0.028, 0.085, 0, -0.02, 0.02), caja(M.viga(), w + 0.12, 0.032, 0.065, 0, h + 0.055, 0.012), caja(liso('#7f97a6', 0.3), w * 0.3, h * 0.34, 0.048, -w * 0.24, 0.03 + h * 0.56));
+  // Una de cada dos lleva maceta. Sale de su lugar y no del azar, así el resto del edificio queda igual.
+  const cual = Math.abs(Math.round((x * 7.3 + y * 3.1 + z * 11.7) * 10));
+  if (postigos && cual % 2) { g.add(caja(M.maderaClara(), w + 0.05, 0.045, 0.06, 0, -0.055, 0.075)); for (let i = 0; i < 6; i++) g.add(bola(liso(i % 2 ? '#4f7a33' : FLORES[(cual + i) % 4]), 0.021, -w / 2 + ((w + 0.02) * i) / 5, 0.0 + (i % 3) * 0.008, 0.075 + (i % 2) * 0.016)); }
   if (postigos) for (const s of [-1, 1]) g.add(caja(equipo(0.55), w * 0.5, h + 0.02, 0.03, s * (w * 0.78 + 0.02), 0.02, 0.02));
   return en(g, x, y, z, ry);
 }
@@ -815,7 +822,18 @@ function moderno(g, n) {
   if (n > 1) g.add(cil(M.hierro(), 0.07, 0.06, n > 2 ? 1.9 : 1.45, r - 0.02, 0, -r + 0.02, 14), cil(M.hierro(), 0.095, 0.095, 0.06, r - 0.02, n > 2 ? 1.9 : 1.45, -r + 0.02, 14));
   return g;
 }
-const conEra = (d, e) => ({ n: d.n, alto: d.alto, armar() { ponerTema(e); try { const g = d.armar(); return e === 4 && !d.liso ? moderno(g, d.n) : g; } finally { ponerTema(0); } } });
+/** Matas de pasto, piedritas y alguna flor al pie de los frentes: sin esto parece apoyado encima del campo. */
+function alPie(g, n) {
+  reseed(n * 71 + 5); const r = n / 2 - 0.03, verdes = ['#5d7d33', '#6f8f3d', '#4d6c2c'];
+  for (let i = 0; i < n * 9; i++) {
+    const t = rnd(-r, r), frente = i % 2, x = frente ? t : r - rnd(0.05), z = frente ? r - rnd(0.05) : t;
+    if (i % 5 === 4) { g.add(bola(liso('#9a917f'), rnd(0.02, 0.036), x, 0.01, z, 1, 0.65, 1)); continue; }
+    for (let k = 0; k < 5; k++) { const a = rnd(6.28), L = rnd(0.05, 0.11); g.add(barra(liso(verdes[k % 3]), [x + Math.cos(a) * 0.012, 0, z + Math.sin(a) * 0.012], [x + Math.cos(a) * 0.045, L, z + Math.sin(a) * 0.045], 0.0085, 0.002, 4)); }
+    if (i % 7 === 3) g.add(bola(liso(FLORES[i % 4]), 0.018, x, 0.1, z));
+  }
+  return g;
+}
+const conEra = (d, e) => ({ n: d.n, alto: d.alto, armar() { ponerTema(e); try { const g = d.armar(); if (!d.liso) alPie(g, d.n); return e === 4 && !d.liso ? moderno(g, d.n) : g; } finally { ponerTema(0); } } });
 const deEras = { cuartel: [1, 2, 3, 4], deposito: [1, 2, 3, 4], torre: [2, 3, 4], taller: [2, 3, 4], mercado: [2, 3, 4], hospital: [3, 4], fundicion: [3, 4], muroX: [1, 2, 3, 4], muroY: [1, 2, 3, 4], muroC: [1, 2, 3, 4], puertaX: [1, 2, 3, 4], puertaY: [1, 2, 3, 4] };
 const deFaccion = { manufactura: 'talleres', lonja: 'liga', registro: 'propiedad', laboratorio: 'destruccion', comunal: 'comuna', consejo: 'vanguardia', oficina: 'planificacion', ateneo: 'hegemonia', tesoro: 'demanda', sindicato: 'huelga' };
 /** En qué hoja va cada dibujo fijo: común, de una era o de una facción. */

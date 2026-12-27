@@ -3,6 +3,7 @@ import buildings from '../../data/buildings.json';
 import rules from '../../data/rules.json';
 import civs from '../../data/civs.json';
 import historia from '../../data/historia.json';
+import type { SucesoId } from './types';
 import mapas from '../../data/mapas.json';
 
 export type Res = 'comida' | 'materiales' | 'metal' | 'piedra';
@@ -18,7 +19,7 @@ export type MetaId = 'cosecha' | 'obra' | 'tropa';
 export type Upgrade = 'herramientas' | 'carros' | 'armas' | 'punteria' | 'mamposteria' | 'blindaje' | 'herraduras' | 'tropa2' | 'tropa3' | 'tropa4';
 export type MapKind = 'llanura' | 'rios' | 'bosque' | 'cuenca' | 'mosaico' | 'camino' | 'quintas' | 'veta' | 'pasos' | 'llano' | 'plaza' | 'seca' | 'cordon';
 /** Los mapas. `favorece`: la facción que aprovecha mejor ese terreno; se dice siempre en pantalla. */
-export interface Mapa { nombre: string; terreno: string; favorece: CivId | null; porque?: string; freno?: string; rinde?: number; suelo?: Suelo; /** Para el bot: cuántos depósitos levanta y a qué distancia pide otro. */ depositos?: number; acopio?: number }
+export interface Mapa { nombre: string; terreno: string; favorece: CivId | null; porque?: string; freno?: string; rinde?: number; /** Lo que puede pasar, en orden. */ sucesos?: SucesoId[]; suelo?: Suelo; /** Para el bot: cuántos depósitos levanta y a qué distancia pide otro. */ depositos?: number; acopio?: number }
 export type MapSize = 'chico' | 'grande';
 
 export interface UnitDef {

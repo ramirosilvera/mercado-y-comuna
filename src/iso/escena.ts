@@ -8,6 +8,7 @@ import { BAJA, RAZON, SUBE } from './camara';
 import type { Arte, Cuadro } from './arte';
 import { Iso, type Camara, type RGB, type Calidad } from './gl';
 import { Suelo } from './terreno';
+import { Ambiente, type Animal } from './ambiente';
 
 export interface Vista extends Camara {
   selection: Set<number>;
@@ -80,7 +81,7 @@ export class Escena {
   private clavadas: { x: number; y: number; dx: number; dy: number; t: number }[] = []; private golpeados = new Map<number, number>();
   private vistos = new Set<number>();
   private nieb = new Uint8Array(0); private nivel = new Float32Array(0); private nieblaT = 0;
-  private temblor = 0;
+  private temblor = 0; private vivo = new Ambiente();
   private mini = document.createElement('canvas');
   private reloj = 0;
   /** Barras de vida siempre a la vista (opción). */
@@ -91,6 +92,7 @@ export class Escena {
   constructor(canvas: HTMLCanvasElement, arte: Arte, calidad: Calidad) {
     this.iso = new Iso(canvas, arte, calidad);
     this.Q = arte.cuadros; this.F = arte.fijos; this.U = arte.unidades;
+    for (let i = 0; i < 5; i++) this.esArbol.add(this.F[`arbol${i}`]);
   }
 
   /** Prepara el mapa de una partida nueva o cargada. */
@@ -109,6 +111,7 @@ export class Escena {
     // Lo que gastó la gente antes de que empezara la partida: la plaza vieja y las rutas a las ferias.
     if (s.kind === 'plaza') this.suelo.pisar(SIZE / 2 - 7, SIZE / 2 - 7, 14);
     if (s.kind === 'camino') for (const b of s.starts) for (const f of s.ferias) for (let k = 0.12; k < 0.95; k += 0.02) this.suelo.pisar(Math.round(b.x + (f.x - b.x) * k), Math.round(b.y + (f.y - b.y) * k), 1, 0.85);
+    this.vivo.abrir(s);
     this.suelo.pintar(0, 0, SIZE, SIZE);
     this.iso.terreno(this.suelo.datos);
   }
@@ -132,13 +135,20 @@ export class Escena {
     const toca = (x: number, y: number, n: number) => { x0 = Math.min(x0, x - 3); y0 = Math.min(y0, y - 3); x1 = Math.max(x1, x + n + 3); y1 = Math.max(y1, y + n + 3); };
     if (s.tick !== this.tickSuelo) {
       this.tickSuelo = s.tick;
-      const fuera = new Set<number>();
+      const fuera = new Set<number>(), arde = s.valle?.ahora?.que === 'incendio', brota: number[] = [];
       for (let i = 0; i < s.tiles.length; i++) if (s.tiles[i] !== this.tiles[i]) {
         const x = i % SIZE, y = (i / SIZE) | 0;
         if (this.tiles[i] === 4) this.tocones.push({ k: x + y + 1, x: x + 0.5, y: y + 0.5, q: this.F.tocon, i, esc: 0.9 });
         this.tiles[i] = s.tiles[i]; this.suelo.casilla(i, s.tiles[i]); fuera.add(i); toca(x, y, 1);
+        if (arde) this.suelo.pisar(x, y, 1, 0.9);
+        if (s.tiles[i] > 1) brota.push(i);
       }
-      if (fuera.size) this.natura = this.natura.filter((c) => !fuera.has(c.i));
+      if (fuera.size) {
+        if (!arde) for (const c of this.natura) if (fuera.has(c.i) && this.esArbol.has(c.q)) this.vivo.talar(c.x, c.y, c.q, c.esc);
+        this.natura = this.natura.filter((c) => !fuera.has(c.i));
+        // Lo que aparece con un suceso: arbustos nuevos o una veta.
+        if (brota.length) { for (const i of brota) { this.plantar(i, s.tiles[i]); this.nube((i % SIZE) + 0.5, ((i / SIZE) | 0) + 0.5, 0.4, 6, 0.3, s.tiles[i] === 3 ? [150, 190, 90] : BRASA); } this.natura.sort((a, b) => a.k - b.k); }
+      }
       for (const e of s.ents) if (e.kind === 'building' && !this.vistos.has(e.id) && (v.lado < 0 || e.owner === v.lado || entityVisible(s.players[v.lado], e))) {
         this.vistos.add(e.id);
         const n = sizeOf(e); this.suelo.pisar(e.x, e.y, n, n === 1 ? 0.6 : 1); toca(e.x, e.y, n);
@@ -151,7 +161,7 @@ export class Escena {
     const k = this.suelo.n / SIZE;
     this.iso.terrenoParcial(x0 * k, y0 * k, (x1 - x0) * k, (y1 - y0) * k);
   }
-  private tickSuelo = -1;
+  private tickSuelo = -1; private esArbol = new Set<number>();
 
   /** Convierte lo que pasó en la partida en efectos a la vista. */
   sucesos(s: State, v: Vista, evs: readonly SimEvent[]) {
@@ -168,12 +178,14 @@ export class Escena {
           const n = sizeOf(e.e);
           if (BUILDINGS[e.e.type].farm) continue;
           this.ruinas.push({ n, x: c.x, y: c.y, t: 0 });
+          if (e.e.done) this.vivo.derrumbar(this.F[this.dibujo(s, e.e.type, e.e.owner, e.e.x, e.e.y)], c.x, c.y, n, EQUIPO[e.e.owner]);
           this.nube(c.x, c.y, n * 0.45, n * 11, n * 0.4, POLVO); this.nube(c.x, c.y, n * 0.4, n * 6, n * 0.35, HUMO);
           if (n > 1) this.temblor = Math.max(this.temblor, n * 1.6);
         }
       } else if (e.t === 'tiro') {
         if (!ve(e.x1, e.y1) && !ve(e.x0, e.y0)) continue;
         const d = Math.hypot(e.x1 - e.x0, e.y1 - e.y0), bala = e.tipo === 'bala';
+        if (bala) this.vivo.espantar(e.x0, e.y0, 7);
         this.tiros.push({ x0: e.x0, y0: e.y0, x1: e.x1, y1: e.y1, t: 0, d: Math.max(0.08, d / (bala ? RULES.tiro.bala : RULES.tiro.flecha)), bala });
         if (bala) {
           const x = e.x0 + ((e.x1 - e.x0) / (d || 1)) * 0.7, y = e.y0 + ((e.y1 - e.y0) / (d || 1)) * 0.7;
@@ -303,6 +315,9 @@ export class Escena {
     const marco = tw * 2.4, enPant = (p: { x: number; y: number }, m = marco) => p.x > -m && p.x < I.w + m && p.y > -m * 0.5 && p.y < I.h + m;
     const explorado = (x: number, y: number) => !pl || !!pl.explored[Math.min(SIZE - 1, y | 0) * SIZE + Math.min(SIZE - 1, x | 0)];
 
+    const minimo = I.fluida, aLaVista = (x: number, y: number) => !pl || !!pl.visible[Math.max(0, Math.min(SIZE - 1, y | 0)) * SIZE + Math.max(0, Math.min(SIZE - 1, x | 0))];
+    this.vivo.paso(s, dt, v, I.w, I.h, minimo);
+
     // ---- qué se ve ----
     const edif: Building[] = [], uni: Unit[] = [];
     this.muros.clear();
@@ -316,6 +331,7 @@ export class Escena {
     const losa = (x: number, y: number, c: RGB, a: number) => { const p = P(x + 0.5, y + 0.5); I.marca('losa', p.x, p.y, tw * 0.96, tw * 0.96 * RAZON, c, a); };
     const borde = (x: number, y: number, n: number) => { const m = 0.12, q = [[x - m, y - m], [x + n + m, y - m], [x + n + m, y + n + m], [x - m, y + n + m]].map(([a, b]) => P(a, b)); q.forEach((a, i) => { const b = q[(i + 1) % 4]; I.linea(a.x, a.y, b.x, b.y, 2.2, BLANCO, 0.95); }); };
     const lugar = (nombre: string, type: BuildingType, x: number, y: number, eq: number, alfa = 1, corte = 1) => { const n = BUILDINGS[type].size, p = P(x + n / 2, y + n / 2); if (enPant(p, tw * (n + 1))) I.sprite(Q[F[nombre]], p.x, p.y, k, EQUIPO[eq], alfa, 0, corte); };
+    if (!minimo) this.vivo.piso(I, v, this.reloj, aLaVista);
     for (const c of this.tocones) if (explorado(c.x, c.y)) { const p = P(c.x, c.y); if (enPant(p)) I.sprite(Q[c.q], p.x, p.y, k * c.esc, BLANCO); }
     for (const e of edif) if (BUILDINGS[e.type].farm) {
       if (vista.selection.has(e.id)) borde(e.x, e.y, 2);
@@ -330,7 +346,7 @@ export class Escena {
     }
 
     // ---- posturas y marcas de selección ----
-    const orden: { k: number; c?: Cosa; b?: Building; u?: Unit; p?: Pose; m?: Caido; f?: { x: number; y: number }; r?: { type: BuildingType; x: number; y: number; owner: number }; }[] = [];
+    const orden: { k: number; c?: Cosa; b?: Building; u?: Unit; p?: Pose; m?: Caido; f?: { x: number; y: number }; an?: Animal; r?: { type: BuildingType; x: number; y: number; owner: number }; }[] = [];
     const pos = new Map<number, { x: number; y: number }>();
     for (const u of uni) {
       const a = prev.get(u.id), x = a ? a.x + (u.x - a.x) * alpha : u.x, y = a ? a.y + (u.y - a.y) * alpha : u.y;
@@ -353,6 +369,7 @@ export class Escena {
     }
     for (const f of s.ferias) if (explorado(f.x, f.y)) orden.push({ k: f.x + f.y + 1, f });
     for (const m of this.caidos) orden.push({ k: m.x + m.y - (m.t > 0.7 ? 0.6 : 0), m });
+    if (!minimo) for (const an of this.vivo.animales) if (aLaVista(an.x, an.y)) orden.push({ k: an.x + an.y, an });
     orden.sort((a, b) => a.k - b.k);
 
     // ---- de atrás hacia adelante, mezclando con la naturaleza que ya está ordenada ----
@@ -382,6 +399,7 @@ export class Escena {
         const alto = (ALTURA[molde(nom)] ?? 1) * SUBE * tw * (b.done ? 1 : b.progress);
         if (n > 1 || b.type === 'puerta') tapan.push({ k: o.k, x0: c.x - n * tw * 0.4, x1: c.x + n * tw * 0.4, y0: c.y - alto, y1: c.y + n * tw * 0.12 });
       } else if (o.r) { const r = o.r; lugar(this.dibujo(s, r.type, r.owner, r.x, r.y), r.type, r.x, r.y, r.owner); if (r.type === 'sede') { const q = P(r.x + 3.05, r.y + 0.35); I.sprite(Q[F[`m_${s.players[r.owner].civ}`]], q.x, q.y, k * 0.9, EQUIPO[r.owner]); } }
+      else if (o.an) { const p = P(o.an.x, o.an.y); if (enPant(p)) this.vivo.animal(I, Q, F, o.an, p.x, p.y, k); }
       else if (o.f) { const p = P(o.f.x + 0.5, o.f.y + 0.5); if (enPant(p, tw * 4)) I.sprite(Q[F.feria], p.x, p.y, k, BLANCO); }
       else if (o.m) {
         const m = o.m, [ini, cant] = (m.segunda && this.U[m.tipo].morir2) || this.U[m.tipo].morir, p = P(m.x, m.y), dura = cant > 4 ? 9 : 5;
@@ -398,8 +416,10 @@ export class Escena {
         I.sprite(Q[ini + o.p!.dir * cant + (Math.floor(o.p!.fase * cant) % cant)], p.x, p.y, ku, EQUIPO[o.u.owner], 0.5, 1);
       }
     }
+    this.vivo.caidas(I, Q, v, k, aLaVista);
     this.humear(v, s, humos, dt);
     this.particulas(v, dt);
+    this.vivo.cielo(I, s, v, this.reloj, aLaVista, minimo);
     if (pl) { this.niebla(pl.visible, pl.explored, dt, ahora); I.taparConNiebla(v, this.reloj); }
 
     // ---- por encima de la niebla: ayudas para jugar ----

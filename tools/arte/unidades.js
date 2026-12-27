@@ -25,7 +25,7 @@ export function persona(o) {
   for (const [k, s] of [['I', -1], ['D', 1]]) {
     const muslo = grupo(capsula(pant, 0.055, 0.17, 0.047)); muslo.position.set(0, -0.01, s * 0.062);
     const pierna = grupo(capsula(o.bota ?? liso(BOTA), 0.046, 0.15, 0.04)); pierna.position.y = -0.17;
-    pierna.add(bola(o.bota ?? liso(BOTA), 0.045, 0.028, -0.165, 0, 1.45, 0.75, 0.95));
+    pierna.add(bola(o.bota ?? liso(BOTA), 0.045, 0.028, -0.165, 0, 1.45, 0.75, 0.95), malla(new THREE.CylinderGeometry(0.056, 0.05, 0.032, 12), liso('#6a4a2e'), 0, -0.03, 0), caja(liso('#1d130b'), 0.115, 0.014, 0.066, 0.024, -0.205));
     muslo.add(pierna); J.cadera.add(muslo);
     J['pierna' + k] = muslo; J['rodilla' + k] = pierna;
   }
@@ -33,17 +33,23 @@ export function persona(o) {
   const pecho = malla(new THREE.CylinderGeometry(0.118, 0.098, 0.25, 14), tunica, 0, 0.135, 0); pecho.scale.set(0.82, 1, 1.12);
   const faldon = malla(new THREE.CylinderGeometry(0.1, 0.142, 0.15, 14, 1, true), tunica, 0, -0.045, 0); faldon.scale.set(0.9, 1, 1.05);
   J.torso.add(pecho, faldon, bola(tunica, 0.115, 0, 0.255, 0, 0.84, 0.42, 1.14));
-  const cinto = malla(new THREE.CylinderGeometry(0.105, 0.107, 0.035, 14), liso(CUERO), 0, 0.025, 0); cinto.scale.set(0.88, 1, 1.12); J.torso.add(cinto);
+  const cinto = malla(new THREE.CylinderGeometry(0.108, 0.11, 0.04, 14), liso(CUERO), 0, 0.022, 0); cinto.scale.set(0.88, 1, 1.12); J.torso.add(cinto);
+  // Hebilla, bolsita y cuchillo a la cintura; ribete al borde de la ropa y cuello.
+  const ribete = malla(new THREE.CylinderGeometry(0.138, 0.146, 0.022, 14, 1, true), liso('#e3d3a4'), 0, -0.108, 0); ribete.scale.set(0.91, 1, 1.06);
+  const cuello = malla(new THREE.CylinderGeometry(0.052, 0.074, 0.035, 12, 1, true), liso('#e3d3a4'), 0, 0.292, 0);
+  J.torso.add(caja(metal('#cfa040'), 0.016, 0.042, 0.05, 0.096, 0.022), ribete, cuello, caja(liso('#5a3a20'), 0.05, 0.07, 0.055, 0.035, -0.055, 0.118), caja(liso('#7a5232'), 0.055, 0.026, 0.06, 0.036, 0.0, 0.118), barra(liso('#3a2716'), [-0.03, 0.03, -0.122], [-0.075, -0.1, -0.14], 0.014, 0.008));
   for (const [k, s] of [['I', -1], ['D', 1]]) {
     const brazo = grupo(capsula(manga, 0.044, 0.13, 0.038), bola(o.hombrera ?? manga, 0.056)); brazo.position.set(0, 0.245, s * 0.142);
-    const ante = grupo(capsula(o.guante ?? liso(PIEL), 0.036, 0.115, 0.031), bola(liso(PIEL), 0.036, 0, -0.135, 0)); ante.position.y = -0.13;
+    const ante = grupo(capsula(o.guante ?? liso(PIEL), 0.036, 0.115, 0.031), bola(o.guante ?? liso(PIEL), 0.038, 0, -0.135, 0), bola(o.guante ?? liso(PIEL), 0.015, 0.028, -0.125, -s * 0.018), malla(new THREE.CylinderGeometry(0.039, 0.043, 0.032, 12), o.guante ? liso('#4a3220') : liso('#8a6a42'), 0, -0.085, 0)); ante.position.y = -0.13;
     brazo.add(ante); J.torso.add(brazo);
     J['brazo' + k] = brazo; J['codo' + k] = ante;
     J['mano' + k] = grupo(); J['mano' + k].position.y = -0.14; ante.add(J['mano' + k]);
   }
   J.cabeza = grupo(); J.cabeza.position.y = 0.3; J.torso.add(J.cabeza);
   J.cabeza.add(cil(liso(PIEL), 0.035, 0.035, 0.06, 0, -0.02), bola(liso(PIEL), 0.085, 0.005, 0.095, 0, 0.95, 1.08, 0.92), bola(liso(PIEL), 0.018, 0.085, 0.09, 0));
-  for (const s of [-1, 1]) J.cabeza.add(bola(liso('#1a120c'), 0.011, 0.076, 0.112, s * 0.032));
+  // Ojos, cejas, orejas y mejillas.
+  for (const s of [-1, 1]) J.cabeza.add(bola(liso('#f4ece0'), 0.014, 0.072, 0.11, s * 0.033, 0.7, 0.9, 1), bola(liso('#1a120c'), 0.0095, 0.081, 0.11, s * 0.032), barra(liso(PELO), [0.078, 0.133, s * 0.018], [0.07, 0.13, s * 0.05], 0.0075), bola(liso('#cf9364'), 0.021, 0.0, 0.095, s * 0.081, 0.8, 1.2, 0.6), bola(liso('#d98a66'), 0.016, 0.071, 0.076, s * 0.043, 0.5, 0.8, 1));
+  J.cabeza.add(barra(liso('#a8603f'), [0.082, 0.058, -0.02], [0.082, 0.058, 0.02], 0.006));
   if (o.barba) J.cabeza.add(bola(liso(PELO), 0.062, 0.03, 0.055, 0, 0.95, 0.85, 1));
   (o.gorro ?? cabello)(J.cabeza);
   o.extra?.(J);
@@ -64,7 +70,10 @@ const ballesta = () => {
   return g;
 };
 const lanza = (L = 1.05) => grupo(barra(cabo(), [0, -L * 0.35, 0], [0, L * 0.62, 0], 0.014), malla(new THREE.ConeGeometry(0.03, 0.13, 6), hoja(), 0, L * 0.62 + 0.06, 0));
-const rodela = (r = 0.135) => { const d = malla(new THREE.CylinderGeometry(r, r * 0.96, 0.028, 20), equipo(0.72)); const g = grupo(d, malla(new THREE.TorusGeometry(r, 0.013, 6, 22), metal('#9aa0a5')).rotateX(PI / 2), bola(metal(), 0.036, 0, 0.016, 0)); return g; };
+const rodela = (r = 0.135) => { const d = malla(new THREE.CylinderGeometry(r, r * 0.96, 0.028, 20), equipo(0.72)); const g = grupo(d, malla(new THREE.TorusGeometry(r, 0.013, 6, 22), metal('#9aa0a5')).rotateX(PI / 2), bola(metal(), 0.036, 0, 0.016, 0));
+  // Cruz clara y remaches: de lejos el escudo se lee como escudo.
+  for (const a of [0, PI / 2]) { const b = caja(liso('#efe4c4'), r * 1.8, 0.01, r * 0.26, 0, 0.012); b.rotation.y = a; g.add(b); } for (let i = 0; i < 6; i++) { const a = i * PI / 3 + PI / 6; g.add(bola(metal('#d8c07a'), 0.011, cos(a) * r * 0.8, 0.017, sin(a) * r * 0.8)); }
+  return g; };
 
 // ---- animaciones de a pie ----
 function pararse(J, t) {
@@ -151,7 +160,13 @@ function caballo(J, pelaje = '#7a4a28') {
   }
   // Manta y montura.
   const manta = malla(new THREE.CylinderGeometry(0.172, 0.182, 0.34, 18, 1, true, -1.75, 3.5), equipo(0.68)); manta.rotation.z = PI / 2; manta.rotation.x = 0; manta.scale.set(1, 1, 0.94); manta.position.set(-0.02, -0.005, 0);
-  g.add(manta, bola(liso(CUERO), 0.09, -0.02, 0.15, 0, 1.3, 0.5, 1));
+  // Ribete de la manta, silla con pomo, cincha, pretal con borlas, alforjas y estribos.
+  for (const x of [-0.185, 0.145]) { const b = malla(new THREE.CylinderGeometry(0.178, 0.187, 0.022, 18, 1, true, -1.75, 3.5), liso('#ead9a6')); b.rotation.z = PI / 2; b.scale.set(1, 1, 0.94); b.position.set(x, -0.005, 0); g.add(b); }
+  g.add(manta, bola(liso(CUERO), 0.09, -0.02, 0.15, 0, 1.3, 0.5, 1), bola(liso('#4a2e1a'), 0.032, 0.085, 0.2, 0), bola(liso('#4a2e1a'), 0.07, -0.13, 0.185, 0, 0.4, 0.7, 1));
+  const pretal = malla(new THREE.TorusGeometry(0.152, 0.014, 6, 22), liso('#4a2e1a'), 0.255, 0.02, 0); pretal.rotation.set(0, PI / 2, 0); pretal.scale.set(0.86, 1, 1); g.add(pretal);
+  for (const s of [-1, 1]) { g.add(caja(liso('#7a5232'), 0.13, 0.12, 0.05, -0.27, -0.05, s * 0.15), caja(liso('#5a3a20'), 0.135, 0.035, 0.056, -0.27, 0.045, s * 0.15), barra(liso('#4a2e1a'), [0.0, 0.08, s * 0.16], [0.03, -0.19, s * 0.185], 0.008), bola(metal(), 0.024, 0.032, -0.2, s * 0.186, 1.2, 0.5, 1)); for (let i = 0; i < 2; i++) g.add(bola(equipo(0.9), 0.024, 0.33 - i * 0.03, -0.05 + i * 0.09, s * (0.075 + i * 0.045), 1, 1.35, 1)); }
+  // Lista blanca en la frente y medias blancas en las patas de atrás.
+  J.cuello.add(barra(liso('#ece2cf'), [0.215, 0.32, 0], [0.33, 0.232, 0], 0.017, 0.012)); for (const p of J.patas.slice(2)) p[1].add(cil(liso('#ece2cf'), 0.031, 0.029, 0.055, 0, -0.17));
   J.raiz.add(g);
   J.cadera.position.set(-0.02, 0.7, 0);
   for (const [k, s] of [['I', -1], ['D', 1]]) { J['pierna' + k].rotation.set(s * -0.62, 0, 0.75); J['rodilla' + k].rotation.z = -1.0; }
@@ -224,7 +239,10 @@ function ariete() {
   J.techo = grupo();
   for (const s of [-1, 1]) { const m = grupo(); for (let i = 0; i < 5; i++) { const a = -0.68 + i * 0.27; m.add(poli_(i % 2 ? cu : equipo(0.6), [[a, 0.92, 0], [a + 0.275, 0.92, 0], [a + 0.275, 0.56, s * 0.42], [a, 0.56, s * 0.42]], s)); } J.techo.add(m, barra(vigaM(), [-0.68, 0.56, s * 0.42], [0.67, 0.56, s * 0.42], 0.022)); }
   J.techo.add(barra(vigaM(), [-0.7, 0.93, 0], [0.7, 0.93, 0], 0.03)); raiz.add(J.techo);
-  J.tronco = grupo(barra(madera(), [-0.62, 0.38, 0], [0.74, 0.38, 0], 0.075, 0.085, 12), barra(metal('#6f7378'), [0.7, 0.38, 0], [0.92, 0.38, 0], 0.1, 0.045, 12), malla(new THREE.TorusGeometry(0.088, 0.018, 6, 16), metal('#6f7378'), 0.45, 0.38, 0).rotateY(PI / 2));
+  // Cabeza de carnero en la punta, clavos en el techo y un banderín atrás.
+  for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) J.techo.add(bola(metal('#8a8f94'), 0.014, -0.6 + i * 0.24, 0.6, s * 0.405)); }
+  J.techo.add(barra(vigaM(), [-0.68, 0.9, 0], [-0.68, 1.22, 0], 0.013), poli_(equipo(0.95), [[-0.68, 1.21, 0], [-0.92, 1.16, 0.03], [-0.92, 1.08, 0.03], [-0.68, 1.03, 0]], 1));
+  J.tronco = grupo(...[-1, 1].flatMap((s) => [0, 1, 2, 3, 4].map((i) => { const a = i * 0.75; return bola(metal('#c9b27a'), 0.03 - i * 0.003, 0.8 - sin(a) * 0.075, 0.42 + cos(a) * 0.075 - 0.02, s * (0.085 + i * 0.012)); })), barra(madera(), [-0.62, 0.38, 0], [0.74, 0.38, 0], 0.075, 0.085, 12), barra(metal('#6f7378'), [0.7, 0.38, 0], [0.92, 0.38, 0], 0.1, 0.045, 12), malla(new THREE.TorusGeometry(0.088, 0.018, 6, 16), metal('#6f7378'), 0.45, 0.38, 0).rotateY(PI / 2));
   for (const x of [-0.36, 0.3]) J.tronco.add(barra(liso('#d9cda8'), [x, 0.42, 0], [x, 0.86, 0], 0.01));
   raiz.add(J.tronco); return J;
 }
@@ -285,7 +303,7 @@ const maza = () => grupo(barra(cabo(), [0, -0.16, 0], [0, 0.36, 0], 0.017), caja
 const arco = () => { const g = grupo(), P = []; for (let i = 0; i <= 8; i++) { const a = -1 + i / 4; P.push([a * 0.27, -0.09 * (1 - a * a) - 0.0, 0]); } for (let i = 0; i < 8; i++) g.add(barra(cabo(), P[i], P[i + 1], 0.013)); g.add(barra(liso('#e8dcc0'), P[0], [0, 0.11, 0], 0.004), barra(liso('#e8dcc0'), P[8], [0, 0.11, 0], 0.004), barra(cabo(), [0, 0.12, 0], [0, -0.2, 0], 0.007), malla(new THREE.ConeGeometry(0.016, 0.05, 6), hoja(), 0, -0.22, 0).rotateX(PI)); return g; };
 const honda = () => grupo(barra(liso('#c9b48a'), [0, 0, 0], [0.03, 0.26, 0.02], 0.007), barra(liso('#c9b48a'), [0, 0, 0], [0.05, 0.26, -0.02], 0.007), bola(cuero(), 0.036, 0.04, 0.28, 0), bola(liso('#8b8272'), 0.03, 0.045, 0.3, 0));
 const paves = () => grupo(caja(equipo(0.75), 0.34, 0.52, 0.035, 0, -0.26), caja(acero(), 0.36, 0.035, 0.045, 0, 0.25), caja(acero(), 0.36, 0.035, 0.045, 0, -0.28), caja(acero(), 0.03, 0.55, 0.045, 0.17, -0.27), caja(acero(), 0.03, 0.55, 0.045, -0.17, -0.27), malla(new THREE.TorusGeometry(0.06, 0.018, 8, 16), oro(), 0, 0.06, 0.025), barra(oro(), [0, 0, 0.025], [0, -0.14, 0.025], 0.014));
-const cometa = () => grupo(caja(equipo(0.75), 0.25, 0.26, 0.03, 0, -0.08), poli_(equipo(0.75), [[-0.125, -0.08, 0.012], [0.125, -0.08, 0.012], [0.01, -0.3, 0.012], [-0.01, -0.3, 0.012]], -1), caja(acero(), 0.27, 0.022, 0.036, 0, 0.17), bola(acero(), 0.035, 0, 0.05, 0.02));
+const cometa = () => grupo(caja(equipo(0.75), 0.25, 0.26, 0.03, 0, -0.08), poli_(equipo(0.75), [[-0.125, -0.08, 0.012], [0.125, -0.08, 0.012], [0.01, -0.3, 0.012], [-0.01, -0.3, 0.012]], -1), caja(acero(), 0.27, 0.022, 0.036, 0, 0.17), caja(liso('#efe4c4'), 0.05, 0.38, 0.034, 0, -0.2), caja(liso('#efe4c4'), 0.24, 0.05, 0.034, 0, 0.03), bola(oro(), 0.036, 0, 0.055, 0.02));
 const enMano = (J, o, giro) => { o.rotation.z = -PI / 2 + giro; J.manoD.add(o); return o; };
 const enCodo = (J, o, y = -0.06) => { o.rotation.set(0, PI, 0); o.position.set(0.01, y, -0.06); J.codoI.add(o); };
 const PASOS = { quieto: A_PIE.quieto, caminar: A_PIE.caminar, morir: A_PIE.morir };
@@ -408,7 +426,7 @@ export const UNIDADES = {
     tunica: equipo(0.6), manga: mat('tela', '#a89468', 3, 0.6), pantalon: liso('#5c4b34'), gorro: capelina,
     extra: (J) => {
       J.lanza = lanza(1.15); J.manoD.add(J.lanza);
-      const e = grupo(caja(equipo(0.72), 0.24, 0.36, 0.03, 0, -0.18), caja(metal('#9aa0a5'), 0.26, 0.025, 0.036, 0, 0.17), caja(metal('#9aa0a5'), 0.26, 0.025, 0.036, 0, -0.19), bola(metal(), 0.035, 0, 0, 0.02));
+      const e = grupo(caja(equipo(0.72), 0.24, 0.36, 0.03, 0, -0.18), caja(metal('#9aa0a5'), 0.26, 0.025, 0.036, 0, 0.17), caja(metal('#9aa0a5'), 0.26, 0.025, 0.036, 0, -0.19), ...[-1, 1].map((z) => { const b = caja(liso('#efe4c4'), 0.045, 0.3, 0.035, 0, -0.15); b.rotation.z = z * 0.62; return b; }), bola(metal(), 0.037, 0, 0, 0.022));
       e.rotation.set(0, PI, 0); e.position.set(0.01, -0.06, -0.06); J.codoI.add(e);
     },
   }) },

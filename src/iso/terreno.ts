@@ -30,15 +30,19 @@ export class Suelo {
 
   constructor(tiles: ArrayLike<number>) {
     for (let i = 0; i < SIZE * SIZE; i++) { this.agua[i] = tiles[i] === 1 ? 1 : 0; this.casilla(i, tiles[i]); }
-    // Orilla: casillas a una o dos de distancia del agua.
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    this.orillar(0, 0, SIZE, SIZE);
+    this.pintar(0, 0, SIZE, SIZE);
+  }
+  /** Orilla: casillas a una o dos de distancia del agua. */
+  private orillar(x0: number, y0: number, x1: number, y1: number) {
+    for (let y = Math.max(0, y0); y < Math.min(SIZE, y1); y++) for (let x = Math.max(0, x0); x < Math.min(SIZE, x1); x++) {
       let d = 9;
       for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (this.agua[(y + j) * SIZE + x + i] && x + i >= 0 && x + i < SIZE) d = Math.min(d, Math.hypot(i, j));
       this.orilla[y * SIZE + x] = Math.max(0, 1 - d / 2.3);
     }
-    this.pintar(0, 0, SIZE, SIZE);
   }
-  casilla(i: number, t: number) { this.bosque[i] = t === 4 ? 1 : 0; this.mineral[i] = t === 2 || t === 5 || t === 6 ? 1 : 0; }
+  /** Cambió una casilla. Si entra o sale agua (la crecida), también cambia la orilla. */
+  casilla(i: number, t: number) { const a = t === 1 ? 1 : 0; if (this.agua[i] !== a) { this.agua[i] = a; const x = i % SIZE, y = (i / SIZE) | 0; this.orillar(x - 2, y - 2, x + 3, y + 3); } this.bosque[i] = t === 4 ? 1 : 0; this.mineral[i] = t === 2 || t === 5 || t === 6 ? 1 : 0; }
 
   /** Gasta el pasto alrededor de un edificio de lado n. */
   pisar(bx: number, by: number, n: number, fuerza = 1) {

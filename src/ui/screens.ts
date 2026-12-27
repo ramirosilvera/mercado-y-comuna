@@ -1,4 +1,5 @@
 /** Menús y pantallas fuera de la partida. */
+import { SUCESOS } from '../sim/sucesos';
 import { COLOR_CSS, GEMELO } from '../iso/escena';
 import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, HISTORIA, MAPAS, RESOURCES, RULES, SIZE, UNITS, useSize, type BloqueId, type BuildingType, type CivId, type Cost, type MapKind, type MapSize, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { RASGOS } from '../sim/rasgos';
@@ -18,7 +19,7 @@ import type { Calidad } from '../iso/gl';
 export type Explica = 'no' | 'breves' | 'completas';
 export interface Options { sonido: boolean; efectos: number; musica: number; voces: number; rival: boolean; explicaciones: Explica; speed: number; escala: number; barras: boolean; bordes: boolean; calidad: Calidad }
 export type Nivel = NonNullable<Player['bot']>;
-export interface Setup { mirar: boolean; civ: CivId; rival: CivId; nivelA: Nivel; level: Nivel; favorite: Res; favoriteB: Res; kind: MapKind; size: MapSize; semilla: string; reglas: NonNullable<State['reglas']> }
+export interface Setup { mirar: boolean; civ: CivId; rival: CivId; nivelA: Nivel; level: Nivel; favorite: Res; favoriteB: Res; kind: MapKind; size: MapSize; semilla: string; reglas: NonNullable<State['reglas']>; sucesos: boolean }
 
 export const RES_NAME: Record<Res, string> = { comida: 'Comida', materiales: 'Madera', metal: 'Metal', piedra: 'Piedra' };
 export const NIVELES: [Nivel, string][] = [['facil', 'Fácil'], ['normal', 'Normal'], ['dificil', 'Difícil']];
@@ -62,7 +63,8 @@ export function miniatura(kind: MapKind, seed = 7): HTMLCanvasElement {
 /** Qué tiene el terreno y a quién le conviene: siempre a la vista, nunca escondido. */
 export const sobreMapa = (k: MapKind) => { const m = MAPAS[k]; return h('div', { class: 'sobre-mapa' }, h('p', {}, h('b', {}, `${m.nombre}. `), m.terreno), m.favorece
   ? h('p', { class: 'favorece', style: `--c:${CIVS[m.favorece].color}` }, emblema(m.favorece, 'mini-e'), h('span', {}, h('b', {}, `Le conviene un poco a ${CIVS[m.favorece].nombre}. `), `${m.porque} `, h('b', {}, 'Para frenarla: '), m.freno))
-  : h('p', { class: 'favorece' }, 'No le conviene a ninguna facción en especial.')); };
+  : h('p', { class: 'favorece' }, 'No le conviene a ninguna facción en especial.'),
+  m.sucesos && h('p', { class: 'favorece' }, h('span', {}, h('b', {}, 'Puede pasar: '), m.sucesos.map((q) => SUCESOS[q].nombre.toLowerCase()).join(', '), '. Se avisa 30 segundos antes y les toca igual a los dos.'))); };
 const elegirMapa = (en: MapKind, seed: number | undefined, set: (k: MapKind) => void) => h('div', { class: 'grupo' }, h('span', {}, 'Mapa'),
   h('div', { class: 'mapas' }, ...(Object.keys(MAPAS) as MapKind[]).map((k) => { const m = MAPAS[k]; return h('button', { class: `mapa ${k === en ? 'elegida' : ''}`, 'aria-pressed': String(k === en), 'aria-label': m.nombre, onclick: () => set(k) }, copia(miniatura(k, seed)), h('span', {}, m.favorece && emblema(m.favorece, 'mini-e'), m.nombre)); })), sobreMapa(en));
 /** Un lienzo no puede estar en dos lugares a la vez. */
@@ -136,6 +138,7 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
       h('div', { class: 'dos' }, choices('Tamaño', (['chico', 'grande'] as MapSize[]).map((k) => [k, RULES.maps[k].nombre] as [MapSize, string]), s.size, (v) => { s.size = v; }),
           h('div', { class: 'grupo' }, h('span', {}, 'Número de mapa'), semilla)),
       choices('Cómo se gana', [['ideas', 'Con las ideas o por conquista'], ['conquista', 'Solo por conquista']], s.reglas, (v) => { s.reglas = v; }),
+      choices('Sucesos del Valle', [['si', 'Con sucesos'], ['no', 'Sin sucesos']], s.sucesos ? 'si' : 'no', (v) => { s.sucesos = v === 'si'; }),
       h('div', { class: 'fila pie' }, button('Volver', back), bajo && modos(), button(s.mirar ? 'Mirar la partida' : 'Empezar', () => start(s), 'principal'))));
     root.firstElementChild!.scrollTop = scroll;
   };

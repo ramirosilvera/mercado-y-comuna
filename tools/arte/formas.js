@@ -73,6 +73,13 @@ export function techo(m, w, d, h, { x = 0, y = 0, z = 0, ry = 0, alero = 0.12, g
     E.push([0, 2, 3, 1], [N * 4, N * 4 + 1, N * 4 + 3, N * 4 + 2]);
     g.add(poli(borde, P, E));
   }
+  // Cumbrera: tejas de caballete, o un haz de paja atado; y las puntas de los tirantes bajo el alero.
+  const N = Math.max(4, Math.round((2 * W) / 0.13)), paja = borde !== m && m.userData.paja, alto = (px) => h - hundido * Math.sin((Math.PI * (px + W)) / (2 * W));
+  if (paja) {
+    g.add(barra(m, [-W, alto(-W) + 0.012, 0], [0, alto(0) + 0.012, 0], 0.05), barra(m, [0, alto(0) + 0.012, 0], [W, alto(W) + 0.012, 0], 0.05));
+    for (let i = 1; i < N; i += 2) { const px = -W + (2 * W * i) / N; for (const s of [1, -1]) g.add(barra(borde, [px, alto(px) + 0.06, 0], [px + 0.07, alto(px) - (h / D) * 0.12 + 0.02, s * 0.13], 0.011)); }
+  } else for (let i = 0; i < N; i++) { const a = -W + (2 * W * i) / N, b = a + (2 * W) / N + 0.012; g.add(barra(m, [a, alto(a) + 0.006, 0], [Math.min(W, b), alto(Math.min(W, b)) + 0.016, 0], 0.034, 0.041, 8)); }
+  if (borde !== m) for (let i = 0; i <= Math.round((2 * W) / 0.26); i++) { const px = -W + 0.05 + ((2 * W - 0.1) * i) / Math.round((2 * W) / 0.26); for (const s of [1, -1]) g.add(barra(borde, [px, -baja * 0.2 - grosor - 0.03, s * (d / 2 - 0.02)], [px, -baja - grosor + 0.012, s * (D - 0.035)], 0.019, 0.017, 5)); }
   g.position.set(x, y, z); g.rotation.y = ry;
   return g;
 }

@@ -17,7 +17,7 @@ interface Salida { m: CivId; c: CivId; gana: boolean; por: string; min: number; 
 
 function jugar({ m, c, k, semilla, nivel, mapa }: Cruce): Salida {
   const lado = k % 2, favorite = (['comida', 'materiales', 'metal'] as const)[(k >> 1) % 3];
-  const s = createGame(semilla + (k >> 1) + 100 * (M.indexOf(m) * C.length + C.indexOf(c)), ((): [PlayerSetup, PlayerSetup] => { const j = (civ: CivId) => ({ civ, bot: nivel, favorite }); return lado ? [j(c), j(m)] : [j(m), j(c)]; })(), { reglas: 'ideas', ...(mapa ? { kind: mapa } : {}) });
+  const s = createGame(semilla + (k >> 1) + 100 * (M.indexOf(m) * C.length + C.indexOf(c)), ((): [PlayerSetup, PlayerSetup] => { const j = (civ: CivId) => ({ civ, bot: nivel, favorite }); return lado ? [j(c), j(m)] : [j(m), j(c)]; })(), { reglas: 'ideas', sucesos: !process.env.SIN, ...(mapa ? { kind: mapa } : {}) });
   const fotos: Salida['fotos'] = {}, foto = (): [Puntos, Puntos] => [puntos(s, lado), puntos(s, 1 - lado)];
   while (s.winner === null) { step(s); if ([3000, 6000, 9000].includes(s.tick)) fotos[s.tick / 600] = foto(); }
   fotos.fin = foto();
@@ -26,7 +26,7 @@ function jugar({ m, c, k, semilla, nivel, mapa }: Cruce): Salida {
 
 if (process.argv[2] === 'hijo') process.on('message', (l: Cruce[]) => { process.send!(l.map(jugar), () => process.exit(0)); });
 else {
-  const SOLO = process.env.SOLO?.split(',');
+  const SOLO = process.env.SOLO ? process.env.SOLO.split(',') : undefined;
   const [, N = '4', semilla = '90000', nivel = 'normal', mapa] = process.argv.slice(2), lista: Cruce[] = [], n = cpus().length;
   for (let k = 0; k < +N; k++) for (const m of M) for (const c of C) if (!SOLO || SOLO.includes(m) || SOLO.includes(c)) lista.push({ m, c, k, semilla: +semilla, nivel: nivel as Cruce['nivel'], mapa: mapa as MapKind });
   const partes = await Promise.all(Array.from({ length: n }, (_, i) => new Promise<Salida[]>((ok, mal) => {

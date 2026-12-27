@@ -67,7 +67,7 @@
   "mejora-tropa2": ["pregonero", "La tropa se equipó como los Gremios."],
   "mejora-tropa3": ["pregonero", "La tropa se equipó para la Industria."],
   "mejora-tropa4": ["pregonero", "La tropa ya usa las Máquinas."],
-  "era-2": ["pregonero", "¡Comienza la era de los Gremios!"],
+  "valle-feria-aviso": ["pregonero", "¡En un rato hay feria en el Valle!"], "valle-feria": ["pregonero", "¡Día de feria! ¡Saquen las caravanas!"], "valle-cosecha-aviso": ["pregonero", "¡Se viene la lluvia!"], "valle-cosecha": ["pregonero", "¡Rebrotó la comida! ¡A cosechar!"], "valle-incendio-aviso": ["pregonero", "¡Hay humo en el monte!"], "valle-incendio": ["pregonero", "¡Se incendia el bosque!"], "valle-crecida-aviso": ["pregonero", "¡Está creciendo el agua!"], "valle-crecida": ["pregonero", "¡Creció el agua! ¡Hay que dar la vuelta!"], "valle-niebla-aviso": ["pregonero", "Está bajando la niebla."], "valle-niebla": ["pregonero", "¡No se ve nada! ¡Ojo con las sorpresas!"], "valle-hallazgo-aviso": ["pregonero", "¡Algo brilla en medio del Valle!"], "valle-hallazgo": ["pregonero", "¡Apareció una veta! ¡Corran!"], "era-2": ["pregonero", "¡Comienza la era de los Gremios!"],
   "era-3": ["pregonero", "¡Comienza la era de la Industria!"],
   "era-4": ["pregonero", "¡Comienza la era de las Máquinas!"],
   "era-rival-2": ["pregonero", "El rival llegó a la era de los Gremios."],

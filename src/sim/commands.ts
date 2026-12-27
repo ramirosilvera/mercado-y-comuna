@@ -1,4 +1,5 @@
 /** Órdenes: la única forma de influir en la partida. La usan igual el jugador y el bot. */
+import { pasa, SUCESOS } from './sucesos';
 import { ESCALONES, seInvestiga, BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from './data';
 import { costoPropio } from './propias';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
@@ -192,7 +193,7 @@ const workOrder = (u: Unit): Order | null => (['gather', 'farm', 'build'].includ
 /** Cuánto se recibe por vender un lote en el mercado. */
 export function marketGain(s: State, p: number, sell: Res, buy: Res): number {
   const { lot, fee } = RULES.market;
-  return Math.round(lot * (s.market[sell] / s.market[buy]) * (1 - (rasgosDe(s, p).comision ?? fee)));
+  return Math.round(lot * (s.market[sell] / s.market[buy]) * (1 - (rasgosDe(s, p).comision ?? fee) * (pasa(s, 'feria') ? SUCESOS.feria.comision : 1)));
 }
 
 export function command(s: State, p: number, c: Command): boolean {

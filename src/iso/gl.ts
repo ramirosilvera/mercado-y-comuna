@@ -346,6 +346,16 @@ export class Iso {
     const P = PAG, A = this.paginas[q[0]].alto;
     this.cuatro(x0, y0, x1, y0, x0, y1, x1, y1, q[1] / P, (q[2] + falta) / A, (q[1] + q[3]) / P, (q[2] + q[4]) / A, q[0], color, alfa, brillo);
   }
+  /** Igual que `sprite`, pero inclinado alrededor de su base: un árbol que cae. */
+  girado(q: Cuadro, x: number, y: number, k: number, ang: number, color: RGB, alfa = 1) {
+    if (q[0] < 0) return;
+    const c = Math.cos(ang), s = Math.sin(ang), P = PAG, A = this.paginas[q[0]].alto, l = -q[5] * k, r = l + q[3] * k, t = -q[6] * k, b = t + q[4] * k;
+    if (x + r - t < 0 || y + b < 0 || x + l + t > this.w || y + t > this.h) return;
+    const X = (a: number, d: number) => x + a * c - d * s, Y = (a: number, d: number) => y + a * s + d * c;
+    this.cuatro(X(l, t), Y(l, t), X(r, t), Y(r, t), X(l, b), Y(l, b), X(r, b), Y(r, b), q[1] / P, q[2] / A, (q[1] + q[3]) / P, (q[2] + q[4]) / A, q[0], color, alfa, 0);
+  }
+  /** La calidad «Fluida» saca los adornos que se mueven. */
+  get fluida() { return this.calidad === 'fluida'; }
   marca(m: Marca, x: number, y: number, w: number, h: number, color: RGB, alfa = 1, /** 1: suma luz, como el fuego */ luz = 0) {
     if (x + w < 0 || y + h < 0 || x - w > this.w || y - h > this.h) return;
     const [a, b, c, d] = MARCAS[m];

@@ -1,0 +1,10 @@
+{
+  "nota": "Lo que pasa en el Valle. Le toca igual a los dos: sale del número de mapa, se avisa 30 segundos antes y se puede apagar al armar la partida.",
+  "primero": 330, "aviso": 30, "pausa": 210,
+  "feria": { "nombre": "Día de feria", "dura": 60, "aviso": "En 30 segundos hay día de feria", "empieza": "¡Día de feria!", "que": "Por un minuto las caravanas traen 50% más y el Mercado cobra menos de la mitad.", "ruta": 1.5, "comision": 0.4 },
+  "cosecha": { "nombre": "Cosecha", "dura": 15, "aviso": "Va a llover: en 30 segundos rebrota la comida", "empieza": "¡Rebrotó la comida!", "que": "Los arbustos se recuperan y aparecen manchones nuevos.", "nuevos": 2, "repone": 0.7 },
+  "incendio": { "nombre": "Incendio", "dura": 22, "aviso": "Hay humo: en 30 segundos arde un bosque", "empieza": "¡Se incendia un bosque!", "que": "Esa madera se pierde y queda un paso abierto.", "casillas": 12 },
+  "crecida": { "nombre": "Crecida", "dura": 75, "aviso": "Viene la crecida: en 30 segundos se corta un paso", "empieza": "¡Creció el agua!", "que": "Por un minuto y cuarto hay que dar la vuelta." },
+  "niebla": { "nombre": "Niebla", "dura": 60, "aviso": "Baja la niebla en 30 segundos", "empieza": "¡Bajó la niebla!", "que": "Por un minuto todos ven bastante menos: buen momento para moverse.", "vista": 0.6 },
+  "hallazgo": { "nombre": "Hallazgo", "dura": 15, "aviso": "Algo brilla al medio: en 30 segundos aparece una veta", "empieza": "¡Apareció una veta!", "que": "Metal y piedra al medio del Valle, para quien llegue primero.", "metal": 3, "piedra": 1, "rinde": 1.5 }
+}

@@ -12,7 +12,8 @@ import { BUILDINGS, CIVS, DT, entrena, isTroop, RESOURCES, RULES, SIZE, UNITS, t
 import { idx, inMap, WATER, WOOD } from './sim/map';
 import { canPlace, centerOf, entityVisible, isTired, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
 import { events, step } from './sim/step';
-import type { Building, Entity, State, Suceso, Unit } from './sim/types';
+import type { Building, Entity, State, Suceso, SucesoId, Unit } from './sim/types';
+import { SUCESOS, type FaseValle } from './sim/sucesos';
 import { porRecuadro } from './seleccion';
 import { IDEAS, puntos } from './sim/victoria';
 import { emblema, icono, usarFacciones } from './ui/iconos';
@@ -111,12 +112,12 @@ export class Partida {
     this.mensajes = []; const habla = papel === 'demo' || this.mirando ? null : s.players[1].civ, comenta = habla && papel === 'juega' && !s.campana ? habla : null;
     nuevosTurnos(habla && s.players[0].civ, this.op.rival ? comenta : null); this.rival = comenta ? new Comentarios(comenta) : null; this.hud.root.style.setProperty('--rival', CIVS[s.players[1].civ].color);
     this.toastBox.classList.add('oculto'); this.tutBox.classList.add('oculto');
-    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.hud.pila.append(this.barraEra); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
+    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.hud.pila.append(this.barraEra, this.cajaValle); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
     if (this.tut) this.mostrarPaso();
     this.explica = { dichas: new Set(), desde: 0, sale: 0, espera: 0 }; this.cajaMision.classList.toggle('oculto', !s.campana); this.quitarTarjeta(); if (papel !== 'demo') this.hud.pila.append(this.cajaMision, this.cajaTarjeta); if (s.campana) this.pintarMision(s);
   }
-  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); }
+  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); this.cajaValle.classList.add('oculto'); }
   private sinAvisar() { return { lleno: false, peligro: -999, visto: false, eraRival: 1, tiempo: false, minuto: false, quietos: 0, ocio: -999, cansados: false, burocracia: false }; }
 
   toast(t: string) { this.toastBox.textContent = t; this.toastBox.classList.remove('oculto'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastBox.classList.add('oculto'), 2600); }
@@ -462,7 +463,7 @@ export class Partida {
     this.escena.iso.ponerCalidad(this.op.calidad); this.escena.barras = this.op.barras; this.escena.sinBarras = this.papel === 'demo';
     this.escena.dibujar(s, v, this.prev, Math.min(1, this.acc / DT), dt, ahora);
     if (this.papel !== 'demo') {
-      if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.avance(s); this.tutorial(s); if (this.papel === 'juega' && !this.pausada && s.winner === null) this.pedagogia(s, ahora); }
+      if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.avance(s); this.pintarValle(s); this.tutorial(s); if (this.papel === 'juega' && !this.pausada && s.winner === null) this.pedagogia(s, ahora); }
       if (ahora - this.miniAt > 330) { this.miniAt = ahora; this.escena.minimapa(this.hud.minimap, s, v, ahora, this.calor); }
     }
     const R = this.ritmo; R.cpu += performance.now() - t0; R.n++;
@@ -501,6 +502,7 @@ export class Partida {
       if (e.t === 'rasgo') { if (e.p === v.lado) { this.hud.flotar(e.res, e.n); if (!this.mirando) play('moneda'); } continue; }
       if (e.t === 'plan') { if (e.p === v.lado && !this.mirando) { this.avisar(e.ok ? 'meta-si' : 'meta-no', e.ok ? '¡Meta cumplida! Llegó el premio.' : 'No llegaste a la meta: rendís 10% menos por un minuto.', e.ok ? 'bien' : 'peligro', undefined, 0.6); play(e.ok ? 'era' : 'error'); } continue; }
       if (e.t === 'idea') { this.avisoIdea(s, e.p, e.que); continue; }
+      if (e.t === 'valle') { this.valle(e.que, e.fase, e.lugar); continue; }
       if (e.t === 'suceso') { this.suceso(s, e.p, e.que); continue; }
       if (e.t === 'mejora' && e.id === 'era' && this.mirando && this.papel !== 'demo') this.avisarEra(s, e.p);
       if (e.t === 'mejora') { if (e.p === v.lado && !this.mirando && e.id !== 'era') { play('mejora'); this.avisar(`mejora-${e.id}`, ESCALONES.includes(e.id as Upgrade) ? `Tu tropa cambió de equipo: ${Object.values(RULES.tropa.nombres).map((l) => l[ESCALONES.indexOf(e.id as Upgrade) + 1]).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : `Mejora lista: ${RULES.upgrades[e.id as Upgrade].nombre}`, 'bien', undefined, 0.5); } continue; }
@@ -613,6 +615,20 @@ export class Partida {
       if (g !== 'ataque-ejercito' && g !== 'ataque-caravana') this.picar('ataca');
       if (g !== 'ataque-ejercito' || lejos) this.avisar(g, t, 'peligro', { x: a.x, y: a.y }, lejos ? 0.7 : 0.1);
     }
+  }
+
+  /** Lo que pasa en el Valle: se anuncia, empieza y termina. Le toca igual a los dos. */
+  private valle(que: SucesoId, fase: FaseValle, lugar?: { x: number; y: number }) {
+    if (this.papel === 'demo' || fase === 'termina') return;
+    const S = SUCESOS[que], aviso = fase === 'aviso'; play(aviso ? 'avistado' : que === 'incendio' || que === 'crecida' ? 'pierde' : 'listo');
+    this.avisar(aviso ? `valle-${que}-aviso` : `valle-${que}`, aviso ? S.aviso : `${S.empieza} ${S.que}`, 'info', lugar, 0.4);
+  }
+  /** Qué suceso viene o está pasando, con su cuenta. */
+  private cajaValle = h('div', { class: 'suceso oculto', role: 'status' }, h('b', {}), h('span', {}));
+  private pintarValle(s: State) {
+    const a = this.papel === 'demo' ? undefined : s.valle?.ahora; this.cajaValle.classList.toggle('oculto', !a); if (!a) return;
+    const [b, t] = [...this.cajaValle.children], S = SUCESOS[a.que], quedan = Math.max(0, Math.ceil(((a.empezo ? a.hasta : a.desde) - s.tick) * DT)), k = a.empezo ? `${S.nombre} · ${quedan} s` : `${S.nombre} en ${quedan} s`;
+    if (b.textContent === k) return; b.textContent = k; t.textContent = S.que; this.cajaValle.classList.toggle('ya', a.empezo);
   }
 
   /** Mientras avanzás de era, cuánto falta. */

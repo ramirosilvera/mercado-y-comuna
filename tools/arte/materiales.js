@@ -54,6 +54,7 @@ const TEX = {
           for (const ox of [0, S]) {
             g.fillStyle = c; g.beginPath(); g.roundRect(x + ox + 1.5, r * h + 1.5, w - 3, h - 3, 5); g.fill();
             g.fillStyle = 'rgba(255,245,220,.22)'; g.fillRect(x + ox + 4, r * h + 2, w - 8, 3);
+            if (k > 218) { g.fillStyle = 'rgba(96,112,58,.34)'; g.fillRect(x + ox + 3, r * h + h * 0.55, w - 6, h * 0.36); }
             g.fillStyle = 'rgba(20,16,10,.22)'; g.fillRect(x + ox + 4, r * h + h - 6, w - 8, 3);
             b.fillStyle = `rgb(${k},${k},${k})`; b.beginPath(); b.roundRect(x + ox + 2, r * h + 2, w - 4, h - 4, 6); b.fill();
           }
@@ -116,7 +117,8 @@ const TEX = {
       for (let r = 0; r < rows; r++) for (let c = -1; c <= cols; c++) {
         const x = c * w + (r % 2 ? w / 2 : 0), y = r * h;
         reseed(((r + 1) * 977 + ((c + cols) % cols) * 131) >>> 0);
-        const col = vary(base, 0.075, 0.015, 0.1);
+        // Alguna teja con musgo y alguna repuesta más nueva: un techo con años.
+        const suerte = rnd(), col = suerte < 0.045 ? vary('#6f7348', 0.05, 0.01, 0.05) : suerte > 0.94 ? vary(base, 0.02, 0.01, 0.05).replace(/^#(..)(..)(..)$/, (_, r, v, z) => '#' + [r, v, z].map((q) => Math.min(255, parseInt(q, 16) + 26).toString(16).padStart(2, '0')).join('')) : vary(base, 0.075, 0.015, 0.1);
         g.fillStyle = col; g.beginPath(); g.roundRect(x + 0.8, y - h * 0.5, w - 1.6, h * 1.42, [0, 0, w * 0.45, w * 0.45]); g.fill();
         const gr = g.createLinearGradient(x, 0, x + w, 0);
         gr.addColorStop(0, 'rgba(20,5,0,.45)'); gr.addColorStop(0.4, 'rgba(255,220,180,.25)'); gr.addColorStop(1, 'rgba(20,5,0,.45)');
@@ -180,7 +182,7 @@ export function mat(tipo, color, esc = 1, bump = 1.2) {
     reseed([...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7));
     const t = TEX[tipo](color);
     const m = new THREE.MeshStandardMaterial({ ...t, bumpScale: bump, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
-    m.userData.esc = esc;
+    m.userData.esc = esc; m.userData.paja = tipo === 'paja';
     cache.set(k, m);
   }
   return cache.get(k);
@@ -191,7 +193,7 @@ export function liso(color, rough = 0.85, metal = 0) {
   if (!cache.has(k)) cache.set(k, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, side: THREE.DoubleSide }));
   return cache.get(k);
 }
-export const metal = (color = '#b9bdc0') => liso(color, 0.42, 0.35);
+export const metal = (color = '#a7adb2') => liso(color, 0.5, 0.4);
 
 /**
  * Color de equipo: sale como magenta puro con la luz ya aplicada. El juego lo
