@@ -134,3 +134,4 @@ El juego se llama **Age of Ideas: Lucha de clases** desde la versión 3 (ver `MA
 - Cambios de números: descuento de La Revolución Permanente 33 → 36%; Ateneo de La Hegemonía 10 → 8%; premios de La Planificación 15% más chicos.
 - Medir en la nube: workflow `medir`, un mapa por máquina, con números de prueba en `cambios`.
 - Recorridos locales en paralelo: `LOCAL=1 PUERTO=9301 RECORRIDOS=tutorial node tools/recorrido-android.mjs x`.
+- **Botón de sonido (2.0.35):** si se apagaba mientras hablaba el pregonero, la música volvía sola al terminar la frase. Lo encontró el recorrido de Android. Prueba: `node tools/mudo.mjs`.

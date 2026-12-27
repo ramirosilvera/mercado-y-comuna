@@ -15,6 +15,8 @@ let mudo = false, oido: AnalyserNode | null = null, gesto = 0;
 
 export function setVolumen(e: number, m: number, v: number, callado = false) {
   efectos = e; musica = m; voces = v; mudo = callado;
+  // Lo agendado por una voz (la música que vuelve al terminar la frase) no puede ganarle al botón de sonido.
+  if (ctx) busM.gain.cancelScheduledValues(ctx.currentTime);
   if (ctx) { busE.gain.setTargetAtTime(mudo ? 0 : e, ctx.currentTime, 0.03); busV.gain.setTargetAtTime(mudo ? 0 : v, ctx.currentTime, 0.03); busM.gain.setTargetAtTime(mudo ? 0 : m, ctx.currentTime, mudo ? 0.03 : 0.2); }
 }
 
@@ -140,7 +142,7 @@ export async function hablar(clave: string, nivel: Nivel = 'aviso', en = 0) {
   } catch { /* sin voz: el texto ya lo dice */ }
 }
 /** Corta lo que se esté diciendo (al cerrar una tarjeta o una pantalla). */
-export const silencio = () => { callar(); libre = 0; if (ctx && !mudo) busM.gain.setTargetAtTime(musica, ctx.currentTime, 0.3); };
+export const silencio = () => { callar(); libre = 0; if (ctx && !mudo) { busM.gain.cancelScheduledValues(ctx.currentTime); busM.gain.setTargetAtTime(musica, ctx.currentTime, 0.3); } };
 /** Elvira o Anselmo dejan de hablar porque se cerró su tarjeta. */
 export const callaConsejo = () => { turnos.calla(); if (hablando?.nivel === 'consejo') silencio(); };
 
