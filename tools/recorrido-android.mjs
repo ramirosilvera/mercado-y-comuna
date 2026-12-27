@@ -216,6 +216,8 @@ async function otras() {
   await dormir(3); await foto('maestro');
   for (let i = 0; i < 25 && !(await js(`window.juego.state.ents.find((e) => e.id === window.convencida)?.owner === 0`)); i++) await dormir(1);
   await js(`clearInterval(window.quieta)`);
+  // Si falla, que el informe diga por qué: murió alguno, quedó lejos o estaba en otra cosa.
+  if (!(await js(`window.juego.state.ents.find((e) => e.id === window.convencida)?.owner === 0`))) anotar('  estado: ' + await js(`JSON.stringify({ paso: window.juego.state.tick, quienes: window.juego.state.ents.filter((e) => e.type === 'maestro' || e.id === window.convencida).map((e) => [e.type, e.owner, e.hp, +e.x.toFixed(1), +e.y.toFixed(1), e.order]) })`));
   ver(await js(`window.juego.state.ents.find((e) => e.id === window.convencida)?.owner === 0`), 'el Maestro sumó a un trabajador rival');
   anotar('R12 sonido');
   const a = await js(`JSON.stringify(window.juego.sonidos.estado())`); ver(JSON.parse(a).estado === 'running', `el audio está prendido (${a})`);

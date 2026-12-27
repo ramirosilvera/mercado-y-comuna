@@ -122,7 +122,9 @@ final class Recorridos: XCTestCase {
         // El rival está dos casillas al este de donde queda la cámara. El zoom puede ser el inicial o el del pellizco.
         let f = app.frame, base = max(40.0, min(66.0, f.height / 9.8))
         intentos: for tw in [base, base * 1.8] {
-            for (dx, dy) in [(1.0, 0.3), (1.0, 0.55), (1.0, 0.05)] {
+            for (dx, dy) in [(1.0, 0.3), (1.0, 0.55), (1.0, 0.05), (1.0, 0.75), (0.8, 0.4), (1.2, 0.4)] {
+                // Un toque que no le da al rival mueve al ejército o lo suelta: se vuelve a elegir en cada intento.
+                tocar("Todo el ejército", obligatorio: false)
                 punto(0.5 + dx * tw / f.width, 0.5 + dy * tw / f.height).tap()
                 if hay("8/9", 4) { break intentos }
             }
