@@ -20,8 +20,9 @@ for (const k of Object.keys(ATLAS.hojas)) if (k !== 'retratos') writeFileSync(`d
 const indice = JSON.parse(readFileSync('arte/sonido/indice.json', 'utf8'));
 writeFileSync('dist/sonido.js', `window.SONIDO=${JSON.stringify({ indice, pistas: Object.fromEntries(Object.keys(indice).map((k) => [k, readFileSync(`arte/sonido/${k}.mp3`).toString('base64')])) })};`);
 // Las frases habladas (tools/voces.py).
-const FRASES = JSON.parse(readFileSync('data/voces.json', 'utf8')).frases;
-writeFileSync('dist/voz.js', `window.VOZ=${JSON.stringify(Object.fromEntries(readdirSync('arte/voz').filter((f) => f.slice(0, -4) in FRASES).map((f) => [f.slice(0, -4), readFileSync(`arte/voz/${f}`).toString('base64')])))};`);
+const FRASES = JSON.parse(readFileSync('data/voces.json', 'utf8')).frases, HABLADAS = readdirSync('arte/voz').map((f) => f.slice(0, -4));
+const voz = (que, l) => writeFileSync(`dist/${que}.js`, `(window.VOCES=window.VOCES||{})[${JSON.stringify(que)}]=${JSON.stringify(Object.fromEntries(l.map((k) => [k, readFileSync(`arte/voz/${k}.mp3`).toString('base64')])))};`);
+voz('voz', HABLADAS.filter((k) => k in FRASES)); voz('voz-campana', HABLADAS.filter((k) => k.startsWith('c-')));
 // El código para pasar de la computadora al teléfono se dibuja al compilar.
 const INSTALAR = 'https://ramirosilvera.github.io/mercado-y-comuna/instalar.html';
 const svg = await qr.toString(INSTALAR, { type: 'svg', margin: 0 });

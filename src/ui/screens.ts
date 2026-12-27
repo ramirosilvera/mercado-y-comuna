@@ -50,7 +50,7 @@ export function presentacion(s: State, mirando: boolean) {
   return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
 }
 
-export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
+export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     h('h1', {}, 'Lucha de clases'),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
@@ -59,6 +59,7 @@ export function menu(o: { canContinue: boolean; marcador?: { mercado: number; co
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
       button('Jugar', o.play, o.canContinue ? '' : 'principal'),
+      button('Campaña', o.campana),
       button('Observar', o.observe),
       button('Tutorial', o.tutorial),
       button('Historia y facciones', o.civs),
@@ -192,7 +193,7 @@ export function statsTable(s: State, n: [string, string]) {
     row('Edificios construidos', a.built, b.built), row('Edificios destruidos', a.razed, b.razed), row('Población', popUsed(s, 0), popUsed(s, 1)));
 }
 
-export function endScreen(s: State, mirando: boolean, again: () => void, back: () => void) {
+export function endScreen(s: State, mirando: boolean, again: () => void, back: () => void, informe: () => void) {
   const won = s.winner === 0, n = nombres(s, mirando), g = n[s.winner ?? 0];
   const reason = s.endReason === 'rendicion' ? 'Te rendiste.' : s.endReason === 'tiempo' ? conIdeas(s) ? 'Se cumplieron los 40 minutos: ganó quien estaba más cerca de su objetivo.' : 'Se cumplieron los 40 minutos: ganó la Sede con más vida.' : s.endReason === 'idea' ? `Victoria de las ideas: ${IDEAS[s.players[s.winner ?? 0].civ].nombre}. ${IDEAS[s.players[s.winner ?? 0].civ].art === 'el' ? 'El' : 'La'} ${IDEAS[s.players[s.winner ?? 0].civ].obra} quedó en pie.` : mirando ? 'Destruyó la Sede rival.' : won ? 'Destruiste la Sede rival.' : 'Perdiste la Sede.';
   const gano = s.players[s.winner ?? 0].civ;
@@ -202,5 +203,5 @@ export function endScreen(s: State, mirando: boolean, again: () => void, back: (
     h('div', {}, chapa(bloqueDe(gano))), h('p', { class: 'relato' }, CIVS[gano].victoria),
     tablaPuntos(s, n), caminos(s, mirando),
     h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)),
-    h('div', { class: 'fila pie' }, button('Menú', back), button(mirando ? 'Otra vez' : 'Otra partida', again, 'principal'))));
+    h('div', { class: 'fila pie' }, button('Menú', back), button('Qué hizo cada uno', informe), button(mirando ? 'Otra vez' : 'Otra partida', again, 'principal'))));
 }

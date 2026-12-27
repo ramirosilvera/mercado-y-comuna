@@ -83,4 +83,11 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - `data/voces.json` + `tools/voces.py` generan las frases con Kokoro en `arte/voz` (41 KB/s; viajan en `dist/voz.js` solo los anuncios de era).
 - Aviso de era: barra «Avanzando a la era…», cartel con la frase del pregonero y su voz; cartel y voz propios cuando avanza el rival (mirando bot contra bot, cartel para los dos).
 - Comprobado: pruebas, abre sin conexión, las dos frases suenan en 852×393 y 667×375. Las 20 frases de la muestra se revisaron con un reconocedor de voz; nadie las escuchó.
-- Pendiente de aprobación: voces de unidades, registro de avisos, ambiente (fases 2 a 4 de PLAN-SONIDO.md).
+
+## Voces, avisos y campaña (27/12/2026)
+- **Voces:** 220 frases (cada unidad al elegirla, moverse, pelear y nacer; tareas del trabajador; avisos) y 56 de los consejeros. `src/audio/turnos.ts` decide quién habla: una voz a la vez y sin repetir. Pregonero A.
+- **Avisos:** registro en pantalla y en la pausa (*Mensajes*); tocar uno lleva la cámara. Distingue Sede, aldea, edificio, caravana y ejército. Subtítulos y volumen de voces aparte.
+- **Campaña** (`data/campana.json`, `src/campana.ts`, `src/ui/campana.ts`): ocho capítulos de cuatro objetivos y dos dilemas, tarjetas, Cuaderno del Valle, informe final (también en partida libre). El epílogo es una partida libre completa. Fuentes en `FUENTES.md`.
+- La fortaleza la cuenta el consejero propio y la crítica el del otro bando; las pruebas controlan que los textos de los dos bandos midan parecido.
+- Pruebas: `node tools/voces.mjs`, `node tools/campana.mjs [ancho]`, un bot termina los ocho capítulos con cada opción de los dilemas.
+- Sin comprobar: cómo suenan al oído, un teléfono real y si de verdad se aprende (hace falta gente jugando).

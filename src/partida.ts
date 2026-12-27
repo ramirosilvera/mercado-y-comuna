@@ -1,5 +1,5 @@
 /** Una partida en pantalla: cámara, selección, órdenes, ritmo del juego y modo espectador. */
-import { conVoz, decir, hayVoz, nuevosTurnos, ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, voz } from './audio/audio';
+import { callaConsejo, conVoz, decir, hayVoz, nuevosTurnos, ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, voz } from './audio/audio';
 import type { Momento } from './audio/orquesta';
 import { bindInput, type Caja } from './input/input';
 import type { Arte } from './iso/arte';
@@ -7,7 +7,7 @@ import { Escena, type Vista } from './iso/escena';
 import type { RGB } from './iso/gl';
 import { bureaucracy, RASGOS } from './sim/rasgos';
 import { command, resOfTile, wallLine, type Command, type Formation } from './sim/commands';
-import { BUILDINGS, CIVS, DT, entrena, isTroop, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade, aCaballo, ESCALONES } from './sim/data';
+import { BUILDINGS, CIVS, DT, entrena, isTroop, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade, aCaballo, ESCALONES, type CivId } from './sim/data';
 import { idx, inMap, WATER, WOOD } from './sim/map';
 import { canPlace, centerOf, entityVisible, isTired, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
 import { events, step } from './sim/step';
@@ -16,6 +16,8 @@ import { porRecuadro } from './seleccion';
 import { IDEAS, puntos } from './sim/victoria';
 import { emblema, icono, usarFacciones } from './ui/iconos';
 import { STEPS } from './tutorial';
+import { capituloDe, dilemaDe, pasoCampana, queTarjeta, type Dilema, type TarjetaId } from './campana';
+import { misionTexto, tarjeta } from './ui/campana';
 import { h } from './ui/dom';
 import { abre, Hud, type Mode, type Tono } from './ui/hud';
 import { button, type Options } from './ui/screens';
@@ -34,7 +36,9 @@ const recordar = (tw: number) => { try { localStorage.setItem('myc.zoom', (tw / 
 /** Alto aproximado de los edificios, para poder tocarlos también por el techo. */
 const ALTOS: Partial<Record<BuildingType, number>> = { sede: 2.2, torre: 2.3, granja: 0, vivienda: 1.3, puesto: 1.4, muralla: 0.8, puerta: 1.2 };
 
-export interface Avisos { pausa(): void; fin(s: State): void; estadisticas(): void; terminarTutorial(): void }
+export interface Avisos { pausa(): void; fin(s: State): void; estadisticas(): void; terminarTutorial(): void;
+  /** Campaña: hay que decidir, se cumplió todo, o quiere leer más (el cuaderno o la misión). */
+  dilema(d: Dilema): void; capitulo(s: State): void; cuaderno(c: CivId): void; mision(): void; vista(c: CivId, t: TarjetaId): void; yaVio(c: CivId, t: TarjetaId): boolean }
 export type Papel = 'juega' | 'mira' | 'tutorial' | 'demo';
 
 /** Como lo dice el pregonero: «la era de los Gremios», «de la Industria». */
@@ -59,7 +63,7 @@ export class Partida {
   private avisado = this.sinAvisar();
   /** Los mensajes de la partida, para releerlos en la pausa. */
   mensajes: { tick: number; texto: string; tipo: Tono; donde?: { x: number; y: number } }[] = [];
-  private visto = { units: new Set<number>(), era: 1, alert: -999 };
+  private visto = { units: new Set<number>(), era: 1, alertas: {} as Record<string, number> };
   private teclas = new Set<string>(); private mouse = { x: -1, y: -1, en: false };
   private toastT = 0; private toastBox = h('div', { class: 'brindis oculto', role: 'status' }); private tutBox = h('div', { class: 'tutorial oculto' });
   private ritmo = { n: 0, desde: 0, cpu: 0 }; medicion = { fps: 0, cpu: 0 };
@@ -100,7 +104,7 @@ export class Partida {
     const sede = s.ents.find((e) => e.owner === 0 && e.type === 'sede');
     if (sede) { const c = centerOf(sede); this.enfocar(c.x, c.y); }
     if (papel === 'demo') { this.vista.tw = Math.max(76, Math.min(130, window.innerHeight / 5)); this.vista.lado = -1; }
-    this.visto = { units: new Set(s.ents.map((e) => e.id)), era: s.players[0].era, alert: -999 };
+    this.visto = { units: new Set(s.ents.map((e) => e.id)), era: s.players[0].era, alertas: {} };
     // Al retomar una partida no se repiten los avisos ya pasados.
     this.avisado = { ...this.sinAvisar(), visto: s.tick > 20, eraRival: s.players[1].era, tiempo: s.tick >= 35 * 60 / DT };
     this.mensajes = []; nuevosTurnos();
@@ -108,6 +112,7 @@ export class Partida {
     if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.hud.pila.append(this.barraEra); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
     if (this.tut) this.mostrarPaso();
+    this.explica = { dichas: new Set(), desde: 0, sale: 0, espera: 0 }; this.cajaMision.classList.toggle('oculto', !s.campana); this.quitarTarjeta(); if (papel !== 'demo') this.hud.pila.append(this.cajaMision, this.cajaTarjeta); if (s.campana) this.pintarMision(s);
   }
   cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); }
   private sinAvisar() { return { lleno: false, peligro: -999, visto: false, eraRival: 1, tiempo: false, minuto: false, quietos: 0, ocio: -999, cansados: false, burocracia: false }; }
@@ -444,7 +449,7 @@ export class Partida {
     this.escena.iso.ponerCalidad(this.op.calidad); this.escena.barras = this.op.barras; this.escena.sinBarras = this.papel === 'demo';
     this.escena.dibujar(s, v, this.prev, Math.min(1, this.acc / DT), dt, ahora);
     if (this.papel !== 'demo') {
-      if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.avance(s); this.tutorial(s); }
+      if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.avance(s); this.tutorial(s); if (this.papel === 'juega' && !this.pausada && s.winner === null) this.pedagogia(s, ahora); }
       if (ahora - this.miniAt > 330) { this.miniAt = ahora; this.escena.minimapa(this.hud.minimap, s, v, ahora, this.calor); }
     }
     const R = this.ritmo; R.cpu += performance.now() - t0; R.n++;
@@ -573,11 +578,14 @@ export class Partida {
     }
     const pl = s.players[0];
     if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); this.avisar(`era-${pl.era}`, `Empezó la era ${articulo(pl.era)}`, 'bien', undefined, 0.5); lema(pl.civ, 2.8); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
-    if (pl.alert && s.tick - pl.alert.tick < 5 && s.tick - this.visto.alert > 150) {
-      this.visto.alert = s.tick; const a = pl.alert, lejos = !this.enPantalla(a.x, a.y); if (lejos) play('alerta');
+    if (pl.alert && s.tick - pl.alert.tick < 5) {
+      const a = pl.alert, lejos = !this.enPantalla(a.x, a.y);
       // Qué están atacando: cada cosa tiene su aviso. Si la tropa ya pelea a la vista, no hace falta decirlo.
       let q: Entity | null = null, d = 2.5; for (const e of s.ents) if (e.owner === 0) { const c = centerOf(e), k = Math.hypot(c.x - a.x, c.y - a.y); if (k < d) { d = k; q = e; } }
       const [g, t] = !q ? ['ataque-aldea', '¡Te atacan!'] : q.type === 'sede' ? ['ataque-sede', '¡Atacan tu Sede!'] : q.type === 'caravana' ? ['ataque-caravana', '¡Asaltan una caravana!'] : q.kind === 'building' ? ['ataque-edificio', `Atacan: ${BUILDINGS[q.type].nombre}`] : q.type === 'trabajador' ? ['ataque-aldea', '¡Atacan a tus trabajadores!'] : ['ataque-ejercito', '¡Atacan a tu tropa!'];
+      // Cada cosa lleva su cuenta: que peleen las tropas no tapa que ataquen la Sede.
+      if (s.tick - (this.visto.alertas[g] ?? -999) < 150) return; this.visto.alertas[g] = s.tick;
+      if (lejos) play('alerta');
       if (g !== 'ataque-ejercito' || lejos) this.avisar(g, t, 'peligro', { x: a.x, y: a.y }, lejos ? 0.7 : 0.1);
     }
   }
@@ -612,6 +620,33 @@ export class Partida {
       h('div', { class: 'abre' }, ...abre(pl.era, pl.civ).map((x) => h('span', {}, x.img ? h('img', { src: x.img, alt: '' }) : icono(x.ico!), x.nombre))));
     this.ui.append(box); setTimeout(() => { box.classList.add('se-va'); setTimeout(() => box.remove(), 700); }, 6500);
   }
+
+  // ---------- campaña y explicaciones ----------
+  private explica = { dichas: new Set<TarjetaId>(), desde: 0, sale: 0, espera: 0 };
+  private cajaMision = h('button', { class: 'mision oculto', onclick: () => this.avisos.mision() }); private cajaTarjeta = h('div', { class: 'oculto' });
+  private pintarMision(s: State) {
+    const c = s.campana!, M = capituloDe(c.cap).mision, m = M[Math.min(c.paso, M.length - 1)], { va, frac } = misionTexto(s, m), k = `${c.paso}|${va}`;
+    if (this.cajaMision.dataset.k === k) return; this.cajaMision.dataset.k = k;
+    this.cajaMision.replaceChildren(h('b', {}, `${Math.min(c.paso + 1, M.length)}/${M.length}`), h('span', {}, m.texto), h('i', {}, frac));
+  }
+  /** Avanza la misión, frena para los dilemas y, cada tanto, explica lo que se está viendo. */
+  private pedagogia(s: State, ahora: number) {
+    const c = s.players[0].civ, E = this.explica;
+    if (s.campana) {
+      const q = pasoCampana(s); this.pintarMision(s);
+      if (q === 'objetivo') { play('listo'); this.cajaMision.classList.remove('nueva'); void this.cajaMision.offsetWidth; this.cajaMision.classList.add('nueva'); this.hud.anotar('Objetivo cumplido', 'bien'); }
+      // El dilema no corta una pelea, pero tampoco se pierde: si no hay calma, entra igual a los 20 segundos o al cerrar el capítulo.
+      const d = dilemaDe(s), fin = s.campana.paso >= capituloDe(s.campana.cap).mision.length;
+      if (d) { E.espera ||= ahora; if (fin || this.calor.length <= 4 || ahora - E.espera > 20000) { E.espera = 0; return this.avisos.dilema(d); } }
+      else if (fin) return this.avisos.capitulo(s);
+    }
+    if (E.sale) { if (ahora > E.sale) this.quitarTarjeta(); return; }
+    const t = queTarjeta(s, this.op.explicaciones, E.dichas, (ahora - E.desde) / 1000, this.calor.length > 4, (x) => this.avisos.yaVio(c, x)); if (!t) return;
+    E.dichas.add(t); E.desde = ahora; E.sale = ahora + 16000; this.avisos.vista(c, t);
+    this.cajaTarjeta.replaceChildren(tarjeta(c, t, () => { this.quitarTarjeta(); this.avisos.cuaderno(c); }, () => { play('toque'); this.quitarTarjeta(); })); this.cajaTarjeta.className = 'lugar-t'; this.hud.pila.classList.add('con-tarjeta');
+    decir(`c-${c}-${t}`, 'consejo');
+  }
+  private quitarTarjeta() { if (this.explica.sale) callaConsejo(); this.explica.sale = 0; this.cajaTarjeta.className = 'oculto'; this.cajaTarjeta.replaceChildren(); this.hud.pila.classList.remove('con-tarjeta'); }
 
   // ---------- tutorial ----------
   private mostrarPaso() {

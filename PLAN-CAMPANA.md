@@ -1,5 +1,8 @@
 # Plan: campaña y capa pedagógica
 
+Estado: aprobado y hecho el 27/12/2026, con las cinco fases. Fuentes en `FUENTES.md`. Falta la prueba con personas (sección 8).
+
+
 Estado: propuesta, sin implementar.
 
 **Objetivo:** que después de jugar se pueda explicar qué propone cada modelo y cada facción, qué le critican y cómo se vio eso en la partida.
@@ -48,7 +51,7 @@ Un prólogo (el tutorial), ocho capítulos cortos de 10 a 15 minutos y un epílo
 - Cada facción tiene la misma estructura, una fortaleza y una crítica de peso; una prueba controla que los textos tengan largo parecido (±20%).
 - Las críticas incluyen la historia real de ambos lados (desigualdad, crisis, monopolios; hambrunas, represión, escasez).
 - Cada ficha cita obra y autor, y se verifica con fuentes antes de publicarse.
-- Cada ficha dice qué **simplifica** el juego. A revisar primero (según mi conocimiento, sin verificar todavía):
+- Cada ficha dice qué **simplifica** el juego. Lo que se revisó primero:
   - Smith usa «mano invisible» muy pocas veces y también advierte contra los arreglos entre empresarios.
   - Schumpeter describe la destrucción creativa, pero no es solo un elogio: dudaba de que el capitalismo durara.
   - «Conciencia de clase» como fórmula se desarrolló sobre todo en el marxismo posterior a Marx.

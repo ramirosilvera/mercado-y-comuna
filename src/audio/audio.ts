@@ -91,13 +91,14 @@ const real = (quien: string, midi: number | null, en: number, dur: number, vol: 
 const aMidi = (f: number) => 69 + 12 * Math.log2(f / 440);
 
 // ---------- la voz del pregonero ----------
-let voces_: Promise<Record<string, string>> | null = null; const dichos = new Map<string, AudioBuffer>(); let libre = 0; const frases: string[] = [];
+/** Las de los consejeros van aparte: solo se piden si hablan. */
+const voces_: Record<string, Promise<Record<string, string>> | null> = {}; const dichos = new Map<string, AudioBuffer>(); let libre = 0; const frases: string[] = [];
 /** Las frases grabadas van en su propio archivo, que se pide al primer anuncio. */
-function traerVoces() {
-  return (voces_ ??= new Promise<Record<string, string>>((bien, mal) => {
-    const w = window as unknown as { VOZ?: Record<string, string> }; if (w.VOZ) return bien(w.VOZ);
-    const e = document.createElement('script'); e.src = 'voz.js'; e.onload = () => (w.VOZ ? bien(w.VOZ) : mal(new Error('voz.js vacío'))); e.onerror = () => mal(new Error('Falta voz.js')); document.head.append(e);
-  }).catch((e) => { voces_ = null; throw e; }));
+function traerVoces(que: 'voz' | 'voz-campana' = 'voz') {
+  return (voces_[que] ??= new Promise<Record<string, string>>((bien, mal) => {
+    const w = window as unknown as { VOCES?: Record<string, Record<string, string>> }; if (w.VOCES?.[que]) return bien(w.VOCES[que]);
+    const e = document.createElement('script'); e.src = `${que}.js`; e.onload = () => (w.VOCES?.[que] ? bien(w.VOCES[que]) : mal(new Error(`${que}.js vacío`))); e.onerror = () => mal(new Error(`Falta ${que}.js`)); document.head.append(e);
+  }).catch((e) => { voces_[que] = null; throw e; }));
 }
 let turnos = new Turnos(); let hablando: { s: AudioBufferSourceNode; g: GainNode; nivel: Nivel } | null = null;
 const reloj = () => performance.now() / 1000;
@@ -109,7 +110,7 @@ function callar() { if (!hablando || !ctx) return; const { s, g } = hablando, t 
 /** Pide una frase. Devuelve el texto para el subtítulo, o null si conviene no decir nada. Los avisos pisan a las unidades. */
 export function decir(grupo: string, nivel: Nivel = 'aviso', en = 0): string | null {
   const q = turnos.pedir(grupo, nivel, reloj()); if (!q) return null;
-  if (seOye()) { if (nivel === 'aviso' && hablando?.nivel === 'unidad' || q.corta) { callar(); libre = 0; } void hablar(q.clave, nivel, en); }
+  if (seOye()) { if (nivel === 'aviso' && (hablando?.nivel === 'unidad' || hablando?.nivel === 'consejo') || q.corta) { callar(); libre = 0; } void hablar(q.clave, nivel, en); }
   return FRASES[q.clave][1];
 }
 let pedido_ = 0;
@@ -119,19 +120,21 @@ export async function hablar(clave: string, nivel: Nivel = 'aviso', en = 0) {
   try {
     let a = dichos.get(clave);
     if (!a) {
-      const t = (await traerVoces())[clave]; if (!t) return;
+      const t = (await traerVoces(clave.startsWith('c-') ? 'voz-campana' : 'voz'))[clave]; if (!t) return;
       const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
       a = await ctx!.decodeAudioData(u.buffer); dichos.set(clave, a); if (dichos.size > 60) dichos.delete(dichos.keys().next().value!);
       // Mientras se abría llegó otra cosa: una unidad no contesta tarde.
-      if (nivel !== 'aviso' && (yo !== pedido_ || reloj() - pedida > 1)) return;
+      if (nivel !== 'aviso' && nivel !== 'consejo' && (yo !== pedido_ || reloj() - pedida > 1)) return;
     }
-    const s = ctx!.createBufferSource(), g = salida(nivel === 'aviso' ? 1.1 : 0.85, 0, busV), t = Math.max(ctx!.currentTime + en, libre); libre = t + a.duration + 0.15; s.buffer = a; s.connect(g); s.start(t); hablando = { s, g, nivel };
+    const s = ctx!.createBufferSource(), g = salida(nivel === 'aviso' ? 1.1 : nivel === 'consejo' ? 1 : 0.85, 0, busV), t = Math.max(ctx!.currentTime + en, libre); libre = t + a.duration + 0.15; s.buffer = a; s.connect(g); s.start(t); hablando = { s, g, nivel };
     frases.push(clave); if (frases.length > 12) frases.shift();
-    if (nivel === 'aviso' && !mudo) { busM.gain.setTargetAtTime(musica * 0.35, t, 0.15); busM.gain.setTargetAtTime(musica, t + a.duration, 0.4); }
+    if ((nivel === 'aviso' || nivel === 'consejo') && !mudo) { busM.gain.setTargetAtTime(musica * 0.35, t, 0.15); busM.gain.setTargetAtTime(musica, t + a.duration, 0.4); }
   } catch { /* sin voz: el texto ya lo dice */ }
 }
 /** Corta lo que se esté diciendo (al cerrar una tarjeta o una pantalla). */
-export const silencio = () => { callar(); libre = 0; };
+export const silencio = () => { callar(); libre = 0; if (ctx && !mudo) busM.gain.setTargetAtTime(musica, ctx.currentTime, 0.3); };
+/** Elvira o Anselmo dejan de hablar porque se cerró su tarjeta. */
+export const callaConsejo = () => { turnos.calla(); if (hablando?.nivel === 'consejo') silencio(); };
 
 // ---------- ladrillos ----------
 function salida(vol: number, pan: number, bus: AudioNode) {

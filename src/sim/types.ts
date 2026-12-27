@@ -67,6 +67,8 @@ export interface Player {
   plan: { meta: MetaId; desde: number; objetivo: number; premio: number; hasta: number; cumplida: boolean } | null;
   /** Paso hasta el que rinde menos por no haber cumplido. */
   castigo: number;
+  /** Campaña: ánimo de la gente después de un dilema (0,08 = juntan 8% más). */
+  animo?: { k: number; hasta: number };
   /** La Destrucción Creativa: paso hasta el que entrena más rápido por una mejora. */
   impulso: number;
   /** La Planificación: paso hasta el que la Brigada sale más barata. */
@@ -108,6 +110,8 @@ export interface State {
   players: Player[];
   ents: Entity[];
   tiros?: Proyectil[];
+  /** Capítulo en curso: por qué objetivo va y qué eligió en cada dilema. */
+  campana?: { cap: CivId; paso: number; eligio: number[]; cansados: boolean; prioridades: string };
   winner: number | null;
   endReason: 'sede' | 'rendicion' | 'tiempo' | 'idea' | null;
   bots: unknown[];

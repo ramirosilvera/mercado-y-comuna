@@ -260,4 +260,27 @@ final class Recorridos: XCTestCase {
         foto("hegemonia")
         ver(app.state == .runningForeground, "la app sigue abierta")
     }
+
+    func test6Campana() {
+        abrir()
+        anotar("R14 campaña")
+        tocar("Campaña", espera: 60)
+        ver(hay("¿De quién es el Valle?"), "se abren los capítulos")
+        foto("campana")
+        tocar("Jugar")
+        ver(hay("¿Por qué diez personas"), "se presenta el capítulo")
+        foto("campana-intro")
+        tocar("Empezar")
+        cargada()
+        Thread.sleep(forTimeInterval: 5)
+        ver(boton("Poné a 3 o más").waitForExistence(timeout: 20), "la misión queda a la vista")
+        foto("campana-mision")
+        tocar("Pausa")
+        tocar("Guardar y salir")
+        tocar("Campaña")
+        ver(boton("Seguir (").waitForExistence(timeout: 10), "el capítulo se puede retomar")
+        tocar("Cuaderno")
+        ver(hay("En la teoría"), "se abre el cuaderno")
+        foto("cuaderno")
+    }
 }

@@ -4,7 +4,7 @@ import { abrir, chromium } from './navegador.mjs';
 const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let mal = 0;
 await Promise.all([[852, 393], [667, 375]].map(async ([w, h]) => {
   const { page, espera, errores, cargada } = await abrir(b, { width: w, height: h, dpr: 2 }), dice = (bien, t) => { if (!bien) mal++; console.log(`${bien ? 'bien ' : 'FALLA'} ${w}: ${t}`); };
-  await page.evaluate(() => { const j = window.juego, s = j.createGame(5, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'talleres', bot: 'facil' }]); for (let i = 0; i < 3600; i++) j.step(s); s.players[0].bot = null; j.begin(s, 'juega'); });
+  await page.evaluate(() => { const j = window.juego, s = j.createGame(5, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'talleres', bot: 'facil' }]); for (let i = 0; i < 3600; i++) j.step(s); s.players[0].bot = null; s.ents = s.ents.filter((e) => e.owner === 0 || e.kind === 'building'); s.players[1].bot = null; j.begin(s, 'juega'); });
   await cargada(); await page.touchscreen.tap(5, h / 2); await espera(600);
   const frases = () => page.evaluate(() => window.juego.sonidos.estado().frases), mirar = (f) => page.evaluate(f);
   const hasta = async (re, t) => { for (let i = 0; i < 40; i++) { if ((await frases()).some((k) => re.test(k))) return dice(true, t); await espera(200); } dice(false, `${t} (dijo: ${(await frases()).join(' ')})`); };
@@ -19,7 +19,7 @@ await Promise.all([[852, 393], [667, 375]].map(async ([w, h]) => {
   await hasta(/^trabajador-madera/, 'y dice a qué va'); await espera(1500);
   await mirar(() => { const p = window.juego.partida, s = p.state; s.players[0].res.metal = 0; s.players[0].res.comida = 900; p.negar('No alcanzan los recursos', { comida: 50, metal: 40 }); });
   await hasta(/^falta-metal/, 'avisa qué recurso falta'); await espera(1500);
-  await mirar(() => { const p = window.juego.partida, s = p.state, e = s.ents.find((x) => x.owner === 0 && x.type === 'sede'); p.visto.alert = -999; s.players[0].alert = { x: e.x + 2, y: e.y + 2, tick: s.tick + 1 }; });
+  await mirar(() => { const p = window.juego.partida, s = p.state, e = s.ents.find((x) => x.owner === 0 && x.type === 'sede'); s.players[0].alert = { x: e.x + 2, y: e.y + 2, tick: s.tick + 1 }; });
   await hasta(/^ataque-sede/, 'distingue que atacan la Sede');
   await page.screenshot({ path: `.tmp/voz-${w}.png` });
   const m = await mirar(() => window.juego.partida.mensajes.map((x) => x.texto)); dice(m.some((t) => /Sede/.test(t)), 'queda en el registro');

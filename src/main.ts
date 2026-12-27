@@ -1,4 +1,4 @@
-import { ambientar, decir, estadoAudio, lema, medirSonidos, medirTema, play, resumeAudio, setVolumen, suspendAudio, TIENEN_SONIDO, unlockAudio } from './audio/audio';
+import { ambientar, callaConsejo, decir, estadoAudio, lema, medirSonidos, medirTema, play, resumeAudio, setVolumen, suspendAudio, TIENEN_SONIDO, unlockAudio } from './audio/audio';
 import { cargarArte } from './iso/arte';
 import { Partida, type Papel } from './partida';
 import { command } from './sim/commands';
@@ -7,6 +7,8 @@ import { createGame, deserialize, serialize } from './sim/state';
 import { step } from './sim/step';
 import type { State } from './sim/types';
 import { createTutorial } from './tutorial';
+import { CAMPANA, capituloDe, crearCapitulo, elegir, progresoVacio, siguiente, type Progreso } from './campana';
+import { campanaScreen, cuadernoScreen, dilemaScreen, informeScreen, introScreen, misionTexto, perdisteScreen } from './ui/campana';
 import { h, reloj } from './ui/dom';
 import { grafico } from './ui/grafico';
 import { icono, usarArte } from './ui/iconos';
@@ -25,7 +27,7 @@ declare global {
   }
 }
 
-const SAVE = 'myc.partida', PREFS = 'myc.opciones', ARMADO = 'myc.armado', MARCADOR = 'myc.marcador';
+const SAVE = 'myc.partida', PREFS = 'myc.opciones', ARMADO = 'myc.armado', MARCADOR = 'myc.marcador', CAMP = 'myc.campana', CAPITULO = 'myc.campana.partida';
 const store = {
   get(k: string) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k: string, v: string) { try { localStorage.setItem(k, v); } catch { /* sin espacio o en modo privado */ } },
@@ -77,13 +79,16 @@ function savedGame(): State | null {
   try { return deserialize(text); } catch { store.del(SAVE); return null; }
 }
 const enJuego = () => (partida?.state && partida.papel !== 'demo' ? partida.state : null);
-function save() { if (partida?.papel === 'juega' && partida.state && partida.state.winner === null) store.set(SAVE, serialize(partida.state)); }
+function save() { if (partida?.papel === 'juega' && partida.state && partida.state.winner === null) store.set(claveDe(partida.state), serialize(partida.state)); }
+/** El capítulo en curso se guarda aparte: no pisa la partida libre. */
+const claveDe = (s: State) => (s.campana ? CAPITULO : SAVE);
 
 function begin(s: State, papel: Papel = 'juega') {
   partida!.abrir(s, papel); show(null); awake(true);
   ambientar({ tema: s.players[0].civ, era: s.players[0].era, momento: partida!.momento() }); play('inicio');
   if (papel === 'tutorial' || s.tick > 20) return;
   lema(s.players[0].civ, 0.25);
+  if (s.campana) return; // la presentación ya la hizo el consejero
   if (papel === 'juega') decir(`lema-${s.players[0].civ}`, 'aviso', 2.2);
   // Quién contra quién, y el truco propio. Se va sola o al tocar.
   const c = cartel = presentacion(s, papel === 'mira'), fuera = () => { c.classList.add('sale'); setTimeout(() => c.remove(), 400); };
@@ -108,7 +113,7 @@ function showMenu() {
     canContinue: !!savedGame(), marcador: marcador(), web, pc: !!window.escritorio,
     play: () => armar(false), observe: () => armar(true),
     resume: () => { const s = savedGame(); if (s) begin(s); else showMenu(); },
-    tutorial: () => begin(createTutorial(), 'tutorial'),
+    tutorial: () => begin(createTutorial(), 'tutorial'), campana: showCampana,
     civs: () => { play('pantalla'); show(civsScreen(showMenu, 'historia', musicaDeFicha), showMenu); },
     options: () => play('pantalla') ?? show(optionsScreen(options, pc, guardarOpciones, showMenu), showMenu),
     install: () => { location.href = 'instalar.html'; },
@@ -153,6 +158,7 @@ function showPause() {
     h('div', { class: 'columna' },
       button('Seguir', resume, 'principal'),
       p.mensajes.length ? button('Mensajes', () => { play('pantalla'); showMensajes(); }) : null,
+      s.campana ? button('Misión', () => { p.pausada = false; showMision(); }) : button('Cuaderno', () => { play('pantalla'); show(cuadernoScreen(progreso(), showPause, s.players[0].civ), showPause); }),
       button('Árbol de mejoras', () => { play('pantalla'); show(civsScreen(showPause, s.players[0].civ), showPause); }),
       button('Opciones', () => show(optionsScreen(options, pc, guardarOpciones, showPause), showPause)),
       botonSonido(),
@@ -182,14 +188,66 @@ function finish(s: State) {
   const p = partida!;
   if (p.papel === 'demo') return demo();
   const mira = p.papel === 'mira';
-  if (p.papel === 'juega') store.del(SAVE);
+  if (p.papel === 'juega') store.del(claveDe(s));
+  if (s.campana) return s.winner === 0 ? capituloHecho(s) : capituloPerdido(s);
   if (p.papel === 'juega' || mira) anotarGanador(s);
+  const P = progreso(); if (p.papel === 'juega' && P.epilogo === false && !siguiente(P)) { P.epilogo = true; store.set(CAMP, JSON.stringify(P)); }
   // El tema del que ganó cierra la partida en marcha; si perdiste, el tuyo se despide despacio.
   const gano = mira || s.winner === 0; ambientar({ tema: s.players[gano ? s.winner ?? 0 : 0].civ, era: 2, cierre: gano ? 'victoria' : 'derrota' });
   if (!estadoAudio().orquesta) play(gano ? 'victoria' : 'derrota');
   if (!mira) decir(gano ? 'gana' : 'pierde', 'aviso', 1.2);
   p.pausada = true; awake(false);
-  show(endScreen(s, mira, () => armar(mira), showMenu), showMenu);
+  const cierre = () => show(endScreen(s, mira, () => armar(mira), showMenu, informe), showMenu);
+  const informe = () => { play('pantalla'); show(informeScreen(s, { titulo: 'Qué hizo cada uno', mirando: mira, seguir: [mira ? 'Otra vez' : 'Otra partida', () => armar(mira)], back: ['Volver', cierre], cuaderno: () => show(cuadernoScreen(progreso(), informe, s.players[0].civ), informe) }), cierre); };
+  cierre();
+}
+
+// ---------- campaña ----------
+function progreso(): Progreso { return { ...progresoVacio(), ...store.leer(CAMP) }; }
+function capituloGuardado(): State | null { const t = store.get(CAPITULO); if (!t) return null; try { const s = deserialize(t); return s.campana ? s : null; } catch { store.del(CAPITULO); return null; } }
+function anotarVista(c: string, t: string) { const p = progreso(), k = `${c}-${t}`; if (!p.vistas.includes(k)) { p.vistas.push(k); store.set(CAMP, JSON.stringify(p)); } }
+function showCampana() {
+  if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
+  play('pantalla'); ambientar({ tema: 'historia', era: 2, momento: 'calma' });
+  const g = capituloGuardado();
+  show(campanaScreen(progreso(), g && { cap: g.campana!.cap, tick: g.tick }, {
+    seguir: () => { const s = capituloGuardado(); if (s) begin(s); else showCampana(); },
+    jugar: (c) => { play('pantalla'); ambientar({ tema: c, era: 2, momento: 'prospera' }); presentar(c); },
+    prologo: () => begin(createTutorial(), 'tutorial'), epilogo: () => armar(false),
+    cuaderno: () => { play('pantalla'); show(cuadernoScreen(progreso(), showCampana), showCampana); }, back: showMenu,
+  }), showMenu);
+}
+function presentar(c: Parameters<typeof introScreen>[0]) {
+  const back = () => { callaConsejo(); showCampana(); };
+  show(introScreen(c, () => { callaConsejo(); begin(crearCapitulo(c)); save(); }, back), back); decir(`c-${c}-intro`, 'consejo', 0.5);
+}
+/** Frena la partida para leer y, al volver, sigue. */
+function leer(c?: Parameters<typeof cuadernoScreen>[2]) { const p = partida!, antes = p.pausada; p.pausada = true; play('pantalla'); const volver = () => { p.pausada = antes; show(null); }; show(cuadernoScreen(progreso(), volver, c), volver); }
+function showMision() {
+  const p = partida!, s = enJuego(); if (!s?.campana) return;
+  const antes = p.pausada, c = s.campana, k = capituloDe(c.cap), volver = () => { p.pausada = antes; show(null); }; p.pausada = true; play('pantalla');
+  show(screen(h('small', { class: 'sobre' }, `Capítulo ${CAMPANA.capitulos.indexOf(k) + 1}`), h('h2', {}, k.titulo), h('p', { class: 'pregunta' }, CAMPANA.fichas[c.cap].pregunta),
+    h('ol', { class: 'misiones' }, ...k.mision.map((m, i) => h('li', { class: i < c.paso ? 'hecha' : i === c.paso ? 'ahora' : '' }, m.texto, i === c.paso && h('b', {}, ` ${misionTexto(s, m).frac}`)))),
+    h('div', { class: 'fila pie' }, button('Cuaderno', () => { show(cuadernoScreen(progreso(), () => { p.pausada = antes; showMision(); }, c.cap), volver); }), button('Seguir', volver, 'principal'))), volver);
+}
+function decidir(d: Parameters<typeof dilemaScreen>[1]) {
+  const p = partida!, s = enJuego()!; p.pausada = true; play('asamblea');
+  const seguir = () => { p.pausada = false; show(null); save(); };
+  // Sin salida por atrás: hay que elegir (se puede pausar después).
+  show(dilemaScreen(s.players[0].civ, d, (i) => { play('listo'); return elegir(s, i); }, seguir), () => {});
+}
+function capituloHecho(s: State) {
+  const p = partida!, c = s.campana!.cap, P = progreso(); p.pausada = true; awake(false); store.del(CAPITULO);
+  if (!P.hechos.includes(c)) P.hechos.push(c); store.set(CAMP, JSON.stringify(P));
+  ambientar({ tema: c, era: 2, cierre: 'victoria' }); if (!estadoAudio().orquesta) play('victoria'); decir(`c-${c}-cierre`, 'consejo', 1.6);
+  const otro = siguiente(P), fuera = () => { callaConsejo(); showCampana(); }, informe = () => show(informeScreen(s, { titulo: `Capítulo terminado: ${capituloDe(c).titulo}`, back: ['Capítulos', fuera],
+    seguir: otro ? ['Capítulo siguiente', () => { callaConsejo(); demo(); presentar(otro); }] : ['Epílogo', fuera],
+    cuaderno: () => { callaConsejo(); show(cuadernoScreen(progreso(), informe, c), informe); } }), fuera);
+  informe();
+}
+function capituloPerdido(s: State) {
+  const c = s.campana!.cap; partida!.pausada = true; awake(false); ambientar({ tema: c, era: 2, cierre: 'derrota' }); if (!estadoAudio().orquesta) play('derrota'); decir('pierde', 'aviso', 1.2);
+  show(perdisteScreen(c, () => { begin(crearCapitulo(c)); save(); }, showCampana), showCampana);
 }
 
 window.juegoAtras = () => {
@@ -235,14 +293,14 @@ function actualizaciones() {
 try { actualizaciones(); } catch { /* sin modo sin conexión */ }
 
 // Para las pruebas automáticas en el navegador.
-window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, command, step, sonidos: { medir: medirSonidos, tema: medirTema, estado: estadoAudio, tienen: TIENEN_SONIDO } };
+window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, crearCapitulo, elegir, command, step, sonidos: { medir: medirSonidos, tema: medirTema, estado: estadoAudio, tienen: TIENEN_SONIDO } };
 
 async function arrancar() {
   show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, h('h1', {}, 'Lucha de clases'), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));
   try {
     const arte = await cargarArte();
     usarArte(arte);
-    partida = new Partida(document.getElementById('mundo') as HTMLCanvasElement, arte, ui, options, { pausa: showPause, fin: finish, estadisticas: showStats, terminarTutorial: showMenu });
+    partida = new Partida(document.getElementById('mundo') as HTMLCanvasElement, arte, ui, options, { pausa: showPause, fin: finish, estadisticas: showStats, terminarTutorial: showMenu, dilema: decidir, capitulo: capituloHecho, cuaderno: (c) => leer(c), mision: showMision, vista: anotarVista, yaVio: (c, t) => progreso().vistas.includes(`${c}-${t}`) });
   } catch (e) {
     return show(screen(h('h2', {}, 'No se pudo abrir el juego'), h('p', {}, (e as Error).message), h('p', { class: 'nota' }, 'El juego necesita aceleración gráfica (WebGL). Probá actualizar el sistema o el navegador.'), button('Reintentar', () => location.reload(), 'principal')));
   }

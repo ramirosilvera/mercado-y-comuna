@@ -22,6 +22,7 @@ export function gatherMultiplier(s: State, u: Unit, res: Res, counts: Record<Res
   const pl = s.players[u.owner];
   let m = pl.upgrades.includes('herramientas') ? 1.15 : 1;
   if (res === 'metal' && listos(s, u.owner, 'fundicion')) m *= 1.2;
+  if (pl.animo && s.tick < pl.animo.hasta) m *= 1 + pl.animo.k;
   return RASGOS[pl.civ].recolecta?.(s, u, res, counts, m) ?? m;
 }
 

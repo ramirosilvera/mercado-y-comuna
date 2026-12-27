@@ -1,0 +1,170 @@
+{
+ "consejeros": {
+  "mercado": {
+   "nombre": "Elvira",
+   "oficio": "almacenera",
+   "quien": "Lleva las cuentas del Valle hace treinta años. Cree en el esfuerzo de cada uno y en los tratos claros."
+  },
+  "comuna": {
+   "nombre": "Anselmo",
+   "oficio": "tipógrafo",
+   "quien": "Imprime el diario de la plaza. Cree que lo importante se decide entre todos y no se vende."
+  }
+ },
+ "titulo": "¿De quién es el Valle?",
+ "presenta": "Ocho capítulos cortos, uno por facción. En cada uno defendés una idea, la ves funcionar y también le ves el precio. Elvira y Anselmo te acompañan, y casi nunca están de acuerdo.",
+ "epilogo": {
+  "titulo": "El Valle es tuyo",
+  "texto": "Ya defendiste las ocho ideas. Ahora elegí la que quieras y jugá una partida completa. Al final vas a ver lo que hizo cada bando, puesto en palabras de los dos."
+ },
+ "fichas": {
+  "talleres": {
+   "pregunta": "¿Por qué diez personas juntas hacen más que diez por separado?",
+   "concepto": "La división del trabajo",
+   "juego": "Tres o más trabajadores en la misma tarea rinden más, y las Manufacturas estiran esa ventaja. Pero después de un rato en lo mismo se cansan y hay que rotarlos.",
+   "teoria": "Smith contó que en una fábrica de alfileres, repartiéndose los pasos, diez personas hacían miles por día. Y sostuvo que quien busca su propio beneficio puede ayudar a los demás sin proponérselo.",
+   "critica": "El mercado solo no siempre se acomoda: en 1933, en plena crisis, uno de cada cuatro trabajadores de Estados Unidos no tenía empleo. Y el que tiene más arranca con ventaja.",
+   "simplifica": "Smith usó muy pocas veces lo de la «mano invisible». También desconfiaba de los empresarios que se juntan a arreglar precios y pedía escuelas pagadas en parte por el Estado.",
+   "obra": "Adam Smith, La riqueza de las naciones (1776).",
+   "preguntas": ["¿Quién se quedó con lo que produjo el grupo?", "¿Qué harías con quien se cansa de repetir siempre lo mismo?", "¿Qué cosa de tu día la hizo gente que ni conocés?"]
+  },
+  "liga": {
+   "pregunta": "Si sos mejor en todo, ¿para qué comerciar?",
+   "concepto": "La ventaja comparativa",
+   "juego": "Elegís un recurso que rinde más, los demás rinden menos, y las caravanas a la feria suben tu especialidad. Si te asaltan una caravana, perdés el viaje y la ganancia.",
+   "teoria": "Ricardo puso el ejemplo de Portugal e Inglaterra, con vino y telas. Aunque un país haga mejor las dos cosas, ambos ganan si cada uno se dedica a lo que le sale relativamente mejor.",
+   "critica": "Raúl Prebisch sostuvo que a quienes venden materias primas les alcanza cada vez para menos. Los datos se siguen discutiendo, pero depender de un solo producto es un riesgo conocido.",
+   "simplifica": "El ejemplo supone que el dinero y la gente no se mudan de país, y que cambiar de oficio no cuesta nada. En la realidad, quien pierde su trabajo no siempre consigue otro.",
+   "obra": "David Ricardo, Principios de economía política y tributación (1817).",
+   "preguntas": ["¿Qué pasaba con tu pueblo si cortaban el camino?", "¿Quién ganó más con el comercio: vos o la feria?", "¿Qué le conviene fabricar a tu país aunque salga más caro?"]
+  },
+  "propiedad": {
+   "pregunta": "¿Cuándo algo pasa a ser tuyo?",
+   "concepto": "La propiedad que nace del trabajo",
+   "juego": "Lo que rodea a tus edificios es tu terreno: ahí se junta más y todo aguanta más. Afuera se junta menos, así que conviene cercar antes de salir a buscar lejos.",
+   "teoria": "Para Locke la tierra es de todos hasta que alguien la trabaja: al poner su esfuerzo en ella, la hace suya. El gobierno existe, en buena parte, para cuidar esos derechos.",
+   "critica": "¿Y si ya no queda tierra libre? Ideas como esta sirvieron para quedarse con el suelo de pueblos originarios de América, porque no lo cercaban ni lo cultivaban a la europea.",
+   "simplifica": "Locke ponía un límite: dejar tanto y tan bueno para los demás, y no juntar lo que se va a pudrir. En el juego podés cercar el Valle entero sin que nadie te lo reproche.",
+   "obra": "John Locke, Segundo tratado sobre el gobierno civil (1689), capítulo V.",
+   "preguntas": ["¿Qué le quedó al que llegó último?", "¿Lo que cosecha un peón es de él o del dueño del campo?", "¿Hay cosas que no deberían tener dueño?"]
+  },
+  "destruccion": {
+   "pregunta": "¿Se puede avanzar sin que alguien pierda?",
+   "concepto": "La destrucción creativa",
+   "juego": "Tus mejoras salen más baratas y llegan antes, y cada una te acelera por un minuto. A cambio, cuando pasás de era, las tropas que ya tenías quedan viejas.",
+   "teoria": "Schumpeter vio al capitalismo como un vendaval: lo nuevo no se suma a lo viejo, lo reemplaza. Quien inventa crece, quien se queda quieto cierra, y así sube el nivel de vida.",
+   "critica": "El costo no se reparte parejo: el que pierde el oficio paga por una mejora que disfrutan otros. Y las empresas grandes pueden comprar al que inventa para que nada cambie.",
+   "simplifica": "Schumpeter no era un optimista: escribió que no creía que el capitalismo pudiera sobrevivir, y que lo iba a gastar su propio éxito. El juego solo muestra la parte del invento.",
+   "obra": "Joseph Schumpeter, Capitalismo, socialismo y democracia (1942).",
+   "preguntas": ["¿Quién pagó el costo de tus inventos?", "¿Qué oficio de tu familia ya no existe?", "¿Hay que ayudar a quien se queda sin trabajo por una máquina?"]
+  },
+  "comuna": {
+   "pregunta": "¿Cuándo un montón de gente se vuelve un grupo?",
+   "concepto": "La conciencia de clase",
+   "juego": "Marcás las prioridades y la gente se reparte sola. Con cada era están mejor organizados y juntan más. Lo fuerte llega tarde: al principio casi no se nota.",
+   "teoria": "Para Marx, compartir una situación no alcanza: una clase pesa en la historia cuando se da cuenta de que tiene intereses en común y se organiza. Así se pelearon las ocho horas.",
+   "critica": "¿Quién habla por la clase? En la Unión Soviética un partido único dijo hacerlo, y persiguió y encarceló también a los trabajadores que pensaban distinto o querían irse.",
+   "simplifica": "Marx escribió sobre esto de a retazos y casi no usó la expresión; la desarrollaron otros, como Lukács en 1923. Y en la vida real una persona es muchas cosas además de su clase.",
+   "obra": "Karl Marx, Miseria de la filosofía (1847); Marx y Engels, Manifiesto (1848).",
+   "preguntas": ["¿Quién decidió las prioridades: la gente o vos?", "¿Qué pasa con quien no está de acuerdo con la asamblea?", "¿Qué lograste alguna vez porque eran muchos?"]
+  },
+  "vanguardia": {
+   "pregunta": "¿Alcanza con cambiar un solo pueblo?",
+   "concepto": "La revolución permanente",
+   "juego": "Tus tropas salen baratas y tus puestos cerca del rival frenan su producción. Pero sostenerlos cuesta madera, y si son demasiados aparece la burocracia.",
+   "teoria": "Trotsky pensaba que en un país atrasado la revolución no podía frenar a mitad de camino, y que sola no llegaba: necesitaba que otros países la siguieran. Stalin defendió lo contrario.",
+   "critica": "¿Y si el otro pueblo no lo pidió? Trotsky dirigió el ejército que en 1921 aplastó a los marineros de Kronstadt, que reclamaban elecciones libres. La urgencia sirvió de excusa.",
+   "simplifica": "La teoría habla de cómo crece una revolución y de quién la conduce, no solo de expandirse. Y Trotsky criticó a la burocracia cuando ya había perdido el poder ante Stalin.",
+   "obra": "León Trotsky, Resultados y perspectivas (1906) y La revolución permanente (1930).",
+   "preguntas": ["¿El pueblo de al lado quería que fueras?", "¿Cuándo una causa justa deja de serlo por cómo se hace?", "¿Qué ideas buenas te llegaron de otro país?"]
+  },
+  "planificacion": {
+   "pregunta": "¿Quién decide qué hay que producir?",
+   "concepto": "La economía planificada",
+   "juego": "Cada cuatro minutos elegís una meta. Si la cumplís, hay premio; si no, todos rinden menos por un rato. Y una vez elegida, no se cambia aunque cambie la partida.",
+   "teoria": "Preobrazhenski sostuvo que un país pobre no podía esperar a que los precios lo guiaran: tenía que decidir en qué crecer y sacar recursos del campo para levantar la industria.",
+   "critica": "Hayek respondió que nadie puede saber desde una oficina lo que saben millones de personas. Y el costo fue brutal: en la hambruna soviética de 1932 y 1933 murieron millones.",
+   "simplifica": "Preobrazhenski hablaba de precios e impuestos; la colectivización forzada fue obra de Stalin, que lo mandó fusilar en 1937. Los planes quinquenales no son su teoría.",
+   "obra": "Yevgueni Preobrazhenski, La nueva economía (1926).",
+   "preguntas": ["¿Quién eligió la meta y quién hizo el esfuerzo?", "¿Qué cosas conviene planear entre todos y cuáles no?", "¿Qué hiciste cuando la meta ya no servía?"]
+  },
+  "hegemonia": {
+   "pregunta": "¿Por qué obedecemos aunque nadie nos obligue?",
+   "concepto": "La hegemonía cultural",
+   "juego": "Tus Maestros convencen a unidades rivales, que se pasan a tu lado, y cerca del Ateneo se trabaja mejor. Pero no pelean, y sin escolta caen enseguida.",
+   "teoria": "Gramsci se preguntó por qué un orden dura sin usar siempre la fuerza. Respondió que sus ideas se vuelven sentido común: las repetimos en la escuela, el diario y la mesa.",
+   "critica": "Si todo es disputa de ideas, ¿quién separa enseñar de adoctrinar? Donde un solo partido manejó las escuelas y los diarios, pensar distinto se volvió peligroso.",
+   "simplifica": "Para Gramsci la fuerza nunca desaparece: el poder combina acuerdo y coerción. Y convencer lleva años, no segundos. Sus notas quedaron sueltas y se leen de muchas maneras.",
+   "obra": "Antonio Gramsci, Cuadernos de la cárcel (escritos entre 1929 y 1935).",
+   "preguntas": ["¿Tus Maestros enseñaban o convencían?", "¿Qué cosa das por obvia que en otro lado no lo es?", "¿Quién decide qué se aprende en la escuela?"]
+  }
+ },
+ "tarjetas": {
+  "talleres": {
+   "bono": "Cada uno hace una parte y la repite: juntos rinden más. Nadie lo hace por bueno, lo hace por su paga. Y ganan todos.",
+   "concepto": "Esto es la división del trabajo. Smith la explicó con una fábrica de alfileres: diez personas hacían miles por día.",
+   "precio": "Mirales la cara: están agotados. El propio Smith avisó que repetir siempre lo mismo embota a la gente.",
+   "critica": "El mercado no siempre se acomoda solo. En la crisis de 1933, uno de cada cuatro trabajadores de Estados Unidos no tenía empleo.",
+   "idea": "Nadie planeó esta riqueza, y acá está. Queda la pregunta de siempre: quién se lleva cuánto."
+  },
+  "liga": {
+   "bono": "Dedicate a lo que mejor te sale. El resto lo traemos de afuera, y entre los dos pueblos se produce más que antes.",
+   "concepto": "Esto es la ventaja comparativa. Ricardo mostró que conviene comerciar aunque uno de los dos sea mejor en todo.",
+   "precio": "Dependés de un solo producto y de un solo camino. Si cortan la ruta o se cae el precio, ¿qué comemos?",
+   "critica": "Prebisch sostuvo que a quien vende materias primas le alcanza cada vez para menos. Comerciar no reparte parejo.",
+   "idea": "Cada viaje junta a dos pueblos que no se conocían. El comercio ayudó a mucha gente a salir de la pobreza."
+  },
+  "propiedad": {
+   "bono": "Lo que es tuyo lo cuidás distinto. Sabés que mañana va a seguir ahí, entonces plantás, arreglás y construís.",
+   "concepto": "Para Locke, cuando mezclás tu trabajo con la tierra, la hacés tuya. Y el gobierno está para proteger ese derecho.",
+   "precio": "Adentro de la cerca, todo bien. ¿Y afuera? Al que llegó después ya no le quedó nada libre.",
+   "critica": "Locke pedía dejar tanto y tan bueno para los demás. Con ideas parecidas se justificó quitarles la tierra a pueblos enteros.",
+   "idea": "Un título a tu nombre te deja pedir un préstamo, dejar una herencia y decirle que no al poderoso."
+  },
+  "destruccion": {
+   "bono": "Cada invento deja viejo al anterior, también al tuyo. Por eso no podés parar: el que se duerme, pierde.",
+   "concepto": "Schumpeter lo llamó destrucción creativa: lo nuevo no se suma a lo viejo, lo reemplaza. De ahí salen el progreso y la crisis.",
+   "precio": "¿Ves a esos? Ayer eran los mejores y hoy quedaron viejos. El progreso no espera, y a ellos nadie los esperó.",
+   "critica": "El propio Schumpeter dudaba de que el capitalismo sobreviviera. Y mientras tanto, los grandes compran al que inventa.",
+   "idea": "La luz eléctrica fundió a muchos que hacían velas. Nadie quiere volver atrás, aunque a ellos les dolió."
+  },
+  "comuna": {
+   "bono": "Miralos: nadie les reparte la tarea y cada uno va donde hace falta. Entendieron que les conviene a todos.",
+   "concepto": "Esto es la conciencia de clase: dejar de pensar «qué mala suerte la mía» y ver que nos pasa a todos.",
+   "precio": "Muy lindo, pero tarda. Mientras ustedes se ponen de acuerdo en la asamblea, yo ya abrí otro taller.",
+   "critica": "¿Y el que no está de acuerdo? En la Unión Soviética un solo partido habló por todos y persiguió a quien pensaba distinto.",
+   "idea": "Las ocho horas de trabajo no cayeron del cielo: las peleó gente organizada. Eso estás juntando acá."
+  },
+  "vanguardia": {
+   "bono": "Viajan livianos y llegan antes. No esperan a que el pueblo de al lado esté listo: van y lo despiertan.",
+   "concepto": "Esto es la revolución permanente. Para Trotsky, un país atrasado no podía frenar a mitad de camino, ni llegar solo.",
+   "precio": "Cada puesto hay que sostenerlo con madera. Y ya hay más gente cuidando sellos que trabajando.",
+   "critica": "En 1921 los marineros de Kronstadt pidieron elecciones libres. El ejército que dirigía Trotsky los aplastó.",
+   "idea": "Las buenas ideas cruzan fronteras: el voto, las ocho horas, el fin de la esclavitud. Ninguna quedó en un solo país."
+  },
+  "planificacion": {
+   "bono": "Dijimos qué hacía falta, lo anotamos y lo hicimos. Nadie esperó a que un precio le avisara.",
+   "concepto": "Esto es planificar. Para Preobrazhenski, un país pobre tenía que decidir de antemano en qué juntar su esfuerzo.",
+   "precio": "Tu plan no sabe que hoy llovió. La meta ya quedó vieja, y la van a pagar todos igual.",
+   "critica": "Para cumplir el plan, el gobierno soviético le sacó el grano al campo. Entre 1932 y 1933 murieron de hambre millones.",
+   "idea": "Un hospital o una represa no aparecen solos: alguien los planeó. Las empresas grandes también hacen planes."
+  },
+  "hegemonia": {
+   "bono": "No hace falta un garrote cuando todos creen que las cosas son así y punto. Por eso empezamos por la escuela.",
+   "concepto": "Gramsci lo llamó hegemonía: mandar con el acuerdo de la gente, porque tus ideas ya son el sentido común.",
+   "precio": "Un Maestro solo no dura nada. Y mientras vos conversás, alguien tiene que hacer el pan.",
+   "critica": "¿Quién separa enseñar de adoctrinar? Donde un solo partido manejó escuelas y diarios, discutir se volvió peligroso.",
+   "idea": "Gramsci escribió esto preso por el fascismo. No tenía armas: tenía cuadernos, y todavía los leemos."
+  }
+ },
+ "capitulos": [
+  {"civ": "talleres", "rival": "comuna", "titulo": "La fábrica de alfileres", "seed": 7, "intro": "Murió el rey y los talleres quedaron sin dueño. Yo digo que cada uno se ocupe de lo suyo. Vas a ver que el conjunto se acomoda.", "mision": [{"texto": "Poné a 3 o más trabajadores en la misma tarea, en dos recursos distintos.", "mide": "grupos", "n": 2}, {"texto": "Levantá una Manufactura.", "mide": "edificio", "n": 1, "que": "manufactura"}, {"texto": "Esperá a que se cansen y tocá Rotar.", "mide": "descansados", "n": 1}, {"texto": "Producí 3.000 recursos en total.", "mide": "junta", "n": 3000}], "dilemas": [{"paso": 1, "pregunta": "Los dueños de los otros talleres te proponen algo: cobrar todos el mismo precio, bien alto.", "opciones": [{"texto": "Acepto el arreglo", "efecto": {"res": {"metal": 150}, "animo": [-0.08, 90]}, "dice": "Entró dinero fácil. Pero la gente paga más por lo mismo: Smith desconfiaba justo de estos arreglos."}, {"texto": "Prefiero competir", "efecto": {"res": {"metal": -40}, "animo": [0.08, 90]}, "dice": "Ganás menos por cada venta y vendés más. Ahora tenés que trabajar mejor que ellos todos los días."}]}, {"paso": 3, "pregunta": "Tu gente pide una escuela nocturna: dice que hacer siempre lo mismo la está apagando.", "opciones": [{"texto": "Pagar la escuela", "efecto": {"res": {"materiales": -120}, "descansa": true, "animo": [0.06, 120]}, "dice": "Salió caro y volvieron con otra cara. Smith pensaba que el Estado tenía que ayudar a pagar esto."}, {"texto": "Que cada uno se arregle", "efecto": {"res": {"metal": 90}, "animo": [-0.05, 120]}, "dice": "Guardaste el dinero para invertirlo. El que pueda pagarse una escuela, que vaya; el que no, seguirá igual."}]}], "cierre": "Miles de alfileres y ninguna orden. La próxima vez que te digan que el mercado ordena todo solo, acordate también del que se cansó."},
+  {"civ": "comuna", "rival": "propiedad", "titulo": "El granero abierto", "seed": 11, "intro": "Cosechaban para otro y cada uno creía que su problema era solo suyo. Una noche se contaron. Desde entonces deciden juntos.", "mision": [{"texto": "Abrí Prioridades y movelas: decidí qué hace falta más.", "mide": "prioridades", "n": 1}, {"texto": "Levantá una Casa Comunal.", "mide": "edificio", "n": 1, "que": "comunal"}, {"texto": "Llegá a la era de los Gremios.", "mide": "era", "n": 2}, {"texto": "Reuní a 30 personas.", "mide": "gente", "n": 30}], "dilemas": [{"paso": 1, "pregunta": "Una familia junta menos que las demás. ¿Le toca la misma parte?", "opciones": [{"texto": "A cada uno según lo que necesita", "efecto": {"gente": 1, "animo": [-0.05, 90]}, "dice": "Nadie se quedó sin comer y se sumó gente. Algunos de los que más juntan se quejan por lo bajo."}, {"texto": "A cada uno según lo que aporta", "efecto": {"res": {"comida": 120}, "animo": [-0.02, 60]}, "dice": "Se juntó más. Marx pensaba que al principio iba a ser así, y que repartir por necesidad vendría después."}]}, {"paso": 3, "pregunta": "La asamblea lleva horas y no se ponen de acuerdo. Hay que decidir.", "opciones": [{"texto": "Seguir hasta que hablen todos", "efecto": {"res": {"comida": -100}, "animo": [0.1, 120]}, "dice": "Se hizo de noche y se perdió la cena. Pero lo que se votó lo cumplen todos, porque lo decidieron ellos."}, {"texto": "Que decida un grupo chico", "efecto": {"res": {"materiales": 150}, "animo": [-0.06, 120]}, "dice": "Se resolvió en diez minutos. A la mañana, varios preguntaron quién los había elegido para decidir."}]}], "cierre": "Solos pedían y juntos deciden. Ahora cuidá la parte difícil: que el que piensa distinto también pueda hablar."},
+  {"civ": "liga", "rival": "vanguardia", "titulo": "El puerto sin mar", "seed": 19, "intro": "Este pueblo hace una sola cosa mejor que nadie. Lo demás lo compra. Dicen que es arriesgado; yo digo que es buen negocio.", "mision": [{"texto": "Poné a 4 trabajadores en tu especialidad: la comida.", "mide": "enRes", "n": 4, "que": "comida"}, {"texto": "Construí una Lonja.", "mide": "edificio", "n": 1, "que": "lonja"}, {"texto": "Mandá dos caravanas a la feria.", "mide": "unidad", "n": 2, "que": "caravana"}, {"texto": "Completá 10 viajes.", "mide": "viajes", "n": 10}], "dilemas": [{"paso": 1, "pregunta": "En la feria se cayó el precio de lo que vendés. ¿Qué hacés?", "opciones": [{"texto": "Producir más de lo mismo", "efecto": {"res": {"comida": 250}, "animo": [-0.05, 90]}, "dice": "Vendés más para ganar lo mismo que antes. Prebisch decía que esa es la trampa de vivir de un solo producto."}, {"texto": "Empezar a fabricar otras cosas", "efecto": {"res": {"materiales": -120}, "animo": [0.07, 120]}, "dice": "Al principio todo sale más caro y peor que lo importado. Después, dependés un poco menos de la feria."}]}, {"paso": 3, "pregunta": "La caravana puede llevar el doble de carga si va sin custodia.", "opciones": [{"texto": "Que salga cargada y sin custodia", "efecto": {"res": {"metal": 160}, "asalto": ["jinete", 2]}, "dice": "Buena ganancia. Y se corrió la voz por el camino: preparate, que vienen a buscar su parte."}, {"texto": "Carga normal y con custodia", "efecto": {"res": {"comida": -60}, "llega": ["escolta", 2]}, "dice": "Ganás menos en cada viaje y dormís tranquilo. Cuidar el camino también es un costo del comercio."}]}], "cierre": "Trajiste de afuera lo que no sabías hacer. Preguntate qué pasa el día que la feria no abre.", "favorito": "comida"},
+  {"civ": "planificacion", "rival": "talleres", "titulo": "El pizarrón", "seed": 23, "intro": "Mientras los demás discutían de quién era el Valle, nosotros colgamos un pizarrón y escribimos una meta. Hay que cumplirla.", "mision": [{"texto": "Tocá Plan y elegí tu primera meta.", "mide": "eligio", "n": 1}, {"texto": "Levantá la Oficina del Plan.", "mide": "edificio", "n": 1, "que": "oficina"}, {"texto": "Cumplí una meta.", "mide": "metas", "n": 1}, {"texto": "Cumplí dos metas en total.", "mide": "metas", "n": 2}], "dilemas": [{"paso": 2, "pregunta": "El informe dice que la meta se cumplió. En el granero hay menos de lo que dice.", "opciones": [{"texto": "Publicar el informe igual", "efecto": {"res": {"metal": 150}, "animo": [-0.08, 120]}, "dice": "Llegó el premio. Y el próximo plan se va a armar con números falsos: en la Unión Soviética pasó seguido."}, {"texto": "Corregirlo y decir la verdad", "efecto": {"res": {"comida": -80}, "animo": [0.08, 120]}, "dice": "Hoy perdés el premio. Mañana podés planear con lo que hay de verdad en el granero."}]}, {"paso": 3, "pregunta": "Para crecer más rápido hay que sacarle más al campo.", "opciones": [{"texto": "Sacarle más al campo", "efecto": {"res": {"materiales": 260}, "animo": [-0.1, 90]}, "dice": "La industria creció. Es lo que proponía Preobrazhenski: el campo financia a la fábrica. Alguien come menos."}, {"texto": "Crecer más despacio", "efecto": {"res": {"materiales": -60}, "animo": [0.08, 150]}, "dice": "Las obras van a tardar más. Bujarin, su gran rival en ese debate, defendía justamente este camino."}]}], "cierre": "Cumpliste lo que escribiste. Ahora pensá en todo lo que pasó en el Valle y nadie había anotado en el pizarrón."},
+  {"civ": "propiedad", "rival": "hegemonia", "titulo": "La cerca", "seed": 31, "intro": "Cuando murió el rey, cada familia clavó sus estacas. Lo que trabajaste es tuyo. Marcalo antes de que lo marque otro.", "mision": [{"texto": "Levantá dos Depósitos: agrandan tu terreno.", "mide": "edificio", "n": 2, "que": "deposito"}, {"texto": "Construí un Registro.", "mide": "edificio", "n": 1, "que": "registro"}, {"texto": "Que tu terreno cubra 14% del Valle.", "mide": "terreno", "n": 14}, {"texto": "Llegá a cubrir 22% del Valle.", "mide": "terreno", "n": 22}], "dilemas": [{"paso": 1, "pregunta": "Unos pastores usaban este campo mucho antes de que lo cercaras.", "opciones": [{"texto": "Cercarlo igual", "efecto": {"res": {"comida": 180}, "asalto": ["milicia", 3]}, "dice": "El campo ahora rinde y es tuyo en los papeles. Los pastores no firmaron nada, y volvieron enojados."}, {"texto": "Dejarles un paso", "efecto": {"res": {"materiales": -90}, "animo": [0.07, 120]}, "dice": "Cercás menos y perdés algo de pasto. Locke pedía eso: dejar tanto y tan bueno para los demás."}]}, {"paso": 3, "pregunta": "Un peón cosechó en tu campo. ¿De quién es lo que juntó?", "opciones": [{"texto": "Mío: le pago un salario", "efecto": {"res": {"comida": 200}, "animo": [-0.05, 120]}, "dice": "Para Locke es así: el trabajo que contratás cuenta como tuyo. El peón cobra y se va con las manos vacías."}, {"texto": "A medias con él", "efecto": {"res": {"comida": -60}, "animo": [0.09, 120]}, "dice": "Te queda menos de cada cosecha, y él vuelve mañana con más ganas. Ahora también cuida la cerca."}]}], "cierre": "Medio Valle tiene tu nombre. Lo que plantaste está a salvo. Fijate quién quedó del otro lado de la cerca."},
+  {"civ": "vanguardia", "rival": "liga", "titulo": "El pueblo siguiente", "seed": 37, "intro": "Una revolución encerrada en un solo pueblo se apaga. Hay que cruzar la montaña antes de que la crucen ellos.", "mision": [{"texto": "Prepará 6 tropas para viajar.", "mide": "tropas", "n": 6}, {"texto": "Plantá un puesto cerca de un edificio rival.", "mide": "puestos", "n": 1}, {"texto": "Sostenelo un minuto y medio.", "mide": "frente", "n": 90}, {"texto": "Sumá cinco minutos entre todos tus puestos.", "mide": "frente", "n": 300}], "dilemas": [{"paso": 1, "pregunta": "El pueblo de al lado manda a decir que no necesita ayuda.", "opciones": [{"texto": "Ir igual", "efecto": {"llega": ["milicia", 3], "animo": [-0.06, 90]}, "dice": "Salieron cantando. En el otro pueblo cerraron las ventanas: nadie les había preguntado nada."}, {"texto": "Esperar a que nos llamen", "efecto": {"res": {"comida": -60}, "animo": [0.07, 120]}, "dice": "Se pierde tiempo, y quizás la oportunidad. Pero cuando llamen, vas a llegar como invitado."}]}, {"paso": 3, "pregunta": "En tu propio pueblo hay protesta: piden votar a sus delegados.", "opciones": [{"texto": "Ahora no: hay que resistir unidos", "efecto": {"res": {"metal": 160}, "animo": [-0.09, 120]}, "dice": "Se terminó la protesta. Con ese mismo argumento se aplastó a los marineros de Kronstadt en 1921."}, {"texto": "Que voten", "efecto": {"res": {"materiales": -100}, "animo": [0.08, 120]}, "dice": "Perdiste a dos delegados tuyos en la votación. Los que quedaron ya no obedecen: acompañan."}]}], "cierre": "La llama cruzó la montaña. Ahora escuchá qué dicen del otro lado, que para eso fuiste."},
+  {"civ": "destruccion", "rival": "planificacion", "titulo": "El vendaval", "seed": 41, "intro": "Inventaron un arado y tiraron el viejo al río. A la semana inventaron otro. Acá lo único fijo es que nada queda quieto.", "mision": [{"texto": "Levantá el Laboratorio.", "mide": "edificio", "n": 1, "que": "laboratorio"}, {"texto": "Investigá dos mejoras.", "mide": "mejoras", "n": 2}, {"texto": "Llegá a la era de los Gremios.", "mide": "era", "n": 2}, {"texto": "Investigá cuatro mejoras en total.", "mide": "mejoras", "n": 4}], "dilemas": [{"paso": 1, "pregunta": "El telar nuevo hace el trabajo de seis tejedoras.", "opciones": [{"texto": "Instalarlo ya", "efecto": {"res": {"materiales": 170}, "animo": [-0.06, 90]}, "dice": "La tela sale a mitad de precio y la compran todos. Las seis tejedoras miran el telar desde la puerta."}, {"texto": "Primero enseñarles otro oficio", "efecto": {"res": {"materiales": -100}, "animo": [0.08, 120]}, "dice": "El telar arranca un mes más tarde y ellas lo manejan. Mientras tanto, la competencia ya vendió."}]}, {"paso": 3, "pregunta": "Una chica del pueblo inventó algo mejor que lo tuyo.", "opciones": [{"texto": "Comprárselo y guardarlo", "efecto": {"res": {"metal": -80, "comida": 220}, "animo": [-0.05, 120]}, "dice": "Ella cobró bien y vos seguís vendiendo lo de siempre. El invento junta polvo en un cajón."}, {"texto": "Competir con ella", "efecto": {"res": {"metal": -60}, "impulso": 60, "animo": [0.05, 120]}, "dice": "Trabajaste el doble para alcanzarla. Los dos inventos son mejores ahora, y uno de los dos va a cerrar."}]}], "cierre": "Todo funciona mejor que ayer, y ya hay algo mejor en camino. Falta decidir qué hacemos con los que quedaron atrás.", "da": {"llega": ["milicia", 3]}},
+  {"civ": "hegemonia", "rival": "destruccion", "titulo": "La biblioteca", "seed": 43, "intro": "No tenían lanzas, tenían una biblioteca. Si la gente piensa distinto, el Valle cambia sin que nadie tire una piedra.", "mision": [{"texto": "Levantá el Ateneo.", "mide": "edificio", "n": 1, "que": "ateneo"}, {"texto": "Formá dos Maestros.", "mide": "unidad", "n": 2, "que": "maestro"}, {"texto": "Convencé a una unidad rival.", "mide": "sumadas", "n": 1}, {"texto": "Convencé a cuatro en total.", "mide": "sumadas", "n": 4}], "dilemas": [{"paso": 1, "pregunta": "El diario del Valle publicó una nota contra tu Ateneo.", "opciones": [{"texto": "Cerrar el diario", "efecto": {"res": {"metal": 140}, "animo": [-0.08, 120]}, "dice": "Ya nadie te critica en voz alta. Tampoco sabés más lo que piensan: eso es fuerza, no acuerdo."}, {"texto": "Contestar con otra nota", "efecto": {"res": {"materiales": -80}, "animo": [0.07, 120]}, "dice": "Medio pueblo leyó las dos notas y discute en la plaza. Algunos te dan la razón y otros no."}]}, {"paso": 3, "pregunta": "Tus Maestros preguntan qué tienen que enseñar.", "opciones": [{"texto": "Las respuestas correctas", "efecto": {"llega": ["maestro", 1], "animo": [-0.06, 120]}, "dice": "Aprenden rápido y repiten bien. El día que alguien les cambie la respuesta, también la van a repetir."}, {"texto": "A hacer preguntas", "efecto": {"res": {"comida": -80}, "animo": [0.09, 120]}, "dice": "Tardan mucho más, y a veces te preguntan a vos. Lo que entienden así no se los saca nadie."}]}], "cierre": "Ganaste sin que se notara. Preguntate cuáles de tus ideas elegiste vos y cuáles ya estaban ahí cuando llegaste."}
+ ]
+}
