@@ -22,7 +22,7 @@ app.whenReady().then(() => {
   const v = new BrowserWindow({
     width: 1280, height: 760, minWidth: 900, minHeight: 540, backgroundColor: '#14100a', title: 'Age of Ideas: Lucha de clases', show: false,
     icon: path.join(__dirname, 'www', 'icono-512.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: !prueba },
   });
   v.once('ready-to-show', () => { if (!prueba) v.maximize(); v.show(); });
   v.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -34,11 +34,17 @@ app.whenReady().then(() => {
   if (!prueba) return;
   const errores = [];
   v.webContents.on('console-message', (e) => { if (e.level === 'error') errores.push(e.message); console.log(e.level, e.message); });
-  setTimeout(async () => {
+  const t0 = Date.now(), corre = () => v.webContents.executeJavaScript('window.juego?.partida ? juego.state.tick : -1').catch((e) => `no contesta: ${e.message}`);
+  // Mira desde los 25 s y, en una máquina lenta, espera hasta 90. Deja escrito al lado de la captura qué vio.
+  // Si otra ventana tapa el juego, el juego se pausa solo; en la prueba no (backgroundThrottling), para no depender de qué más abre la máquina.
+  const mirar = async () => {
+    const tick = await corre(), anda = tick > 0;
+    if (!anda && !errores.length && Date.now() - t0 < 90000) return setTimeout(mirar, 3000);
     writeFileSync(prueba, (await v.webContents.capturePage()).toPNG());
-    const anda = await v.webContents.executeJavaScript('!!(window.juego && juego.partida && juego.state.tick > 0)');
-    console.log(anda ? 'La partida corre' : 'FALLA: el juego no arrancó', errores.join('\n'));
+    const informe = `${anda ? 'La partida corre' : 'FALLA: el juego no arrancó'} (paso ${tick}, a los ${Math.round((Date.now() - t0) / 1000)} s, ${await v.webContents.executeJavaScript(`document.visibilityState + (document.querySelector('.panel')?.innerText ?? '').slice(0, 60).replace(/\\s+/g, ' ')`).catch(() => '?')})\n${errores.join('\n')}`;
+    writeFileSync(`${prueba}.txt`, informe); console.log(informe);
     app.exit(anda && !errores.length ? 0 : 1);
-  }, 25000);
+  };
+  setTimeout(mirar, 25000);
 });
 app.on('window-all-closed', () => app.quit());

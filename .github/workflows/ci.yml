@@ -200,6 +200,7 @@ jobs:
           if (-not $lnk) { throw 'Faltan los accesos directos' }
           $lnk.FullName
           $p = Start-Process $exe.FullName -ArgumentList "--prueba=$PWD/capturas/pc-instalado.png", '--vista=observar' -Wait -PassThru
+          Get-Content "$PWD/capturas/pc-instalado.png.txt" -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { throw 'Lo instalado no abrió bien' }
       - uses: actions/upload-artifact@v4
         with: { name: "pc-${{ matrix.nombre }}", path: "pc/salida/${{ matrix.archivo }}", if-no-files-found: error }
