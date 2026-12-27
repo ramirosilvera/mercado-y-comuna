@@ -1,8 +1,10 @@
-# Plan: eras, unidades y batallas
+# Plan: vista, eras, unidades y batallas
 
 Estado: propuesta, sin implementar (27/12/2026). Todo el diseño y el arte son propios del juego.
 
 ## 1. Cómo está hoy (revisado en el código y en una captura)
+
+**Se ve poco mapa.** La cámara mira a 30° (rombos 2 a 1, el ángulo clásico del género). La diferencia está en el acercamiento: en un iPhone 15 Pro cada casilla mide 65 puntos de ancho y entran unas 300 en pantalla, y no se puede alejar más allá de 40. Además, las barras de arriba y abajo tapan una parte.
 
 **Las eras existen, pero casi no se sienten.**
 - Hay 3: Origen, Industria y Máquinas. Se pasa pagando en la Sede y esperando; no pide nada más.
@@ -18,12 +20,22 @@ Estado: propuesta, sin implementar (27/12/2026). Todo el diseño y el arte son p
 - Hay una sola animación de ataque y no hay carga de caballería.
 
 ## 2. Qué se quiere lograr
+0. Se ve el pueblo entero y su alrededor sin tener que mover la cámara todo el tiempo.
 1. Al pasar de era se ve y se nota: cambian el pueblo y las tropas, y se abren cosas.
 2. En una batalla se distingue quién es quién, quién gana y por qué.
 3. Elegir qué tropas hacer y cómo ubicarlas importa.
 4. Todo sigue funcionando en un teléfono, con partidas de 20 a 25 minutos.
 
 ## 3. Fases
+
+### Fase A. Vista más alta y con más panorama (primera, la más barata)
+- **Alejar:** arrancar en 42 puntos por casilla (unas dos veces y media más de mapa) y permitir hasta 28. Se sigue pudiendo acercar con dos dedos, y la elección se recuerda.
+- **Más arriba:** probar la cámara a 35° y 40° contra los 30° actuales con capturas del mismo pueblo, y elegir con ellas. Subirla obliga a rehacer todos los dibujos, así que se decide **antes** de dibujar nada nuevo. A más ángulo, las casillas se ven más altas y entra menos mapa: se compensa alejando.
+- **Menos cosas encima:** barra de recursos más baja, tablero que se achica solo, controles que se esconden al mover el mapa y un minimapa que se puede agrandar.
+- **Que se siga leyendo:** al alejar, las tropas llevan contorno del color de su bando, las barras de vida aparecen solo en las heridas o elegidas, y elegir con el dedo tiene un margen más grande.
+- **Salto rápido:** tocar el minimapa lleva ahí; un botón vuelve a la Sede y otro a la pelea.
+
+**Listo cuando:** en 852×393 se ve el pueblo inicial completo, se puede elegir una unidad con el dedo al primer intento y la fluidez no baja al alejar.
 
 ### Fase 0. Hacer lugar para más dibujos (obligatoria)
 Hoy hay 2317 cuadros en tres hojas de 4096, y el motor gráfico admite tres. Sumar aspectos por era no entra.
@@ -84,5 +96,8 @@ Una mejora por era en el Cuartel: sube las estadísticas y cambia el dibujo.
 ## 4. Fuera de este plan
 Alturas en el terreno, moral de las tropas y unidades navales: agregan trabajo y complican el control con el dedo.
 
-## 5. Cierre de cada fase
+## 5. Orden
+A (vista) → 0 (lugar para dibujos) → 1 (batallas) → 2 (eras) → 3 (evolución) → 4 (tropas propias).
+
+## 6. Cierre de cada fase
 Pruebas, torneo entre bots, capturas a tamaño de teléfono, recorridos de Android e iPhone, publicación y descargas verificadas. Las partidas guardadas viejas tienen que seguir abriendo.
