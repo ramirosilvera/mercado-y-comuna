@@ -2,6 +2,7 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import qr from 'qrcode';
+import { armarSitio } from './sitio.mjs';
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 
 rmSync('dist', { recursive: true, force: true });
@@ -48,4 +49,6 @@ for (const assets of ['android/app/src/main/assets', 'ios/www', 'pc/www']) {
   cpSync('dist', assets, { recursive: true });
   rmSync(`${assets}/sw.js`); rmSync(`${assets}/instalar.html`); rmSync(`${assets}/portada.jpg`);
 }
+// La página para compartir va al final: es solo de la web, ni en las apps ni en la caché del juego.
+armarSitio(PUBLICA, (await qr.toString('https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideas/', { type: 'svg', margin: 0 })).replace('<svg ', '<svg role="img" aria-label="Código para abrir esta página en el teléfono" '));
 console.log('dist listo, versión', PUBLICA, version);

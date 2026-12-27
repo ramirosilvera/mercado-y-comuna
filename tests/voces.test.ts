@@ -59,7 +59,7 @@ test('la unidad nueva saluda solo si nadie habla', () => {
   assert.equal(T.pedir('lancero-nace', 'fondo', 0.5), null); assert.ok(T.pedir('lancero-nace', 'fondo', 6)); assert.equal(T.pedir('lancero-nace', 'fondo', 12), null);
 });
 
-test('las ocho facciones hablan lo mismo: igual cantidad, largo parecido y ninguna frase repetida', () => {
+test('las diez facciones hablan lo mismo: igual cantidad, largo parecido y ninguna frase repetida', () => {
   assert.deepEqual(Object.keys(F.frases).sort(), [...CIV_IDS].sort());
   const claves = Object.keys(F.frases.comuna).sort(), largo = (c: string) => Object.values(F.frases[c]).reduce((a, [, t]) => a + t.length, 0) / claves.length;
   for (const c of CIV_IDS) { assert.deepEqual(Object.keys(F.frases[c]).sort(), claves, c); assert.ok(Math.abs(largo(c) / largo('comuna') - 1) < 0.2, `${c}: ${largo(c)}`); }
@@ -67,7 +67,7 @@ test('las ocho facciones hablan lo mismo: igual cantidad, largo parecido y ningu
   for (const [k, [, t]] of [...Object.entries(FRASES).filter(([k]) => !k.includes('.')), ...CIV_IDS.flatMap((c) => Object.entries(F.frases[c]).map(([k, v]) => [`${c}.${k}`, v] as const)), ...CIV_IDS.flatMap((c) => Object.entries(F.rival[c]).map(([k, t]) => [`${c}.rival-${k}`, ['', t]] as [string, [string, string]]))]) {
     assert.ok(!vistas.has(limpio(t)) || !k.includes('.'), `${k} repite ${vistas.get(limpio(t))}: ${t}`); vistas.set(limpio(t), k);
   }
-  // Solo la Comuna habla a coro, y las cuatro lo hacen la misma cantidad de veces.
+  // Solo la Comuna habla a coro, y las cinco lo hacen la misma cantidad de veces.
   const coros = (c: string) => Object.values(F.frases[c]).filter(([q]) => q === 'coro').length;
   for (const c of CIV_IDS) assert.equal(coros(c), CIVS[c].bloque === 'comuna' ? coros('comuna') : 0, c);
 });
@@ -82,7 +82,7 @@ test('trabajador y tropa hablan como su facción; la tropa conserva algo de su o
   assert.ok(!new Turnos().pedir('trabajador-elige', 'unidad', 0)!.clave.includes('.'), 'mirando a los bots no habla ninguna facción');
 });
 
-test('como rivales, las ocho comentan lo mismo y con el mismo largo', () => {
+test('como rivales, las diez comentan lo mismo y con el mismo largo', () => {
   const claves = ['ataca', 'era', 'gana', 'pierde', 'saluda'].flatMap((m) => [`${m}-1`, `${m}-2`]), largo = (c: string) => Object.values(F.rival[c]).join('').length;
   for (const c of CIV_IDS) { assert.deepEqual(Object.keys(F.rival[c]).sort(), claves, c); assert.ok(Math.abs(largo(c) / largo('comuna') - 1) < 0.2, `${c}: ${largo(c)}`); }
 });

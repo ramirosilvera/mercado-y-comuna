@@ -224,3 +224,4 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 .arbol .p-civ .emblema, .cuaderno .p-civ .emblema { display: inline-flex !important; }
 .portada h1 { font-size: clamp(2rem, 5.5vh + 1vw, 4.2rem); }
 @media (max-height: 430px) { .col-bloque button { min-height: 42px; margin-top: 3px; } }
+@media (max-height: 430px) { .mesa-c .cara { width: 30px; height: 30px; } .mesa-c .habla { font-size: .82rem; line-height: 1.25; } .mesa-c .relato { font-size: .84rem; margin: 2px 0; } .mesa-c h2, .intro-c h2 { margin: 0; font-size: 1.15rem; } .elige-c { margin: 4px 0; gap: 4px; } .elige-c button { min-height: 44px; padding: 2px; } .elige-c .emblema { width: 22px; height: 22px; } .aliados { margin: 2px 0; font-size: .8rem; } .intro-c .misiones { margin: 3px 0; font-size: .84rem; } .intro-c .habla { padding: 4px 8px; margin: 4px 0; } }

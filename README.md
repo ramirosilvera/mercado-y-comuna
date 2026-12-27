@@ -1,8 +1,10 @@
-# Lucha de clases
+# Age of Ideas: Lucha de clases
 
-![Lucha de clases](web/portada.jpg)
+![Age of Ideas: Lucha de clases](web/portada.jpg)
 
-**La discusión de siempre. Ahora con lanceros.** ¿Mercado o Comuna? Estrategia en tiempo real para PC, Android y iPhone: gratis, sin cuenta y sin internet.
+**[Ver la página del juego y descargarlo](https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideas/)**
+
+**Dos ideas. Diez facciones. Un solo Valle.** ¿Mercado o Comuna? Estrategia en tiempo real para PC, Android y iPhone: gratis, sin cuenta y sin internet.
 
 Estrategia en tiempo real, en español. Juntás recursos, levantás una ciudad y peleás contra un bot, o mirás una partida entre dos bots. Corre entero en tu dispositivo: sin servidores, cuentas, pagos ni internet.
 
@@ -20,6 +22,8 @@ También se puede bajar cada archivo directamente:
 | **iPhone y iPad** | — | Abrir el enlace en Safari → Compartir → *Agregar a inicio*. Después anda sin conexión. |
 | **iPhone, como app** | `lucha-de-clases.ipa` | Va sin firma. Se instala gratis desde una computadora con Sideloadly, AltStore o SideStore y un Apple ID; hay que renovarla cada 7 días. |
 
+La página para compartir está en `sitio/` y se arma sola con los datos del juego (`tools/sitio.mjs`).
+
 ## Las facciones
 Murió el rey del Valle, sin herederos. ¿De quién son ahora la tierra, las minas y los talleres?
 
@@ -29,10 +33,12 @@ Murió el rey del Valle, sin herederos. ¿De quién son ahora la tierra, las min
 | **Capitalistas** | La Ventaja Comparativa | David Ricardo | Comercio: una especialidad y caravanas |
 | **Capitalistas** | La Propiedad Privada | John Locke | Defensa: rinde más cerca de sus edificios, que aguantan más |
 | **Capitalistas** | La Destrucción Creativa | Joseph Schumpeter | Tecnología: mejoras baratas y tempranas; cada era vuelve viejas sus tropas |
+| **Capitalistas** | La Demanda Efectiva | John Maynard Keynes | Crédito: gastar hace girar la rueda, y el Tesoro presta |
 | **Comunistas** | La Conciencia de Clase | Karl Marx | Reparto: la gente se organiza sola por prioridades |
 | **Comunistas** | La Revolución Permanente | León Trotsky | Asalto: tropas baratas y puestos que frenan al rival |
 | **Comunistas** | La Planificación | Yevgueni Preobrazhenski | Metas: elegís una cada 4 minutos y cobrás un premio si llegás |
 | **Comunistas** | La Hegemonía | Antonio Gramsci | Influencia: sus Maestros suman unidades rivales |
+| **Comunistas** | La Huelga General | Rosa Luxemburgo | Huelga: para a todos, frena al rival y aprende de cada paro |
 
 Los capitalistas cobran interés por el metal guardado. Los comunistas recuperan parte de lo que costó cada unidad caída.
 
@@ -46,7 +52,7 @@ Las melodías y los arreglos son propios: un tema para el menú, otro para la hi
 
 Las grabaciones son de dominio público (CC0): [VSCO 2 Community Edition](https://github.com/sgossner/VSCO-2-CE) y [VCSL](https://github.com/sgossner/VCSL), de Versilian Studios. `tools/instrumentos.mjs` las recorta y las comprime; viajan dentro del juego, sin internet.
 
-La **campaña «¿De quién es el Valle?»** tiene un capítulo por facción: se juega una idea, se ve funcionar y también su precio. Las fuentes están en [`FUENTES.md`](FUENTES.md).
+Hay **dos campañas**, «La hora del Mercado» y «La hora de la Comuna». Cada una tiene cinco capítulos, uno por facción, y una batalla final donde llegan a ayudar los pueblos ya ganados. En cada capítulo se juega una idea, se ve funcionar y también su precio. Las fuentes están en [`FUENTES.md`](FUENTES.md).
 
 Las voces se generan con [Kokoro](https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models) (licencia Apache 2.0) a partir de las frases de `data/voces.json`, que son propias. Se rehacen con `tools/voces.py` y viajan ya grabadas dentro del juego.
 
@@ -62,6 +68,8 @@ Las voces se generan con [Kokoro](https://github.com/k2-fsa/sherpa-onnx/releases
 
 En PC, además: `H` va a la Sede, `.` al próximo trabajador inactivo, `,` elige el ejército, espacio va al último aviso, `F11` pantalla completa.
 
+Es un juego gratuito e independiente, sin relación con Microsoft ni con Age of Empires.
+
 ## Desarrollo
 Plan: `PLAN.md`. Estado y mediciones: `PROGRESO.md`.
 ```
@@ -70,6 +78,8 @@ npm run gestos        # dedo, mouse y teclado reales en Chromium
 npm run espectador    # una partida completa de dos bots
 npm run perf          # costo por cuadro
 npm run instalar      # qué ofrece el instalador en 9 dispositivos
+node tools/sitio-figuras.mjs    # figuras de la página (sitio/)
+node tools/sitio-capturas.mjs   # capturas y video de la página
 npm run shots         # capturas de todas las pantallas
 node tools/arte.mjs   # vuelve a generar los dibujos a partir de los modelos
 node tools/sim.mjs dificultad 200

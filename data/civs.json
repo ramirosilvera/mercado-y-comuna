@@ -188,7 +188,7 @@
   "building": "tesoro",
   "color": "#c3d3e6",
   "base": "Inspirada en John Maynard Keynes: la demanda efectiva y el pleno empleo.",
-  "plus": "La rueda: cuanto más gastó en el último minuto, más junta su gente, hasta 18% más. Con el Tesoro Público puede pedir crédito: recibe recursos ya y los devuelve de a poco.",
+  "plus": "La rueda: cuanto más gastó en el último minuto, más junta su gente, hasta 9% más. Con el Tesoro Público puede pedir crédito: recibe recursos ya y los devuelve de a poco.",
   "minus": "Si guarda en vez de gastar, la rueda se frena. Y mientras debe, 25% de lo que junta se va en la deuda, que cuesta 15% más.",
   "ficha": "Keynes sostuvo que lo que uno gasta es lo que otro cobra. Si todos guardan a la vez, nadie vende, nadie contrata y la crisis se alimenta sola. Entonces alguien tiene que gastar primero, y ese alguien puede ser el Estado. Acá es una simplificación: gastar hace girar la rueda, y el crédito sirve para arrancarla.",
   "suelo": {
@@ -205,7 +205,7 @@
   "estilo": "Crédito",
   "lema": "Lo que gastás, otro lo cobra.",
   "historia": "El año de la sequía cada familia guardó lo poco que tenía. El herrero no vendía, así que despidió al carretero. El carretero no compraba pan, así que cerró el panadero. Había manos, había hornos y nadie hacía nada. Una mañana alguien pidió prestado y contrató a todos para levantar una represa. Con la primera paga, el pueblo volvió a prender los hornos.",
-  "truco": "Gastá seguido: con la rueda llena tu gente junta 18% más. Y pedí crédito en el Tesoro cuando tengas en qué usarlo.",
+  "truco": "Gastá seguido: con la rueda llena tu gente junta 9% más. Y pedí crédito en el Tesoro cuando tengas en qué usarlo.",
   "debil": "Si juntás para después, la rueda se frena. Mientras debés, una cuarta parte de lo que entra se va en la deuda.",
   "pasos": [
    "No guardes: entrená y construí todo el tiempo para llenar la rueda.",
@@ -222,7 +222,7 @@
   "autor": "John Maynard Keynes",
   "idea": "Si nadie gasta, nadie cobra: alguien tiene que empezar.",
   "tropa": "zapador",
-  "tope": 0.11,
+  "tope": 0.09,
   "porTrabajador": 28,
   "credito": {
    "monto": [
@@ -467,7 +467,7 @@
   "building": "sindicato",
   "color": "#d8456c",
   "base": "Inspirada en Rosa Luxemburgo: la huelga de masas.",
-  "plus": "Con el Sindicato puede llamar a la huelga: por 25 segundos el rival junta 25% menos y entrena 40% más lento, y su gente pega 20% más. Cada huelga le enseña: junta 3% más para siempre, hasta 15%.",
+  "plus": "Con el Sindicato puede llamar a la huelga: por 20 segundos el rival junta 30% menos y entrena a la mitad de velocidad, y su gente pega 25% más. Cada huelga le enseña: junta 7% más para siempre, hasta 21%.",
   "minus": "Mientras dura la huelga sus trabajadores no juntan nada, y hay que esperar para volver a convocar.",
   "ficha": "Luxemburgo estudió las huelgas de 1905 en el Imperio ruso y vio algo que no estaba en los planes de ningún partido: la gente aprende a organizarse peleando, no antes. Una huelga lleva a la otra. Acá es una simplificación: parar cuesta, frena al rival y deja una enseñanza.",
   "suelo": {
@@ -484,7 +484,7 @@
   "estilo": "Huelga",
   "lema": "Si paramos todos, para todo.",
   "historia": "Empezó en un solo galpón, por una ventana que no abría. Al mediodía habían parado los de al lado, sin que nadie los llamara. A la noche estaba quieto el Valle entero y se oían los grillos. No ganaron todo lo que pedían, pero volvieron distintos: ya sabían cuántos eran.",
-  "truco": "Llamá a la huelga cuando ataques o te ataquen: el rival se frena y tu gente pega 20% más. Y cada una te deja 3% más de rendimiento.",
+  "truco": "Llamá a la huelga cuando ataques o te ataquen: el rival se frena y tu gente pega 25% más. Y las tres primeras te dejan 7% más de rendimiento cada una.",
   "debil": "Durante la huelga no entra nada, y tus trabajadores quedan a la intemperie.",
   "pasos": [
    "Levantá el Sindicato lo antes posible: sin él no hay huelga.",
@@ -506,7 +506,7 @@
   "golpe": 0.25,
   "frenaTaller": 0.5,
   "frenaJunta": 0.3,
-  "aprende": 0.06,
+  "aprende": 0.07,
   "maxAprende": 3,
   "bandera": 0.12,
   "banderaRadio": 5

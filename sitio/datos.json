@@ -1,0 +1,30 @@
+{
+ "whatsapp": "Se terminó la discusión de la sobremesa: ahora se juega. ⚔️\n\n*Age of Ideas: Lucha de clases*\n¿Mercado o Comuna? Estrategia en tiempo real, en español y gratis. Sin cuenta y sin internet.\n\nPara PC, Android y iPhone 👉 https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideas/",
+ "test": [
+  { "p": "Murió el rey. ¿Qué hacés la primera mañana?", "o": [
+   ["Marco mi parcela y me pongo a trabajarla.", { "propiedad": 2, "talleres": 1 }],
+   ["Junto a los vecinos para decidir entre todos.", { "comuna": 2, "hegemonia": 1 }],
+   ["Cargo la mula y busco a quién venderle.", { "liga": 2, "destruccion": 1 }],
+   ["Cruzo al pueblo de al lado a contar lo que pasó.", { "vanguardia": 2, "huelga": 1 }]] },
+  { "p": "Este año sobra comida en el granero.", "o": [
+   ["La vendo y compro lo que me falta.", { "liga": 2, "talleres": 1 }],
+   ["Se reparte según lo que necesita cada uno.", { "comuna": 2, "planificacion": 1 }],
+   ["Pago con eso una obra que le dé trabajo a todos.", { "demanda": 2, "planificacion": 1 }],
+   ["La guardo. Para eso la coseché.", { "propiedad": 2 }]] },
+  { "p": "En un taller tratan mal a la gente.", "o": [
+   ["Paramos todos hasta que cambie.", { "huelga": 2, "comuna": 1 }],
+   ["Que se vayan al taller de enfrente, que paga mejor.", { "talleres": 2, "liga": 1 }],
+   ["Hay que cambiar cómo piensa el pueblo entero.", { "hegemonia": 2, "vanguardia": 1 }],
+   ["Alguien va a inventar uno mejor y ese va a cerrar.", { "destruccion": 2 }]] },
+  { "p": "Viene un año malo.", "o": [
+   ["Hay que gastar ahora, aunque sea prestado.", { "demanda": 2, "destruccion": 1 }],
+   ["Hagamos un plan, con fecha, y cumplámoslo.", { "planificacion": 2 }],
+   ["Es el momento de sumar a los demás pueblos.", { "vanguardia": 2, "huelga": 1 }],
+   ["Que cada uno haga lo suyo y se va a acomodar.", { "talleres": 2, "propiedad": 1 }]] },
+  { "p": "¿Cómo se gana una discusión?", "o": [
+   ["Con paciencia, un libro y muchas charlas.", { "hegemonia": 2 }],
+   ["Con números sobre la mesa.", { "planificacion": 2, "demanda": 1 }],
+   ["Mostrando algo que funcione mejor.", { "destruccion": 2 }],
+   ["Saliendo todos a la calle.", { "huelga": 2, "vanguardia": 1 }]] }
+ ]
+}

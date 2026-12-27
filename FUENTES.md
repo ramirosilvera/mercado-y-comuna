@@ -1,6 +1,6 @@
 # Fuentes de la campaña
 
-Los textos son propios. Elvira y Anselmo son personajes inventados: ningún autor real «dice» frases que no escribió. Cada ficha del Cuaderno avisa qué simplifica el juego.
+Los textos son propios. Elvira, almacenera, y Anselmo, tipógrafo, son personajes inventados: ningún autor real «dice» frases que no escribió. Cada ficha del Cuaderno avisa qué simplifica el juego.
 
 **Verificado** quiere decir que se contrastó con la fuente enlazada el 27/12/2026. **De conocimiento general** quiere decir que no se confirmó en esa búsqueda: conviene que lo revise alguien del área.
 
@@ -14,3 +14,5 @@ Los textos son propios. Elvira y Anselmo son personajes inventados: ningún auto
 | La Revolución Permanente | Trotsky, *Resultados y perspectivas* (1906), *La revolución permanente* (1930) | [Kronstadt, 1921: pedido de elecciones libres y represión dirigida por Trotsky](https://soviethistory.msu.edu/1921/kronstadt-uprising/) | |
 | La Planificación | Preobrazhenski, *La nueva economía* (1926) | [Debate con Bujarin y recursos sacados del campo por precios e impuestos](https://soviethistory.msu.edu/1924/industrialization-debate/) | Informes falseados del plan; Hayek y el conocimiento disperso; fusilado en 1937 |
 | La Hegemonía | Gramsci, *Cuadernos de la cárcel* (1929–1935) | [Consenso, coerción y sentido común](https://plato.stanford.edu/archives/sum2025/entries/gramsci/) | |
+| La Demanda Efectiva | Keynes, *Teoría general de la ocupación, el interés y el dinero* (1936) | [El gasto como motor y el Estado cuando los demás no gastan; en los setenta hubo inflación con poco crecimiento y su teoría no tenía respuesta](https://www.imf.org/external/pubs/ft/fandd/2014/09/basics.htm) | |
+| La Huelga General | Luxemburgo, *Huelga de masas, partido y sindicatos* (1906); *La Revolución rusa* (escrito en 1918) | [Las huelgas de 1905 y su asesinato en Berlín el 15 de enero de 1919](https://rosalux.de/en/foundation/historical-centre-for-democratic-socialism-1/rosa-luxemburg/the-life-of-rosa-luxemburg); [la libertad solo para los de un partido no es libertad](https://theconversation.com/rosa-luxemburg-freedom-only-for-the-members-of-one-party-isnt-freedom-at-all-85865) | La redacción exacta de esa frase y el detalle del levantamiento de enero de 1919 |

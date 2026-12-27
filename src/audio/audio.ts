@@ -171,7 +171,7 @@ const FUERZA: Record<string, number> = {
   trabajador: 1.9, milicia: 2, lancero: 1.4, sanitario: 1.6, maestro: 1.9, jinete: 1.8, explorador: 1.4,
   'edificio deposito': 4, 'edificio muralla': 4, 'edificio puerta': 4, 'edificio granja': 1.8, 'edificio mercado': 2.4, 'edificio comunal': 2.4, 'edificio torre': 1.6, 'edificio puesto': 2.6, 'edificio cuartel': 0.7,
   'lema propiedad': 3.4, 'lema hegemonia': 2.8, 'lema planificacion': 0.7,
-  'toque talleres': 1.1, 'toque liga': 0.6, 'toque destruccion': 2.4, 'toque comuna': 1.2, 'toque vanguardia': 0.68, 'toque planificacion': 1.5, 'toque hegemonia': 1.4,
+  'toque talleres': 1.1, 'toque liga': 0.6, 'toque destruccion': 2.4, 'toque comuna': 1.2, 'toque vanguardia': 0.68, 'toque planificacion': 1.5, 'toque hegemonia': 1.4, 'toque huelga': 1.6, abanderada: 1.7,
 };
 const nivelado = (nombre: string, a: AudioNode) => { const k = FUERZA[nombre] ?? 1; if (k === 1) return a; const g = ctx!.createGain(); g.gain.value = k; g.connect(a); return g; };
 

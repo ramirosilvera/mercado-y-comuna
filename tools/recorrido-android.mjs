@@ -243,18 +243,18 @@ async function ideas() {
 
 async function campana() {
   anotar('R14 campaña');
-  await boton('Campaña'); await dormir(1); ver((await texto()).includes('¿De quién es el Valle?'), 'se abren los capítulos'); await foto('campana');
+  await boton('Campaña'); await dormir(1); ver((await texto()).includes('La hora del Mercado'), 'se abren las dos campañas'); await foto('campana');
   await boton('Jugar'); await dormir(1); ver((await texto()).includes('Elvira'), 'la consejera presenta el capítulo'); await foto('campana-intro');
   await boton('Empezar'); await cargada(); await dormir(2); ver(await js(`!!document.querySelector('.mision:not(.oculto)')`), 'la misión queda a la vista');
   // El primer objetivo se cumple jugado por el bot; la decisión la toma el dedo.
   await js(`(() => { const j = window.juego, s = j.state; s.players[0].bot = 'normal'; for (let i = 0; i < 300; i++) j.step(s); })()`);
   ver(await esperar(`!!document.querySelector('.opciones-d')`, 40), 'aparece un dilema'); await foto('dilema');
-  await boton('Prefiero competir'); await dormir(1); ver((await texto()).includes('Elegiste'), 'se ve qué trajo la elección'); await foto('eleccion'); await boton('Seguir'); await dormir(1);
+  await boton('Dejarles un paso'); await dormir(1); ver((await texto()).includes('Elegiste'), 'se ve qué trajo la elección'); await foto('eleccion'); await boton('Seguir'); await dormir(1);
   ver(await esperar(`!!document.querySelector('.tarjeta-c')`, 90), 'aparece una explicación'); await foto('explicacion');
   await boton('Saber más'); await dormir(1); ver((await texto()).includes('En la teoría'), '«Saber más» abre el cuaderno'); await foto('cuaderno'); await boton('Volver'); await dormir(1);
-  await js(`(() => { const s = window.juego.state; s.campana.eligio = [0, 1]; s.campana.paso = 3; s.players[0].stats.gathered = 3100; })()`); await dormir(3);
+  await js(`(() => { const s = window.juego.state; s.campana.eligio = [0, 1]; s.campana.paso = 3; (s.players[0].idea ??= {}).terreno = 30; })()`); await dormir(3);
   ver((await texto()).includes('Capítulo terminado'), 'llega al informe'); await foto('informe');
-  await boton('Capítulos'); await dormir(1); ver((await texto()).includes('1 de 8'), 'queda anotado'); await boton('Volver'); await dormir(1);
+  await boton('Capítulos'); await dormir(1); ver((await texto()).includes('1 de 6'), 'queda anotado'); await boton('Volver'); await dormir(1);
 }
 
 async function espectador() {

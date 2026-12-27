@@ -302,7 +302,7 @@ test('La Hegemonía: el que atacaba, curaba o cargaba deja de hacerlo cuando el 
   assert.ok(Number.isFinite(s.players[0].res.comida));
 });
 
-test('Hay cuatro facciones por bloque, con su historia completa', () => {
-  assert.deepEqual(CIV_IDS.map(bloqueDe), ['mercado', 'mercado', 'mercado', 'mercado', 'comuna', 'comuna', 'comuna', 'comuna']);
+test('Hay cinco facciones por bloque, con su historia completa', () => {
+  assert.deepEqual(CIV_IDS.map(bloqueDe), [...Array(5).fill('mercado'), ...Array(5).fill('comuna')]);
   for (const c of CIV_IDS) for (const k of ['nombre', 'corto', 'lema', 'historia', 'truco', 'debil', 'victoria', 'estilo'] as const) assert.ok(CIVS[c][k].length > 3, `${c}.${k}`);
 });
