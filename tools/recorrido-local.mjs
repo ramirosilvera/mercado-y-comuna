@@ -6,7 +6,7 @@ let pw;
 try { pw = require('playwright'); } catch { pw = require('/opt/node22/lib/node_modules/playwright'); }
 
 const DPR = 2.625, dormir = (ms) => new Promise((r) => setTimeout(r, ms));
-const browser = await pw.chromium.launch({ args: ['--remote-debugging-port=9222'] });
+const browser = await pw.chromium.launch({ args: [`--remote-debugging-port=${process.env.PUERTO ?? 9222}`] });
 const ctx = await browser.newContext({ viewport: { width: 914, height: 411 }, deviceScaleFactor: DPR, hasTouch: true, isMobile: true });
 let page = null, cdp = null;
 const registro = [];

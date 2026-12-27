@@ -123,5 +123,14 @@ El juego se llama **Age of Ideas: Lucha de clases** desde la versión 3 (ver `MA
 - **Equilibrio en la llanura, 25 cruces:** con los números finales, el Mercado gana 46% de 250 partidas (±6); con unos muy parecidos, 55% de 200. Facciones entre 30% (La Mano Invisible, 50 partidas) y 58%. Ventaja del Mercado a los 10 minutos: 7,6%.
 - **En su mapa:** La Demanda Efectiva gana 63% y La Huelga General 53% (60 partidas cada una, ±13).
 - **Batalla final:** un bot normal gana 19 de 30.
-- **Pendiente:** La Mano Invisible salió baja en la última tanda; El Mosaico y Los Tres Pasos siguen algo comunistas (57%, medido en la 2.0.32) y La Revolución Permanente floja en Las Quintas. Sucesos de mapa y ambiente vivo, sin aprobar.
+- **Pendiente:** La Mano Invisible salió baja en la última tanda; El Mosaico y Los Tres Pasos siguen algo comunistas (57%, medido en la 2.0.32) y La Revolución Permanente floja en Las Quintas.
 - **Sin probar:** teléfonos reales, y cómo suenan las voces y la música al oído.
+
+## Valle vivo (27/12/2026)
+- **Sucesos** (`src/sim/sucesos.ts`, `data/sucesos.json`): feria, cosecha, incendio, crecida, niebla y hallazgo. El primero al minuto 5:30, aviso de 30 segundos, simétricos y sacados de la semilla sin tocar el azar de la partida. Se apagan al armar la partida; el tutorial y las partidas viejas no tienen. La crecida solo cierra un paso si las bases siguen conectadas.
+- **Ambiente** (`src/iso/ambiente.ts`): animales por mapa, bandadas, árbol que cae, derrumbe, sombras de nubes, hojas, peces, lluvia, bruma y fuego. Solo adorno; en calidad «Fluida» queda lo mínimo. La fluidez medida es igual a la de la 2.0.33.
+- **Arte:** tropas, monturas, máquinas y edificios con más detalle, y cuatro animales nuevos. `node tools/arte.mjs` completo tarda cerca de 40 minutos en 4 núcleos: no armar el juego hasta que termine de guardar las hojas.
+- **Equilibrio con sucesos** (bots): llanura, Mercado 48% de 1.000 partidas; El Mosaico 47%, Los Tres Pasos 46%, Las Quintas 52% (250 cada uno). La Revolución Permanente en Las Quintas pasa de 33% a cerca de 49% (210 partidas): ahí los yacimientos ahora son más chicos y sus tropas cuestan 36% menos.
+- Cambios de números: descuento de La Revolución Permanente 33 → 36%; Ateneo de La Hegemonía 10 → 8%; premios de La Planificación 15% más chicos.
+- Medir en la nube: workflow `medir`, un mapa por máquina, con números de prueba en `cambios`.
+- Recorridos locales en paralelo: `LOCAL=1 PUERTO=9301 RECORRIDOS=tutorial node tools/recorrido-android.mjs x`.

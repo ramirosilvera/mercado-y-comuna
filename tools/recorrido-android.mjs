@@ -22,7 +22,7 @@ async function conectar() {
     try {
       const pid = await sh(`pidof ${APP}`);
       await adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
-      const [pagina] = await (await fetch('http://127.0.0.1:9222/json')).json();
+      const [pagina] = await (await fetch(`http://127.0.0.1:${process.env.PUERTO ?? 9222}/json`)).json();
       const s = new WebSocket(pagina.webSocketDebuggerUrl);
       await new Promise((ok, no) => { s.onopen = ok; s.onerror = no; });
       s.onmessage = (m) => {
@@ -257,6 +257,18 @@ async function campana() {
   await boton('Capítulos'); await dormir(1); ver((await texto()).includes('1 de 6'), 'queda anotado'); await boton('Volver'); await dormir(1);
 }
 
+async function sucesos() {
+  anotar('R15 sucesos del Valle');
+  await boton('Jugar'); await dormir(1); ver((await texto()).includes('Puede pasar'), 'la tarjeta del mapa dice qué puede pasar'); await boton('Empezar'); await cargada(); await dormir(3);
+  // Se adelanta el primer aviso; el resto corre solo.
+  await js(`(() => { const j = window.juego, s = j.state; s.valle.n = 1; s.valle.prox = s.tick; for (let i = 0; i < 12; i++) j.step(s); })()`);
+  ver(await esperar(`/Cosecha en \\d+ s/.test(document.querySelector('.suceso:not(.oculto)')?.innerText ?? '')`, 30), 'avisa la cosecha con su cuenta'); await foto('suceso-aviso');
+  await js(`(() => { const j = window.juego, s = j.state; while (!s.valle.ahora?.empezo) j.step(s); })()`);
+  ver(await esperar(`/Cosecha · \\d+ s/.test(document.querySelector('.suceso:not(.oculto)')?.innerText ?? '')`, 30), 'la cosecha empieza'); await dormir(1); await foto('suceso');
+  ver(await js(`(() => { const e = window.juego.partida.escena.vivo; return e.animales.length > 3; })()`), 'hay animales sueltos en el Valle');
+  await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
+}
+
 async function espectador() {
   anotar('R8 espectador');
   await boton('Observar'); await dormir(1); await foto('observar'); await boton('Mirar la partida'); await dormir(3);
@@ -278,7 +290,7 @@ await sh('cmd connectivity airplane-mode enable');
 await adb('logcat', '-c');
 // RECORRIDOS=campana,ideas corre solo esos (el menú va siempre: abre la app).
 const SOLO = process.env.RECORRIDOS?.split(',');
-for (const recorrido of [menu, tutorial, partida, nuevas, otras, ideas, campana, espectador].filter((r) => !SOLO || r === menu || SOLO.includes(r.name))) {
+for (const recorrido of [menu, tutorial, partida, nuevas, otras, ideas, campana, sucesos, espectador].filter((r) => !SOLO || r === menu || SOLO.includes(r.name))) {
   try { await recorrido(); } catch (e) { ver(false, `${recorrido.name} se cortó: ${e.message}`); await foto(`corte-${recorrido.name}`); try { await sh(`am force-stop ${APP}`); await abrirApp(); } catch { /* sigue con el siguiente */ } }
 }
 const registro = (await adb('logcat', '-d')).toString();
