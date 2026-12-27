@@ -207,9 +207,13 @@ async function otras() {
   ver(await levantar('ateneo'), 'levantó el Ateneo'); await dormir(1);
   await boton('Maestro'); ver(await js(`window.juego.state.ents.some((e) => e.type === 'ateneo' && e.queue[0]?.id === 'maestro')`), 'entrena un Maestro tocando'); await foto('ateneo');
   await js(`(() => { const j = window.juego, s = j.state; for (let i = 0; i < 220; i++) j.step(s); const m = s.ents.find((e) => e.type === 'maestro'), r = s.ents.find((e) => e.owner === 1 && e.type === 'trabajador'); r.x = m.x + 3; r.y = m.y; r.path = []; r.order = { t: 'idle' }; j.partida.enfocar(m.x, m.y); window.convencida = r.id;
+    // La orden es la misma que daría tocarlo: si no, puede ponerse a hablar con otro rival que pase.
+    j.command(s, 0, { t: 'attack', ids: [m.id], target: r.id });
     // Se la deja quieta al lado mientras le hablan: el bot rival querría mandarla a trabajar.
     window.quieta = setInterval(() => { if (r.owner === 1) { r.x = m.x + 3; r.y = m.y; r.path = []; r.order = { t: 'idle' }; } }, 60); })()`);
-  await dormir(3); await foto('maestro'); await dormir(8); await js(`clearInterval(window.quieta)`);
+  await dormir(3); await foto('maestro');
+  for (let i = 0; i < 25 && !(await js(`window.juego.state.ents.find((e) => e.id === window.convencida)?.owner === 0`)); i++) await dormir(1);
+  await js(`clearInterval(window.quieta)`);
   ver(await js(`window.juego.state.ents.find((e) => e.id === window.convencida)?.owner === 0`), 'el Maestro sumó a un trabajador rival');
   anotar('R12 sonido');
   const a = await js(`JSON.stringify(window.juego.sonidos.estado())`); ver(JSON.parse(a).estado === 'running', `el audio está prendido (${a})`);
