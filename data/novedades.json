@@ -1,11 +1,11 @@
 {
- "id": "2026-12-ocho-mapas",
+ "id": "2027-01-age-of-ideas",
  "titulo": "Qué hay de nuevo",
  "puntos": [
-  ["Mapas con ventaja", "Ocho mapas nuevos, uno por facción. Cada uno le conviene un poco a la suya, lo dice en la tarjeta y explica cómo frenarla."],
-  ["Revancha", "Al terminar un capítulo de la campaña podés jugarlo del otro lado, en el mismo terreno."],
-  ["Campaña", "Ocho capítulos cortos, uno por facción, para entender cada idea jugándola. Ahora cada uno en su mapa."],
-  ["Voces propias", "Cada facción habla a su manera: el Mercado de a uno, la Comuna a coro. El volumen se cambia en Opciones."],
-  ["Toques y rival", "Cada facción avisa con su propio instrumento, y tu rival a veces comenta la partida. Se apaga en Opciones."]
+  ["Nombre nuevo", "Ahora se llama Age of Ideas: Lucha de clases. Es el mismo juego, y tus partidas siguen acá."],
+  ["Dos campañas", "Una por bando, con cinco capítulos que cuentan una historia y una batalla final. Lo que ya terminaste sigue contando."],
+  ["Demanda Efectiva", "Facción capitalista nueva, por Keynes: gastar hace girar la rueda, y el Tesoro Público da crédito."],
+  ["Huelga General", "Facción comunista nueva, por Rosa Luxemburgo: si paran todos, se frena también el rival."],
+  ["Dos mapas", "La Seca y El Cordón, con sus tropas, edificios, voces y música."]
  ]
 }

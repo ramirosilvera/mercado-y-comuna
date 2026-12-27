@@ -2,11 +2,11 @@
 <html lang="es-AR">
 <head>
 <meta charset="utf-8">
-<title>Instalar Lucha de clases</title>
+<title>Instalar Age of Ideas: Lucha de clases</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="¿Mercado o Comuna? Estrategia en tiempo real, gratis, sin cuenta y sin internet. La discusión de siempre, ahora con lanceros.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Lucha de clases: ¿de qué lado estás?">
+<meta property="og:title" content="Age of Ideas: Lucha de clases. ¿De qué lado estás?">
 <meta property="og:description" content="La discusión de siempre. Ahora con lanceros. Gratis, sin cuenta y sin internet.">
 <meta property="og:image" content="https://ramirosilvera.github.io/mercado-y-comuna/portada.jpg">
 <meta property="og:image:width" content="1200">
@@ -14,7 +14,7 @@
 <meta property="og:url" content="https://ramirosilvera.github.io/mercado-y-comuna/instalar.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Lucha de clases">
+<meta name="apple-mobile-web-app-title" content="Age of Ideas">
 <meta name="theme-color" content="#23221c">
 <!-- Al agregarla a inicio desde acá se abre el juego, no esta página: lo dice el manifiesto. -->
 <link rel="manifest" href="manifest.webmanifest">
@@ -24,7 +24,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% -10%, #5b4322, #1c140a 65%) fixed; color: #f6ead0; font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: max(18px, env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
 main { max-width: 34rem; margin: 0 auto; text-align: center; }
-h1, h2 { font-family: Georgia, "Palatino Linotype", serif; color: #f0cf7c; margin: .3em 0; line-height: 1.15; } h1 { font-size: 1.9rem; } h2 { font-size: 1.25rem; }
+h1, h2 { font-family: Georgia, "Palatino Linotype", serif; color: #f0cf7c; margin: .3em 0; line-height: 1.15; } h1 { font-size: 2.1rem; } h1 small { display: block; font-size: .55em; color: #f6ead0; } h2 { font-size: 1.25rem; }
 .icono { width: 96px; height: 96px; border-radius: 20px; box-shadow: 0 6px 20px rgba(0, 0, 0, .6); }
 .caja { background: rgba(38, 26, 11, .92); border: 1px solid #d8b25a; border-radius: 12px; padding: 16px 18px; margin: 16px 0; text-align: left; }
 .boton { display: block; width: 100%; min-height: 56px; padding: 14px; margin: 10px 0; border: 1px solid #1b1208; border-radius: 9px; background: linear-gradient(#c9973a, #8a6120); color: #fff8e6; font-family: inherit; font-weight: 700; font-size: 1.1rem; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; box-shadow: 0 3px 8px rgba(0, 0, 0, .5); }
@@ -42,12 +42,13 @@ code { display: block; background: #120c05; border-radius: 6px; padding: 10px; o
 <body>
 <main>
   <img class="icono" src="icono-192.png" alt="">
-  <h1>Lucha de clases</h1>
+  <h1>Age of Ideas<small>Lucha de clases</small></h1>
   <p><i>La discusión de siempre. Ahora con lanceros.</i></p>
   <p id="detectado">Buscando qué dispositivo tenés…</p>
   <section class="caja" id="paso" aria-live="polite"></section>
   <section id="telefono" hidden><h2>¿Lo querés en el teléfono?</h2><p class="nota">Apuntá la cámara a este código.</p><div class="qr" style="margin:auto">__QR__</div></section>
   <details><summary>Elegir otro dispositivo</summary><div id="otros"></div></details>
+  <p><a class="boton otro" href="age-of-ideas/">Conocer el juego</a></p>
   <p class="nota">Gratis, sin cuenta y sin publicidad. Una vez instalado no usa internet.</p>
   <p class="nota">Versión <b id="version">__VERSION_JUEGO__</b>. Si en el menú del juego ves un número menor, bajalo de nuevo e instalalo encima: no se pierde nada.</p>
 </main>
@@ -60,7 +61,7 @@ code { display: block; background: #120c05; border-radius: 6px; padding: 10px; o
   var D = {
     windows: { nombre: 'Windows', archivo: 'LuchaDeClases-Instalar-Windows.exe', boton: 'Descargar para Windows', pasos: ['Abrí el archivo que se descargó. Se instala solo, crea el acceso directo y abre el juego.', 'Si aparece un aviso azul, tocá <b>Más información</b> y después <b>Ejecutar de todas formas</b>.'], nota: 'El aviso sale porque el juego no tiene una firma paga. No hace falta ser administrador.' },
     android: { nombre: 'Android', archivo: 'lucha-de-clases.apk', boton: 'Descargar para Android', pasos: ['Cuando termine la descarga, tocá <b>Abrir</b>.', 'Si te lo pide, permití instalar apps de este navegador y volvé atrás.', 'Tocá <b>Instalar</b> y después <b>Abrir</b>.'], nota: 'Si Play Protect avisa que no conoce la app, elegí <b>Más detalles</b> e <b>Instalar de todas formas</b>.' },
-    linux: { nombre: 'Linux', archivo: 'LuchaDeClases-Linux.AppImage', boton: 'Descargar para Linux', pasos: ['Clic derecho en el archivo → <b>Propiedades</b> → permitir ejecutarlo como programa.', 'Doble clic para jugar.'], nota: 'O pegá esto en una terminal, que lo descarga y lo abre:', codigo: 'cd ~ && curl -L -o MercadoYComuna.AppImage ' + BAJAR + 'LuchaDeClases-Linux.AppImage && chmod +x MercadoYComuna.AppImage && ./MercadoYComuna.AppImage' },
+    linux: { nombre: 'Linux', archivo: 'LuchaDeClases-Linux.AppImage', boton: 'Descargar para Linux', pasos: ['Clic derecho en el archivo → <b>Propiedades</b> → permitir ejecutarlo como programa.', 'Doble clic para jugar.'], nota: 'O pegá esto en una terminal, que lo descarga y lo abre:', codigo: 'cd ~ && curl -L -o AgeOfIdeas.AppImage ' + BAJAR + 'LuchaDeClases-Linux.AppImage && chmod +x AgeOfIdeas.AppImage && ./AgeOfIdeas.AppImage' },
     iphone: { nombre: 'iPhone o iPad', pasos: ['Tocá <b>Compartir</b> ' + COMPARTIR + ' en la barra de Safari. Si no lo ves, está dentro de <b>•••</b>.', 'Bajá y elegí <b>Agregar a inicio</b> ' + MAS + '.', 'Tocá <b>Agregar</b> y abrí el juego desde el ícono nuevo.'], nota: 'Apple no permite que una página instale apps por su cuenta: por eso son estos tres toques. Abrilo una vez con internet y después anda sin conexión.' },
     mac: { nombre: 'Mac', pasos: ['En Safari: menú <b>Archivo</b> → <b>Agregar al Dock</b>.', 'En Chrome o Edge: tocá <b>Instalar</b> acá arriba o en la barra de direcciones.'], nota: 'También podés jugar directo en el navegador.' },
     web: { nombre: 'tu dispositivo', pasos: ['Tocá <b>Instalar</b>, o buscá esa opción en el menú del navegador.'], nota: 'También podés jugar directo en el navegador.' }

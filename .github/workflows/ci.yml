@@ -141,7 +141,7 @@ jobs:
         run: |
           printf '%s\n\nWindows: LuchaDeClases-Instalar-Windows.exe se instala solo; LuchaDeClases-Windows.exe se usa sin instalar. El IPA se agrega cuando termina de compilar y va sin firmar: se instala con Sideloadly, AltStore o SideStore. En Windows puede salir un aviso azul porque el programa no tiene firma paga: Más información, Ejecutar de todas formas.\n' "$(cat nota.txt)" > notas.md
           gh release create "v2.0.${{ github.run_number }}" lucha-de-clases.apk LuchaDeClases-* android-*.png pc-*.png \
-            --title "Lucha de clases 2.0.${{ github.run_number }}" --notes-file notas.md --target "$GITHUB_SHA" --latest
+            --title "Age of Ideas 2.0.${{ github.run_number }}" --notes-file notas.md --target "$GITHUB_SHA" --latest
 
   release-ipa:
     needs: [release, ipa]
@@ -196,7 +196,7 @@ jobs:
           if ($i.ExitCode -ne 0) { throw "El instalador terminó con código $($i.ExitCode)" }
           $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'lucha-de-clases.exe' | Select-Object -First 1
           if (-not $exe) { throw 'No quedó instalado' }
-          $lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')), "$env:APPDATA/Microsoft/Windows/Start Menu/Programs" -Recurse -Filter 'Lucha de clases.lnk'
+          $lnk = Get-ChildItem ([Environment]::GetFolderPath('Desktop')), "$env:APPDATA/Microsoft/Windows/Start Menu/Programs" -Recurse -Filter 'Age of Ideas.lnk'
           if (-not $lnk) { throw 'Faltan los accesos directos' }
           $lnk.FullName
           $p = Start-Process $exe.FullName -ArgumentList "--prueba=$PWD/capturas/pc-instalado.png", '--vista=observar' -Wait -PassThru

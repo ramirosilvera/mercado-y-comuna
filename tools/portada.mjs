@@ -6,7 +6,7 @@ const browser = await chromium.launch();
 // Una partida entre bots, adelantada hasta que hay pueblo y tropas.
 const { page, espera, ctx, cargada } = await abrir(browser, { width: 1200, height: 630, tactil: false });
 await page.getByRole('button', { name: 'Historia y facciones', exact: true }).click();
-const [mano, puno] = await page.evaluate(() => [...document.querySelectorAll('.comparar .emblema')].filter((_, i) => i === 0 || i === 4).map((e) => e.outerHTML));
+const [mano, puno] = await page.evaluate(() => [...document.querySelectorAll('.comparar .emblema')].filter((_, i) => i === 0 || i === 5).map((e) => e.outerHTML));
 await page.getByRole('button', { name: 'Volver', exact: true }).click();
 await page.evaluate(() => {
   const j = window.juego;
@@ -30,12 +30,12 @@ await lienzo.setContent(`<style>${readFileSync('web/estilo.css', 'utf8')}</style
   body { margin: 0; width: 1200px; height: 630px; font-family: Georgia, serif; color: #fff; background: url(data:image/png;base64,${fondo}); }
   .velo { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20,60,140,.55), rgba(20,13,6,.55) 45%, rgba(20,13,6,.55) 55%, rgba(150,25,20,.55)); }
   .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; text-shadow: 0 3px 10px #000; }
-  h1 { font-size: 104px; margin: 0; color: #f3d27e; letter-spacing: -1px; }
-  p { margin: 6px 0; } .t { font-style: italic; font-size: 40px; } .s { font: 600 26px system-ui, sans-serif; }
+  h1 { font-size: 118px; line-height: 1; margin: 0; color: #f3d27e; letter-spacing: -1px; }
+  h2 { font: 700 46px system-ui, sans-serif; letter-spacing: 6px; text-transform: uppercase; margin: 0 0 8px; } p { margin: 6px 0; } .t { font-style: italic; font-size: 40px; } .s { font: 600 26px system-ui, sans-serif; }
   .d { display: flex; gap: 46px; align-items: center; margin-top: 30px; font: 800 34px system-ui, sans-serif; }
   .d > div { display: flex; align-items: center; gap: 16px; } .d .emblema { width: 80px; height: 80px; padding: 12px; box-shadow: 0 3px 12px #000a; }
 </style><div class="velo"></div><div class="c">
-  <h1>Lucha de clases</h1><p class="t">La discusión de siempre. Ahora con lanceros.</p>
+  <h1>Age of Ideas</h1><h2>Lucha de clases</h2><p class="t">Dos ideas. Diez facciones. Un solo Valle.</p>
   <div class="d"><div>${mano}Mercado</div><i>o</i><div>Comuna${puno}</div></div>
   <p class="s" style="margin-top:26px">Estrategia en tiempo real · gratis · sin cuenta · sin internet</p>
 </div>`);

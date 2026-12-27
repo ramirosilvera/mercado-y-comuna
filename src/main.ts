@@ -14,7 +14,7 @@ import { grafico } from './ui/grafico';
 import { icono, usarArte } from './ui/iconos';
 import { caminos, tablaPuntos } from './ui/tablero';
 import NOVEDADES from '../data/novedades.json';
-import { button, civsScreen, endScreen, menu, nombres, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
+import { button, civsScreen, TITULO, endScreen, menu, nombres, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
 declare global {
   interface Window {
@@ -331,7 +331,7 @@ try { actualizaciones(); } catch { /* sin modo sin conexión */ }
 window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, crearCapitulo, elegir, command, step, sonidos: { medir: medirSonidos, tema: medirTema, estado: estadoAudio, tienen: TIENEN_SONIDO } };
 
 async function arrancar() {
-  show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, h('h1', {}, 'Lucha de clases'), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));
+  show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, TITULO(), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));
   try {
     const arte = await cargarArte();
     usarArte(arte);

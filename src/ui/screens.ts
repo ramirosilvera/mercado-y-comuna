@@ -76,11 +76,13 @@ export function presentacion(s: State, mirando: boolean) {
   return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), h('p', { class: 'dato' }, h('b', {}, 'Terreno: '), `${MAPAS[s.kind].nombre}.`, MAPAS[s.kind].favorece && ` Le conviene un poco a ${CIVS[MAPAS[s.kind].favorece!].nombre}.`), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
 }
 
+/** El nombre del juego, como se ve en la portada. */
+export const TITULO = () => h('h1', { 'aria-label': 'Age of Ideas: Lucha de clases' }, 'Age of Ideas', h('small', {}, 'Lucha de clases'));
 export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
-    h('h1', {}, 'Lucha de clases'),
+    TITULO(),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
-    h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: cuatro facciones capitalistas contra cuatro comunistas.'),
+    h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: cinco facciones capitalistas contra cinco comunistas.'),
     o.marcador && o.marcador.mercado + o.marcador.comuna > 0 && h('p', { class: 'marca-discusion' }, 'La discusión va: ', h('b', { class: 'mercado' }, `Mercado ${o.marcador.mercado}`), ' · ', h('b', { class: 'comuna' }, `Comuna ${o.marcador.comuna}`)),
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
