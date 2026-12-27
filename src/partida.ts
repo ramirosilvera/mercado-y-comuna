@@ -17,7 +17,7 @@ import { porRecuadro } from './seleccion';
 import { IDEAS, puntos } from './sim/victoria';
 import { emblema, icono, usarFacciones } from './ui/iconos';
 import { STEPS } from './tutorial';
-import { capituloDe, dilemaDe, pasoCampana, queTarjeta, type Dilema, type TarjetaId } from './campana';
+import { capituloDeCampana, dilemaDe, llegaAliado, pasoCampana, queTarjeta, type Dilema, type TarjetaId } from './campana';
 import { misionTexto, tarjeta } from './ui/campana';
 import { h } from './ui/dom';
 import { abre, Hud, type Mode, type Tono } from './ui/hud';
@@ -650,7 +650,7 @@ export class Partida {
   private explica = { dichas: new Set<TarjetaId>(), desde: 0, sale: 0, espera: 0 };
   private cajaMision = h('button', { class: 'mision oculto', onclick: () => this.avisos.mision() }); private cajaTarjeta = h('div', { class: 'oculto' });
   private pintarMision(s: State) {
-    const c = s.campana!, M = capituloDe(c.cap).mision, m = M[Math.min(c.paso, M.length - 1)], { va, frac } = misionTexto(s, m), k = `${c.paso}|${va}`;
+    const c = s.campana!, M = capituloDeCampana(c).mision, m = M[Math.min(c.paso, M.length - 1)], { va, frac } = misionTexto(s, m), k = `${c.paso}|${va}`;
     if (this.cajaMision.dataset.k === k) return; this.cajaMision.dataset.k = k;
     this.cajaMision.replaceChildren(h('b', {}, `${Math.min(c.paso + 1, M.length)}/${M.length}`), h('span', {}, m.texto), h('i', {}, frac));
   }
@@ -660,8 +660,9 @@ export class Partida {
     if (s.campana) {
       const q = pasoCampana(s); this.pintarMision(s);
       if (q === 'objetivo') { play('listo'); this.cajaMision.classList.remove('nueva'); void this.cajaMision.offsetWidth; this.cajaMision.classList.add('nueva'); this.hud.anotar('Objetivo cumplido', 'bien'); }
+      const a = llegaAliado(s); if (a) { const S = s.starts[0]; toque(a.civ, 'era'); this.avisar(null, `Llegan aliados: ${CIVS[a.civ].nombre} manda tropa (${a.n} × ${UNITS[a.tipo].nombre})`, 'bien', { x: S.x, y: S.y }); }
       // El dilema no corta una pelea, pero tampoco se pierde: si no hay calma, entra igual a los 20 segundos o al cerrar el capítulo.
-      const d = dilemaDe(s), fin = s.campana.paso >= capituloDe(s.campana.cap).mision.length;
+      const d = dilemaDe(s), fin = s.campana.paso >= capituloDeCampana(s.campana).mision.length;
       if (d) { E.espera ||= ahora; if (fin || this.calor.length <= 4 || ahora - E.espera > 20000) { E.espera = 0; return this.avisos.dilema(d); } }
       else if (fin) return this.avisos.capitulo(s);
     }

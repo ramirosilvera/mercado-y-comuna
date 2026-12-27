@@ -12,11 +12,15 @@ K, solo = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else ''
 OUT, SR = 'arte/voz', 24000
 D = json.load(open('data/voces.json', encoding='utf-8'))
 # Elvira y Anselmo: lo que dicen está en campana.json (misma regla que DICHOS en src/campana.ts).
-C = json.load(open('data/campana.json', encoding='utf-8')); COMUNA = ('comuna', 'vanguardia', 'planificacion', 'hegemonia')
-for k in C['capitulos']:
+C = json.load(open('data/campana.json', encoding='utf-8')); COMUNA = [k['civ'] for k in C['campanas']['comuna']['capitulos']]
+for k in (k for b in C['campanas'].values() for k in b['capitulos']):
     c = k['civ']
     for q, t in {'intro': k['intro'], **C['tarjetas'][c], 'cierre': k['cierre']}.items():
         D['frases'][f'c-{c}-{q}'] = ['anselmo' if (c in COMUNA) != (q in ('precio', 'critica', 'cierre')) else 'elvira', t]
+QUIEN = {'mercado': 'elvira', 'comuna': 'anselmo'}
+for b, otro in (('mercado', 'comuna'), ('comuna', 'mercado')):
+    F_ = C['campanas'][b]['final']; D['frases'][f'c-final_{b}-intro'] = [QUIEN[b], F_['intro']]; D['frases'][f'c-final_{b}-cierre'] = [QUIEN[otro], F_['cierre']]
+for i, (b, t) in enumerate(C['mesa']['dichos']): D['frases'][f'c-mesa-{i + 1}'] = [QUIEN[b], t]
 o = ort.SessionOptions(); o.intra_op_num_threads = int(os.environ.get('HILOS', 4))
 S = ort.InferenceSession(f'{K}/model.onnx', o)
 meta = S.get_modelmeta().custom_metadata_map

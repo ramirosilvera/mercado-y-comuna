@@ -1,5 +1,5 @@
 /** Pantallas de la campaña: capítulos, tarjetas que explican, dilemas, cuaderno e informe final. */
-import { CAMPANA, capituloDe, hayRevancha, mide, quienDice, siguiente, type Dilema, type Efecto, type Mision, type Opcion, type Progreso, type TarjetaId } from '../campana';
+import { avance, BANDOS, CAMPANA, capituloDe, capituloDeCampana, hayMesa, hayRevancha, mide, otroBando, PARADAS, quienDice, siguiente, type Dilema, type Efecto, type Mision, type Opcion, type Parada, type Progreso, type TarjetaId } from '../campana';
 import { bloqueDe, CIV_IDS, CIVS, MAPAS, RULES, UNITS, type BloqueId, type CivId, type Res } from '../sim/data';
 import type { State } from '../sim/types';
 import { COLOR_CSS } from '../iso/escena';
@@ -23,34 +23,57 @@ const consejero = (b: BloqueId) => CAMPANA.consejeros[b];
 const dice = (b: BloqueId, texto: string) => h('div', { class: `habla ${b}` }, cara(b), h('p', {}, h('b', {}, `${consejero(b).nombre}: `), texto));
 
 // ---------- capítulos ----------
-export function campanaScreen(p: Progreso, enCurso: { cap: CivId; tick: number; revancha?: boolean } | null, a: { seguir(): void; jugar(c: CivId): void; revancha(c: CivId): void; prologo(): void; epilogo(): void; cuaderno(): void; back(): void }) {
-  const toca = siguiente(p), todos = p.hechos.length === CAMPANA.capitulos.length;
+export interface EnCurso { bando: BloqueId; cap: Parada; tick: number; revancha?: boolean }
+interface AccionesCampana { ver(b: BloqueId): void; seguir(): void; jugar(b: BloqueId, c: Parada): void; revancha(c: CivId): void; prologo(): void; mesa(): void; cuaderno(): void; back(): void }
+/** Las dos campañas, una al lado de la otra; debajo, el recorrido de la elegida. */
+export function campanaScreen(p: Progreso, b: BloqueId, enCurso: EnCurso | null, a: AccionesCampana) {
+  const C = CAMPANA.campanas[b], paradas: Parada[] = [...C.capitulos.map((k) => k.civ), 'final'], hecho = (c: Parada) => (c === 'final' ? !!p.finales?.includes(b) : p.hechos.includes(c));
   const detalle = h('div', { class: 'cap-det' }), acciones = h('div', { class: 'juntos' });
-  const ver = (c: CivId) => {
-    const k = capituloDe(c), F = CAMPANA.fichas[c];
-    for (const b of lista.querySelectorAll('button')) b.classList.toggle('elegida', b.dataset.c === c);
-    detalle.style.setProperty('--c', CIVS[c].color);
-    detalle.replaceChildren(h('div', { class: 'titulo-f' }, emblema(c), h('div', {}, h('h3', {}, k.titulo), chapa(bloqueDe(c)))), h('p', { class: 'pregunta' }, F.pregunta),
-      h('p', { class: 'sub' }, `Jugás con ${CIVS[c].nombre} contra ${CIVS[k.rival].nombre}${k.mapa ? `, en ${MAPAS[k.mapa].nombre}` : ''}. Idea de ${CIVS[c].autor}.`));
+  const ver = (c: Parada) => {
+    const k = c === 'final' ? C.final : capituloDe(c), aca = enCurso?.bando === b && enCurso.cap === c;
+    for (const q of lista.querySelectorAll('button')) q.classList.toggle('elegida', q.dataset.c === c);
+    detalle.style.setProperty('--c', c === 'final' ? 'var(--oro)' : CIVS[c].color);
+    detalle.replaceChildren(...(c === 'final' ? detalleFinal(p, b) : [h('div', { class: 'titulo-f' }, emblema(c), h('div', {}, h('small', {}, k.fecha), h('h3', {}, k.titulo))), h('p', { class: 'pregunta' }, CAMPANA.fichas[c].pregunta),
+      h('p', { class: 'sub' }, `Jugás con ${CIVS[c].nombre} contra ${CIVS[k.rival].nombre}, en ${MAPAS[k.mapa ?? 'llanura'].nombre}. Idea de ${CIVS[c].autor}.`)]));
     // Al pie, para que se vea sin deslizar en un teléfono chico.
-    acciones.replaceChildren(...[enCurso?.cap === c && button(`${enCurso.revancha ? 'Seguir la revancha' : 'Seguir'} (${reloj(enCurso.tick)})`, a.seguir, 'principal'), p.hechos.includes(c) && hayRevancha(c) && !(enCurso?.cap === c && enCurso.revancha) && button(p.revanchas?.includes(c) ? 'Revancha ✓' : 'Revancha', () => a.revancha(c)), button(enCurso?.cap === c && !enCurso.revancha ? 'Empezar de nuevo' : p.hechos.includes(c) ? 'Jugar otra vez' : 'Jugar', () => a.jugar(c), enCurso?.cap === c ? '' : 'principal')].filter((x): x is HTMLButtonElement => !!x));
+    acciones.replaceChildren(...[aca && button(`${enCurso.revancha ? 'Seguir la revancha' : 'Seguir'} (${reloj(enCurso.tick)})`, a.seguir, 'principal'), c !== 'final' && hecho(c) && hayRevancha(c) && !(aca && enCurso.revancha) && button(p.revanchas?.includes(c) ? 'Revancha ✓' : 'Revancha', () => a.revancha(c)), button(aca && !enCurso.revancha ? 'Empezar de nuevo' : hecho(c) ? 'Jugar otra vez' : 'Jugar', () => a.jugar(b, c), aca ? '' : 'principal')].filter((x): x is HTMLButtonElement => !!x));
   };
-  const lista = h('div', { class: 'capitulos' }, ...CAMPANA.capitulos.map((k, i) => h('button', { class: `cap ${bloqueDe(k.civ)} ${p.hechos.includes(k.civ) ? 'hecho' : ''}`, 'data-c': k.civ, style: `--c:${CIVS[k.civ].color}`, onclick: () => ver(k.civ) },
-    emblema(k.civ, 'mini-e'), h('span', {}, h('small', {}, `Capítulo ${i + 1}`), h('b', {}, k.titulo)), p.hechos.includes(k.civ) && h('i', { class: 'tilde', 'aria-label': 'Terminado' }, '✓'))));
-  ver(enCurso?.cap ?? toca ?? CAMPANA.capitulos[0].civ);
+  const punto = (c: Parada, i: number) => {
+    const k = c === 'final' ? C.final : capituloDe(c);
+    return h('button', { class: `cap ${b} ${hecho(c) ? 'hecho' : ''} ${c === 'final' ? 'final' : ''}`, 'data-c': c, style: `--c:${c === 'final' ? 'var(--oro)' : CIVS[c].color}`, onclick: () => ver(c) },
+      c === 'final' ? h('span', { class: 'mini-e' }, icono('atacar')) : emblema(c, 'mini-e'), h('span', {}, h('small', {}, c === 'final' ? 'Final' : `Capítulo ${i + 1}`), h('b', {}, k.titulo)), hecho(c) && h('i', { class: 'tilde', 'aria-label': 'Terminado' }, '✓'));
+  };
+  const lista = h('div', { class: 'capitulos' }, ...paradas.map(punto));
+  ver(enCurso?.bando === b ? enCurso.cap : siguiente(p, b) ?? 'final');
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja campana-c' },
-    h('div', { class: 'cab-c' }, h('h2', {}, CAMPANA.titulo), h('b', { class: 'cuantos' }, `${p.hechos.length} de ${CAMPANA.capitulos.length}`)),
-    p.hechos.length ? null : h('p', { class: 'relato' }, CAMPANA.presenta),
+    h('div', { class: 'bandos-c', role: 'tablist' }, ...BANDOS.map((q) => { const n = avance(p, q), o = consejero(q); return h('button', { class: `bando-c ${q} ${q === b ? 'elegido' : ''}`, role: 'tab', 'aria-selected': String(q === b), onclick: () => a.ver(q) },
+      cara(q), h('span', {}, h('b', {}, CAMPANA.campanas[q].titulo), h('small', {}, `La cuenta ${o.nombre}, ${o.oficio} · ${n} de ${PARADAS}`), h('i', { class: 'barra-c', style: `--n:${n / PARADAS}` }))); })),
+    h('p', { class: 'relato' }, C.presenta),
     h('div', { class: 'dos cuerpo-c' }, lista, detalle),
-    todos && h('div', { class: 'epilogo' }, h('b', {}, `Epílogo: ${CAMPANA.epilogo.titulo}. `), CAMPANA.epilogo.texto, ' ', button('Jugar el epílogo', a.epilogo, 'principal')),
-    h('div', { class: 'fila pie' }, button('Volver', a.back), button('Prólogo', a.prologo), button('Cuaderno', a.cuaderno), acciones)));
+    h('div', { class: 'fila pie' }, button('Volver', a.back), button('Prólogo', a.prologo), button('Cuaderno', a.cuaderno), hayMesa(p) && button(CAMPANA.mesa.titulo, a.mesa, 'principal'), acciones)));
 }
+const vienen = (p: Progreso, b: BloqueId, con?: CivId) => CAMPANA.campanas[b].capitulos.map((k) => k.civ).filter((c) => c !== con && p.hechos.includes(c));
+const aliados = (l: CivId[]) => h('p', { class: 'aliados' }, l.length ? 'Te mandan tropa: ' : 'Cada capítulo que termines manda tropa a esta batalla.', ...l.map((c) => h('span', {}, emblema(c, 'mini-e'), CIVS[c].corto)));
+const detalleFinal = (p: Progreso, b: BloqueId) => { const k = CAMPANA.campanas[b].final; return [h('div', { class: 'titulo-f' }, h('div', {}, h('small', {}, k.fecha), h('h3', {}, k.titulo))), h('p', { class: 'sub' }, `Elegís con cuál de los cinco pueblos vas. Enfrente, ${CIVS[k.rival].nombre}, en ${MAPAS[k.mapa!].nombre}.`), aliados(vienen(p, b))]; };
 
+/** La batalla final: con qué pueblo vas y quiénes vienen. */
+export function finalScreen(p: Progreso, b: BloqueId, empezar: (c: CivId) => void, back: () => void) {
+  const k = CAMPANA.campanas[b].final, van = h('div', {}); let con = [...vienen(p, b)].pop() ?? k.civ;
+  const caja = h('div', { class: 'caja intro-c' }), elige = h('div', { class: 'juntos elige-c' }, ...CAMPANA.campanas[b].capitulos.map((q) => h('button', { 'data-c': q.civ, 'aria-label': CIVS[q.civ].nombre, onclick: () => pinta(q.civ) }, emblema(q.civ, 'mini-e'), h('span', {}, CIVS[q.civ].corto))));
+  const pinta = (c: CivId) => { con = c; caja.style.setProperty('--c', CIVS[c].color); for (const q of elige.querySelectorAll('button')) { q.classList.toggle('elegido', q.dataset.c === c); q.setAttribute('aria-pressed', String(q.dataset.c === c)); } van.replaceChildren(aliados(vienen(p, b, c))); };
+  caja.append(h('div', { class: 'titulo-f' }, h('div', {}, h('small', {}, `${CAMPANA.campanas[b].titulo} · Final`), h('h2', {}, k.titulo))), dice(b, k.intro), elige, van, h('ol', { class: 'misiones' }, ...k.mision.map((m) => h('li', {}, m.texto))), h('div', { class: 'fila pie' }, button('Volver', back), button('Empezar', () => empezar(con), 'principal')));
+  pinta(con); return h('div', { class: 'pantalla' }, caja);
+}
+/** La última escena, con las dos campañas terminadas. */
+export const mesaScreen = (cuaderno: () => void, back: () => void) => h('div', { class: 'pantalla' }, h('div', { class: 'caja intro-c mesa-c' }, h('h2', {}, CAMPANA.mesa.titulo), h('p', { class: 'relato' }, CAMPANA.mesa.texto), ...CAMPANA.mesa.dichos.map(([b, t]) => dice(b, t)), h('p', { class: 'pregunta' }, CAMPANA.mesa.pregunta), h('div', { class: 'fila pie' }, button('Cuaderno', cuaderno), button('Volver', back, 'principal'))));
+
+/** «La hora del Mercado, capítulo 2». */
+export const rotulo = (c: Parada, b: BloqueId = bloqueDe(c as CivId)) => `${CAMPANA.campanas[b].titulo}, ${c === 'final' ? 'final' : `capítulo ${CAMPANA.campanas[b].capitulos.indexOf(capituloDe(c)) + 1}`}`;
 /** Antes de empezar: la pregunta, quién la defiende y qué hay que hacer. */
 export function introScreen(c: CivId, empezar: () => void, back: () => void) {
-  const k = capituloDe(c), i = CAMPANA.capitulos.indexOf(k) + 1;
+  const k = capituloDe(c);
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja intro-c', style: `--c:${CIVS[c].color}` },
-    h('div', { class: 'titulo-f' }, emblema(c, 'gigante'), h('div', {}, h('small', {}, `Capítulo ${i}`), h('h2', {}, k.titulo), chapa(bloqueDe(c)))),
+    h('div', { class: 'titulo-f' }, emblema(c, 'gigante'), h('div', {}, h('small', {}, `${rotulo(c)} · ${k.fecha}`), h('h2', {}, k.titulo), chapa(bloqueDe(c)))),
     h('p', { class: 'pregunta' }, CAMPANA.fichas[c].pregunta), dice(quienDice(c, 'intro'), k.intro),
     h('div', { class: 'con-terreno' }, h('ol', { class: 'misiones' }, ...k.mision.map((m) => h('li', {}, m.texto))),
       k.mapa && h('div', { class: 'terreno-c' }, miniaturaDe(k.mapa, k.seed), h('p', {}, h('b', {}, `${MAPAS[k.mapa].nombre}. `), MAPAS[k.mapa].terreno))),
@@ -136,7 +159,7 @@ function balance(s: State, p: number): { bien: string; costo: string } {
 }
 /** Al terminar: qué hizo cada bando, qué dirían los dos consejeros y tres preguntas sin puntaje. */
 export function informeScreen(s: State, o: { titulo: string; seguir: [string, () => void]; back: [string, () => void]; cuaderno: () => void; mirando?: boolean }) {
-  const cap = s.campana, c = s.players[0].civ, F = CAMPANA.fichas[c], K = cap && capituloDe(cap.cap), n = nombres(s, !!o.mirando);
+  const cap = s.campana, c = s.players[0].civ, F = CAMPANA.fichas[c], K = cap && capituloDeCampana(cap), n = nombres(s, !!o.mirando);
   const lado = (p: number) => { const q = s.players[p].civ, b = balance(s, p); return h('div', { class: 'lado-i', style: `--c:${COLOR_CSS[p]}` }, h('div', { class: 'titulo-f' }, emblema(q, 'mini-e', COLOR_CSS[p]), h('b', {}, o.mirando ? n[p] : p ? `Rival: ${CIVS[q].corto}` : `Vos: ${CIVS[q].corto}`)), h('p', {}, b.bien), h('p', {}, b.costo)); };
   const decidiste = cap && K ? cap.eligio.map((i, k) => h('li', {}, h('b', {}, K.dilemas[k].opciones[i].texto), ` (la otra era «${K.dilemas[k].opciones[1 - i].texto}»)`)) : [];
   const r = s.revancha, donde = MAPAS[s.kind];
@@ -149,4 +172,4 @@ export function informeScreen(s: State, o: { titulo: string; seguir: [string, ()
     h('div', { class: 'pensar' }, h('b', {}, 'Para pensar o discutir con alguien'), h('ul', {}, ...F.preguntas.map((q) => h('li', {}, q)))),
     h('div', { class: 'fila pie' }, button(o.back[0], o.back[1]), button('Cuaderno', o.cuaderno), button(o.seguir[0], o.seguir[1], 'principal'))));
 }
-export const perdisteScreen = (c: CivId, otra: () => void, back: () => void) => screen(h('h2', {}, 'Cayó tu Sede'), h('p', {}, `${capituloDe(c).titulo} quedó sin terminar. Lo que ya viste sigue anotado en el cuaderno.`), h('div', { class: 'fila pie' }, button('Capítulos', back), button('Intentar de nuevo', otra, 'principal')));
+export const perdisteScreen = (titulo: string, o: { facil: () => void; otra: () => void; back: () => void }) => screen(h('h2', {}, 'Cayó tu Sede'), h('p', {}, `«${titulo}» quedó sin terminar. Lo que ya viste sigue anotado en el cuaderno.`), h('p', { class: 'nota' }, 'Más fácil: empezás con más recursos y tres Lanceros, y el rival va más lento.'), h('div', { class: 'fila pie' }, button('Capítulos', o.back), button('Más fácil', o.facil), button('Intentar de nuevo', o.otra, 'principal')));

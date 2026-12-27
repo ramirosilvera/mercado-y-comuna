@@ -22,7 +22,9 @@
   "brigada": {"mezcla": {"em_santa": 0.5, "pm_alex": 0.5}, "ritmo": 1.06, "tono": 1.0},
   "agitador": {"mezcla": {"ef_dora": 0.5, "if_sara": 0.5}, "ritmo": 1.12, "tono": 1.04},
   "elvira": {"mezcla": {"ef_dora": 0.75, "bf_emma": 0.25}, "ritmo": 0.98, "tono": 0.94},
-  "anselmo": {"mezcla": {"em_santa": 0.6, "em_alex": 0.4}, "ritmo": 0.98, "tono": 0.93}
+  "anselmo": {"mezcla": {"em_santa": 0.6, "em_alex": 0.4}, "ritmo": 0.98, "tono": 0.93},
+  "zapador": {"mezcla": {"em_santa": 0.55, "im_nicola": 0.45}, "ritmo": 1.04, "tono": 0.95},
+  "abanderada": {"mezcla": {"ef_dora": 0.7, "pf_dora": 0.3}, "ritmo": 1.1, "tono": 1.02}
  },
  "frases": {
   "ataque-aldea": ["pregonero", "¡Nos atacan en la aldea!"],
@@ -244,6 +246,32 @@
   "agitador-va-2": ["agitador", "Reúno a la gente."],
   "agitador-ataca-1": ["agitador", "¡Abran los ojos!"],
   "agitador-ataca-2": ["agitador", "¡No están solos!"],
-  "agitador-nace-1": ["agitador", "Traje la bocina."]
+  "agitador-nace-1": ["agitador", "Traje la bocina."],
+  "lema-demanda": ["pregonero", "Lo que gastás, otro lo cobra."],
+  "lema-huelga": ["pregonero", "Si paramos todos, para todo."],
+  "huelga-mia-1": ["pregonero", "¡Empezó la huelga!"],
+  "huelga-mia-2": ["pregonero", "¡Paró todo el pueblo!"],
+  "huelga-rival-1": ["pregonero", "El rival llamó a la huelga."],
+  "huelga-rival-2": ["pregonero", "Hay huelga, y nos frena."],
+  "credito-1": ["pregonero", "Llegó el crédito."],
+  "credito-2": ["pregonero", "Hay plata fresca, y hay que devolverla."],
+  "saldado-1": ["pregonero", "Deuda saldada."],
+  "saldado-2": ["pregonero", "Las cuentas están al día."],
+  "zapador-elige-1": ["zapador", "¿Qué hay que apuntalar?"],
+  "zapador-elige-2": ["zapador", "Pala y paciencia."],
+  "zapador-elige-3": ["zapador", "Traje los planos."],
+  "zapador-va-1": ["zapador", "Voy a cavar el pozo."],
+  "zapador-va-2": ["zapador", "Cargo las tablas y salgo."],
+  "zapador-ataca-1": ["zapador", "¡Abajo esa muralla!"],
+  "zapador-ataca-2": ["zapador", "¡Cuidado, que se cae!"],
+  "zapador-nace-1": ["zapador", "Zapador, con el casco puesto."],
+  "abanderada-elige-1": ["abanderada", "La bandera no se suelta."],
+  "abanderada-elige-2": ["abanderada", "¿Adónde marchamos?"],
+  "abanderada-elige-3": ["abanderada", "Que se vea desde lejos."],
+  "abanderada-va-1": ["abanderada", "Síganme, compañeras."],
+  "abanderada-va-2": ["abanderada", "Con el paño en alto."],
+  "abanderada-ataca-1": ["abanderada", "¡Todos conmigo!"],
+  "abanderada-ataca-2": ["abanderada", "¡Ni un paso atrás!"],
+  "abanderada-nace-1": ["abanderada", "Traje la bandera de la fábrica."]
  }
 }

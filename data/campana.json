@@ -11,11 +11,828 @@
    "quien": "Imprime el diario de la plaza. Cree que lo importante se decide entre todos y no se vende."
   }
  },
- "titulo": "¿De quién es el Valle?",
- "presenta": "Ocho capítulos cortos, uno por facción. En cada uno defendés una idea, la ves funcionar y también le ves el precio. Elvira y Anselmo te acompañan, y casi nunca están de acuerdo.",
- "epilogo": {
-  "titulo": "El Valle es tuyo",
-  "texto": "Ya defendiste las ocho ideas. Ahora elegí la que quieras y jugá una partida completa. Al final vas a ver lo que hizo cada bando, puesto en palabras de los dos."
+ "campanas": {
+  "mercado": {
+   "titulo": "La hora del Mercado",
+   "corto": "El Mercado",
+   "presenta": "Elvira abre su libro de cuentas y cuenta cómo el Valle aprendió a cercar, a vender, a inventar y a endeudarse. Cinco pueblos, cinco ideas y una batalla.",
+   "capitulos": [
+    {
+     "civ": "propiedad",
+     "rival": "hegemonia",
+     "titulo": "La cerca",
+     "fecha": "Año 1, otoño",
+     "seed": 31,
+     "mapa": "quintas",
+     "intro": "Murió el rey y el Valle amaneció sin dueño. Mi abuelo clavó cuatro estacas esa misma mañana. Lo que trabajaste es tuyo: marcalo antes de que lo marque otro.",
+     "mision": [
+      {
+       "texto": "Cada quinta tiene lo bueno al medio: levantá dos Depósitos para que quede en tu terreno.",
+       "mide": "edificio",
+       "n": 2,
+       "que": "deposito"
+      },
+      {"texto": "Construí un Registro.", "mide": "edificio", "n": 1, "que": "registro"},
+      {"texto": "Que tu terreno cubra 14% del Valle.", "mide": "terreno", "n": 14},
+      {"texto": "Llegá a cubrir 22% del Valle.", "mide": "terreno", "n": 22}
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "Unos pastores usaban este campo mucho antes de que lo cercaras.",
+       "opciones": [
+        {
+         "texto": "Cercarlo igual",
+         "efecto": {
+          "res": {"comida": 180},
+          "asalto": ["milicia", 3]
+         },
+         "dice": "El campo ahora rinde y es tuyo en los papeles. Los pastores no firmaron nada, y volvieron enojados."
+        },
+        {
+         "texto": "Dejarles un paso",
+         "efecto": {
+          "res": {"materiales": -90},
+          "animo": [0.07, 120]
+         },
+         "dice": "Cercás menos y perdés algo de pasto. Locke pedía eso: dejar tanto y tan bueno para los demás."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "Un peón cosechó en tu campo. ¿De quién es lo que juntó?",
+       "opciones": [
+        {
+         "texto": "Mío: le pago un salario",
+         "efecto": {
+          "res": {"comida": 200},
+          "animo": [-0.05, 120]
+         },
+         "dice": "Para Locke es así: el trabajo que contratás cuenta como tuyo. El peón cobra y se va con las manos vacías."
+        },
+        {
+         "texto": "A medias con él",
+         "efecto": {
+          "res": {"comida": -60},
+          "animo": [0.09, 120]
+         },
+         "dice": "Te queda menos de cada cosecha, y él vuelve mañana con más ganas. Ahora también cuida la cerca."
+        }
+       ]
+      }
+     ],
+     "cierre": "Medio Valle tiene tu nombre. Lo que plantaste está a salvo. Fijate quién quedó del otro lado de la cerca."
+    },
+    {
+     "civ": "talleres",
+     "rival": "comuna",
+     "titulo": "La fábrica de alfileres",
+     "fecha": "Año 1, primavera",
+     "seed": 7,
+     "mapa": "cuenca",
+     "intro": "Con la cerca puesta, cada familia hacía de todo, y todo le salía regular. Hasta que diez vecinos se repartieron los pasos de un alfiler. Que cada uno se ocupe de lo suyo, y mirá.",
+     "mision": [
+      {
+       "texto": "Los yacimientos de La Cuenca dan para muchos: poné a 3 o más trabajadores en la misma tarea, en dos recursos distintos.",
+       "mide": "grupos",
+       "n": 2
+      },
+      {"texto": "Levantá una Manufactura.", "mide": "edificio", "n": 1, "que": "manufactura"},
+      {"texto": "Esperá a que se cansen y tocá Rotar.", "mide": "descansados", "n": 1},
+      {"texto": "Producí 3.000 recursos en total.", "mide": "junta", "n": 3000}
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "Los dueños de los otros talleres te proponen algo: cobrar todos el mismo precio, bien alto.",
+       "opciones": [
+        {
+         "texto": "Acepto el arreglo",
+         "efecto": {
+          "res": {"metal": 150},
+          "animo": [-0.08, 90]
+         },
+         "dice": "Entró dinero fácil. Pero la gente paga más por lo mismo: Smith desconfiaba justo de estos arreglos."
+        },
+        {
+         "texto": "Prefiero competir",
+         "efecto": {
+          "res": {"metal": -40},
+          "animo": [0.08, 90]
+         },
+         "dice": "Ganás menos por cada venta y vendés más. Ahora tenés que trabajar mejor que ellos todos los días."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "Tu gente pide una escuela nocturna: dice que hacer siempre lo mismo la está apagando.",
+       "opciones": [
+        {
+         "texto": "Pagar la escuela",
+         "efecto": {
+          "res": {"materiales": -120},
+          "descansa": true,
+          "animo": [0.06, 120]
+         },
+         "dice": "Salió caro y volvieron con otra cara. Smith pensaba que el Estado tenía que ayudar a pagar esto."
+        },
+        {
+         "texto": "Que cada uno se arregle",
+         "efecto": {
+          "res": {"metal": 90},
+          "animo": [-0.05, 120]
+         },
+         "dice": "Guardaste el dinero para invertirlo. El que pueda pagarse una escuela, que vaya; el que no, seguirá igual."
+        }
+       ]
+      }
+     ],
+     "cierre": "Miles de alfileres y ninguna orden. La próxima vez que te digan que el mercado ordena todo solo, acordate también del que se cansó."
+    },
+    {
+     "civ": "liga",
+     "rival": "vanguardia",
+     "titulo": "El puerto sin mar",
+     "fecha": "Año 3, verano",
+     "seed": 19,
+     "mapa": "camino",
+     "favorito": "comida",
+     "intro": "Sobraban alfileres y faltaba sal, así que alguien cargó una mula y tomó el camino largo. Este pueblo hace una sola cosa mejor que nadie. Lo demás lo compra.",
+     "mision": [
+      {"texto": "Poné a 4 trabajadores en tu especialidad: la comida.", "mide": "enRes", "n": 4, "que": "comida"},
+      {"texto": "Construí una Lonja.", "mide": "edificio", "n": 1, "que": "lonja"},
+      {"texto": "Hay dos rutas a cada feria: mandá dos caravanas.", "mide": "unidad", "n": 2, "que": "caravana"},
+      {"texto": "Completá 10 viajes.", "mide": "viajes", "n": 10}
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "En la feria se cayó el precio de lo que vendés. ¿Qué hacés?",
+       "opciones": [
+        {
+         "texto": "Producir más de lo mismo",
+         "efecto": {
+          "res": {"comida": 250},
+          "animo": [-0.05, 90]
+         },
+         "dice": "Vendés más para ganar lo mismo que antes. Prebisch decía que esa es la trampa de vivir de un solo producto."
+        },
+        {
+         "texto": "Empezar a fabricar otras cosas",
+         "efecto": {
+          "res": {"materiales": -120},
+          "animo": [0.07, 120]
+         },
+         "dice": "Al principio todo sale más caro y peor que lo importado. Después, dependés un poco menos de la feria."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "La caravana puede llevar el doble de carga si va sin custodia.",
+       "opciones": [
+        {
+         "texto": "Que salga cargada y sin custodia",
+         "efecto": {
+          "res": {"metal": 160},
+          "asalto": ["jinete", 2]
+         },
+         "dice": "Buena ganancia. Y se corrió la voz por el camino: preparate, que vienen a buscar su parte."
+        },
+        {
+         "texto": "Carga normal y con custodia",
+         "efecto": {
+          "res": {"comida": -60},
+          "llega": ["escolta", 2]
+         },
+         "dice": "Ganás menos en cada viaje y dormís tranquilo. Cuidar el camino también es un costo del comercio."
+        }
+       ]
+      }
+     ],
+     "cierre": "Trajiste de afuera lo que no sabías hacer. Preguntate qué pasa el día que la feria no abre."
+    },
+    {
+     "civ": "destruccion",
+     "rival": "planificacion",
+     "titulo": "El vendaval",
+     "fecha": "Año 6, invierno",
+     "seed": 41,
+     "mapa": "veta",
+     "bot": "normal",
+     "da": {
+      "llega": ["milicia", 3]
+     },
+     "intro": "Con las caravanas llegó un arado nuevo, y al viejo lo tiraron al río. A la semana inventaron otro. Acá lo único fijo es que nada queda quieto.",
+     "mision": [
+      {"texto": "Levantá el Laboratorio.", "mide": "edificio", "n": 1, "que": "laboratorio"},
+      {
+       "texto": "En el cerro del medio está el metal que hace falta: investigá dos mejoras.",
+       "mide": "mejoras",
+       "n": 2
+      },
+      {"texto": "Llegá a la era de los Gremios.", "mide": "era", "n": 2},
+      {"texto": "Investigá cuatro mejoras en total.", "mide": "mejoras", "n": 4}
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "El telar nuevo hace el trabajo de seis tejedoras.",
+       "opciones": [
+        {
+         "texto": "Instalarlo ya",
+         "efecto": {
+          "res": {"materiales": 170},
+          "animo": [-0.06, 90]
+         },
+         "dice": "La tela sale a mitad de precio y la compran todos. Las seis tejedoras miran el telar desde la puerta."
+        },
+        {
+         "texto": "Primero enseñarles otro oficio",
+         "efecto": {
+          "res": {"materiales": -100},
+          "animo": [0.08, 120]
+         },
+         "dice": "El telar arranca un mes más tarde y ellas lo manejan. Mientras tanto, la competencia ya vendió."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "Una chica del pueblo inventó algo mejor que lo tuyo.",
+       "opciones": [
+        {
+         "texto": "Comprárselo y guardarlo",
+         "efecto": {
+          "res": {"metal": -80, "comida": 220},
+          "animo": [-0.05, 120]
+         },
+         "dice": "Ella cobró bien y vos seguís vendiendo lo de siempre. El invento junta polvo en un cajón."
+        },
+        {
+         "texto": "Competir con ella",
+         "efecto": {
+          "res": {"metal": -60},
+          "impulso": 60,
+          "animo": [0.05, 120]
+         },
+         "dice": "Trabajaste el doble para alcanzarla. Los dos inventos son mejores ahora, y uno de los dos va a cerrar."
+        }
+       ]
+      }
+     ],
+     "cierre": "Todo funciona mejor que ayer, y ya hay algo mejor en camino. Falta decidir qué hacemos con los que quedaron atrás."
+    },
+    {
+     "civ": "demanda",
+     "rival": "huelga",
+     "titulo": "El año flaco",
+     "fecha": "Año 9, verano",
+     "seed": 47,
+     "mapa": "seca",
+     "intro": "Habíamos inventado de todo, y un verano no llovió. Cada uno guardó lo poco que tenía, y así cerraron hasta los que vendían bien. Alguien tiene que gastar primero.",
+     "mision": [
+      {
+       "texto": "Cerca de casa hay poco. Levantá el Tesoro Público para poder pedir prestado.",
+       "mide": "edificio",
+       "n": 1,
+       "que": "tesoro"
+      },
+      {"texto": "Pedí un crédito y ponelo a trabajar.", "mide": "creditos", "n": 1},
+      {"texto": "Devolvé todo lo que debés.", "mide": "saldada", "n": 1},
+      {
+       "texto": "Sumá 4 minutos de pleno empleo: la rueda arriba de 75% y nadie sin tarea.",
+       "mide": "pleno",
+       "n": 240
+      }
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "Los patrones del pueblo dicen que la salida es bajar los sueldos.",
+       "opciones": [
+        {
+         "texto": "Bajar los sueldos",
+         "efecto": {
+          "res": {"metal": 160},
+          "animo": [-0.07, 120]
+         },
+         "dice": "Cada taller ahorra un poco. Pero el que cobra menos también compra menos, y a fin de mes sobra tela en todos lados."
+        },
+        {
+         "texto": "Dejarlos como están",
+         "efecto": {
+          "res": {"comida": -90},
+          "animo": [0.07, 120]
+         },
+         "dice": "Las cuentas quedan justas y más de uno se queja. El almacén sigue vendiendo, y eso le da trabajo al resto."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "Volvió la lluvia y entra de todo. ¿Qué hacés con lo que sobra?",
+       "opciones": [
+        {
+         "texto": "Seguir gastando, ahora que hay",
+         "efecto": {
+          "res": {"materiales": 240},
+          "animo": [-0.06, 120]
+         },
+         "dice": "Nadie quiere cortar la fiesta. Keynes avisaba que el momento de guardar es justo este, y casi nadie le hizo caso."
+        },
+        {
+         "texto": "Guardar para la próxima sequía",
+         "efecto": {
+          "res": {"materiales": -110},
+          "animo": [0.08, 120]
+         },
+         "dice": "Es aburrido y da pocos aplausos. Cuando vuelva un año flaco, vas a poder arrancar sin pedirle a nadie."
+        }
+       ]
+      }
+     ],
+     "cierre": "Sacaste al pueblo de la sequía gastando lo que no tenía, y funcionó. Ahora abran el libro delante de todos: ¿quién va a pagar esa cuenta?",
+     "bot": "normal"
+    }
+   ],
+   "final": {
+    "civ": "talleres",
+    "rival": "comuna",
+    "titulo": "La batalla por el Valle",
+    "fecha": "Año 10, el último día",
+    "seed": 61,
+    "mapa": "rios",
+    "bot": "normal",
+    "intro": "Cinco pueblos, cinco maneras de hacer negocio, y enfrente una Comuna que no quiere ninguna. Elegí con cuál vas. Los que ya ayudaste van a venir.",
+    "mision": [
+     {"texto": "Juntá a los tuyos: llegá a 32 personas.", "mide": "gente", "n": 32},
+     {"texto": "Entrá en la era de la Industria.", "mide": "era", "n": 3},
+     {"texto": "Derribá 2 edificios del rival.", "mide": "arrasados", "n": 2},
+     {"texto": "Ganá el Valle: completá tu idea o tirá abajo la Sede rival.", "mide": "gana", "n": 1}
+    ],
+    "dilemas": [
+     {
+      "paso": 1,
+      "pregunta": "Los cinco pueblos discuten quién paga la defensa del Valle.",
+      "opciones": [
+       {
+        "texto": "Todos lo mismo",
+        "efecto": {
+         "res": {"metal": 200},
+         "animo": [-0.06, 120]
+        },
+        "dice": "Las cuentas cierran rápido. Al que tiene poco se le fue la cosecha; al que tiene mucho, un vuelto."
+       },
+       {
+        "texto": "Más el que más tiene",
+        "efecto": {
+         "res": {"metal": -60},
+         "animo": [0.08, 120]
+        },
+        "dice": "Los ricos protestan, y uno se muda. Los demás van a pelear sabiendo por qué."
+       }
+      ]
+     },
+     {
+      "paso": 2,
+      "pregunta": "Un pueblo de la Comuna ofrece rendirse si lo dejan seguir compartiendo el granero.",
+      "opciones": [
+       {
+        "texto": "Que lo compartan: también es un trato",
+        "efecto": {
+         "res": {"comida": -90},
+         "llega": ["lancero", 3]
+        },
+        "dice": "Cruzaron con sus lanzas y con su olla. Nadie los obligó a compartir, y nadie los obligó a dejar de hacerlo."
+       },
+       {
+        "texto": "Acá todo tiene dueño",
+        "efecto": {
+         "res": {"comida": 240},
+         "animo": [-0.06, 120]
+        },
+        "dice": "El granero se repartió en partes con nombre. Tres familias se fueron esa noche sin saludar."
+       }
+      ]
+     }
+    ],
+    "cierre": "Ganaste el Valle, y te lo dice uno que lo quería de otra manera. Producir, sabés. Ahora falta que alguien pregunte para quién. Yo voy a seguir imprimiendo."
+   }
+  },
+  "comuna": {
+   "titulo": "La hora de la Comuna",
+   "corto": "La Comuna",
+   "presenta": "Anselmo guarda todos los números del diario de la plaza. Cuenta cómo el Valle aprendió a juntarse, a parar y a planear, y lo que eso costó.",
+   "capitulos": [
+    {
+     "civ": "comuna",
+     "rival": "propiedad",
+     "titulo": "El granero abierto",
+     "fecha": "Año 1, otoño",
+     "seed": 11,
+     "mapa": "mosaico",
+     "intro": "El rey murió debiendo tres cosechas. Trabajaban para otro, y cada uno creía que el problema era solo suyo. Una noche se contaron. Desde entonces deciden juntos.",
+     "mision": [
+      {"texto": "Abrí Prioridades y movelas: decidí qué hace falta más.", "mide": "prioridades", "n": 1},
+      {"texto": "Levantá una Casa Comunal.", "mide": "edificio", "n": 1, "que": "comunal"},
+      {
+       "texto": "Los manchones se agotan: tené 2 Depósitos para seguirlos.",
+       "mide": "edificio",
+       "n": 2,
+       "que": "deposito"
+      },
+      {"texto": "Reuní a 30 personas.", "mide": "gente", "n": 30}
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "Una familia junta menos que las demás. ¿Le toca la misma parte?",
+       "opciones": [
+        {
+         "texto": "A cada uno según lo que necesita",
+         "efecto": {
+          "gente": 1,
+          "animo": [-0.05, 90]
+         },
+         "dice": "Nadie se quedó sin comer y se sumó gente. Algunos de los que más juntan se quejan por lo bajo."
+        },
+        {
+         "texto": "A cada uno según lo que aporta",
+         "efecto": {
+          "res": {"comida": 120},
+          "animo": [-0.02, 60]
+         },
+         "dice": "Se juntó más. Marx pensaba que al principio iba a ser así, y que repartir por necesidad vendría después."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "La asamblea lleva horas y no se ponen de acuerdo. Hay que decidir.",
+       "opciones": [
+        {
+         "texto": "Seguir hasta que hablen todos",
+         "efecto": {
+          "res": {"comida": -100},
+          "animo": [0.1, 120]
+         },
+         "dice": "Se hizo de noche y se perdió la cena. Pero lo que se votó lo cumplen todos, porque lo decidieron ellos."
+        },
+        {
+         "texto": "Que decida un grupo chico",
+         "efecto": {
+          "res": {"materiales": 150},
+          "animo": [-0.06, 120]
+         },
+         "dice": "Se resolvió en diez minutos. A la mañana, varios preguntaron quién los había elegido para decidir."
+        }
+       ]
+      }
+     ],
+     "cierre": "Solos pedían y juntos deciden. Ahora cuidá la parte difícil: que el que piensa distinto también pueda hablar."
+    },
+    {
+     "civ": "huelga",
+     "rival": "demanda",
+     "titulo": "Brazos caídos",
+     "fecha": "Año 2, invierno",
+     "seed": 53,
+     "mapa": "cordon",
+     "intro": "El granero ya era de todos, pero los galpones seguían teniendo dueño. Un mediodía, por una ventana que no abría, pararon todos. Nadie los había mandado.",
+     "mision": [
+      {
+       "texto": "Levantá el Sindicato junto al cordón, donde trabajan todos.",
+       "mide": "edificio",
+       "n": 1,
+       "que": "sindicato"
+      },
+      {"texto": "Tocá ¡Huelga! y convocá la primera.", "mide": "huelgas", "n": 1},
+      {"texto": "Un paro se nota cuando son muchos: reuní a 26 personas.", "mide": "gente", "n": 26},
+      {"texto": "Sumá 45 huelguistas entre todas tus huelgas.", "mide": "huelguistas", "n": 45}
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "El dueño del galpón ofrece un aumento, pero solo a los que no paren.",
+       "opciones": [
+        {
+         "texto": "Que acepte el que lo necesita",
+         "efecto": {
+          "res": {"comida": 190},
+          "animo": [-0.07, 120]
+         },
+         "dice": "Cuatro familias cenaron mejor esa noche. En el galpón ya no se saludan, y los demás siguen cobrando lo mismo."
+        },
+        {
+         "texto": "Todos o ninguno",
+         "efecto": {
+          "res": {"comida": -90},
+          "animo": [0.08, 120]
+         },
+         "dice": "Se cenó sopa aguada. A la mañana no entró nadie, y el dueño mandó a decir que quería hablar con todos."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "La panadera quiere abrir igual: dice que sin pan sufren los chicos, no los patrones.",
+       "opciones": [
+        {
+         "texto": "Que abra",
+         "efecto": {
+          "res": {"comida": 180},
+          "animo": [-0.05, 120]
+         },
+         "dice": "Hubo pan. También hubo quien avisó que así el paro dura menos, y que mañana va a querer abrir el carnicero."
+        },
+        {
+         "texto": "Que no abra nadie",
+         "efecto": {
+          "res": {"comida": -100},
+          "llega": ["abanderada", 1]
+         },
+         "dice": "El paro fue total y se habló de eso en todo el Valle. Esa noche hubo chicos que se durmieron sin cenar."
+        }
+       ]
+      }
+     ],
+     "cierre": "Pararon, y el Valle entero se enteró de que existían. Eso te lo reconozco. La próxima vez acordate del que esa semana no cobró."
+    },
+    {
+     "civ": "vanguardia",
+     "rival": "liga",
+     "titulo": "El pueblo siguiente",
+     "fecha": "Año 4, primavera",
+     "seed": 37,
+     "mapa": "pasos",
+     "intro": "La noticia del paro corrió más rápido que nosotros. Una revolución encerrada en un solo pueblo se apaga: hay que cruzar la montaña antes de que la crucen ellos.",
+     "mision": [
+      {"texto": "Prepará 6 tropas para viajar.", "mide": "tropas", "n": 6},
+      {
+       "texto": "Cruzá uno de los tres pasos y plantá un puesto cerca de un edificio rival.",
+       "mide": "puestos",
+       "n": 1
+      },
+      {"texto": "Sostenelo un minuto y medio.", "mide": "frente", "n": 90},
+      {"texto": "Sumá cinco minutos entre todos tus puestos.", "mide": "frente", "n": 300}
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "El pueblo de al lado manda a decir que no necesita ayuda.",
+       "opciones": [
+        {
+         "texto": "Ir igual",
+         "efecto": {
+          "llega": ["milicia", 3],
+          "animo": [-0.06, 90]
+         },
+         "dice": "Salieron cantando. En el otro pueblo cerraron las ventanas: nadie les había preguntado nada."
+        },
+        {
+         "texto": "Esperar a que nos llamen",
+         "efecto": {
+          "res": {"comida": -60},
+          "animo": [0.07, 120]
+         },
+         "dice": "Se pierde tiempo, y quizás la oportunidad. Pero cuando llamen, vas a llegar como invitado."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "En tu propio pueblo hay protesta: piden votar a sus delegados.",
+       "opciones": [
+        {
+         "texto": "Ahora no: hay que resistir unidos",
+         "efecto": {
+          "res": {"metal": 160},
+          "animo": [-0.09, 120]
+         },
+         "dice": "Se terminó la protesta. Con ese mismo argumento se aplastó a los marineros de Kronstadt en 1921."
+        },
+        {
+         "texto": "Que voten",
+         "efecto": {
+          "res": {"materiales": -100},
+          "animo": [0.08, 120]
+         },
+         "dice": "Perdiste a dos delegados tuyos en la votación. Los que quedaron ya no obedecen: acompañan."
+        }
+       ]
+      }
+     ],
+     "cierre": "La llama cruzó la montaña. Ahora escuchá qué dicen del otro lado, que para eso fuiste."
+    },
+    {
+     "civ": "planificacion",
+     "rival": "talleres",
+     "titulo": "El pizarrón",
+     "fecha": "Año 7, verano",
+     "seed": 23,
+     "mapa": "llano",
+     "bot": "normal",
+     "intro": "Volvimos con medio Valle de nuestro lado y sin saber cómo darle de comer. Entonces colgamos un pizarrón y escribimos una meta. Hay que cumplirla.",
+     "mision": [
+      {
+       "texto": "En campo abierto se ve todo lo que hay. Tocá Plan y elegí tu primera meta.",
+       "mide": "eligio",
+       "n": 1
+      },
+      {"texto": "Levantá la Oficina del Plan.", "mide": "edificio", "n": 1, "que": "oficina"},
+      {"texto": "Cumplí una meta.", "mide": "metas", "n": 1},
+      {"texto": "Cumplí dos metas en total.", "mide": "metas", "n": 2}
+     ],
+     "dilemas": [
+      {
+       "paso": 2,
+       "pregunta": "El informe dice que la meta se cumplió. En el granero hay menos de lo que dice.",
+       "opciones": [
+        {
+         "texto": "Publicar el informe igual",
+         "efecto": {
+          "res": {"metal": 150},
+          "animo": [-0.08, 120]
+         },
+         "dice": "Llegó el premio. Y el próximo plan se va a armar con números falsos: en la Unión Soviética pasó seguido."
+        },
+        {
+         "texto": "Corregirlo y decir la verdad",
+         "efecto": {
+          "res": {"comida": -80},
+          "animo": [0.08, 120]
+         },
+         "dice": "Hoy perdés el premio. Mañana podés planear con lo que hay de verdad en el granero."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "Para crecer más rápido hay que sacarle más al campo.",
+       "opciones": [
+        {
+         "texto": "Sacarle más al campo",
+         "efecto": {
+          "res": {"materiales": 260},
+          "animo": [-0.1, 90]
+         },
+         "dice": "La industria creció. Es lo que proponía Preobrazhenski: el campo financia a la fábrica. Alguien come menos."
+        },
+        {
+         "texto": "Crecer más despacio",
+         "efecto": {
+          "res": {"materiales": -60},
+          "animo": [0.08, 150]
+         },
+         "dice": "Las obras van a tardar más. Bujarin, su gran rival en ese debate, defendía justamente este camino."
+        }
+       ]
+      }
+     ],
+     "cierre": "Cumpliste lo que escribiste. Ahora pensá en todo lo que pasó en el Valle y nadie había anotado en el pizarrón."
+    },
+    {
+     "civ": "hegemonia",
+     "rival": "destruccion",
+     "titulo": "La biblioteca",
+     "fecha": "Año 9, invierno",
+     "seed": 43,
+     "mapa": "plaza",
+     "bot": "normal",
+     "intro": "Las metas se cumplían y la gente bostezaba. Nadie cree en algo porque lo lea en un pizarrón. Si la gente piensa distinto, el Valle cambia sin que nadie tire una piedra.",
+     "mision": [
+      {"texto": "Levantá el Ateneo.", "mide": "edificio", "n": 1, "que": "ateneo"},
+      {"texto": "Formá dos Maestros.", "mide": "unidad", "n": 2, "que": "maestro"},
+      {"texto": "Los caminos se cruzan en la plaza: convencé a una unidad rival.", "mide": "sumadas", "n": 1},
+      {"texto": "Convencé a cuatro en total.", "mide": "sumadas", "n": 4}
+     ],
+     "dilemas": [
+      {
+       "paso": 1,
+       "pregunta": "El diario del Valle publicó una nota contra tu Ateneo.",
+       "opciones": [
+        {
+         "texto": "Cerrar el diario",
+         "efecto": {
+          "res": {"metal": 140},
+          "animo": [-0.08, 120]
+         },
+         "dice": "Ya nadie te critica en voz alta. Tampoco sabés más lo que piensan: eso es fuerza, no acuerdo."
+        },
+        {
+         "texto": "Contestar con otra nota",
+         "efecto": {
+          "res": {"materiales": -80},
+          "animo": [0.07, 120]
+         },
+         "dice": "Medio pueblo leyó las dos notas y discute en la plaza. Algunos te dan la razón y otros no."
+        }
+       ]
+      },
+      {
+       "paso": 3,
+       "pregunta": "Tus Maestros preguntan qué tienen que enseñar.",
+       "opciones": [
+        {
+         "texto": "Las respuestas correctas",
+         "efecto": {
+          "llega": ["maestro", 1],
+          "animo": [-0.06, 120]
+         },
+         "dice": "Aprenden rápido y repiten bien. El día que alguien les cambie la respuesta, también la van a repetir."
+        },
+        {
+         "texto": "A hacer preguntas",
+         "efecto": {
+          "res": {"comida": -80},
+          "animo": [0.09, 120]
+         },
+         "dice": "Tardan mucho más, y a veces te preguntan a vos. Lo que entienden así no se los saca nadie."
+        }
+       ]
+      }
+     ],
+     "cierre": "Ganaste sin que se notara. Preguntate cuáles de tus ideas elegiste vos y cuáles ya estaban ahí cuando llegaste."
+    }
+   ],
+   "final": {
+    "civ": "comuna",
+    "rival": "talleres",
+    "titulo": "La batalla por el Valle",
+    "fecha": "Año 10, el último día",
+    "seed": 67,
+    "mapa": "rios",
+    "bot": "normal",
+    "intro": "Cinco pueblos que aprendieron a juntarse, y enfrente un Mercado que le pone precio a todo. Elegí con cuál vas. Los que ya ayudaste no se olvidaron.",
+    "mision": [
+     {"texto": "Juntá a los tuyos: llegá a 32 personas.", "mide": "gente", "n": 32},
+     {"texto": "Entrá en la era de la Industria.", "mide": "era", "n": 3},
+     {"texto": "Derribá 2 edificios del rival.", "mide": "arrasados", "n": 2},
+     {"texto": "Ganá el Valle: completá tu idea o tirá abajo la Sede rival.", "mide": "gana", "n": 1}
+    ],
+    "dilemas": [
+     {
+      "paso": 1,
+      "pregunta": "Hay que decidir quién da las órdenes en la batalla.",
+      "opciones": [
+       {
+        "texto": "Un comando único",
+        "efecto": {
+         "animo": [-0.07, 120],
+         "llega": ["lancero", 3]
+        },
+        "dice": "Las órdenes salen en un minuto y nadie pregunta. Ya van dos que las cumplen sin estar de acuerdo."
+       },
+       {
+        "texto": "Delegados que se pueden cambiar",
+        "efecto": {
+         "res": {"materiales": -90},
+         "animo": [0.09, 120]
+        },
+        "dice": "Cuesta juntarlos y discuten por todo. Cuando uno se equivocó, a la mañana siguiente eligieron a otro."
+       }
+      ]
+     },
+     {
+      "paso": 2,
+      "pregunta": "Tomaron el almacén de Elvira, con todo adentro.",
+      "opciones": [
+       {
+        "texto": "Repartir lo que hay",
+        "efecto": {
+         "res": {"comida": 240},
+         "animo": [-0.06, 120]
+        },
+        "dice": "Esa noche comieron todos. Al día siguiente nadie sabía a quién pedirle sal."
+       },
+       {
+        "texto": "Que siga abierto y pague su parte",
+        "efecto": {
+         "res": {"comida": -80},
+         "animo": [0.08, 120]
+        },
+        "dice": "Varios compañeros se enojaron. Elvira te mandó la cuenta con descuento, el primero en treinta años."
+       }
+      ]
+     }
+    ],
+    "cierre": "Ganaste, y te felicito en serio. Ahora cuidá que el que piensa como yo pueda abrir su almacén y protestar en la puerta. Yo voy a seguir haciendo cuentas."
+   }
+  }
+ },
+ "mesa": {
+  "titulo": "La mesa larga",
+  "texto": "El Valle ya se peleó de las dos maneras. Una noche, Elvira llevó el pan y Anselmo llevó el vino.",
+  "dichos": [
+   ["mercado", "Yo te enseñé a producir, a cambiar y a inventar. Y vi gente quedarse afuera de la cerca. Eso no lo puedo tachar del libro."],
+   ["comuna", "Yo te enseñé a juntarte y a parar. Y vi callar a compañeros en nombre de todos. Eso tampoco lo borro del diario."],
+   ["mercado", "Seguimos sin ponernos de acuerdo."],
+   ["comuna", "Por suerte. El día que haya una sola voz en esta mesa, preocupate."]
+  ],
+  "pregunta": "¿Y vos? Si el Valle fuera tuyo por un día, ¿qué te llevarías de cada lado?"
  },
  "fichas": {
   "talleres": {
@@ -58,6 +875,16 @@
    "obra": "Joseph Schumpeter, Capitalismo, socialismo y democracia (1942).",
    "preguntas": ["¿Quién pagó el costo de tus inventos?", "¿Qué oficio de tu familia ya no existe?", "¿Hay que ayudar a quien se queda sin trabajo por una máquina?"]
   },
+  "demanda": {
+   "pregunta": "Si nadie gasta, ¿quién trabaja?",
+   "concepto": "La demanda efectiva",
+   "juego": "Cuanto más gastás, más junta tu gente. Con el Tesoro pedís crédito y crecés de golpe, pero lo devolvés con parte de lo que juntás. Si guardás, todo se frena.",
+   "teoria": "Keynes explicó que lo que uno gasta es lo que otro cobra. Si todos se asustan y guardan a la vez, las fábricas cierran aunque nada esté roto. Entonces el Estado puede gastar primero.",
+   "critica": "Pedir prestado es fácil; devolver, no. En los años setenta, en muchos países subieron los precios y el desempleo a la vez. Y las deudas largas las paga gente que no las decidió.",
+   "simplifica": "Keynes no pedía gastar siempre: decía que el momento de ajustar es el auge, no la crisis. Y quería salvar al capitalismo de sus propias caídas, no reemplazarlo por otra cosa.",
+   "obra": "John Maynard Keynes, Teoría general de la ocupación, el interés y el dinero (1936).",
+   "preguntas": ["¿En qué gastaste cuando no te alcanzaba?", "¿Quién paga una deuda que se toma hoy?", "¿Qué pasaría en tu barrio si un mes nadie comprara nada?"]
+  },
   "comuna": {
    "pregunta": "¿Cuándo un montón de gente se vuelve un grupo?",
    "concepto": "La conciencia de clase",
@@ -97,6 +924,16 @@
    "simplifica": "Para Gramsci la fuerza nunca desaparece: el poder combina acuerdo y coerción. Y convencer lleva años, no segundos. Sus notas quedaron sueltas y se leen de muchas maneras.",
    "obra": "Antonio Gramsci, Cuadernos de la cárcel (escritos entre 1929 y 1935).",
    "preguntas": ["¿Tus Maestros enseñaban o convencían?", "¿Qué cosa das por obvia que en otro lado no lo es?", "¿Quién decide qué se aprende en la escuela?"]
+  },
+  "huelga": {
+   "pregunta": "¿Qué pasa si todos paran a la vez?",
+   "concepto": "La huelga de masas",
+   "juego": "Con el Sindicato llamás a la huelga: tu gente deja de juntar, el rival se frena y tus tropas pegan más. Cada paro les enseña algo, pero mientras dura no entra nada.",
+   "teoria": "Luxemburgo estudió las huelgas de 1905 en el Imperio ruso. Vio que ningún partido las había planeado, y que la gente aprendía a organizarse en la propia lucha, no antes de empezar.",
+   "critica": "¿Y el que vive al día, o el enfermo que espera? Además, en enero de 1919 su partido se sumó a una revuelta en Berlín contra el gobierno, días antes de que la gente fuera a votar.",
+   "simplifica": "Para ella una huelga así no se llama con un botón: estalla cuando mucha gente ya no aguanta. Y criticó a Lenin: escribió que la libertad es siempre la del que piensa distinto.",
+   "obra": "Rosa Luxemburgo, Huelga de masas, partido y sindicatos (1906).",
+   "preguntas": ["¿Quién decidió cuándo parar?", "¿Qué perdió tu gente mientras no trabajaba?", "¿Qué trabajo se nota recién cuando alguien deja de hacerlo?"]
   }
  },
  "tarjetas": {
@@ -128,6 +965,13 @@
    "critica": "El propio Schumpeter dudaba de que el capitalismo sobreviviera. Y mientras tanto, los grandes compran al que inventa.",
    "idea": "La luz eléctrica fundió a muchos que hacían velas. Nadie quiere volver atrás, aunque a ellos les dolió."
   },
+  "demanda": {
+   "bono": "Le pagaste al albañil, el albañil compró pan y el panadero prendió el horno. La misma moneda trabajó tres veces.",
+   "concepto": "Keynes lo llamó demanda efectiva: una fábrica no produce todo lo que puede, sino lo que cree que alguien le va a comprar.",
+   "precio": "Crecés con plata prestada. Una parte de lo que junta tu gente ya tiene dueño, y ese dueño no levantó una sola piedra.",
+   "critica": "En los setenta subieron los precios y el desempleo a la vez. Y salvar al sistema de cada crisis no cambia quién manda en él.",
+   "idea": "Antes, en una crisis, el consejo era esperar. Desde Keynes, casi ningún gobierno se queda mirando cómo cierran los talleres."
+  },
   "comuna": {
    "bono": "Miralos: nadie les reparte la tarea y cada uno va donde hace falta. Entendieron que les conviene a todos.",
    "concepto": "Esto es la conciencia de clase: dejar de pensar «qué mala suerte la mía» y ver que nos pasa a todos.",
@@ -155,16 +999,13 @@
    "precio": "Un Maestro solo no dura nada. Y mientras vos conversás, alguien tiene que hacer el pan.",
    "critica": "¿Quién separa enseñar de adoctrinar? Donde un solo partido manejó escuelas y diarios, discutir se volvió peligroso.",
    "idea": "Gramsci escribió esto preso por el fascismo. No tenía armas: tenía cuadernos, y todavía los leemos."
+  },
+  "huelga": {
+   "bono": "Escuchá qué silencio. Así se entera el Valle de quién lo hace andar. Y la próxima vez van a organizarse mejor.",
+   "concepto": "Luxemburgo lo llamó huelga de masas: nadie la fabrica desde un escritorio, y la gente aprende a organizarse luchando.",
+   "precio": "Muy lindo el paro, pero hoy no entró un grano. El que tiene ahorros aguanta una semana. El que vive al día, no.",
+   "critica": "En enero de 1919 su partido se sumó a una revuelta en Berlín, días antes de una elección. ¿Y el que quería votar?",
+   "idea": "La asesinaron en 1919. Había escrito que la libertad es siempre la del que piensa distinto, y se lo decía a los suyos."
   }
- },
- "capitulos": [
-  {"civ": "talleres", "rival": "comuna", "titulo": "La fábrica de alfileres", "seed": 7, "mapa": "cuenca", "intro": "Murió el rey y los talleres quedaron sin dueño. Yo digo que cada uno se ocupe de lo suyo. Vas a ver que el conjunto se acomoda.", "mision": [{"texto": "Los yacimientos de La Cuenca dan para muchos: poné a 3 o más trabajadores en la misma tarea, en dos recursos distintos.", "mide": "grupos", "n": 2}, {"texto": "Levantá una Manufactura.", "mide": "edificio", "n": 1, "que": "manufactura"}, {"texto": "Esperá a que se cansen y tocá Rotar.", "mide": "descansados", "n": 1}, {"texto": "Producí 3.000 recursos en total.", "mide": "junta", "n": 3000}], "dilemas": [{"paso": 1, "pregunta": "Los dueños de los otros talleres te proponen algo: cobrar todos el mismo precio, bien alto.", "opciones": [{"texto": "Acepto el arreglo", "efecto": {"res": {"metal": 150}, "animo": [-0.08, 90]}, "dice": "Entró dinero fácil. Pero la gente paga más por lo mismo: Smith desconfiaba justo de estos arreglos."}, {"texto": "Prefiero competir", "efecto": {"res": {"metal": -40}, "animo": [0.08, 90]}, "dice": "Ganás menos por cada venta y vendés más. Ahora tenés que trabajar mejor que ellos todos los días."}]}, {"paso": 3, "pregunta": "Tu gente pide una escuela nocturna: dice que hacer siempre lo mismo la está apagando.", "opciones": [{"texto": "Pagar la escuela", "efecto": {"res": {"materiales": -120}, "descansa": true, "animo": [0.06, 120]}, "dice": "Salió caro y volvieron con otra cara. Smith pensaba que el Estado tenía que ayudar a pagar esto."}, {"texto": "Que cada uno se arregle", "efecto": {"res": {"metal": 90}, "animo": [-0.05, 120]}, "dice": "Guardaste el dinero para invertirlo. El que pueda pagarse una escuela, que vaya; el que no, seguirá igual."}]}], "cierre": "Miles de alfileres y ninguna orden. La próxima vez que te digan que el mercado ordena todo solo, acordate también del que se cansó."},
-  {"civ": "comuna", "rival": "propiedad", "titulo": "El granero abierto", "seed": 11, "mapa": "mosaico", "intro": "Cosechaban para otro y cada uno creía que su problema era solo suyo. Una noche se contaron. Desde entonces deciden juntos.", "mision": [{"texto": "Abrí Prioridades y movelas: decidí qué hace falta más.", "mide": "prioridades", "n": 1}, {"texto": "Levantá una Casa Comunal.", "mide": "edificio", "n": 1, "que": "comunal"}, {"texto": "Los manchones se agotan: tené 2 Depósitos para seguirlos.", "mide": "edificio", "n": 2, "que": "deposito"}, {"texto": "Reuní a 30 personas.", "mide": "gente", "n": 30}], "dilemas": [{"paso": 1, "pregunta": "Una familia junta menos que las demás. ¿Le toca la misma parte?", "opciones": [{"texto": "A cada uno según lo que necesita", "efecto": {"gente": 1, "animo": [-0.05, 90]}, "dice": "Nadie se quedó sin comer y se sumó gente. Algunos de los que más juntan se quejan por lo bajo."}, {"texto": "A cada uno según lo que aporta", "efecto": {"res": {"comida": 120}, "animo": [-0.02, 60]}, "dice": "Se juntó más. Marx pensaba que al principio iba a ser así, y que repartir por necesidad vendría después."}]}, {"paso": 3, "pregunta": "La asamblea lleva horas y no se ponen de acuerdo. Hay que decidir.", "opciones": [{"texto": "Seguir hasta que hablen todos", "efecto": {"res": {"comida": -100}, "animo": [0.1, 120]}, "dice": "Se hizo de noche y se perdió la cena. Pero lo que se votó lo cumplen todos, porque lo decidieron ellos."}, {"texto": "Que decida un grupo chico", "efecto": {"res": {"materiales": 150}, "animo": [-0.06, 120]}, "dice": "Se resolvió en diez minutos. A la mañana, varios preguntaron quién los había elegido para decidir."}]}], "cierre": "Solos pedían y juntos deciden. Ahora cuidá la parte difícil: que el que piensa distinto también pueda hablar."},
-  {"civ": "liga", "rival": "vanguardia", "titulo": "El puerto sin mar", "seed": 19, "mapa": "camino", "intro": "Este pueblo hace una sola cosa mejor que nadie. Lo demás lo compra. Dicen que es arriesgado; yo digo que es buen negocio.", "mision": [{"texto": "Poné a 4 trabajadores en tu especialidad: la comida.", "mide": "enRes", "n": 4, "que": "comida"}, {"texto": "Construí una Lonja.", "mide": "edificio", "n": 1, "que": "lonja"}, {"texto": "Hay dos rutas a cada feria: mandá dos caravanas.", "mide": "unidad", "n": 2, "que": "caravana"}, {"texto": "Completá 10 viajes.", "mide": "viajes", "n": 10}], "dilemas": [{"paso": 1, "pregunta": "En la feria se cayó el precio de lo que vendés. ¿Qué hacés?", "opciones": [{"texto": "Producir más de lo mismo", "efecto": {"res": {"comida": 250}, "animo": [-0.05, 90]}, "dice": "Vendés más para ganar lo mismo que antes. Prebisch decía que esa es la trampa de vivir de un solo producto."}, {"texto": "Empezar a fabricar otras cosas", "efecto": {"res": {"materiales": -120}, "animo": [0.07, 120]}, "dice": "Al principio todo sale más caro y peor que lo importado. Después, dependés un poco menos de la feria."}]}, {"paso": 3, "pregunta": "La caravana puede llevar el doble de carga si va sin custodia.", "opciones": [{"texto": "Que salga cargada y sin custodia", "efecto": {"res": {"metal": 160}, "asalto": ["jinete", 2]}, "dice": "Buena ganancia. Y se corrió la voz por el camino: preparate, que vienen a buscar su parte."}, {"texto": "Carga normal y con custodia", "efecto": {"res": {"comida": -60}, "llega": ["escolta", 2]}, "dice": "Ganás menos en cada viaje y dormís tranquilo. Cuidar el camino también es un costo del comercio."}]}], "cierre": "Trajiste de afuera lo que no sabías hacer. Preguntate qué pasa el día que la feria no abre.", "favorito": "comida"},
-  {"civ": "planificacion", "rival": "talleres", "titulo": "El pizarrón", "seed": 23, "mapa": "llano", "intro": "Mientras los demás discutían de quién era el Valle, nosotros colgamos un pizarrón y escribimos una meta. Hay que cumplirla.", "mision": [{"texto": "En campo abierto se ve todo lo que hay. Tocá Plan y elegí tu primera meta.", "mide": "eligio", "n": 1}, {"texto": "Levantá la Oficina del Plan.", "mide": "edificio", "n": 1, "que": "oficina"}, {"texto": "Cumplí una meta.", "mide": "metas", "n": 1}, {"texto": "Cumplí dos metas en total.", "mide": "metas", "n": 2}], "dilemas": [{"paso": 2, "pregunta": "El informe dice que la meta se cumplió. En el granero hay menos de lo que dice.", "opciones": [{"texto": "Publicar el informe igual", "efecto": {"res": {"metal": 150}, "animo": [-0.08, 120]}, "dice": "Llegó el premio. Y el próximo plan se va a armar con números falsos: en la Unión Soviética pasó seguido."}, {"texto": "Corregirlo y decir la verdad", "efecto": {"res": {"comida": -80}, "animo": [0.08, 120]}, "dice": "Hoy perdés el premio. Mañana podés planear con lo que hay de verdad en el granero."}]}, {"paso": 3, "pregunta": "Para crecer más rápido hay que sacarle más al campo.", "opciones": [{"texto": "Sacarle más al campo", "efecto": {"res": {"materiales": 260}, "animo": [-0.1, 90]}, "dice": "La industria creció. Es lo que proponía Preobrazhenski: el campo financia a la fábrica. Alguien come menos."}, {"texto": "Crecer más despacio", "efecto": {"res": {"materiales": -60}, "animo": [0.08, 150]}, "dice": "Las obras van a tardar más. Bujarin, su gran rival en ese debate, defendía justamente este camino."}]}], "cierre": "Cumpliste lo que escribiste. Ahora pensá en todo lo que pasó en el Valle y nadie había anotado en el pizarrón."},
-  {"civ": "propiedad", "rival": "hegemonia", "titulo": "La cerca", "seed": 31, "mapa": "quintas", "intro": "Cuando murió el rey, cada familia clavó sus estacas. Lo que trabajaste es tuyo. Marcalo antes de que lo marque otro.", "mision": [{"texto": "Cada quinta tiene lo bueno al medio: levantá dos Depósitos para que quede en tu terreno.", "mide": "edificio", "n": 2, "que": "deposito"}, {"texto": "Construí un Registro.", "mide": "edificio", "n": 1, "que": "registro"}, {"texto": "Que tu terreno cubra 14% del Valle.", "mide": "terreno", "n": 14}, {"texto": "Llegá a cubrir 22% del Valle.", "mide": "terreno", "n": 22}], "dilemas": [{"paso": 1, "pregunta": "Unos pastores usaban este campo mucho antes de que lo cercaras.", "opciones": [{"texto": "Cercarlo igual", "efecto": {"res": {"comida": 180}, "asalto": ["milicia", 3]}, "dice": "El campo ahora rinde y es tuyo en los papeles. Los pastores no firmaron nada, y volvieron enojados."}, {"texto": "Dejarles un paso", "efecto": {"res": {"materiales": -90}, "animo": [0.07, 120]}, "dice": "Cercás menos y perdés algo de pasto. Locke pedía eso: dejar tanto y tan bueno para los demás."}]}, {"paso": 3, "pregunta": "Un peón cosechó en tu campo. ¿De quién es lo que juntó?", "opciones": [{"texto": "Mío: le pago un salario", "efecto": {"res": {"comida": 200}, "animo": [-0.05, 120]}, "dice": "Para Locke es así: el trabajo que contratás cuenta como tuyo. El peón cobra y se va con las manos vacías."}, {"texto": "A medias con él", "efecto": {"res": {"comida": -60}, "animo": [0.09, 120]}, "dice": "Te queda menos de cada cosecha, y él vuelve mañana con más ganas. Ahora también cuida la cerca."}]}], "cierre": "Medio Valle tiene tu nombre. Lo que plantaste está a salvo. Fijate quién quedó del otro lado de la cerca."},
-  {"civ": "vanguardia", "rival": "liga", "titulo": "El pueblo siguiente", "seed": 37, "mapa": "pasos", "intro": "Una revolución encerrada en un solo pueblo se apaga. Hay que cruzar la montaña antes de que la crucen ellos.", "mision": [{"texto": "Prepará 6 tropas para viajar.", "mide": "tropas", "n": 6}, {"texto": "Cruzá uno de los tres pasos y plantá un puesto cerca de un edificio rival.", "mide": "puestos", "n": 1}, {"texto": "Sostenelo un minuto y medio.", "mide": "frente", "n": 90}, {"texto": "Sumá cinco minutos entre todos tus puestos.", "mide": "frente", "n": 300}], "dilemas": [{"paso": 1, "pregunta": "El pueblo de al lado manda a decir que no necesita ayuda.", "opciones": [{"texto": "Ir igual", "efecto": {"llega": ["milicia", 3], "animo": [-0.06, 90]}, "dice": "Salieron cantando. En el otro pueblo cerraron las ventanas: nadie les había preguntado nada."}, {"texto": "Esperar a que nos llamen", "efecto": {"res": {"comida": -60}, "animo": [0.07, 120]}, "dice": "Se pierde tiempo, y quizás la oportunidad. Pero cuando llamen, vas a llegar como invitado."}]}, {"paso": 3, "pregunta": "En tu propio pueblo hay protesta: piden votar a sus delegados.", "opciones": [{"texto": "Ahora no: hay que resistir unidos", "efecto": {"res": {"metal": 160}, "animo": [-0.09, 120]}, "dice": "Se terminó la protesta. Con ese mismo argumento se aplastó a los marineros de Kronstadt en 1921."}, {"texto": "Que voten", "efecto": {"res": {"materiales": -100}, "animo": [0.08, 120]}, "dice": "Perdiste a dos delegados tuyos en la votación. Los que quedaron ya no obedecen: acompañan."}]}], "cierre": "La llama cruzó la montaña. Ahora escuchá qué dicen del otro lado, que para eso fuiste."},
-  {"civ": "destruccion", "rival": "planificacion", "titulo": "El vendaval", "seed": 41, "mapa": "veta", "intro": "Inventaron un arado y tiraron el viejo al río. A la semana inventaron otro. Acá lo único fijo es que nada queda quieto.", "mision": [{"texto": "Levantá el Laboratorio.", "mide": "edificio", "n": 1, "que": "laboratorio"}, {"texto": "En el cerro del medio está el metal que hace falta: investigá dos mejoras.", "mide": "mejoras", "n": 2}, {"texto": "Llegá a la era de los Gremios.", "mide": "era", "n": 2}, {"texto": "Investigá cuatro mejoras en total.", "mide": "mejoras", "n": 4}], "dilemas": [{"paso": 1, "pregunta": "El telar nuevo hace el trabajo de seis tejedoras.", "opciones": [{"texto": "Instalarlo ya", "efecto": {"res": {"materiales": 170}, "animo": [-0.06, 90]}, "dice": "La tela sale a mitad de precio y la compran todos. Las seis tejedoras miran el telar desde la puerta."}, {"texto": "Primero enseñarles otro oficio", "efecto": {"res": {"materiales": -100}, "animo": [0.08, 120]}, "dice": "El telar arranca un mes más tarde y ellas lo manejan. Mientras tanto, la competencia ya vendió."}]}, {"paso": 3, "pregunta": "Una chica del pueblo inventó algo mejor que lo tuyo.", "opciones": [{"texto": "Comprárselo y guardarlo", "efecto": {"res": {"metal": -80, "comida": 220}, "animo": [-0.05, 120]}, "dice": "Ella cobró bien y vos seguís vendiendo lo de siempre. El invento junta polvo en un cajón."}, {"texto": "Competir con ella", "efecto": {"res": {"metal": -60}, "impulso": 60, "animo": [0.05, 120]}, "dice": "Trabajaste el doble para alcanzarla. Los dos inventos son mejores ahora, y uno de los dos va a cerrar."}]}], "cierre": "Todo funciona mejor que ayer, y ya hay algo mejor en camino. Falta decidir qué hacemos con los que quedaron atrás.", "da": {"llega": ["milicia", 3]}},
-  {"civ": "hegemonia", "rival": "destruccion", "titulo": "La biblioteca", "seed": 43, "mapa": "plaza", "intro": "No tenían lanzas, tenían una biblioteca. Si la gente piensa distinto, el Valle cambia sin que nadie tire una piedra.", "mision": [{"texto": "Levantá el Ateneo.", "mide": "edificio", "n": 1, "que": "ateneo"}, {"texto": "Formá dos Maestros.", "mide": "unidad", "n": 2, "que": "maestro"}, {"texto": "Los caminos se cruzan en la plaza: convencé a una unidad rival.", "mide": "sumadas", "n": 1}, {"texto": "Convencé a cuatro en total.", "mide": "sumadas", "n": 4}], "dilemas": [{"paso": 1, "pregunta": "El diario del Valle publicó una nota contra tu Ateneo.", "opciones": [{"texto": "Cerrar el diario", "efecto": {"res": {"metal": 140}, "animo": [-0.08, 120]}, "dice": "Ya nadie te critica en voz alta. Tampoco sabés más lo que piensan: eso es fuerza, no acuerdo."}, {"texto": "Contestar con otra nota", "efecto": {"res": {"materiales": -80}, "animo": [0.07, 120]}, "dice": "Medio pueblo leyó las dos notas y discute en la plaza. Algunos te dan la razón y otros no."}]}, {"paso": 3, "pregunta": "Tus Maestros preguntan qué tienen que enseñar.", "opciones": [{"texto": "Las respuestas correctas", "efecto": {"llega": ["maestro", 1], "animo": [-0.06, 120]}, "dice": "Aprenden rápido y repiten bien. El día que alguien les cambie la respuesta, también la van a repetir."}, {"texto": "A hacer preguntas", "efecto": {"res": {"comida": -80}, "animo": [0.09, 120]}, "dice": "Tardan mucho más, y a veces te preguntan a vos. Lo que entienden así no se los saca nadie."}]}], "cierre": "Ganaste sin que se notara. Preguntate cuáles de tus ideas elegiste vos y cuáles ya estaban ahí cuando llegaste."}
- ]
+ }
 }

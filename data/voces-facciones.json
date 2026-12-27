@@ -2,140 +2,54 @@
  "nota": "«rival»: lo que comenta la facción cuando juega en contra, con la voz de su tropa. Frases propias de cada facción. «coro»: la dicen varias voces a la vez. Las de «tambien» están en voces.json y se graban con la voz de cada facción.",
  "hablantes": {
   "talleres": {
-   "trabajador": {
-    "mezcla": {"em_alex": 0.75, "if_sara": 0.25},
-    "ritmo": 1.14,
-    "tono": 1.05
-   },
-   "trabajadora": {
-    "mezcla": {"ef_dora": 0.8, "bf_emma": 0.2},
-    "ritmo": 1.14,
-    "tono": 1.05
-   },
-   "tropa": {
-    "mezcla": {"em_alex": 0.55, "am_michael": 0.45},
-    "ritmo": 1.12,
-    "tono": 1.0
-   }
+   "trabajador": {"mezcla": {"em_alex": 0.75, "if_sara": 0.25}, "ritmo": 1.14, "tono": 1.05},
+   "trabajadora": {"mezcla": {"ef_dora": 0.8, "bf_emma": 0.2}, "ritmo": 1.14, "tono": 1.05},
+   "tropa": {"mezcla": {"em_alex": 0.55, "am_michael": 0.45}, "ritmo": 1.12, "tono": 1.0}
   },
   "liga": {
-   "trabajador": {
-    "mezcla": {"em_alex": 0.65, "im_nicola": 0.35},
-    "ritmo": 1.1,
-    "tono": 1.0
-   },
-   "trabajadora": {
-    "mezcla": {"ef_dora": 0.65, "bf_emma": 0.35},
-    "ritmo": 1.1,
-    "tono": 1.0
-   },
-   "tropa": {
-    "mezcla": {"ef_dora": 0.6, "bf_emma": 0.4},
-    "ritmo": 1.08,
-    "tono": 0.97
-   }
+   "trabajador": {"mezcla": {"em_alex": 0.65, "im_nicola": 0.35}, "ritmo": 1.1, "tono": 1.0},
+   "trabajadora": {"mezcla": {"ef_dora": 0.65, "bf_emma": 0.35}, "ritmo": 1.1, "tono": 1.0},
+   "tropa": {"mezcla": {"ef_dora": 0.6, "bf_emma": 0.4}, "ritmo": 1.08, "tono": 0.97}
   },
   "propiedad": {
-   "trabajador": {
-    "mezcla": {"em_santa": 0.65, "am_onyx": 0.35},
-    "ritmo": 1.06,
-    "tono": 0.93
-   },
-   "trabajadora": {
-    "mezcla": {"ef_dora": 0.75, "bf_emma": 0.25},
-    "ritmo": 1.06,
-    "tono": 0.95
-   },
-   "tropa": {
-    "mezcla": {"em_santa": 0.6, "am_onyx": 0.4},
-    "ritmo": 1.04,
-    "tono": 0.88
-   }
+   "trabajador": {"mezcla": {"em_santa": 0.65, "am_onyx": 0.35}, "ritmo": 1.06, "tono": 0.93},
+   "trabajadora": {"mezcla": {"ef_dora": 0.75, "bf_emma": 0.25}, "ritmo": 1.06, "tono": 0.95},
+   "tropa": {"mezcla": {"em_santa": 0.6, "am_onyx": 0.4}, "ritmo": 1.04, "tono": 0.88}
   },
   "destruccion": {
-   "trabajador": {
-    "mezcla": {"em_alex": 0.65, "am_puck": 0.35},
-    "ritmo": 1.2,
-    "tono": 1.08
-   },
-   "trabajadora": {
-    "mezcla": {"ef_dora": 0.7, "af_bella": 0.3},
-    "ritmo": 1.2,
-    "tono": 1.08
-   },
-   "tropa": {
-    "mezcla": {"em_alex": 0.6, "am_puck": 0.4},
-    "ritmo": 1.18,
-    "tono": 1.05
-   }
+   "trabajador": {"mezcla": {"em_alex": 0.65, "am_puck": 0.35}, "ritmo": 1.2, "tono": 1.08},
+   "trabajadora": {"mezcla": {"ef_dora": 0.7, "af_bella": 0.3}, "ritmo": 1.2, "tono": 1.08},
+   "tropa": {"mezcla": {"em_alex": 0.6, "am_puck": 0.4}, "ritmo": 1.18, "tono": 1.05}
+  },
+  "demanda": {
+   "trabajador": {"mezcla": {"em_santa": 0.5, "im_nicola": 0.5}, "ritmo": 1.08, "tono": 1.02},
+   "trabajadora": {"mezcla": {"ef_dora": 0.7, "pf_dora": 0.3}, "ritmo": 1.08, "tono": 1.02},
+   "tropa": {"mezcla": {"em_santa": 0.6, "im_nicola": 0.4}, "ritmo": 1.06, "tono": 0.97}
   },
   "comuna": {
-   "trabajador": {
-    "mezcla": {"em_santa": 0.75, "pm_alex": 0.25},
-    "ritmo": 1.0,
-    "tono": 0.94
-   },
-   "trabajadora": {
-    "mezcla": {"ef_dora": 0.7, "if_sara": 0.3},
-    "ritmo": 1.0,
-    "tono": 0.93
-   },
-   "tropa": {
-    "mezcla": {"em_santa": 0.7, "am_fenrir": 0.3},
-    "ritmo": 1.0,
-    "tono": 0.92
-   }
+   "trabajador": {"mezcla": {"em_santa": 0.75, "pm_alex": 0.25}, "ritmo": 1.0, "tono": 0.94},
+   "trabajadora": {"mezcla": {"ef_dora": 0.7, "if_sara": 0.3}, "ritmo": 1.0, "tono": 0.93},
+   "tropa": {"mezcla": {"em_santa": 0.7, "am_fenrir": 0.3}, "ritmo": 1.0, "tono": 0.92}
   },
   "vanguardia": {
-   "trabajador": {
-    "mezcla": {"em_alex": 0.65, "pm_alex": 0.35},
-    "ritmo": 1.1,
-    "tono": 0.97
-   },
-   "trabajadora": {
-    "mezcla": {"ef_dora": 0.65, "af_bella": 0.35},
-    "ritmo": 1.1,
-    "tono": 0.98
-   },
-   "tropa": {
-    "mezcla": {"em_alex": 0.6, "pm_alex": 0.4},
-    "ritmo": 1.1,
-    "tono": 0.95
-   }
+   "trabajador": {"mezcla": {"em_alex": 0.65, "pm_alex": 0.35}, "ritmo": 1.1, "tono": 0.97},
+   "trabajadora": {"mezcla": {"ef_dora": 0.65, "af_bella": 0.35}, "ritmo": 1.1, "tono": 0.98},
+   "tropa": {"mezcla": {"em_alex": 0.6, "pm_alex": 0.4}, "ritmo": 1.1, "tono": 0.95}
   },
   "planificacion": {
-   "trabajador": {
-    "mezcla": {"em_santa": 0.65, "am_eric": 0.35},
-    "ritmo": 0.98,
-    "tono": 0.98
-   },
-   "trabajadora": {
-    "mezcla": {"ef_dora": 0.75, "af_heart": 0.25},
-    "ritmo": 0.98,
-    "tono": 0.97
-   },
-   "tropa": {
-    "mezcla": {"em_santa": 0.6, "am_eric": 0.4},
-    "ritmo": 0.98,
-    "tono": 0.95
-   }
+   "trabajador": {"mezcla": {"em_santa": 0.65, "am_eric": 0.35}, "ritmo": 0.98, "tono": 0.98},
+   "trabajadora": {"mezcla": {"ef_dora": 0.75, "af_heart": 0.25}, "ritmo": 0.98, "tono": 0.97},
+   "tropa": {"mezcla": {"em_santa": 0.6, "am_eric": 0.4}, "ritmo": 0.98, "tono": 0.95}
   },
   "hegemonia": {
-   "trabajador": {
-    "mezcla": {"em_santa": 0.6, "em_alex": 0.4},
-    "ritmo": 0.97,
-    "tono": 1.0
-   },
-   "trabajadora": {
-    "mezcla": {"ef_dora": 0.6, "if_sara": 0.4},
-    "ritmo": 0.97,
-    "tono": 0.97
-   },
-   "tropa": {
-    "mezcla": {"ef_dora": 0.65, "if_sara": 0.35},
-    "ritmo": 0.97,
-    "tono": 0.94
-   }
+   "trabajador": {"mezcla": {"em_santa": 0.6, "em_alex": 0.4}, "ritmo": 0.97, "tono": 1.0},
+   "trabajadora": {"mezcla": {"ef_dora": 0.6, "if_sara": 0.4}, "ritmo": 0.97, "tono": 0.97},
+   "tropa": {"mezcla": {"ef_dora": 0.65, "if_sara": 0.35}, "ritmo": 0.97, "tono": 0.94}
+  },
+  "huelga": {
+   "trabajador": {"mezcla": {"em_alex": 0.55, "am_michael": 0.45}, "ritmo": 1.06, "tono": 0.96},
+   "trabajadora": {"mezcla": {"ef_dora": 0.55, "af_bella": 0.45}, "ritmo": 1.06, "tono": 1.0},
+   "tropa": {"mezcla": {"ef_dora": 0.6, "pf_dora": 0.4}, "ritmo": 1.06, "tono": 0.96}
   }
  },
  "frases": {
@@ -243,6 +157,32 @@
    "tropa-nace-1": ["tropa", "Recién inventado."],
    "tropa-nace-2": ["tropa", "Vengo a cambiar las cosas."]
   },
+  "demanda": {
+   "trabajador-elige-1": ["trabajador", "¿Hay trabajo hoy?"],
+   "trabajador-elige-2": ["trabajadora", "Quieta no sirvo a nadie."],
+   "trabajador-elige-3": ["trabajador", "Contratado y contento."],
+   "trabajador-elige-4": ["trabajadora", "¿En qué gastamos ahora?"],
+   "trabajador-va-1": ["trabajador", "Allá me necesitan."],
+   "trabajador-va-2": ["trabajadora", "Salgo, y cobro el viernes."],
+   "trabajador-junta-1": ["trabajador", "Esto mañana es pan."],
+   "trabajador-junta-2": ["trabajadora", "Que circule, que circule."],
+   "trabajador-junta-3": ["trabajador", "Para pagar lo que debemos."],
+   "trabajador-obra-1": ["trabajadora", "Una obra, veinte sueldos."],
+   "trabajador-obra-2": ["trabajador", "Primero el pozo, después vemos."],
+   "trabajador-ataca-1": ["trabajadora", "¡Me dejaste sin trabajo!"],
+   "tropa-elige-1": ["tropa", "Sueldo al día, señor."],
+   "tropa-elige-2": ["tropa", "Acá hay empleo para todos."],
+   "tropa-elige-3": ["tropa", "¿Quién paga esta campaña?"],
+   "tropa-elige-4": ["tropa", "Peor es quedarse parado."],
+   "tropa-va-1": ["tropa", "Movemos la rueda."],
+   "tropa-va-2": ["tropa", "Paso firme y sin apuro."],
+   "tropa-va-3": ["tropa", "Lo anoto en la cuenta."],
+   "tropa-ataca-1": ["tropa", "¡Esta la pagás vos!"],
+   "tropa-ataca-2": ["tropa", "¡Que no se frene nada!"],
+   "tropa-ataca-3": ["tropa", "¡Vinimos a cobrar!"],
+   "tropa-nace-1": ["tropa", "Ayer no tenía trabajo."],
+   "tropa-nace-2": ["tropa", "Me tomaron esta mañana."]
+  },
   "comuna": {
    "trabajador-elige-1": ["trabajador", "¿Qué hace falta entre todos?"],
    "trabajador-elige-2": ["trabajadora", "Acá nadie sobra."],
@@ -346,17 +286,35 @@
    "tropa-ataca-3": ["coro", "¡Esta plaza es nuestra!"],
    "tropa-nace-1": ["tropa", "Me convencieron."],
    "tropa-nace-2": ["tropa", "Leí, y me sumé."]
+  },
+  "huelga": {
+   "trabajador-elige-1": ["trabajador", "¿Paramos o seguimos?"],
+   "trabajador-elige-2": ["trabajadora", "Sin nosotras no anda nada."],
+   "trabajador-elige-3": ["trabajador", "Mirá cuántos somos."],
+   "trabajador-elige-4": ["trabajadora", "Hablá, que escucho."],
+   "trabajador-va-1": ["coro", "¡Vamos todos!"],
+   "trabajador-va-2": ["trabajadora", "Camino y aviso a las otras."],
+   "trabajador-junta-1": ["trabajador", "Trabajo, pero cuento las horas."],
+   "trabajador-junta-2": ["trabajadora", "Esto lo hicieron estas manos."],
+   "trabajador-junta-3": ["trabajador", "Una parte va al fondo de huelga."],
+   "trabajador-obra-1": ["trabajadora", "Que tenga ventanas, y que abran."],
+   "trabajador-obra-2": ["trabajador", "Lo levantamos a pulso."],
+   "trabajador-ataca-1": ["coro", "¡De acá no nos movemos!"],
+   "tropa-elige-1": ["tropa", "La fábrica está con nosotros."],
+   "tropa-elige-2": ["tropa", "Aprendimos en la calle."],
+   "tropa-elige-3": ["coro", "¡Acá estamos!"],
+   "tropa-elige-4": ["tropa", "Nadie nos mandó, vinimos solas."],
+   "tropa-va-1": ["tropa", "Marchamos por el medio."],
+   "tropa-va-2": ["tropa", "Sin correr, y sin parar."],
+   "tropa-va-3": ["coro", "¡Paso, que somos muchos!"],
+   "tropa-ataca-1": ["coro", "¡Basta de aguantar!"],
+   "tropa-ataca-2": ["coro", "¡Todo el Valle para!"],
+   "tropa-ataca-3": ["coro", "¡Salimos a la calle!"],
+   "tropa-nace-1": ["tropa", "Salí del turno y vine."],
+   "tropa-nace-2": ["tropa", "Me trajo mi hermana."]
   }
  },
- "tambien": [
-  "comida",
-  "madera",
-  "metal",
-  "piedra",
-  "granja",
-  "repara",
-  "nace"
- ],
+ "tambien": ["comida", "madera", "metal", "piedra", "granja", "repara", "nace"],
  "rival": {
   "talleres": {
    "saluda-1": "Acá hay lugar para uno solo.",
@@ -406,6 +364,18 @@
    "pierde-1": "Fallar también es aprender.",
    "pierde-2": "Bueno, ese modelo no sirvió."
   },
+  "demanda": {
+   "saluda-1": "Buen día. ¿Le presto algo?",
+   "saluda-2": "Acá no guardamos, gastamos.",
+   "ataca-1": "Vengo a mover tu economía.",
+   "ataca-2": "Esto también da empleo.",
+   "era-1": "Lo pagamos en cuotas.",
+   "era-2": "Gastar a tiempo rinde.",
+   "gana-1": "Tu pueblo ahorró demasiado.",
+   "gana-2": "La rueda gira para este lado.",
+   "pierde-1": "Bueno, reconstruir da trabajo.",
+   "pierde-2": "A la larga, todo se arregla."
+  },
   "comuna": {
    "saluda-1": "Hola, tu gente nos cae bien.",
    "saluda-2": "Acá nadie tiene patrón.",
@@ -453,6 +423,18 @@
    "gana-2": "Esta charla la ganamos hace rato.",
    "pierde-1": "Se cae una pared, no la idea.",
    "pierde-2": "Buen argumento, seguí."
+  },
+  "huelga": {
+   "saluda-1": "¿Tu gente sabe cuánto vale?",
+   "saluda-2": "Hoy trabajamos. Hoy.",
+   "ataca-1": "Venimos todos juntos.",
+   "ataca-2": "Escuchá las cacerolas.",
+   "era-1": "Aprendimos en el camino.",
+   "era-2": "Cada paro nos enseñó algo.",
+   "gana-1": "Sin nosotros, tu Valle se apaga.",
+   "gana-2": "Medio Valle está parado.",
+   "pierde-1": "Perdimos una, no las ganas.",
+   "pierde-2": "De esta también aprendemos."
   }
  }
 }

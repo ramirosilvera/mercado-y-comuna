@@ -1,4 +1,4 @@
-/** Campaña «¿De quién es el Valle?»: capítulos, objetivos, dilemas y las tarjetas que explican. Solo reglas; la pantalla está en ui/campana.ts. */
+/** Las dos campañas, una por bando: capítulos, objetivos, dilemas, aliados del final y las tarjetas que explican. Solo reglas; la pantalla está en ui/campana.ts. */
 import datos from '../data/campana.json';
 import { taskCounts } from './sim/civ';
 import { command } from './sim/commands';
@@ -13,23 +13,53 @@ export type TarjetaId = 'bono' | 'concepto' | 'precio' | 'critica' | 'idea';
 export interface Efecto { res?: Partial<Record<Res, number>>; animo?: [k: number, segundos: number]; gente?: number; descansa?: boolean; impulso?: number; asalto?: [UnitType, number]; llega?: [UnitType, number] }
 export interface Opcion { texto: string; efecto: Efecto; dice: string }
 export interface Dilema { paso: number; pregunta: string; opciones: Opcion[] }
-export type Medida = 'grupos' | 'edificio' | 'descansados' | 'junta' | 'prioridades' | 'era' | 'gente' | 'enRes' | 'unidad' | 'viajes' | 'eligio' | 'metas' | 'terreno' | 'tropas' | 'puestos' | 'frente' | 'mejoras' | 'sumadas' | 'creditos' | 'saldada' | 'pleno' | 'huelgas' | 'huelguistas';
+export type Medida = 'grupos' | 'edificio' | 'descansados' | 'junta' | 'prioridades' | 'era' | 'gente' | 'enRes' | 'unidad' | 'viajes' | 'eligio' | 'metas' | 'terreno' | 'tropas' | 'puestos' | 'frente' | 'mejoras' | 'sumadas' | 'creditos' | 'saldada' | 'pleno' | 'huelgas' | 'huelguistas' | 'arrasados' | 'gana';
 export interface Mision { texto: string; mide: Medida; n: number; que?: string }
-export interface Capitulo { civ: CivId; rival: CivId; titulo: string; seed: number; intro: string; mision: Mision[]; dilemas: Dilema[]; cierre: string; favorito?: Res; da?: Efecto; /** En qué terreno se juega; sin nada, en la llanura. */ mapa?: MapKind }
+export interface Capitulo { civ: CivId; rival: CivId; titulo: string; /** Cuándo pasa, para seguir el hilo. */ fecha: string; seed: number; /** Qué tan duro juega el rival; sin nada, fácil. */ bot?: State['players'][0]['bot']; intro: string; mision: Mision[]; dilemas: Dilema[]; cierre: string; favorito?: Res; da?: Efecto; /** En qué terreno se juega; sin nada, en la llanura. */ mapa?: MapKind }
 interface Consejero { nombre: string; oficio: string; quien: string }
 
-export const CAMPANA = datos as unknown as { titulo: string; presenta: string; consejeros: Record<BloqueId, Consejero>; epilogo: { titulo: string; texto: string }; fichas: Record<CivId, Ficha>; tarjetas: Record<CivId, Record<TarjetaId, string>>; capitulos: Capitulo[] };
+export interface Campana { titulo: string; corto: string; presenta: string; capitulos: Capitulo[]; /** La batalla que cierra: se elige con qué facción, y su `civ` es solo la sugerida. */ final: Capitulo }
+export const BANDOS: BloqueId[] = ['mercado', 'comuna'];
+interface Datos { consejeros: Record<BloqueId, Consejero>; campanas: Record<BloqueId, Campana>; mesa: { titulo: string; texto: string; dichos: [BloqueId, string][]; pregunta: string }; fichas: Record<CivId, Ficha>; tarjetas: Record<CivId, Record<TarjetaId, string>> }
+const D = datos as unknown as Datos;
+/** `capitulos`: los diez de facción, primero los de una campaña y después los de la otra. */
+export const CAMPANA = { ...D, capitulos: BANDOS.flatMap((b) => D.campanas[b].capitulos) };
 export const TARJETAS: TarjetaId[] = ['bono', 'concepto', 'precio', 'critica', 'idea'];
 export const otroBando = (b: BloqueId): BloqueId => (b === 'mercado' ? 'comuna' : 'mercado');
 /** La fortaleza la cuenta el del propio bando; el precio y la crítica, siempre el del otro. */
 export const quienDice = (c: CivId, t: TarjetaId | 'intro' | 'cierre'): BloqueId => (t === 'precio' || t === 'critica' || t === 'cierre' ? otroBando(bloqueDe(c)) : bloqueDe(c));
 export const capituloDe = (c: CivId) => CAMPANA.capitulos.find((k) => k.civ === c)!;
+export const campanaDe = (c: CivId) => CAMPANA.campanas[bloqueDe(c)];
+/** El capítulo que se está jugando: el de una facción, o el final con la que se eligió. */
+export const capituloDeCampana = (c: NonNullable<State['campana']>): Capitulo => (c.final ? { ...CAMPANA.campanas[c.final].final, civ: c.cap } : capituloDe(c.cap));
 
-export function crearCapitulo(c: CivId): State {
-  const k = capituloDe(c), s = createGame(k.seed, [{ civ: c, bot: null, favorite: k.favorito }, { civ: k.rival, bot: 'facil' }], { kind: k.mapa });
+export function crearCapitulo(c: CivId, facil = false): State {
+  const k = capituloDe(c), s = createGame(k.seed, [{ civ: c, bot: null, favorite: k.favorito }, { civ: k.rival, bot: facil ? 'facil' : k.bot ?? 'facil' }], { kind: k.mapa });
   s.campana = { cap: c, paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
-  aplicar(s, { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 }, ...k.da });
+  aplicar(s, { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 }, ...k.da }); if (facil) aplicar(s, AYUDA);
   return s;
+}
+/** Lo que se suma al elegir «Más fácil» después de perder. */
+const AYUDA: Efecto = { res: { comida: 250, materiales: 250, metal: 150 }, llega: ['lancero', 3] };
+/** Segundos hasta el primer aliado, y entre uno y otro. */
+const ALIADOS = { primero: 150, cada: 100, cuantos: 2 };
+/** El otro bando también juntó a los suyos: arranca con reservas y con guardia. */
+const ENFRENTE = { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 } as Record<Res, number>, guardia: ['lancero', 2] as [UnitType, number] };
+/** La batalla que cierra la campaña: con la facción elegida, y con los pueblos que ya ayudaste en camino. */
+export function crearFinal(b: BloqueId, civ: CivId, hechos: CivId[], facil = false): State {
+  const k = CAMPANA.campanas[b].final, s = createGame(k.seed, [{ civ, bot: null }, { civ: k.rival, bot: facil ? 'facil' : k.bot ?? 'normal' }], { kind: k.mapa });
+  s.campana = { cap: civ, final: b, aliados: CAMPANA.campanas[b].capitulos.map((q) => q.civ).filter((c) => c !== civ && hechos.includes(c)), paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
+  aplicar(s, { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 } }); if (facil) aplicar(s, AYUDA);
+  else { for (const r of RESOURCES) s.players[1].res[r] += ENFRENTE.res[r]; const e = s.starts[1], [t, n] = ENFRENTE.guardia; for (let i = 0; i < n; i++) { const l = lugar(s, e.x + (e.x < SIZE / 2 ? 3 : -3), e.y + i - 1); addUnit(s, 1, t, l.x, l.y); } }
+  return s;
+}
+/** Si a esta altura llega un aliado, lo pone en el mapa y dice cuál. */
+export function llegaAliado(s: State): { civ: CivId; tipo: UnitType; n: number } | null {
+  const c = s.campana; if (!c?.aliados?.length || s.winner !== null) return null;
+  const van = c.llegaron ?? 0; if (s.tick * DT < ALIADOS.primero + van * ALIADOS.cada) return null;
+  const civ = c.aliados.shift()!, tipo = CIVS[civ].tropa as UnitType; c.llegaron = van + 1;
+  aplicar(s, { llega: [tipo, ALIADOS.cuantos] });
+  return { civ, tipo, n: ALIADOS.cuantos };
 }
 /** El mismo Valle desde el otro lado: jugás con quien era tu rival, y la facción del capítulo juega en su terreno. */
 export function crearRevancha(c: CivId): State {
@@ -68,17 +98,19 @@ export function mide(s: State, m: Mision): number {
     case 'pleno': return Math.floor((st.pleno ?? 0) * DT);
     case 'huelgas': return pl.huelga?.n ?? 0;
     case 'huelguistas': return st.huelguistas ?? 0;
+    case 'arrasados': return st.razed;
+    case 'gana': return s.winner === 0 ? 1 : 0;
   }
 }
 export const dilemaDe = (s: State): Dilema | null => {
   const c = s.campana; if (!c) return null;
-  const l = capituloDe(c.cap).dilemas; const d = l[c.eligio.length];
+  const l = capituloDeCampana(c).dilemas; const d = l[c.eligio.length];
   return d && d.paso <= c.paso ? d : null;
 };
 /** Mira si el objetivo de ahora ya está. Se llama desde la pantalla, no desde las reglas. */
 export function pasoCampana(s: State): 'objetivo' | 'fin' | null {
   const c = s.campana; if (!c) return null;
-  const M = capituloDe(c.cap).mision;
+  const M = capituloDeCampana(c).mision;
   if (c.paso >= M.length) return null;
   if (!c.cansados && c.cap === 'talleres' && mias(s).some((u) => isTired(s, u))) c.cansados = true;
   if (mide(s, M[c.paso]) < M[c.paso].n) return null;
@@ -167,10 +199,19 @@ export function queTarjeta(s: State, modo: Explica, dichas: Set<TarjetaId>, desd
 export const DICHOS: Record<string, [BloqueId, string]> = Object.fromEntries(CIV_IDS.flatMap((c) => {
   const k = capituloDe(c);
   return [[`c-${c}-intro`, [quienDice(c, 'intro'), k.intro]], ...TARJETAS.map((t) => [`c-${c}-${t}`, [quienDice(c, t), CAMPANA.tarjetas[c][t]]]), [`c-${c}-cierre`, [quienDice(c, 'cierre'), k.cierre]]] as [string, [BloqueId, string]][];
-}));
+}).concat(BANDOS.flatMap((b) => [[`c-final_${b}-intro`, [b, CAMPANA.campanas[b].final.intro]], [`c-final_${b}-cierre`, [otroBando(b), CAMPANA.campanas[b].final.cierre]]] as [string, [BloqueId, string]][]),
+  CAMPANA.mesa.dichos.map(([b, t], i) => [`c-mesa-${i + 1}`, [b, t]] as [string, [BloqueId, string]])));
+/** La clave de voz del capítulo en curso. */
+export const dichoDe = (c: NonNullable<State['campana']>, que: 'intro' | 'cierre') => `c-${c.final ? `final_${c.final}` : c.cap}-${que}`;
 
 // ---------- progreso guardado en el aparato ----------
-export interface Progreso { hechos: CivId[]; vistas: string[]; epilogo: boolean; revanchas?: CivId[] }
+export interface Progreso { hechos: CivId[]; vistas: string[]; /** Ya se vio la mesa larga. */ epilogo: boolean; revanchas?: CivId[]; finales?: BloqueId[] }
 export const progresoVacio = (): Progreso => ({ hechos: [], vistas: [], epilogo: false });
-/** El capítulo que sigue: el primero sin terminar. Todos están abiertos igual. */
-export const siguiente = (p: Progreso): CivId | null => CAMPANA.capitulos.find((k) => !p.hechos.includes(k.civ))?.civ ?? null;
+/** Un punto del recorrido de una campaña: el capítulo de una facción o la batalla final. */
+export type Parada = CivId | 'final';
+/** El que sigue en esa campaña: el primero sin terminar. Todos están abiertos igual. */
+export const siguiente = (p: Progreso, b: BloqueId): Parada | null => CAMPANA.campanas[b].capitulos.find((k) => !p.hechos.includes(k.civ))?.civ ?? (p.finales?.includes(b) ? null : 'final');
+export const avance = (p: Progreso, b: BloqueId) => CAMPANA.campanas[b].capitulos.filter((k) => p.hechos.includes(k.civ)).length + (p.finales?.includes(b) ? 1 : 0);
+export const PARADAS = CAMPANA.campanas.mercado.capitulos.length + 1;
+/** Con las dos campañas terminadas se abre la última escena. */
+export const hayMesa = (p: Progreso) => BANDOS.every((b) => siguiente(p, b) === null);

@@ -9,7 +9,10 @@ await Promise.all([[852, 393], [667, 375], [1366, 768]].filter(([w]) => !solo ||
   // Nada cortado ni más ancho que la pantalla, y los botones de abajo a la vista.
   const entra = async (t) => dice(await page.evaluate(() => [...document.querySelectorAll('.pantalla .pie button, .opciones-d button, .tarjeta-c button, .mision')].filter((e) => e.offsetParent).every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight; }) && document.documentElement.scrollWidth <= innerWidth), `entra en pantalla: ${t}`);
   try {
-    await boton('Campaña').click(); await espera(500); await foto('1-capitulos'); await entra('capítulos'); dice(await page.locator('.cap').count() === 8, 'ocho capítulos');
+    await boton('Campaña').click(); await espera(500); await foto('1-capitulos'); await entra('capítulos'); dice(await page.locator('.cap').count() === 6, 'cinco capítulos y el final');
+    await page.getByRole('tab', { name: /Comuna/ }).click(); await espera(400); await foto('1b-comuna'); await entra('la otra campaña'); dice(await page.locator('.cap.comuna').count() === 6, 'la campaña de la Comuna');
+    await page.locator('.cap.final').click(); await espera(200); await foto('1c-final'); await boton('Jugar').click(); await espera(500); await foto('1d-elige'); await entra('batalla final'); dice(await page.locator('.elige-c button').count() === 5, 'se elige entre cinco'); await boton('Volver').click(); await espera(300);
+    await page.getByRole('tab', { name: /Mercado/ }).click(); await espera(300);
     await boton('Jugar').click(); await espera(500); await foto('2-intro'); await entra('presentación');
     await boton('Empezar').click(); await cargada(); await hay('.mision', 'se ve la misión');
     // Juega un bot en lugar de la persona, a cámara rápida, para llegar a cada momento.
@@ -30,6 +33,11 @@ await Promise.all([[852, 393], [667, 375], [1366, 768]].filter(([w]) => !solo ||
     // Un capítulo a medias se guarda aparte de la partida libre.
     await page.locator('.cap').nth(1).click(); await boton('Jugar').click(); await boton('Empezar').click(); await cargada(); await page.evaluate(() => window.juegoAtras()); await espera(300); await foto('8-pausa'); await entra('pausa'); await boton('Guardar y salir').click(); await espera(400);
     dice(!(await boton('Continuar partida').count()), 'no pisa la partida libre'); await boton('Campaña').click(); await espera(300); dice(await page.getByRole('button', { name: /^Seguir \(/ }).count() === 1, 'se puede retomar el capítulo');
+    // La batalla final de punta a punta: con los cinco capítulos hechos llegan aliados; al ganar, invita a la otra campaña, y con las dos se abre la mesa.
+    await page.evaluate(() => { const l = ['talleres', 'liga', 'propiedad', 'destruccion', 'demanda', 'comuna', 'vanguardia', 'planificacion', 'hegemonia', 'huelga']; localStorage.setItem('myc.campana', JSON.stringify({ hechos: l, vistas: [], epilogo: false, finales: ['comuna'] })); });
+    await boton('Volver').click(); await espera(200); await boton('Campaña').click(); await espera(300); await page.getByRole('tab', { name: /Mercado/ }).click(); await espera(300); await page.locator('.cap.final').click(); await boton('Jugar').click(); await espera(300); await foto('9-final'); await entra('final con aliados'); await boton('Empezar').click(); await cargada();
+    await avanza(1560); await espera(500); dice((await page.locator('.registro').textContent()).includes('Llegan aliados'), 'llegan aliados'); await foto('9b-aliados');
+    await page.evaluate(() => { const s = window.juego.state; s.campana.eligio = [0, 1]; s.winner = 0; }); await hay('.informe', 'al ganar, el informe final'); await espera(400); await foto('9c-ganaste'); await boton('La mesa larga').click(); await espera(500); await foto('9d-mesa'); await entra('la mesa');
   } catch (e) { dice(false, String(e).split('\n')[0]); await foto('error'); }
   dice(!errores.length, `sin errores de consola ${errores.join(';')}`);
 }));

@@ -1,4 +1,4 @@
-import type { BuildingType, CivId, MapKind, MetaId, Res, UnitType, Upgrade } from './data';
+import type { BloqueId, BuildingType, CivId, MapKind, MetaId, Res, UnitType, Upgrade } from './data';
 
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
@@ -123,7 +123,7 @@ export interface State {
   /** Capítulo en curso: por qué objetivo va y qué eligió en cada dilema. */
   /** Revancha de un capítulo: qué facción jugaba de local. */
   revancha?: CivId;
-  campana?: { cap: CivId; paso: number; eligio: number[]; cansados: boolean; prioridades: string };
+  campana?: { cap: CivId; paso: number; eligio: number[]; cansados: boolean; prioridades: string; /** La batalla que cierra la campaña de ese bando. */ final?: BloqueId; /** Pueblos que todavía están en camino. */ aliados?: CivId[]; llegaron?: number };
   winner: number | null;
   endReason: 'sede' | 'rendicion' | 'tiempo' | 'idea' | null;
   bots: unknown[];
