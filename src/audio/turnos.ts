@@ -1,28 +1,46 @@
 /** Quién habla y cuándo: una voz a la vez, sin repetirse ni cansar. Solo decide; el sonido lo pone audio.ts. */
 import datos from '../../data/voces.json';
+import facciones from '../../data/voces-facciones.json';
 import { DICHOS } from '../campana';
 
 /** `fondo`: solo si nadie está hablando (una unidad nueva que saluda). `consejo`: Elvira o Anselmo; un aviso los corta. */
 export type Nivel = 'aviso' | 'unidad' | 'fondo' | 'consejo';
-/** Los avisos y las unidades salen de voces.json; lo de los consejeros, de campana.json. */
-export const FRASES = { ...datos.frases, ...Object.fromEntries(Object.entries(DICHOS).map(([k, [b, t]]) => [k, [b === 'mercado' ? 'elvira' : 'anselmo', t]])) } as unknown as Record<string, [quien: string, texto: string]>;
+type Frases = Record<string, [quien: string, texto: string]>;
+/** `comuna.tropa-elige-1`: lo que dice cada facción, con su voz. Las del trabajador que no son propias usan el texto común. */
+export const PROPIAS = Object.fromEntries(Object.entries(facciones.frases as unknown as Record<string, Frases>).flatMap(([c, l]) => {
+  const comunes = Object.entries(datos.frases as unknown as Frases).filter(([k]) => k.startsWith('trabajador-') && facciones.tambien.includes(k.split('-')[1]));
+  return [...Object.entries(l), ...comunes].map(([k, [q, t]]) => [`${c}.${k}`, [`${c}.${q}`, t]]);
+})) as unknown as Frases;
+/** Los avisos y las unidades salen de voces.json; lo de cada facción, de voces-facciones.json; lo de los consejeros, de campana.json. */
+export const FRASES = { ...datos.frases, ...PROPIAS, ...Object.fromEntries(Object.entries(DICHOS).map(([k, [b, t]]) => [k, [b === 'mercado' ? 'elvira' : 'anselmo', t]])) } as unknown as Frases;
 /** `trabajador-elige` → trabajador-elige-1, trabajador-elige-2… */
 const variantes = (() => {
   const v = new Map<string, string[]>();
   for (const k of Object.keys(FRASES)) { const g = k.replace(/-\d+$/, ''); v.set(g, [...(v.get(g) ?? []), k]); v.set(k, [k]); }
   return v;
 })();
+/** Tropas que tiene todo el mundo: hablan como su facción. La tropa propia y los oficios raros ya tienen lo suyo. */
+const TROPA = ['milicia', 'lancero', 'tirador', 'jinete'], JUNTAR = ['comida', 'madera', 'metal', 'piedra'];
+/** Entre qué frases se elige. De cada cuatro veces, tres habla la facción y una el oficio (el Jinete sigue siendo Jinete). */
+function deDonde(grupo: string, civ: string | null, azar: () => number) {
+  const comun = variantes.get(grupo), [quien, que] = grupo.split('-'), de = (g: string) => variantes.get(`${civ}.${g}`) ?? [];
+  if (!civ || !comun) return comun;
+  const l = quien === 'trabajador' ? [...de(grupo), ...(JUNTAR.includes(que) ? de('trabajador-junta') : [])] : TROPA.includes(quien) && azar() < 0.75 ? de(`tropa-${que}`) : [];
+  return l.length ? l : comun;
+}
 export const dura = (texto: string) => 0.45 + texto.length * 0.062;
 
 /** El mismo aviso no se repite antes de esto (segundos). */
 export const DESCANSO = 15;
 
 export class Turnos {
+  /** `civ`: la facción de quien juega. */
+  constructor(private civ: string | null = null) {}
   private ultima = new Map<string, string>(); private cuando = new Map<string, number>();
   private hasta = 0; private avisoHasta = 0; private consejoHasta = 0; private seguidas = { de: '', n: 0, t: -99 };
   /** Devuelve qué frase va, o null si conviene callarse. `corta`: hay que cortar lo que se estaba diciendo. */
   pedir(grupo: string, nivel: Nivel, t: number, azar = Math.random): { clave: string; corta: boolean; espera: number } | null {
-    const l = variantes.get(grupo); if (!l) return null;
+    const l = deDonde(grupo, this.civ, azar); if (!l) return null;
     let espera = 0;
     if (nivel === 'aviso') {
       if (t - (this.cuando.get(grupo) ?? -99) < DESCANSO) return null;

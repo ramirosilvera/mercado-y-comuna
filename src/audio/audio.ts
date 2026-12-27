@@ -94,7 +94,7 @@ const aMidi = (f: number) => 69 + 12 * Math.log2(f / 440);
 /** Las de los consejeros van aparte: solo se piden si hablan. */
 const voces_: Record<string, Promise<Record<string, string>> | null> = {}; const dichos = new Map<string, AudioBuffer>(); let libre = 0; const frases: string[] = [];
 /** Las frases grabadas van en su propio archivo, que se pide al primer anuncio. */
-function traerVoces(que: 'voz' | 'voz-campana' = 'voz') {
+function traerVoces(que = 'voz') {
   return (voces_[que] ??= new Promise<Record<string, string>>((bien, mal) => {
     const w = window as unknown as { VOCES?: Record<string, Record<string, string>> }; if (w.VOCES?.[que]) return bien(w.VOCES[que]);
     const e = document.createElement('script'); e.src = `${que}.js`; e.onload = () => (w.VOCES?.[que] ? bien(w.VOCES[que]) : mal(new Error(`${que}.js vacío`))); e.onerror = () => mal(new Error(`Falta ${que}.js`)); document.head.append(e);
@@ -102,8 +102,12 @@ function traerVoces(que: 'voz' | 'voz-campana' = 'voz') {
 }
 let turnos = new Turnos(); let hablando: { s: AudioBufferSourceNode; g: GainNode; nivel: Nivel } | null = null;
 const reloj = () => performance.now() / 1000;
-/** Partida nueva: nadie dijo nada todavía. */
-export const nuevosTurnos = () => { silencio(); turnos = new Turnos(); };
+/** Partida nueva: nadie dijo nada todavía. Trae las voces de tu facción y suelta las de la anterior. */
+export function nuevosTurnos(civ: string | null = null) {
+  silencio(); turnos = new Turnos(civ); const w = window as unknown as { VOCES?: Record<string, unknown> };
+  for (const k of Object.keys(voces_)) if (/^voz-/.test(k) && k !== 'voz-campana' && k !== `voz-${civ}`) { delete voces_[k]; delete w.VOCES?.[k]; }
+  if (civ) traerVoces(`voz-${civ}`).catch(() => { /* sin voz: queda el subtítulo */ });
+}
 /** Hay voz grabada para esto y se va a oír. */
 const seOye = () => !!ctx && !mudo && voces > 0 && (ctx.state === 'running' || performance.now() - gesto < 400);
 function callar() { if (!hablando || !ctx) return; const { s, g } = hablando, t = ctx.currentTime; g.gain.setTargetAtTime(0, t, 0.02); try { s.stop(t + 0.1); } catch { /* ya terminó */ } hablando = null; }
@@ -120,7 +124,7 @@ export async function hablar(clave: string, nivel: Nivel = 'aviso', en = 0) {
   try {
     let a = dichos.get(clave);
     if (!a) {
-      const t = (await traerVoces(clave.startsWith('c-') ? 'voz-campana' : 'voz'))[clave]; if (!t) return;
+      const t = (await traerVoces(clave.startsWith('c-') ? 'voz-campana' : clave.includes('.') ? `voz-${clave.split('.')[0]}` : 'voz'))[clave]; if (!t) return;
       const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
       a = await ctx!.decodeAudioData(u.buffer); dichos.set(clave, a); if (dichos.size > 60) dichos.delete(dichos.keys().next().value!);
       // Mientras se abría llegó otra cosa: una unidad no contesta tarde.

@@ -107,7 +107,7 @@ export class Partida {
     this.visto = { units: new Set(s.ents.map((e) => e.id)), era: s.players[0].era, alertas: {} };
     // Al retomar una partida no se repiten los avisos ya pasados.
     this.avisado = { ...this.sinAvisar(), visto: s.tick > 20, eraRival: s.players[1].era, tiempo: s.tick >= 35 * 60 / DT };
-    this.mensajes = []; nuevosTurnos();
+    this.mensajes = []; nuevosTurnos(papel === 'demo' || this.mirando ? null : s.players[0].civ);
     this.toastBox.classList.add('oculto'); this.tutBox.classList.add('oculto');
     if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.hud.pila.append(this.barraEra); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;

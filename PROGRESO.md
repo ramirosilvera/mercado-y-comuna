@@ -102,3 +102,6 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Paso del Jinete: la tropa espera quieta hasta la primera orden, y desde ahí pelea sola. Antes, tocar al costado del Jinete la dejaba mirándolo. Lo mostró el recorrido de iPhone de la 2.0.26.
 - La «ll» de las voces ahora suena rioplatense: se rehicieron las frases que la tienen.
 - `python tools/voces.py <kokoro> facciones <salida>` genera las frases propias de cada facción, incluidas las que van a coro.
+- Las ocho facciones hablan con su voz: el trabajador siempre; Milicia, Lancero, Tirador y Jinete tres de cada cuatro veces (la otra conserva su oficio). La tropa propia, las máquinas, el Explorador, el Sanitario, el Maestro y la Caravana siguen como estaban. Mirando a los bots no habla ninguna facción.
+- `npm run build` arma un `voz-<facción>.js` por facción, que se pide al empezar la partida.
+- Un reconocedor de voz entendió casi todas las frases y se reescribieron las que no. Falta que las escuche una persona.

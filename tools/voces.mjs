@@ -10,13 +10,13 @@ await Promise.all([[852, 393], [667, 375]].map(async ([w, h]) => {
   const hasta = async (re, t) => { for (let i = 0; i < 40; i++) { if ((await frases()).some((k) => re.test(k))) return dice(true, t); await espera(200); } dice(false, `${t} (dijo: ${(await frases()).join(' ')})`); };
   // Si justo habla el pregonero, las unidades se callan: se vuelve a tocar, como haría cualquiera.
   let sub = 0;
-  for (let i = 0; i < 12 && !(await frases()).some((k) => /^trabajador-elige/.test(k)); i++) {
+  for (let i = 0; i < 12 && !(await frases()).some((k) => /^comuna\.trabajador-elige/.test(k)); i++) {
     await mirar(() => { const p = window.juego.partida, u = p.state.ents.find((e) => e.owner === 0 && e.type === 'trabajador'); p.elegir([u.id]); p.presentarse(); });
     await espera(500); sub += await page.locator('.dicho:not(.oculto)').count(); await espera(900);
   }
-  await hasta(/^trabajador-elige/, 'el trabajador contesta al elegirlo'); dice(sub > 0, 'con subtítulo'); await espera(1000);
+  await hasta(/^comuna\.trabajador-elige/, 'el trabajador contesta al elegirlo, con la voz de su facción'); dice(sub > 0, 'con subtítulo'); await espera(1000);
   await mirar(() => { const p = window.juego.partida, s = p.state, u = s.ents.find((e) => e.owner === 0 && e.type === 'trabajador'), i = s.tiles.findIndex((t, k) => t === 4 && s.players[0].explored[k]); p.ordenar({ t: 'gather', ids: [u.id], x: i % s.size, y: (i / s.size) | 0 }); });
-  await hasta(/^trabajador-madera/, 'y dice a qué va'); await espera(1500);
+  await hasta(/^comuna\.trabajador-(madera|junta)/, 'y dice a qué va'); await espera(1500);
   await mirar(() => { const p = window.juego.partida, s = p.state; s.players[0].res.metal = 0; s.players[0].res.comida = 900; p.negar('No alcanzan los recursos', { comida: 50, metal: 40 }); });
   await hasta(/^falta-metal/, 'avisa qué recurso falta'); await espera(1500);
   await mirar(() => { const p = window.juego.partida, s = p.state, e = s.ents.find((x) => x.owner === 0 && x.type === 'sede'); s.players[0].alert = { x: e.x + 2, y: e.y + 2, tick: s.tick + 1 }; });

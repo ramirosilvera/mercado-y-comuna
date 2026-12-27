@@ -1,15 +1,141 @@
 {
- "nota": "Frases propias de cada facción (fase 1 de PLAN-DETALLES.md). Hoy hay dos, como muestra; todavía no entran en el juego. «coro»: la dicen varias voces a la vez.",
+ "nota": "Frases propias de cada facción. «coro»: la dicen varias voces a la vez. Las de «tambien» están en voces.json y se graban con la voz de cada facción.",
  "hablantes": {
   "talleres": {
-   "trabajador": {"mezcla": {"em_alex": 0.75, "if_sara": 0.25}, "ritmo": 1.14, "tono": 1.05},
-   "trabajadora": {"mezcla": {"ef_dora": 0.8, "bf_emma": 0.2}, "ritmo": 1.14, "tono": 1.05},
-   "tropa": {"mezcla": {"em_alex": 0.55, "am_michael": 0.45}, "ritmo": 1.12, "tono": 1.0}
+   "trabajador": {
+    "mezcla": {"em_alex": 0.75, "if_sara": 0.25},
+    "ritmo": 1.14,
+    "tono": 1.05
+   },
+   "trabajadora": {
+    "mezcla": {"ef_dora": 0.8, "bf_emma": 0.2},
+    "ritmo": 1.14,
+    "tono": 1.05
+   },
+   "tropa": {
+    "mezcla": {"em_alex": 0.55, "am_michael": 0.45},
+    "ritmo": 1.12,
+    "tono": 1.0
+   }
+  },
+  "liga": {
+   "trabajador": {
+    "mezcla": {"em_alex": 0.65, "im_nicola": 0.35},
+    "ritmo": 1.1,
+    "tono": 1.0
+   },
+   "trabajadora": {
+    "mezcla": {"ef_dora": 0.65, "bf_emma": 0.35},
+    "ritmo": 1.1,
+    "tono": 1.0
+   },
+   "tropa": {
+    "mezcla": {"ef_dora": 0.6, "bf_emma": 0.4},
+    "ritmo": 1.08,
+    "tono": 0.97
+   }
+  },
+  "propiedad": {
+   "trabajador": {
+    "mezcla": {"em_santa": 0.65, "am_onyx": 0.35},
+    "ritmo": 1.06,
+    "tono": 0.93
+   },
+   "trabajadora": {
+    "mezcla": {"ef_dora": 0.75, "bf_emma": 0.25},
+    "ritmo": 1.06,
+    "tono": 0.95
+   },
+   "tropa": {
+    "mezcla": {"em_santa": 0.6, "am_onyx": 0.4},
+    "ritmo": 1.04,
+    "tono": 0.88
+   }
+  },
+  "destruccion": {
+   "trabajador": {
+    "mezcla": {"em_alex": 0.65, "am_puck": 0.35},
+    "ritmo": 1.2,
+    "tono": 1.08
+   },
+   "trabajadora": {
+    "mezcla": {"ef_dora": 0.7, "af_bella": 0.3},
+    "ritmo": 1.2,
+    "tono": 1.08
+   },
+   "tropa": {
+    "mezcla": {"em_alex": 0.6, "am_puck": 0.4},
+    "ritmo": 1.18,
+    "tono": 1.05
+   }
   },
   "comuna": {
-   "trabajador": {"mezcla": {"em_santa": 0.75, "pm_alex": 0.25}, "ritmo": 1.0, "tono": 0.94},
-   "trabajadora": {"mezcla": {"ef_dora": 0.7, "if_sara": 0.3}, "ritmo": 1.0, "tono": 0.93},
-   "tropa": {"mezcla": {"em_santa": 0.7, "am_fenrir": 0.3}, "ritmo": 1.0, "tono": 0.92}
+   "trabajador": {
+    "mezcla": {"em_santa": 0.75, "pm_alex": 0.25},
+    "ritmo": 1.0,
+    "tono": 0.94
+   },
+   "trabajadora": {
+    "mezcla": {"ef_dora": 0.7, "if_sara": 0.3},
+    "ritmo": 1.0,
+    "tono": 0.93
+   },
+   "tropa": {
+    "mezcla": {"em_santa": 0.7, "am_fenrir": 0.3},
+    "ritmo": 1.0,
+    "tono": 0.92
+   }
+  },
+  "vanguardia": {
+   "trabajador": {
+    "mezcla": {"em_alex": 0.65, "pm_alex": 0.35},
+    "ritmo": 1.1,
+    "tono": 0.97
+   },
+   "trabajadora": {
+    "mezcla": {"ef_dora": 0.65, "af_bella": 0.35},
+    "ritmo": 1.1,
+    "tono": 0.98
+   },
+   "tropa": {
+    "mezcla": {"em_alex": 0.6, "pm_alex": 0.4},
+    "ritmo": 1.1,
+    "tono": 0.95
+   }
+  },
+  "planificacion": {
+   "trabajador": {
+    "mezcla": {"em_santa": 0.65, "am_eric": 0.35},
+    "ritmo": 0.98,
+    "tono": 0.98
+   },
+   "trabajadora": {
+    "mezcla": {"ef_dora": 0.75, "af_heart": 0.25},
+    "ritmo": 0.98,
+    "tono": 0.97
+   },
+   "tropa": {
+    "mezcla": {"em_santa": 0.6, "am_eric": 0.4},
+    "ritmo": 0.98,
+    "tono": 0.95
+   }
+  },
+  "hegemonia": {
+   "trabajador": {
+    "mezcla": {"em_santa": 0.6, "em_alex": 0.4},
+    "ritmo": 0.97,
+    "tono": 1.0
+   },
+   "trabajadora": {
+    "mezcla": {"ef_dora": 0.6, "if_sara": 0.4},
+    "ritmo": 0.97,
+    "tono": 0.97
+   },
+   "tropa": {
+    "mezcla": {"ef_dora": 0.65, "if_sara": 0.35},
+    "ritmo": 0.97,
+    "tono": 0.94
+   }
   }
  },
  "frases": {
@@ -39,6 +165,84 @@
    "tropa-nace-1": ["tropa", "Vi una oportunidad."],
    "tropa-nace-2": ["tropa", "Firmé, y acá estoy."]
   },
+  "liga": {
+   "trabajador-elige-1": ["trabajador", "¿Qué nos conviene hacer?"],
+   "trabajador-elige-2": ["trabajadora", "Esto es lo que mejor me sale."],
+   "trabajador-elige-3": ["trabajador", "¿Quién compra esto?"],
+   "trabajador-elige-4": ["trabajadora", "Pesá bien, que se vende."],
+   "trabajador-va-1": ["trabajador", "Salgo para la feria."],
+   "trabajador-va-2": ["trabajadora", "Voy, y vuelvo con algo."],
+   "trabajador-junta-1": ["trabajador", "Lo que sobra se cambia."],
+   "trabajador-junta-2": ["trabajadora", "De esto sabemos más que nadie."],
+   "trabajador-junta-3": ["trabajador", "Una parte para vender."],
+   "trabajador-obra-1": ["trabajadora", "Con buena puerta a la calle."],
+   "trabajador-obra-2": ["trabajador", "Que entre bien la carreta."],
+   "trabajador-ataca-1": ["trabajadora", "¡La mercadería no se toca!"],
+   "tropa-elige-1": ["tropa", "¿A qué puerto vamos?"],
+   "tropa-elige-2": ["tropa", "Cuido el camino."],
+   "tropa-elige-3": ["tropa", "Todo tiene su precio."],
+   "tropa-elige-4": ["tropa", "¿Qué hay para cambiar?"],
+   "tropa-va-1": ["tropa", "Por la ruta más corta."],
+   "tropa-va-2": ["tropa", "Ya salimos de viaje."],
+   "tropa-va-3": ["tropa", "Donde haya mercado, vamos."],
+   "tropa-ataca-1": ["tropa", "¡El camino es libre!"],
+   "tropa-ataca-2": ["tropa", "¡Abran paso a la caravana!"],
+   "tropa-ataca-3": ["tropa", "¡Este trato se rompió!"],
+   "tropa-nace-1": ["tropa", "Vengo de lejos."],
+   "tropa-nace-2": ["tropa", "Cambié el arado por la lanza."]
+  },
+  "propiedad": {
+   "trabajador-elige-1": ["trabajador", "Esto lo trabajé yo."],
+   "trabajador-elige-2": ["trabajadora", "¿Qué hay que cuidar?"],
+   "trabajador-elige-3": ["trabajador", "Mi campo, mis manos."],
+   "trabajador-elige-4": ["trabajadora", "Decime dónde va la cerca."],
+   "trabajador-va-1": ["trabajador", "Voy, pero dejo cerrado."],
+   "trabajador-va-2": ["trabajadora", "No me alejo mucho."],
+   "trabajador-junta-1": ["trabajador", "Lo junto, y es mío."],
+   "trabajador-junta-2": ["trabajadora", "Tierra cuidada, buena cosecha."],
+   "trabajador-junta-3": ["trabajador", "Acá cerca rinde más."],
+   "trabajador-obra-1": ["trabajadora", "Que dure para mis hijos."],
+   "trabajador-obra-2": ["trabajador", "Primero, los cimientos."],
+   "trabajador-ataca-1": ["trabajadora", "¡Esto no es de ustedes!"],
+   "tropa-elige-1": ["tropa", "Nadie cruza sin permiso."],
+   "tropa-elige-2": ["tropa", "Cuido lo nuestro."],
+   "tropa-elige-3": ["tropa", "¿Quién golpea la puerta?"],
+   "tropa-elige-4": ["tropa", "Firme en mi lugar."],
+   "tropa-va-1": ["tropa", "Hasta el último mojón."],
+   "tropa-va-2": ["tropa", "Reviso la cerca."],
+   "tropa-va-3": ["tropa", "Vuelvo antes de la noche."],
+   "tropa-ataca-1": ["tropa", "¡Propiedad privada!"],
+   "tropa-ataca-2": ["tropa", "¡Lo mío se respeta!"],
+   "tropa-ataca-3": ["tropa", "¡Ni un metro más!"],
+   "tropa-nace-1": ["tropa", "Defiendo lo que es mío."],
+   "tropa-nace-2": ["tropa", "Tengo algo que perder."]
+  },
+  "destruccion": {
+   "trabajador-elige-1": ["trabajador", "¿Qué hay para mejorar?"],
+   "trabajador-elige-2": ["trabajadora", "Se me ocurrió algo."],
+   "trabajador-elige-3": ["trabajador", "Eso ya quedó viejo."],
+   "trabajador-elige-4": ["trabajadora", "¿Y si lo hacemos distinto?"],
+   "trabajador-va-1": ["trabajador", "Voy, y pruebo un atajo."],
+   "trabajador-va-2": ["trabajadora", "Rápido, antes que otro."],
+   "trabajador-junta-1": ["trabajador", "Con la herramienta nueva."],
+   "trabajador-junta-2": ["trabajadora", "Así se hacía antes."],
+   "trabajador-junta-3": ["trabajador", "Más, y en menos tiempo."],
+   "trabajador-obra-1": ["trabajadora", "Lo viejo, afuera."],
+   "trabajador-obra-2": ["trabajador", "Este es el modelo nuevo."],
+   "trabajador-ataca-1": ["trabajadora", "¡Probá esto, a ver!"],
+   "tropa-elige-1": ["tropa", "¿Qué estrenamos hoy?"],
+   "tropa-elige-2": ["tropa", "Última versión, a la orden."],
+   "tropa-elige-3": ["tropa", "Lo de ayer no sirve."],
+   "tropa-elige-4": ["tropa", "Tengo un plan mejor."],
+   "tropa-va-1": ["tropa", "Abriendo camino."],
+   "tropa-va-2": ["tropa", "No miro para atrás."],
+   "tropa-va-3": ["tropa", "El primero se queda con todo."],
+   "tropa-ataca-1": ["tropa", "¡A romper todo!"],
+   "tropa-ataca-2": ["tropa", "¡Se terminó su época!"],
+   "tropa-ataca-3": ["tropa", "¡Paso a lo nuevo!"],
+   "tropa-nace-1": ["tropa", "Recién inventado."],
+   "tropa-nace-2": ["tropa", "Vengo a cambiar las cosas."]
+  },
   "comuna": {
    "trabajador-elige-1": ["trabajador", "¿Qué hace falta entre todos?"],
    "trabajador-elige-2": ["trabajadora", "Acá nadie sobra."],
@@ -61,9 +265,96 @@
    "tropa-va-3": ["coro", "¡Juntos, adelante!"],
    "tropa-ataca-1": ["coro", "¡Unidos no nos paran!"],
    "tropa-ataca-2": ["coro", "¡Por los que trabajan!"],
-   "tropa-ataca-3": ["coro", "¡Todos a la vez!"],
+   "tropa-ataca-3": ["coro", "¡Hombro con hombro!"],
    "tropa-nace-1": ["tropa", "Me llamaron los míos."],
    "tropa-nace-2": ["tropa", "Uno más en la fila."]
+  },
+  "vanguardia": {
+   "trabajador-elige-1": ["trabajador", "¿Dónde prendemos la mecha?"],
+   "trabajador-elige-2": ["trabajadora", "No hay tiempo que perder."],
+   "trabajador-elige-3": ["trabajador", "Hoy acá, mañana en otro lado."],
+   "trabajador-elige-4": ["trabajadora", "Dormimos después."],
+   "trabajador-va-1": ["coro", "¡Adelante, siempre!"],
+   "trabajador-va-2": ["trabajadora", "Ya estoy en camino."],
+   "trabajador-junta-1": ["trabajador", "Leña para el fuego."],
+   "trabajador-junta-2": ["trabajadora", "Juntamos y seguimos viaje."],
+   "trabajador-junta-3": ["trabajador", "Lo justo para la marcha."],
+   "trabajador-obra-1": ["trabajadora", "Se levanta en una noche."],
+   "trabajador-obra-2": ["trabajador", "Un puesto más, compañeros."],
+   "trabajador-ataca-1": ["coro", "¡No nos van a apagar!"],
+   "tropa-elige-1": ["tropa", "¿Cuál es el próximo pueblo?"],
+   "tropa-elige-2": ["tropa", "La chispa está prendida."],
+   "tropa-elige-3": ["coro", "¡Siempre listos!"],
+   "tropa-elige-4": ["tropa", "Nadie nos espera, vamos."],
+   "tropa-va-1": ["tropa", "Hasta la otra frontera."],
+   "tropa-va-2": ["tropa", "Sin parar, compañeros."],
+   "tropa-va-3": ["coro", "¡Que no se detenga!"],
+   "tropa-ataca-1": ["coro", "¡Este es el momento!"],
+   "tropa-ataca-2": ["coro", "¡Arriba los de abajo!"],
+   "tropa-ataca-3": ["coro", "¡Ni fronteras ni dueños!"],
+   "tropa-nace-1": ["tropa", "Vengo del otro pueblo."],
+   "tropa-nace-2": ["tropa", "Yo también me levanté."]
+  },
+  "planificacion": {
+   "trabajador-elige-1": ["trabajador", "¿Qué dice la planilla?"],
+   "trabajador-elige-2": ["trabajadora", "Vengo según lo previsto."],
+   "trabajador-elige-3": ["trabajador", "Falta poco para la meta."],
+   "trabajador-elige-4": ["trabajadora", "Asigname una tarea."],
+   "trabajador-va-1": ["coro", "¡Cada uno a su puesto!"],
+   "trabajador-va-2": ["trabajadora", "Salgo en horario."],
+   "trabajador-junta-1": ["trabajador", "Una bolsa más para la meta."],
+   "trabajador-junta-2": ["trabajadora", "Anotá, otra carga."],
+   "trabajador-junta-3": ["trabajador", "Vamos por la cuota."],
+   "trabajador-obra-1": ["trabajadora", "Según los planos."],
+   "trabajador-obra-2": ["trabajador", "Primera etapa, en marcha."],
+   "trabajador-ataca-1": ["coro", "¡Esto no estaba en el plan!"],
+   "tropa-elige-1": ["tropa", "Brigada formada."],
+   "tropa-elige-2": ["tropa", "¿Cuál es el objetivo?"],
+   "tropa-elige-3": ["coro", "¡Cuota cumplida!"],
+   "tropa-elige-4": ["tropa", "Espero instrucciones."],
+   "tropa-va-1": ["tropa", "Por la ruta marcada."],
+   "tropa-va-2": ["tropa", "Primer paso, avanzar."],
+   "tropa-va-3": ["coro", "¡Todos al mismo ritmo!"],
+   "tropa-ataca-1": ["coro", "¡Vamos por el objetivo!"],
+   "tropa-ataca-2": ["coro", "¡Según lo acordado!"],
+   "tropa-ataca-3": ["coro", "¡Por el plan!"],
+   "tropa-nace-1": ["tropa", "Me tocó esta tarea."],
+   "tropa-nace-2": ["tropa", "Figuro en la lista."]
+  },
+  "hegemonia": {
+   "trabajador-elige-1": ["trabajador", "Estaba leyendo, decime."],
+   "trabajador-elige-2": ["trabajadora", "¿Y vos qué pensás?"],
+   "trabajador-elige-3": ["trabajador", "Una idea también construye."],
+   "trabajador-elige-4": ["trabajadora", "Lo charlamos y lo hacemos."],
+   "trabajador-va-1": ["coro", "¡Vamos, que nos esperan!"],
+   "trabajador-va-2": ["trabajadora", "Voy, y lo cuento allá."],
+   "trabajador-junta-1": ["trabajador", "Trabajo y converso."],
+   "trabajador-junta-2": ["trabajadora", "Pan, y también libros."],
+   "trabajador-junta-3": ["trabajador", "Mientras tanto, canto."],
+   "trabajador-obra-1": ["trabajadora", "Acá va la biblioteca."],
+   "trabajador-obra-2": ["trabajador", "Un lugar para encontrarnos."],
+   "trabajador-ataca-1": ["coro", "¡No nos van a callar!"],
+   "tropa-elige-1": ["tropa", "Primero, convencer."],
+   "tropa-elige-2": ["tropa", "¿A quién le hablamos?"],
+   "tropa-elige-3": ["coro", "¡Que hable la plaza!"],
+   "tropa-elige-4": ["tropa", "La palabra también pelea."],
+   "tropa-va-1": ["tropa", "Voy de casa en casa."],
+   "tropa-va-2": ["tropa", "Pregunto, y sigo."],
+   "tropa-va-3": ["coro", "¡Que corra la voz!"],
+   "tropa-ataca-1": ["coro", "¡Nadie les cree más!"],
+   "tropa-ataca-2": ["coro", "¡El pueblo despertó!"],
+   "tropa-ataca-3": ["coro", "¡Esta plaza es nuestra!"],
+   "tropa-nace-1": ["tropa", "Me convencieron."],
+   "tropa-nace-2": ["tropa", "Leí, y me sumé."]
   }
- }
+ },
+ "tambien": [
+  "comida",
+  "madera",
+  "metal",
+  "piedra",
+  "granja",
+  "repara",
+  "nace"
+ ]
 }

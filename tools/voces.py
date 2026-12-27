@@ -17,7 +17,7 @@ for k in C['capitulos']:
     c = k['civ']
     for q, t in {'intro': k['intro'], **C['tarjetas'][c], 'cierre': k['cierre']}.items():
         D['frases'][f'c-{c}-{q}'] = ['anselmo' if (c in COMUNA) != (q in ('precio', 'critica', 'cierre')) else 'elvira', t]
-o = ort.SessionOptions(); o.intra_op_num_threads = 4
+o = ort.SessionOptions(); o.intra_op_num_threads = int(os.environ.get('HILOS', 4))
 S = ort.InferenceSession(f'{K}/model.onnx', o)
 meta = S.get_modelmeta().custom_metadata_map
 ID = {n: int(i) for n, i in (p.split('->') for p in meta['speaker2id'].split(','))}
@@ -59,7 +59,8 @@ if __name__ == '__main__':
         FAC = json.load(open('data/voces-facciones.json', encoding='utf-8'))
         for c, hs in FAC['hablantes'].items():
             D['hablantes'].update({f'{c}.{q}': h for q, h in hs.items()}); D['hablantes'][f'{c}.coro'] = {'tono': 1}
-        todas = {f'{c}.{k}': [f'{c}.{q}', t] for c, fs in FAC['frases'].items() for k, (q, t) in fs.items()}
+        comunes = {k: v for k, v in D['frases'].items() if k.startswith('trabajador-') and k.split('-')[1] in FAC['tambien']}
+        todas = {f'{c}.{k}': [f'{c}.{q}', t] for c, fs in FAC['frases'].items() for k, (q, t) in {**fs, **comunes}.items()}
     os.makedirs(OUT, exist_ok=True); total = 0
     for k, (quien, t) in todas.items():
         if not (k in solo.split(',') if ',' in solo else k.startswith(solo)): continue

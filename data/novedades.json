@@ -1,9 +1,9 @@
 {
- "id": "2026-12-campana",
+ "id": "2026-12-voces",
  "titulo": "Qué hay de nuevo",
  "puntos": [
   ["Campaña", "Ocho capítulos cortos, uno por facción, para entender cada idea jugándola."],
-  ["Voces", "Las unidades contestan y el pregonero avisa. El volumen se cambia en Opciones."],
+  ["Voces propias", "Cada facción habla a su manera: el Mercado de a uno, la Comuna a coro. El volumen se cambia en Opciones."],
   ["Avisos", "Tocá un mensaje y la cámara va al lugar."],
   ["Cuatro eras", "Las tropas y los edificios cambian al avanzar, y cada facción tiene su propia tropa."]
  ]

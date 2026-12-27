@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { DESCANSO, FRASES, Turnos } from '../src/audio/turnos';
-import { CIV_IDS, RULES, UNITS } from '../src/sim/data';
+import { DESCANSO, FRASES, PROPIAS, Turnos } from '../src/audio/turnos';
+import { CIV_IDS, CIVS, RULES, UNITS } from '../src/sim/data';
+
+const F = JSON.parse(readFileSync('data/voces-facciones.json', 'utf8')) as { hablantes: Record<string, Record<string, unknown>>; frases: Record<string, Record<string, [string, string]>> };
 
 const hay = (g: string) => Object.keys(FRASES).filter((k) => k === g || new RegExp(`^${g}-\\d+$`).test(k)).length;
 
@@ -10,7 +12,8 @@ test('cada frase tiene su audio, y no sobra ninguno', () => {
   for (const k of Object.keys(FRASES)) assert.ok(existsSync(`arte/voz/${k}.mp3`), `falta ${k}`);
   for (const f of readdirSync('arte/voz')) assert.ok(f.slice(0, -4) in FRASES, `sobra ${f}`);
   const v = JSON.parse(readFileSync('data/voces.json', 'utf8'));
-  for (const [k, [quien]] of Object.entries(FRASES)) assert.ok(v.hablantes[quien], `${k}: no existe la voz ${quien}`);
+  for (const [k, [quien]] of Object.entries(FRASES)) if (!k.includes('.')) assert.ok(v.hablantes[quien], `${k}: no existe la voz ${quien}`);
+  for (const [k, [quien]] of Object.entries(PROPIAS)) { const [c, q] = quien.split('.'); assert.ok(q === 'coro' || F.hablantes[c][q], `${k}: no existe la voz ${quien}`); }
 });
 
 test('cada unidad contesta al elegirla, al moverse y al pelear, con variantes', () => {
@@ -54,4 +57,27 @@ test('no cansa: el mismo aviso espera, y tocar muchas veces lo mismo se queda si
 test('la unidad nueva saluda solo si nadie habla', () => {
   const T = new Turnos(); T.pedir('milicia-elige', 'unidad', 0);
   assert.equal(T.pedir('lancero-nace', 'fondo', 0.5), null); assert.ok(T.pedir('lancero-nace', 'fondo', 6)); assert.equal(T.pedir('lancero-nace', 'fondo', 12), null);
+});
+
+test('las ocho facciones hablan lo mismo: igual cantidad, largo parecido y ninguna frase repetida', () => {
+  assert.deepEqual(Object.keys(F.frases).sort(), [...CIV_IDS].sort());
+  const claves = Object.keys(F.frases.comuna).sort(), largo = (c: string) => Object.values(F.frases[c]).reduce((a, [, t]) => a + t.length, 0) / claves.length;
+  for (const c of CIV_IDS) { assert.deepEqual(Object.keys(F.frases[c]).sort(), claves, c); assert.ok(Math.abs(largo(c) / largo('comuna') - 1) < 0.2, `${c}: ${largo(c)}`); }
+  const limpio = (t: string) => t.toLowerCase().replace(/[^a-záéíóúñü ]/g, ''), vistas = new Map<string, string>();
+  for (const [k, [, t]] of [...Object.entries(FRASES).filter(([k]) => !k.includes('.')), ...CIV_IDS.flatMap((c) => Object.entries(F.frases[c]).map(([k, v]) => [`${c}.${k}`, v] as const))]) {
+    assert.ok(!vistas.has(limpio(t)) || !k.includes('.'), `${k} repite ${vistas.get(limpio(t))}: ${t}`); vistas.set(limpio(t), k);
+  }
+  // Solo la Comuna habla a coro, y las cuatro lo hacen la misma cantidad de veces.
+  const coros = (c: string) => Object.values(F.frases[c]).filter(([q]) => q === 'coro').length;
+  for (const c of CIV_IDS) assert.equal(coros(c), CIVS[c].bloque === 'comuna' ? coros('comuna') : 0, c);
+});
+
+test('trabajador y tropa hablan como su facción; la tropa conserva algo de su oficio', () => {
+  for (const c of CIV_IDS) {
+    const T = new Turnos(c), oye = (g: string) => Array.from({ length: 200 }, (_, i) => T.pedir(g, 'unidad', i * 10)!.clave);
+    for (const g of ['trabajador-elige', 'trabajador-va', 'trabajador-obra', 'trabajador-ataca', 'trabajador-madera', 'trabajador-repara']) assert.ok(oye(g).every((k) => k.startsWith(`${c}.`)), `${c} ${g}`);
+    const n = oye('jinete-elige').filter((k) => k.startsWith(`${c}.`)).length; assert.ok(n > 110 && n < 185, `${c}: ${n} de 200`);
+    assert.ok(oye(`${CIVS[c].tropa}-elige`).every((k) => k.startsWith(CIVS[c].tropa)));
+  }
+  assert.ok(!new Turnos().pedir('trabajador-elige', 'unidad', 0)!.clave.includes('.'), 'mirando a los bots no habla ninguna facción');
 });
