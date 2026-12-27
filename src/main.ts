@@ -13,7 +13,8 @@ import { h, reloj } from './ui/dom';
 import { grafico } from './ui/grafico';
 import { icono, usarArte } from './ui/iconos';
 import { caminos, tablaPuntos } from './ui/tablero';
-import { button, civsScreen, endScreen, menu, nombres, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
+import NOVEDADES from '../data/novedades.json';
+import { button, civsScreen, endScreen, menu, nombres, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
 declare global {
   interface Window {
@@ -103,6 +104,15 @@ function demo() {
   partida.abrir(partida.state!, 'demo');
 }
 
+declare const __VERSION_JUEGO__: string;
+const VERSION = __VERSION_JUEGO__, NOVEDAD = 'myc.novedades', VISTA_CAMP = 'myc.campana.vista';
+const verNovedades = () => { play('pantalla'); show(novedadesScreen(VERSION, showMenu, showCampana), showMenu); };
+/** Una sola vez por tanda de novedades, y solo a quien ya jugaba: el que recién llega no tiene con qué comparar. */
+function tocaNovedades() {
+  const conocido = [SAVE, PREFS, ARMADO, MARCADOR, CAMP].some((k) => store.get(k) !== null), vista = store.get(NOVEDAD) === NOVEDADES.id;
+  store.set(NOVEDAD, NOVEDADES.id);
+  return conocido && !vista;
+}
 function showMenu() {
   if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
   awake(false);
@@ -110,6 +120,7 @@ function showMenu() {
   // En la web, sin instalar: ofrece la página que instala según el dispositivo.
   const web = location.protocol.startsWith('http') && !!document.querySelector('link[rel=manifest]') && !(navigator as { standalone?: boolean }).standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   show(menu({
+    version: VERSION, hechos: progreso().hechos.length, capitulos: CAMPANA.capitulos.length, nueva: !store.get(VISTA_CAMP) && !progreso().hechos.length, novedades: verNovedades,
     canContinue: !!savedGame(), marcador: marcador(), web, pc: !!window.escritorio,
     play: () => armar(false), observe: () => armar(true),
     resume: () => { const s = savedGame(); if (s) begin(s); else showMenu(); },
@@ -119,6 +130,8 @@ function showMenu() {
     install: () => { location.href = 'instalar.html'; },
     quit: () => window.escritorio!.salir(), sonido: botonSonido(),
   }));
+  // Lo lee la prueba que abre la app recién compilada.
+  console.log(`MENU ${VERSION} ${[...document.querySelectorAll('.portada .columna button')].map((b) => b.getAttribute('aria-label') ?? b.textContent).join('|')}`);
 }
 
 /** Partidas ganadas por cada sistema contra el otro, en este aparato. */
@@ -208,7 +221,7 @@ function capituloGuardado(): State | null { const t = store.get(CAPITULO); if (!
 function anotarVista(c: string, t: string) { const p = progreso(), k = `${c}-${t}`; if (!p.vistas.includes(k)) { p.vistas.push(k); store.set(CAMP, JSON.stringify(p)); } }
 function showCampana() {
   if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
-  play('pantalla'); ambientar({ tema: 'historia', era: 2, momento: 'calma' });
+  play('pantalla'); ambientar({ tema: 'historia', era: 2, momento: 'calma' }); store.set(VISTA_CAMP, 'si');
   const g = capituloGuardado();
   show(campanaScreen(progreso(), g && { cap: g.campana!.cap, tick: g.tick }, {
     seguir: () => { const s = capituloGuardado(); if (s) begin(s); else showCampana(); },
@@ -278,10 +291,13 @@ function actualizaciones() {
   if (!('serviceWorker' in navigator) || !location.protocol.startsWith('http')) return;
   let reloading = false;
   const offer = (w: ServiceWorker) => {
+    if (document.querySelector('.version')) return;
     document.body.append(h('div', { class: 'version' }, 'Hay una versión nueva. ', button('Actualizar', () => { save(); reloading = true; w.postMessage('actualizar'); })));
   };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (reloading) location.reload(); });
   navigator.serviceWorker.register('sw.js').then((reg) => {
+    // Agregada al inicio, la app queda abierta días: también busca al volver.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
     reg.addEventListener('updatefound', () => {
       const w = reg.installing!;
@@ -305,6 +321,7 @@ async function arrancar() {
     return show(screen(h('h2', {}, 'No se pudo abrir el juego'), h('p', {}, (e as Error).message), h('p', { class: 'nota' }, 'El juego necesita aceleración gráfica (WebGL). Probá actualizar el sistema o el navegador.'), button('Reintentar', () => location.reload(), 'principal')));
   }
   if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }]), 'mira');
-  demo(); showMenu();
+  const hayNovedades = tocaNovedades();
+  demo(); showMenu(); if (hayNovedades) show(novedadesScreen(VERSION, showMenu, showCampana), showMenu);
 }
 void arrancar();

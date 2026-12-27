@@ -8,6 +8,8 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+env:
+  VERSION_JUEGO: 2.0.${{ github.run_number }}
 jobs:
   pruebas:
     runs-on: ubuntu-latest

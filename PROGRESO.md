@@ -91,3 +91,9 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - La fortaleza la cuenta el consejero propio y la crítica el del otro bando; las pruebas controlan que los textos de los dos bandos midan parecido.
 - Pruebas: `node tools/voces.mjs`, `node tools/campana.mjs [ancho]`, un bot termina los ocho capítulos con cada opción de los dilemas.
 - Sin comprobar: cómo suenan al oído, un teléfono real y si de verdad se aprende (hace falta gente jugando).
+
+## Menú: versión, campaña destacada y novedades (27/12/2026)
+- El menú y la página de descarga muestran la versión publicada (`VERSION_JUEGO`, que pone `ci.yml`; compilado a mano dice «de prueba»).
+- *Campaña* lleva el avance y la marca «Nuevo» hasta entrar. `data/novedades.json` se muestra una vez después de actualizar: para una tanda nueva, cambiar `id`.
+- La versión web también busca actualizaciones al volver a la app.
+- La prueba que abre el APK comprueba que el menú tenga la campaña y diga la misma versión que el paquete.

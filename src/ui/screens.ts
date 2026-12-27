@@ -9,6 +9,7 @@ import { h, reloj } from './dom';
 import { grafico } from './grafico';
 import { caminos, tablaPuntos } from './tablero';
 import { costo } from './hud';
+import NOVEDADES from '../../data/novedades.json';
 import { emblema, icono, retrato, type Icono } from './iconos';
 
 import type { Calidad } from '../iso/gl';
@@ -50,7 +51,7 @@ export function presentacion(s: State, mirando: boolean) {
   return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
 }
 
-export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
+export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     h('h1', {}, 'Lucha de clases'),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
@@ -59,14 +60,22 @@ export function menu(o: { canContinue: boolean; marcador?: { mercado: number; co
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
       button('Jugar', o.play, o.canContinue ? '' : 'principal'),
-      button('Campaña', o.campana),
+      h('button', { class: 'con-avance', onclick: o.campana, 'aria-label': 'Campaña' }, h('span', {}, 'Campaña'), h('small', {}, o.nueva && h('b', {}, 'Nuevo'), `${o.hechos} de ${o.capitulos} capítulos`)),
       button('Observar', o.observe),
       button('Tutorial', o.tutorial),
       button('Historia y facciones', o.civs),
       button('Opciones', o.options),
       o.web && button('Instalar en este dispositivo', o.install),
       o.sonido,
-      o.pc && button('Salir', o.quit))));
+      o.pc && button('Salir', o.quit))),
+    h('button', { class: 'edicion', onclick: o.novedades, 'aria-label': `Versión ${o.version}. Ver novedades` }, `Versión ${o.version} · Novedades`));
+}
+
+/** Lo que cambió: se muestra sola una vez después de actualizar, y siempre desde el menú. */
+export function novedadesScreen(version: string, volver: () => void, campana: () => void) {
+  return screen(h('h2', {}, NOVEDADES.titulo), h('p', { class: 'nota' }, `Versión ${version}`),
+    h('div', { class: 'novedades' }, ...NOVEDADES.puntos.map(([t, d]) => h('p', {}, h('b', {}, t), h('span', {}, d)))),
+    h('div', { class: 'fila pie' }, button('Volver al menú', volver), button('Ver la campaña', campana, 'principal')));
 }
 
 export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () => void, elegida?: (c: CivId) => void) {

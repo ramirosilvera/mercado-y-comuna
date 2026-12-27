@@ -7,9 +7,11 @@ import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } f
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist', { recursive: true });
 cpSync('web', 'dist', { recursive: true });
+// La versión que se ve en el menú y en la página de descarga: es la de la publicación en GitHub.
+const PUBLICA = process.env.VERSION_JUEGO || 'de prueba';
 await build({
   entryPoints: ['src/main.ts'], bundle: true, format: 'iife', target: 'es2019',
-  outfile: 'dist/juego.js', minify: true, legalComments: 'none',
+  outfile: 'dist/juego.js', minify: true, legalComments: 'none', define: { __VERSION_JUEGO__: JSON.stringify(PUBLICA) },
 });
 // Los dibujos van como texto dentro de un script: abiertos como archivo suelto, WebGL los rechaza en Android.
 const uri = (f) => `data:image/webp;base64,${readFileSync(f).toString('base64')}`;
@@ -26,7 +28,7 @@ voz('voz', HABLADAS.filter((k) => k in FRASES)); voz('voz-campana', HABLADAS.fil
 // El código para pasar de la computadora al teléfono se dibuja al compilar.
 const INSTALAR = 'https://ramirosilvera.github.io/mercado-y-comuna/instalar.html';
 const svg = await qr.toString(INSTALAR, { type: 'svg', margin: 0 });
-writeFileSync('dist/instalar.html', readFileSync('dist/instalar.html', 'utf8').replace('__QR__', () => svg.replace('<svg ', '<svg role="img" aria-label="Código para instalar en el teléfono" ')));
+writeFileSync('dist/instalar.html', readFileSync('dist/instalar.html', 'utf8').replace('__VERSION_JUEGO__', PUBLICA).replace('__QR__', () => svg.replace('<svg ', '<svg role="img" aria-label="Código para instalar en el teléfono" ')));
 // La versión de la caché sale del contenido: si cambia un archivo, cambia la caché.
 const files = readdirSync('dist').filter((f) => f !== 'sw.js' && f !== 'portada.jpg').sort();
 const hash = createHash('sha256');
@@ -43,4 +45,4 @@ for (const assets of ['android/app/src/main/assets', 'ios/www', 'pc/www']) {
   cpSync('dist', assets, { recursive: true });
   rmSync(`${assets}/sw.js`); rmSync(`${assets}/instalar.html`); rmSync(`${assets}/portada.jpg`);
 }
-console.log('dist listo, versión', version);
+console.log('dist listo, versión', PUBLICA, version);

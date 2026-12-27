@@ -1,6 +1,6 @@
 # Plan: los detalles que hacen único al juego
 
-Estado: propuesto el 27/12/2026. Nada implementado.
+Estado: fase 0 hecha el 27/12/2026. De la fase 1 se arma primero la muestra de dos facciones.
 
 **Objetivo:** que cada facción se reconozca y que el Valle se sienta vivo.
 
@@ -13,7 +13,7 @@ Humo y fuego en lo dañado, ruinas, cuerpos y flechas clavadas, tocones, agua en
 
 Costo: **C** chico, **M** medio, **G** grande.
 
-### Fase 0. Que la campaña se encuentre (va primero)
+### Fase 0. Que la campaña se encuentre (hecha)
 El 27/12/2026 la campaña no aparecía en el menú del usuario. Se comprobó que el APK 2.0.27 y la página privada sí la tienen (botón *Campaña*, al lado de *Jugar*). La causa más probable es una versión anterior abierta: la 2.0.27 salió a las 13:47 UTC y el menú no muestra la versión.
 
 | Detalle | Qué se hace | Costo |
