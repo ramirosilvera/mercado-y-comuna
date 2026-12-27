@@ -7,7 +7,10 @@
   "plus": "Con 3 o más trabajadores en la misma tarea, rinden 7% más (3% extra por cada Manufactura, hasta dos). Las Manufacturas también aceleran lo que entrena.",
   "minus": "Tras 3 minutos en la misma tarea se cansan (-10%) hasta que toques Rotar.",
   "ficha": "La mano invisible es la idea de que quien busca su propio provecho puede terminar sirviendo a todos sin proponérselo. Smith también notó que repartir un trabajo en tareas multiplica lo que se produce, y que repetir siempre lo mismo embota. Acá es una simplificación: un bono por agruparse y un cansancio que se arregla rotando.",
-  "suelo": {"bono": 0.05, "texto": "En los yacimientos grandes entran más manos en la misma tarea: con 3 o más, juntan 5% más."},
+  "suelo": {
+   "bono": 0.05,
+   "texto": "En los yacimientos grandes entran más manos en la misma tarea: con 3 o más, juntan 5% más."
+  },
   "groupMin": 3,
   "groupBonus": 0.07,
   "tiredAfter": 180,
@@ -51,7 +54,10 @@
   "plus": "Un recurso a elección rinde 26% más, y otro 3% por cada caravana en marcha (hasta tres).",
   "minus": "Los otros recursos rinden 10% menos y las caravanas se pueden atacar.",
   "ficha": "La ventaja comparativa es la idea de que conviene especializarse en lo que uno hace relativamente mejor e intercambiar por lo demás, aun siendo bueno en todo. Acá es una simplificación: elegís tu especialidad y las rutas de caravanas hacen de comercio.",
-  "suelo": {"bono": 0.15, "texto": "En las rutas largas cada viaje de caravana paga 15% más."},
+  "suelo": {
+   "bono": 0.15,
+   "texto": "En las rutas largas cada viaje de caravana paga 15% más."
+  },
   "bonus": 0.26,
   "penalty": 0.1,
   "caravanPerTile": 0.55,
@@ -93,7 +99,10 @@
   "plus": "Cerca de sus edificios se junta 14% más (5% extra por cada Registro, hasta dos), y sus edificios aguantan 25% más.",
   "minus": "Lejos de sus edificios se junta 10% menos.",
   "ficha": "Locke escribió que la tierra es de todos hasta que alguien la trabaja: al poner su esfuerzo en ella, la vuelve suya, y el gobierno existe para protegerla. Acá es una simplificación: lo que rodea a tus edificios es tu terreno, ahí se trabaja con más ganas y cuesta más que te lo saquen.",
-  "suelo": {"bono": 0.02, "texto": "En una quinta su terreno coincide con la parcela: ahí junta 2% más."},
+  "suelo": {
+   "bono": 0.02,
+   "texto": "En una quinta su terreno coincide con la parcela: ahí junta 2% más."
+  },
   "radius": 5,
   "ampliar": 2,
   "maxRegistros": 2,
@@ -137,7 +146,10 @@
   "plus": "Sus mejoras cuestan 35% menos y se abren una era antes. Cada mejora y cada era nueva le da un impulso: entrena 35% más rápido durante un minuto.",
   "minus": "Al avanzar de era, las tropas que ya tenía quedan viejas y aguantan 10% menos.",
   "ficha": "Schumpeter describió al capitalismo como un vendaval: lo nuevo barre lo viejo, las empresas que inventan desplazan a las que se quedan, y de ahí salen a la vez el progreso y la crisis. Acá es una simplificación: cada mejora te acelera, y lo que hiciste antes pierde valor.",
-  "suelo": {"bono": 0.2, "texto": "En la veta el metal está a mano: sus mejoras cuestan otro 20% menos."},
+  "suelo": {
+   "bono": 0.2,
+   "texto": "En la veta el metal está a mano: sus mejoras cuestan otro 20% menos."
+  },
   "descuento": 0.35,
   "impulso": 0.35,
   "dura": 60,
@@ -170,6 +182,62 @@
   "idea": "Lo nuevo barre con lo viejo, y así se avanza.",
   "viejaPrototipo": 0.3,
   "tropa": "prototipo"
+ },
+ "demanda": {
+  "nombre": "La Demanda Efectiva",
+  "building": "tesoro",
+  "color": "#c3d3e6",
+  "base": "Inspirada en John Maynard Keynes: la demanda efectiva y el pleno empleo.",
+  "plus": "La rueda: cuanto más gastó en el último minuto, más junta su gente, hasta 18% más. Con el Tesoro Público puede pedir crédito: recibe recursos ya y los devuelve de a poco.",
+  "minus": "Si guarda en vez de gastar, la rueda se frena. Y mientras debe, 25% de lo que junta se va en la deuda, que cuesta 15% más.",
+  "ficha": "Keynes sostuvo que lo que uno gasta es lo que otro cobra. Si todos guardan a la vez, nadie vende, nadie contrata y la crisis se alimenta sola. Entonces alguien tiene que gastar primero, y ese alguien puede ser el Estado. Acá es una simplificación: gastar hace girar la rueda, y el crédito sirve para arrancarla.",
+  "suelo": {
+   "bono": 0.3,
+   "texto": "En años flacos el crédito vale más: llega 30% más grande y se devuelve lo mismo."
+  },
+  "corto": "Demanda Efectiva",
+  "bloque": "mercado",
+  "rgb": [
+   172,
+   192,
+   216
+  ],
+  "estilo": "Crédito",
+  "lema": "Lo que gastás, otro lo cobra.",
+  "historia": "El año de la sequía cada familia guardó lo poco que tenía. El herrero no vendía, así que despidió al carretero. El carretero no compraba pan, así que cerró el panadero. Había manos, había hornos y nadie hacía nada. Una mañana alguien pidió prestado y contrató a todos para levantar una represa. Con la primera paga, el pueblo volvió a prender los hornos.",
+  "truco": "Gastá seguido: con la rueda llena tu gente junta 18% más. Y pedí crédito en el Tesoro cuando tengas en qué usarlo.",
+  "debil": "Si juntás para después, la rueda se frena. Mientras debés, una cuarta parte de lo que entra se va en la deuda.",
+  "pasos": [
+   "No guardes: entrená y construí todo el tiempo para llenar la rueda.",
+   "Levantá el Tesoro Público y pedí el primer crédito para crecer de golpe.",
+   "Que nadie quede sin tarea: así sumás pleno empleo."
+  ],
+  "medidas": {
+   "Economía": 3,
+   "Ejército": 3,
+   "Tecnología": 3,
+   "Pueblo": 3
+  },
+  "victoria": "La represa se llenó con la primera lluvia. Ya nadie se acordaba de quién había puesto la primera moneda.",
+  "autor": "John Maynard Keynes",
+  "idea": "Si nadie gasta, nadie cobra: alguien tiene que empezar.",
+  "tropa": "zapador",
+  "tope": 0.11,
+  "porTrabajador": 28,
+  "credito": {
+   "monto": [
+    75,
+    100,
+    130,
+    160
+   ],
+   "interes": 0.15,
+   "cuota": 0.25,
+   "espera": 60
+  },
+  "pleno": 0.75,
+  "reparaRadio": 5,
+  "repara": 6
  },
  "comuna": {
   "nombre": "La Conciencia de Clase",
@@ -206,7 +274,10 @@
   "autor": "Karl Marx",
   "idea": "Cuando los trabajadores ven que quieren lo mismo, cambian la historia.",
   "tropa": "piquete",
-  "suelo": {"bono": 0.05, "texto": "En los manchones chicos su gente se turna y no se pisa: juntan 5% más."},
+  "suelo": {
+   "bono": 0.05,
+   "texto": "En los manchones chicos su gente se turna y no se pisa: juntan 5% más."
+  },
   "organizacion": [
    0.11,
    0.16,
@@ -222,7 +293,10 @@
   "plus": "Sus tropas cuestan 33% menos, el primer puesto no paga mantenimiento y sus puestos de agitación frenan la producción enemiga cercana.",
   "minus": "Cada puesto de más cuesta mantenimiento, y más de 3 generan burocracia.",
   "ficha": "Marx usó la expresión y Trotsky la convirtió en teoría: la revolución tiene que seguir avanzando y cruzar fronteras. También alertó contra la burocracia que la frena. Acá es una simplificación: extender la influencia da ventaja, pero sostenerla cuesta.",
-  "suelo": {"bono": 0.0, "texto": "Con el rival cerca, sus tropas baratas y sus puestos llegan antes."},
+  "suelo": {
+   "bono": 0.0,
+   "texto": "Con el rival cerca, sus tropas baratas y sus puestos llegan antes."
+  },
   "radius": 7,
   "slow": 0.45,
   "upkeep": 0.06,
@@ -267,7 +341,10 @@
   "plus": "Cada 4 minutos elige una meta. Si la cumple, recibe un premio grande.",
   "minus": "Si no llega, junta y entrena 10% más lento durante un minuto. La meta no se cambia.",
   "ficha": "Preobrazhenski sostuvo que una economía colectiva no podía esperar a que los precios la guiaran: tenía que decidir de antemano qué producir y juntar recursos para crecer. Acá es una simplificación: te ponés una meta con plazo, y cumplirla o no tiene consecuencias.",
-  "suelo": {"bono": 0.18, "texto": "En campo abierto se calcula mejor: cada meta pide 18% menos y dura 18% menos."},
+  "suelo": {
+   "bono": 0.18,
+   "texto": "En campo abierto se calcula mejor: cada meta pide 18% menos y dura 18% menos."
+  },
   "cada": 240,
   "castigo": 60,
   "falla": 0.1,
@@ -348,7 +425,10 @@
   "plus": "Sus Maestros convencen a unidades rivales, que se pasan a su bando. Cerca de sus Ateneos se junta 10% más.",
   "minus": "Los Maestros no pelean y caen fácil, y lejos del Ateneo no hay ventaja económica.",
   "ficha": "Gramsci se preguntó por qué un sistema dura aun sin usar la fuerza. Su respuesta: porque sus ideas pasan a ser el sentido común de todos. Por eso, decía, antes de ganar el poder hay que ganar las ideas. Acá es una simplificación: tus Maestros hablan, y el que los escucha cambia de lado.",
-  "suelo": {"bono": 0.3, "texto": "En la plaza todos se escuchan: sus Maestros convencen 30% más rápido."},
+  "suelo": {
+   "bono": 0.3,
+   "texto": "En la plaza todos se escuchan: sus Maestros convencen 30% más rápido."
+  },
   "segundos": 4.5,
   "descanso": 7,
   "olvida": 0.5,
@@ -381,5 +461,54 @@
   "tropa": "agitador",
   "aula": 0.1,
   "aulaRadio": 8
+ },
+ "huelga": {
+  "nombre": "La Huelga General",
+  "building": "sindicato",
+  "color": "#d8456c",
+  "base": "Inspirada en Rosa Luxemburgo: la huelga de masas.",
+  "plus": "Con el Sindicato puede llamar a la huelga: por 25 segundos el rival junta 25% menos y entrena 40% más lento, y su gente pega 20% más. Cada huelga le enseña: junta 3% más para siempre, hasta 15%.",
+  "minus": "Mientras dura la huelga sus trabajadores no juntan nada, y hay que esperar para volver a convocar.",
+  "ficha": "Luxemburgo estudió las huelgas de 1905 en el Imperio ruso y vio algo que no estaba en los planes de ningún partido: la gente aprende a organizarse peleando, no antes. Una huelga lleva a la otra. Acá es una simplificación: parar cuesta, frena al rival y deja una enseñanza.",
+  "suelo": {
+   "bono": 0.25,
+   "texto": "En el cordón se trabaja codo a codo y la voz corre rápido: puede volver a parar 25% antes."
+  },
+  "corto": "Huelga General",
+  "bloque": "comuna",
+  "rgb": [
+   140,
+   14,
+   58
+  ],
+  "estilo": "Huelga",
+  "lema": "Si paramos todos, para todo.",
+  "historia": "Empezó en un solo galpón, por una ventana que no abría. Al mediodía habían parado los de al lado, sin que nadie los llamara. A la noche estaba quieto el Valle entero y se oían los grillos. No ganaron todo lo que pedían, pero volvieron distintos: ya sabían cuántos eran.",
+  "truco": "Llamá a la huelga cuando ataques o te ataquen: el rival se frena y tu gente pega 20% más. Y cada una te deja 3% más de rendimiento.",
+  "debil": "Durante la huelga no entra nada, y tus trabajadores quedan a la intemperie.",
+  "pasos": [
+   "Levantá el Sindicato lo antes posible: sin él no hay huelga.",
+   "Sumá trabajadores: cada uno que para cuenta para tu victoria.",
+   "Convocá apenas puedas, sobre todo con tropas en la puerta del rival."
+  ],
+  "medidas": {
+   "Economía": 3,
+   "Ejército": 3,
+   "Tecnología": 3,
+   "Pueblo": 3
+  },
+  "victoria": "No hubo desfile. A la mañana siguiente abrieron los galpones ellos mismos, y esta vez la ventana abría.",
+  "autor": "Rosa Luxemburgo",
+  "idea": "Nadie aprende a ser libre leyendo: se aprende peleando.",
+  "tropa": "abanderada",
+  "dura": 20,
+  "cada": 130,
+  "golpe": 0.25,
+  "frenaTaller": 0.5,
+  "frenaJunta": 0.3,
+  "aprende": 0.06,
+  "maxAprende": 3,
+  "bandera": 0.12,
+  "banderaRadio": 5
  }
 }

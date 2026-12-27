@@ -70,7 +70,7 @@ function matches(mode: string, n: number): Match[] {
       for (let k = 0; k < n; k++) {
         const a = k % 2;
         const civ: [CivId, CivId] = a ? [CIV_IDS[j], CIV_IDS[i]] : [CIV_IDS[i], CIV_IDS[j]];
-        out.push({ civ, bot: ['normal', 'normal'], seed: 5000 + Number(process.env.SEMILLA ?? 0) + (k >> 1) + (i * 8 + j) * 100, key: `${CIV_IDS[i]}>${CIV_IDS[j]}`, a });
+        out.push({ civ, bot: ['normal', 'normal'], seed: 5000 + Number(process.env.SEMILLA ?? 0) + (k >> 1) + (i * N + j) * 100, key: `${CIV_IDS[i]}>${CIV_IDS[j]}`, a });
       }
     }
   }

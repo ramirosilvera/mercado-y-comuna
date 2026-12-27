@@ -38,6 +38,15 @@
   "frena": "Destruí su Laboratorio y su Taller.",
   "art": "la"
  },
+ "demanda": {
+  "nombre": "El pleno empleo",
+  "obra": "Gran Represa",
+  "meta": 900,
+  "corto": "Empleo",
+  "que": "Sumá {m} minutos de pleno empleo: la rueda arriba de 75% y nadie sin tarea.",
+  "frena": "Hacele parar la rueda: atacá sus obras y a su gente.",
+  "art": "la"
+ },
  "comuna": {
   "nombre": "La gran asamblea",
   "obra": "Casa del Pueblo",
@@ -73,5 +82,14 @@
   "que": "Sumá {n} unidades rivales a tu bando.",
   "frena": "Cazá a sus Maestros.",
   "art": "la"
+ },
+ "huelga": {
+  "nombre": "La huelga de masas",
+  "obra": "Monumento a las Manos",
+  "meta": 105,
+  "corto": "Huelga",
+  "que": "Sumá {n} huelguistas: cada trabajador que para cuenta uno por huelga.",
+  "frena": "Atacá a sus trabajadores: con menos gente, paran menos.",
+  "art": "el"
  }
 }

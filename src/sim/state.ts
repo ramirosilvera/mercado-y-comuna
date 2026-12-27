@@ -117,7 +117,11 @@ export function popCap(s: State, p: number): number {
 
 export const canAfford = (pl: Player, cost: Partial<Record<Res, number>>) => RESOURCES.every((r) => pl.res[r] >= (cost[r] ?? 0));
 export function pay(pl: Player, cost: Partial<Record<Res, number>>, sign = 1) {
-  for (const r of RESOURCES) pl.res[r] -= sign * (cost[r] ?? 0);
+  for (const r of RESOURCES) {
+    const n = sign * (cost[r] ?? 0);
+    pl.res[r] -= n;
+    if (pl.gasto !== undefined) pl.gasto = Math.max(0, pl.gasto + n);
+  }
 }
 
 export function updateFog(s: State) {

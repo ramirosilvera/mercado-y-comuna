@@ -46,9 +46,9 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
     blob(cx, cy, n, t, 4);
   };
   const lejos = (x: number, y: number, n: number, t: number) => blob(Math.round(x * e) + randInt(r, 4), Math.round(y * e) + randInt(r, 4), n, t, 12);
-  const DIBUJOS: Partial<Record<MapKind, () => void>> = { cuenca, mosaico, camino, quintas, veta, pasos, llano, plaza };
+  const DIBUJOS: Partial<Record<MapKind, () => void>> = { cuenca, mosaico, camino, quintas, veta, pasos, llano, plaza, seca, cordon };
   (DIBUJOS[kind] ?? parejo)();
-  if (kind === 'camino' || kind === 'veta' || kind === 'pasos' || kind === 'plaza') masGrande();
+  if (kind === 'camino' || kind === 'veta' || kind === 'pasos' || kind === 'plaza' || kind === 'seca' || kind === 'cordon') masGrande();
 
   /** Pocos yacimientos, juntos y enormes; el mayor, al medio. */
   function cuenca() {
@@ -135,6 +135,27 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
     for (const [x, y] of [[36, 9], [9, 36], [46, 18], [18, 46]]) lejos(x, y, 22, WOOD);
     for (const [x, y] of [[29, 6], [6, 29]]) lejos(x, y, 8, ROCK);
     for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) if (Math.hypot(x + 0.5 - m, y + 0.5 - m) < 8) set(x, y, FREE);
+  }
+  /** Poco cerca de casa; del otro lado del río seco, yacimientos enteros. */
+  function seca() {
+    near(6, -3, 6, FOOD); near(-6, 3, 11, WOOD); near(2, 7, 11, WOOD); near(8, 5, 4, ORE); near(-5, -5, 4, STONE);
+    // El río seco: una hilera de piedras con pasos anchos, entre la base y lo bueno.
+    const R = 19 * e, f = random(r) * 3;
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const d = Math.hypot(x - s.x, y - s.y), a = Math.atan2(y - s.y, x - s.x);
+      if (Math.abs(d - R - Math.sin(a * 5 + f) * 1.2) < 0.6 && Math.sin(a * 9 + f) > 0.35) set(x, y, ROCK);
+    }
+    lejos(30, 14, 12, FOOD); lejos(14, 30, 12, FOOD); lejos(24, 25, 12, ORE); lejos(38, 9, 24, WOOD); lejos(9, 38, 24, WOOD); lejos(33, 24, 9, STONE); lejos(44, 20, 10, ORE);
+  }
+  /** Lo mejor en una franja que une las dos bases: todos trabajan sobre la misma línea. */
+  function cordon() {
+    near(7, -4, 6, FOOD); near(-6, 3, 13, WOOD); near(1, 8, 12, WOOD); near(-5, -5, 4, STONE); near(8, 1, 4, ORE);
+    const que = [ORE, FOOD, WOOD, ORE, FOOD, STONE, WOOD];
+    for (let i = 0, k = randInt(r, 3); i < 6; i++, k++) {
+      const c = (17 + i * 3.1) * e, lado = i % 2 ? 4.5 : -4.5, t = que[k % que.length];
+      blob(Math.round(c + lado), Math.round(c - lado), t === WOOD ? 13 : 7, t, 9);
+    }
+    for (const [x, y] of [[42, 8], [8, 42]]) { lejos(x, y, 16, WOOD); lejos(x - 12, y > x ? y - 12 : y, 6, ROCK); }
   }
   /** El mapa grande tiene más lugar: lleva más para juntar lejos de casa. */
   function masGrande() { if (SIZE > 64) { lejos(28, 26, 8, ORE); lejos(20, 14, 8, FOOD); lejos(12, 22, 8, FOOD); lejos(40, 10, 7, ORE); } }

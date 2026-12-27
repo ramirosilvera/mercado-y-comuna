@@ -45,7 +45,7 @@ export function caminos(s: State, mirando: boolean) {
   if (!conIdeas(s)) return h('p', { class: 'nota' }, 'Partida de solo conquista: gana quien destruye la Sede rival.');
   return h('div', { class: 'dos caminos' }, ...[0, 1].map((p) => {
     const c = s.players[p].civ, I = IDEAS[c], va = Math.min(I.meta, llevaHecho(s, p)), f = cuentaFinal(s, p), mio = !mirando && p === 0;
-    const dato = c === 'vanguardia' ? `${reloj(va * 10)} de ${reloj(I.meta * 10)}` : `${num(Math.floor(va))} de ${num(I.meta)}${c === 'propiedad' ? '%' : ''}`;
+    const dato = c === 'demanda' ? `${reloj(va * 10)} de ${reloj(I.meta * 10)}` : c === 'vanguardia' ? `${reloj(va * 10)} de ${reloj(I.meta * 10)}` : `${num(Math.floor(va))} de ${num(I.meta)}${c === 'propiedad' ? '%' : ''}`;
     return h('div', { class: 'camino', style: `--c:${COLOR_CSS[p]}` }, emblema(c, '', COLOR_CSS[p]),
       h('div', {}, h('b', {}, mirando ? CIVS[c].corto : mio ? 'Tu objetivo' : 'El rival', `: ${I.nombre}`), h('p', {}, textoIdea(c)),
         h('div', { class: 'riel' }, h('i', { style: `width:${porciento(s, p)}%` })),

@@ -130,6 +130,7 @@ function balance(s: State, p: number): { bien: string; costo: string } {
     propiedad: `Las cercas llegaron a cubrir ${num(pl.idea?.terreno ?? 0)}% del Valle.`, destruccion: `Hubo ${pl.upgrades.length} inventos y se llegó a la era ${RULES.eras[pl.era - 1].nombre}.`,
     comuna: `${mio.filter((e) => e.kind === 'unit').length} personas terminaron organizadas en la era ${RULES.eras[pl.era - 1].nombre}.`, vanguardia: `Los puestos se sostuvieron ${reloj((st.frente ?? 0))} cerca del rival.`,
     planificacion: `Se cumplieron ${num(st.metas ?? 0)} metas del plan.`, hegemonia: `Los Maestros convencieron a ${num(st.sumadas ?? 0)} rivales.`,
+    demanda: `La rueda giró a pleno ${reloj(st.pleno ?? 0)} y se ${st.creditos === 1 ? 'pidió un crédito' : `pidieron ${num(st.creditos ?? 0)} créditos`}.`, huelga: `Pararon ${num(st.huelguistas ?? 0)} trabajadores en ${num(pl.huelga?.n ?? 0)} ${pl.huelga?.n === 1 ? 'huelga' : 'huelgas'}.`,
   };
   return { bien: bien[c], costo: `Costó ${num(st.lost)} ${st.lost === 1 ? 'vida' : 'vidas'}. Quedaron ${eds} edificios en pie.` };
 }

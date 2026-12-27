@@ -12,7 +12,7 @@ import { BUILDINGS, CIVS, DT, entrena, isTroop, RESOURCES, RULES, SIZE, UNITS, t
 import { idx, inMap, WATER, WOOD } from './sim/map';
 import { canPlace, centerOf, entityVisible, isTired, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
 import { events, step } from './sim/step';
-import type { Building, Entity, State, Unit } from './sim/types';
+import type { Building, Entity, State, Suceso, Unit } from './sim/types';
 import { porRecuadro } from './seleccion';
 import { IDEAS, puntos } from './sim/victoria';
 import { emblema, icono, usarFacciones } from './ui/iconos';
@@ -226,6 +226,7 @@ export class Partida {
       case 'rotate': play('silbato'); return;
       case 'priority': play('asamblea'); return;
       case 'plan': play('meta'); return;
+      case 'credito': case 'huelga': return; // suenan con el suceso, igual que los del rival
       case 'work': { const b = this.state!.ents.find((e) => e.id === c.target); this.habla(b?.kind === 'building' && b.done ? (b.hp < BUILDINGS[b.type].hp ? 'trabajador-repara' : 'trabajador-granja') : 'trabajador-obra'); play('obra'); return; }
       case 'stop': play('orden'); return;
     }
@@ -500,6 +501,7 @@ export class Partida {
       if (e.t === 'rasgo') { if (e.p === v.lado) { this.hud.flotar(e.res, e.n); if (!this.mirando) play('moneda'); } continue; }
       if (e.t === 'plan') { if (e.p === v.lado && !this.mirando) { this.avisar(e.ok ? 'meta-si' : 'meta-no', e.ok ? '¡Meta cumplida! Llegó el premio.' : 'No llegaste a la meta: rendís 10% menos por un minuto.', e.ok ? 'bien' : 'peligro', undefined, 0.6); play(e.ok ? 'era' : 'error'); } continue; }
       if (e.t === 'idea') { this.avisoIdea(s, e.p, e.que); continue; }
+      if (e.t === 'suceso') { this.suceso(s, e.p, e.que); continue; }
       if (e.t === 'mejora' && e.id === 'era' && this.mirando && this.papel !== 'demo') this.avisarEra(s, e.p);
       if (e.t === 'mejora') { if (e.p === v.lado && !this.mirando && e.id !== 'era') { play('mejora'); this.avisar(`mejora-${e.id}`, ESCALONES.includes(e.id as Upgrade) ? `Tu tropa cambió de equipo: ${Object.values(RULES.tropa.nombres).map((l) => l[ESCALONES.indexOf(e.id as Upgrade) + 1]).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : `Mejora lista: ${RULES.upgrades[e.id as Upgrade].nombre}`, 'bien', undefined, 0.5); } continue; }
       if (e.t === 'suma' && !this.mirando) {
@@ -533,6 +535,15 @@ export class Partida {
   }
 
   /** Alguien está por ganar por su idea, o se la frenaron. */
+  /** Una huelga o un crédito. La huelga del rival siempre se avisa: frena a los dos lados. */
+  private suceso(s: State, p: number, que: Suceso) {
+    if (this.papel === 'demo') return;
+    const mio = !this.mirando && p === this.vista.lado, H = CIVS.huelga, sede = s.ents.find((e) => e.owner === p && e.type === 'sindicato');
+    if (que === 'huelga') {
+      play('huelga');
+      this.avisar(this.mirando ? null : mio ? 'huelga-mia' : 'huelga-rival', this.mirando ? `${CIVS[s.players[p].civ].corto} llamó a la huelga` : mio ? `¡Huelga! Por ${H.dura} segundos nadie junta y tu gente pega más` : `¡El rival llamó a la huelga! Por ${H.dura} segundos juntás ${Math.round(H.frenaJunta * 100)}% menos`, mio ? 'bien' : 'peligro', this.mirando || mio ? sede && centerOf(sede) : undefined, 0.8);
+    } else if (mio) { play(que === 'credito' ? 'credito' : 'listo'); this.avisar(que, que === 'credito' ? `Llegó el crédito. Hay que devolver ${Math.ceil(s.players[p].deuda ?? 0)}` : 'Deuda saldada: podés volver a pedir en un minuto', 'bien', undefined, 0.5); }
+  }
   private avisoIdea(s: State, p: number, que: 'cerca' | 'obra' | 'frenada') {
     const I = IDEAS[s.players[p].civ], C = CIVS[s.players[p].civ].corto, mio = !this.mirando && p === this.vista.lado;
     if (this.papel === 'demo' || this.papel === 'tutorial') return;

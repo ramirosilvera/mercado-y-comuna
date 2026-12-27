@@ -1,6 +1,6 @@
 /**
  * Bando contra bando: siempre una facción capitalista contra una comunista, alternando de lado.
- *   node tools/sim.mjs bandos N [semilla] [nivel] [mapa]   (16 cruces × N partidas)
+ *   node tools/sim.mjs bandos N [semilla] [nivel] [mapa]   (25 cruces × N partidas; con SOLO=demanda,huelga, solo los cruces donde está alguna)
  * Con EXIGIR=1 termina con error si un bando gana fuera de 43–57% o la diferencia de puntaje al minuto 10 pasa de 8%.
  */
 import { fork } from 'node:child_process';
@@ -17,7 +17,7 @@ interface Salida { m: CivId; c: CivId; gana: boolean; por: string; min: number; 
 
 function jugar({ m, c, k, semilla, nivel, mapa }: Cruce): Salida {
   const lado = k % 2, favorite = (['comida', 'materiales', 'metal'] as const)[(k >> 1) % 3];
-  const s = createGame(semilla + (k >> 1) + 100 * (M.indexOf(m) * 4 + C.indexOf(c)), ((): [PlayerSetup, PlayerSetup] => { const j = (civ: CivId) => ({ civ, bot: nivel, favorite }); return lado ? [j(c), j(m)] : [j(m), j(c)]; })(), { reglas: 'ideas', ...(mapa ? { kind: mapa } : {}) });
+  const s = createGame(semilla + (k >> 1) + 100 * (M.indexOf(m) * C.length + C.indexOf(c)), ((): [PlayerSetup, PlayerSetup] => { const j = (civ: CivId) => ({ civ, bot: nivel, favorite }); return lado ? [j(c), j(m)] : [j(m), j(c)]; })(), { reglas: 'ideas', ...(mapa ? { kind: mapa } : {}) });
   const fotos: Salida['fotos'] = {}, foto = (): [Puntos, Puntos] => [puntos(s, lado), puntos(s, 1 - lado)];
   while (s.winner === null) { step(s); if ([3000, 6000, 9000].includes(s.tick)) fotos[s.tick / 600] = foto(); }
   fotos.fin = foto();
@@ -26,12 +26,13 @@ function jugar({ m, c, k, semilla, nivel, mapa }: Cruce): Salida {
 
 if (process.argv[2] === 'hijo') process.on('message', (l: Cruce[]) => { process.send!(l.map(jugar), () => process.exit(0)); });
 else {
+  const SOLO = process.env.SOLO?.split(',');
   const [, N = '4', semilla = '90000', nivel = 'normal', mapa] = process.argv.slice(2), lista: Cruce[] = [], n = cpus().length;
-  for (let k = 0; k < +N; k++) for (const m of M) for (const c of C) lista.push({ m, c, k, semilla: +semilla, nivel: nivel as Cruce['nivel'], mapa: mapa as MapKind });
+  for (let k = 0; k < +N; k++) for (const m of M) for (const c of C) if (!SOLO || SOLO.includes(m) || SOLO.includes(c)) lista.push({ m, c, k, semilla: +semilla, nivel: nivel as Cruce['nivel'], mapa: mapa as MapKind });
   const partes = await Promise.all(Array.from({ length: n }, (_, i) => new Promise<Salida[]>((ok, mal) => {
     const h = fork(process.argv[1], ['hijo']);
     h.on('message', (r) => ok(r as Salida[])); h.on('exit', (q) => q && mal(new Error(`proceso ${q}`)));
-    h.send(lista.filter((_, j) => (j + (j >> 2)) % n === i));
+    h.send(lista.filter((_, j) => (j + ((j / 5) | 0)) % n === i));
   })));
   const t = partes.flat(), prom = (x: number[]) => x.reduce((a, b) => a + b, 0) / Math.max(1, x.length);
   const p = (x: Salida[]) => `${(100 * prom(x.map((g) => +g.gana))).toFixed(0)}%`;
@@ -45,7 +46,7 @@ else {
     const media = (b: number, k: keyof Puntos) => prom(x.map((g) => g.fotos[q][b][k])), [a, b] = [media(0, 'total'), media(1, 'total')];
     console.log(`min ${q}: Mercado arriba ${(100 * prom(x.map((g) => +(g.fotos[q][0].total > g.fotos[q][1].total)))).toFixed(0)}% de ${x.length} · diferencia ${(200 * (a - b) / (a + b)).toFixed(1)}% · ${(Object.keys(x[0].fotos[q][0]) as (keyof Puntos)[]).map((k) => `${k} ${media(0, k).toFixed(0)}/${media(1, k).toFixed(0)}`).join(' · ')}`);
   }
-  for (const z of [...M, ...C]) { const b = M.includes(z) ? 0 : 1, x = t.filter((g) => (b ? g.c : g.m) === z && g.fotos['10']); console.log(`  ${z.padEnd(14)} min 10: ${(Object.keys(x[0].fotos['10'][b]) as (keyof Puntos)[]).map((k) => `${k} ${prom(x.map((g) => g.fotos['10'][b][k])).toFixed(0)}`).join(' · ')}`); }
+  for (const z of [...M, ...C]) { const b = M.includes(z) ? 0 : 1, x = t.filter((g) => (b ? g.c : g.m) === z && g.fotos['10']); if (!x.length) continue; console.log(`  ${z.padEnd(14)} min 10: ${(Object.keys(x[0].fotos['10'][b]) as (keyof Puntos)[]).map((k) => `${k} ${prom(x.map((g) => g.fotos['10'][b][k])).toFixed(0)}`).join(' · ')}`); }
   if (process.env.EXIGIR) {
     const gana = 100 * prom(t.map((g) => +g.gana)), x = t.filter((g) => g.fotos['10']), [a, b] = [0, 1].map((i) => prom(x.map((g) => g.fotos['10'][i].total))), dif = (200 * (a - b)) / (a + b);
     if (gana < 43 || gana > 57 || Math.abs(dif) > 8) { console.error(`BANDOS DESPAREJOS: el Mercado gana ${gana.toFixed(0)}% y al minuto 10 la diferencia es ${dif.toFixed(1)}%`); process.exitCode = 1; }

@@ -5,13 +5,13 @@ import { botStep } from './bot';
 import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
 import { aguantePropio, desanimado, golpePropio, pasoPropio } from './propias';
-import { delSuelo, rasgosDe } from './rasgos';
+import { delSuelo, entregar, rasgosDe } from './rasgos';
 import { conIdeas, pasoIdeas, puntos, ventajaTiempo } from './victoria';
 import { findPath, inRect } from './path';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog, vidaMax,
 } from './state';
-import type { Building, Entity, Proyectil, Rect, State, Unit } from './types';
+import type { Building, Entity, Proyectil, Rect, State, Suceso, Unit } from './types';
 
 const PATHS_PER_TICK = 16;
 /** Unidades que entraron a un edificio en este paso. */
@@ -33,6 +33,8 @@ export type SimEvent =
   /** La regla de un bloque le dio recursos a un bando. */
   | { t: 'rasgo'; p: number; res: Res; n: number }
   | { t: 'plan'; p: number; ok: boolean }
+  /** Una huelga, un crédito nuevo o uno devuelto. */
+  | { t: 'suceso'; p: number; que: Suceso }
   /** Un Maestro hablando; `suma`: la unidad cambió de bando y ahora es de `p`. */
   | { t: 'habla'; x: number; y: number; id: number }
   | { t: 'suma'; x: number; y: number; p: number; id: number }
@@ -72,6 +74,7 @@ export function step(s: State) {
     if (e.kind === 'building') { buildingTick(s, e); continue; }
     if (e.cd > 0) e.cd -= DT;
     if (e.pause > 0) { e.pause -= DT; continue; }
+    if (e.type === 'zapador' && (s.tick + e.id) % 10 === 0) reparar(s, e);
     act(s, e, counts);
     if (e.needPath && budget > 0 && (e.id + s.tick) % 2 === 0) { budget--; plan(s, e); }
     move(s, e);
@@ -80,6 +83,7 @@ export function step(s: State) {
   volar(s);
   separate(s);
   civTick(s, rasgo, avisoPlan);
+  s.players.forEach((pl, p) => { if (pl.sucesos) { for (const que of pl.sucesos) events.push({ t: 'suceso', p, que }); delete pl.sucesos; } });
   cleanup(s);
   if (s.tick % 5 === 0) updateFog(s);
   if (s.tick % 100 === 0) {
@@ -300,8 +304,7 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
         stop(u);
         u.retries = 0;
         const gain = RULES.gather.farm * gatherMultiplier(s, u, 'comida', counts) * DT;
-        s.players[u.owner].res.comida += gain;
-        s.players[u.owner].stats.gathered += gain;
+        entregar(s, u.owner, 'comida', gain);
       } else if (!approach(u)) u.order = { t: 'idle' };
       return;
     }
@@ -372,8 +375,7 @@ function gather(s: State, u: Unit, tile: number, res: Res, counts: Record<Res, n
     const d = dropoff(s, u);
     if (!d) return;
     if (distTo(u.x, u.y, d) <= 0.9) {
-      pl.res[res] += u.carry;
-      pl.stats.gathered += u.carry;
+      entregar(s, u.owner, res, u.carry);
       u.carry = 0; u.returning = false; u.retries = 0;
       u.path = []; u.needPath = true;
     } else if (!approach(u)) u.order = { t: 'idle' };
@@ -403,6 +405,15 @@ function gather(s: State, u: Unit, tile: number, res: Res, counts: Record<Res, n
   if (s.amounts[tile] <= 0.001) { s.tiles[tile] = FREE; s.amounts[tile] = 0; }
   if ((s.tick + u.id) % 13 === 0) events.push({ t: res === 'materiales' ? 'tala' : 'mina', x: tx + 0.5, y: ty + 0.5 });
   if (u.carry >= carryOf(s, u)) { u.returning = true; u.needPath = true; }
+}
+
+/** El Zapador arregla los edificios de su bando que tiene cerca, pelee o no. */
+function reparar(s: State, u: Unit) {
+  for (const b of s.ents) if (b.kind === 'building' && b.owner === u.owner && b.done && b.hp > 0 && b.hp < BUILDINGS[b.type].hp && distTo(u.x, u.y, b) <= CIVS.demanda.reparaRadio) {
+    b.hp = Math.min(BUILDINGS[b.type].hp, b.hp + CIVS.demanda.repara);
+    if ((s.tick + u.id) % 20 === 0) { const c = centerOf(b); events.push({ t: 'obra', x: c.x, y: c.y, owner: b.owner }); }
+    return;
+  }
 }
 
 function dropoff(s: State, u: Unit): Building | null {

@@ -29,6 +29,8 @@ export function llevaHecho(s: State, p: number): number {
     case 'vanguardia': return (st.frente ?? 0) * DT;
     case 'planificacion': return st.metas ?? 0;
     case 'hegemonia': return st.sumadas ?? 0;
+    case 'demanda': return (st.pleno ?? 0) * DT;
+    case 'huelga': return st.huelguistas ?? 0;
   }
 }
 export const avanceIdea = (s: State, p: number) => Math.max(0, Math.min(1, llevaHecho(s, p) / IDEAS[s.players[p].civ].meta));
@@ -91,7 +93,7 @@ export function pasoIdeas(s: State, avisar: AvisoIdea): number | null {
 }
 
 export interface Puntos { economia: number; ejercito: number; tecnologia: number; pueblo: number; influencia: number; total: number }
-/** Cuánto vale haber cumplido entera la idea propia. Es la misma cuenta para las ocho facciones. */
+/** Cuánto vale haber cumplido entera la idea propia. Es la misma cuenta para todas las facciones. */
 const INFLUENCIA = 300;
 /** Puntaje por rubro. No da ni quita nada en la partida: es para saber quién va mejor. */
 export function puntos(s: State, p: number): Puntos {

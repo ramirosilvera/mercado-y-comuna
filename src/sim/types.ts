@@ -18,6 +18,8 @@ export type Order =
   | { t: 'build'; target: number }
   | { t: 'trade'; lonja: number; feria: number; leg: 0 | 1 };
 
+/** Lo que hace una facción y el otro tiene que enterarse. */
+export type Suceso = 'huelga' | 'credito' | 'saldado';
 export type Stance = 'agresiva' | 'defensiva' | 'quieta';
 
 export interface Unit {
@@ -71,6 +73,12 @@ export interface Player {
   animo?: { k: number; hasta: number };
   /** La Destrucción Creativa: paso hasta el que entrena más rápido por una mejora. */
   impulso: number;
+  /** La Demanda Efectiva: lo gastado en el último minuto (se va apagando), lo que debe y desde cuándo puede volver a pedir. */
+  gasto?: number; deuda?: number; credito?: number;
+  /** La Huelga General: hasta cuándo dura la de ahora, desde cuándo puede llamar a otra y cuántas lleva. */
+  huelga?: { hasta: number; lista: number; n: number };
+  /** Sucesos propios que todavía no se avisaron. */
+  sucesos?: Suceso[];
   /** La Planificación: paso hasta el que la Brigada sale más barata. */
   brigada?: number;
   explored: number[];
@@ -79,7 +87,9 @@ export interface Player {
   alert: { x: number; y: number; tick: number } | null;
   stats: { gathered: number; trained: number; lost: number; killed: number; built: number; razed: number; /** sin murallas ni puertas */ obras: number;
     /** Para las victorias por la idea: viajes de caravana, metas cumplidas, unidades sumadas y pasos con un puesto junto al rival. */
-    viajes?: number; metas?: number; sumadas?: number; frente?: number };
+    viajes?: number; metas?: number; sumadas?: number; frente?: number;
+    /** Pasos con pleno empleo, créditos pedidos y trabajadores que pararon. */
+    pleno?: number; creditos?: number; huelguistas?: number };
   /** Camino a la victoria de su facción. `falta`: pasos de cuenta final que quedan, o null si no arrancó. */
   idea?: { falta: number | null; espera: number; terreno: number; cerca: boolean };
 }

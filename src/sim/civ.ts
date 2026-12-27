@@ -25,6 +25,7 @@ export function gatherMultiplier(s: State, u: Unit, res: Res, counts: Record<Res
   if (pl.animo && s.tick < pl.animo.hasta) m *= 1 + pl.animo.k;
   const suelo = RASGOS[pl.civ].suelo;
   if (suelo.junta && u.order.t === 'gather' && sueloDe(s.kind) === suelo.tipo && counts[u.owner][res] >= suelo.junta.desde) m *= 1 + suelo.bono;
+  for (let p = 0; p < s.players.length; p++) if (p !== u.owner) m *= rasgosDe(s, p).frenaJunta?.(s, p) ?? 1;
   return RASGOS[pl.civ].recolecta?.(s, u, res, counts, m) ?? m;
 }
 

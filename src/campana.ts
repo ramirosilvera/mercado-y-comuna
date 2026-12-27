@@ -4,7 +4,7 @@ import { taskCounts } from './sim/civ';
 import { command } from './sim/commands';
 import { bloqueDe, CIV_IDS, CIVS, DT, isTroop, MAPAS, RESOURCES, SIZE, type BloqueId, type CivId, type MapKind, type Res, type UnitType } from './sim/data';
 import { idx } from './sim/map';
-import { bureaucracy, enTerreno, listos, postsOf } from './sim/rasgos';
+import { bureaucracy, enHuelga, enTerreno, listos, postsOf, rueda } from './sim/rasgos';
 import { addUnit, blockedGrid, createGame, isTired, popUsed, updateFog } from './sim/state';
 import type { State, Unit } from './sim/types';
 
@@ -13,7 +13,7 @@ export type TarjetaId = 'bono' | 'concepto' | 'precio' | 'critica' | 'idea';
 export interface Efecto { res?: Partial<Record<Res, number>>; animo?: [k: number, segundos: number]; gente?: number; descansa?: boolean; impulso?: number; asalto?: [UnitType, number]; llega?: [UnitType, number] }
 export interface Opcion { texto: string; efecto: Efecto; dice: string }
 export interface Dilema { paso: number; pregunta: string; opciones: Opcion[] }
-export type Medida = 'grupos' | 'edificio' | 'descansados' | 'junta' | 'prioridades' | 'era' | 'gente' | 'enRes' | 'unidad' | 'viajes' | 'eligio' | 'metas' | 'terreno' | 'tropas' | 'puestos' | 'frente' | 'mejoras' | 'sumadas';
+export type Medida = 'grupos' | 'edificio' | 'descansados' | 'junta' | 'prioridades' | 'era' | 'gente' | 'enRes' | 'unidad' | 'viajes' | 'eligio' | 'metas' | 'terreno' | 'tropas' | 'puestos' | 'frente' | 'mejoras' | 'sumadas' | 'creditos' | 'saldada' | 'pleno' | 'huelgas' | 'huelguistas';
 export interface Mision { texto: string; mide: Medida; n: number; que?: string }
 export interface Capitulo { civ: CivId; rival: CivId; titulo: string; seed: number; intro: string; mision: Mision[]; dilemas: Dilema[]; cierre: string; favorito?: Res; da?: Efecto; /** En qué terreno se juega; sin nada, en la llanura. */ mapa?: MapKind }
 interface Consejero { nombre: string; oficio: string; quien: string }
@@ -63,6 +63,11 @@ export function mide(s: State, m: Mision): number {
     case 'frente': return Math.floor((st.frente ?? 0) * DT);
     case 'mejoras': return pl.upgrades.length;
     case 'sumadas': return st.sumadas ?? 0;
+    case 'creditos': return st.creditos ?? 0;
+    case 'saldada': return (st.creditos ?? 0) > 0 && (pl.deuda ?? 0) <= 0 ? 1 : 0;
+    case 'pleno': return Math.floor((st.pleno ?? 0) * DT);
+    case 'huelgas': return pl.huelga?.n ?? 0;
+    case 'huelguistas': return st.huelguistas ?? 0;
   }
 }
 export const dilemaDe = (s: State): Dilema | null => {
@@ -122,6 +127,8 @@ export function seVe(s: State, c: CivId): boolean {
     case 'vanguardia': return mias(s).filter((u) => isTroop(u.type)).length >= 3;
     case 'planificacion': return (pl.stats.metas ?? 0) > 0;
     case 'hegemonia': return listos(s, 0, 'ateneo') > 0;
+    case 'demanda': return min > 40 && rueda(s, 0) >= 0.7;
+    case 'huelga': return (pl.huelga?.n ?? 0) > 0;
   }
 }
 /** El punto débil propio se está sintiendo de verdad. */
@@ -135,6 +142,8 @@ export function seSufre(s: State, c: CivId): boolean {
     case 'comuna': return min > 200 && pl.era === 1;
     case 'vanguardia': return bureaucracy(s, 0) > 0 || postsOf(s, 0).length > CIVS.vanguardia.gratis;
     case 'planificacion': return s.tick < pl.castigo || (!!pl.plan && !pl.plan.cumplida && (pl.plan.hasta - s.tick) * DT < 40);
+    case 'demanda': return min > 90 && ((pl.deuda ?? 0) > 0 || rueda(s, 0) < 0.25);
+    case 'huelga': return enHuelga(s, 0) && (pl.huelga!.hasta - s.tick) * DT < CIVS.huelga.dura - 6;
     case 'hegemonia': { const l = m.filter((u) => u.type === 'maestro'); return l.length > 0 && l.every((u) => !m.some((q) => isTroop(q.type) && Math.hypot(q.x - u.x, q.y - u.y) < 5)); }
   }
 }

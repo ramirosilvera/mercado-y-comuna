@@ -3,7 +3,7 @@ import { COLOR_CSS } from '../iso/escena';
 import { productionSpeed, taskCounts } from '../sim/civ';
 import { marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
 import { BUILDINGS, CIVS, DT, entrena, escalon, ESCALONES, isTroop, METAS, RESOURCES, RULES, seInvestiga, nombreDe, UNITS, ventajas, type BuildingType, type CivId, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
-import { avancePlan, bureaucracy, cicloPlan, metaDe, premioCon, RASGOS } from '../sim/rasgos';
+import { aprendido, avancePlan, bureaucracy, cicloPlan, creditoDe, enHuelga, metaDe, plenoEmpleo, porQueNoCredito, porQueNoHuelga, premioCon, RASGOS, rueda } from '../sim/rasgos';
 import { propiaActiva } from '../sim/propias';
 import { isTired, popCap, popUsed, vidaMax } from '../sim/state';
 import type { Building, Entity, Stance, State, Unit } from '../sim/types';
@@ -14,7 +14,7 @@ import { filasTablero, obraDe } from './tablero';
 import { IDEAS } from '../sim/victoria';
 
 export type Mode =
-  | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'patrol' | 'move' | 'garrison' }
+  | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'propia' | 'patrol' | 'move' | 'garrison' }
   | { t: 'place'; type: BuildingType }
   | { t: 'rally'; building: number };
 
@@ -61,7 +61,7 @@ interface Btn { mas?: () => HTMLElement | string;
   premio?: boolean;
 }
 
-const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'laboratorio', 'ateneo', 'puesto', 'torre', 'taller', 'mercado', 'hospital', 'fundicion', 'muralla', 'puerta'];
+const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'laboratorio', 'ateneo', 'tesoro', 'sindicato', 'puesto', 'torre', 'taller', 'mercado', 'hospital', 'fundicion', 'muralla', 'puerta'];
 const TECLAS = 'QWERTASDFGZXCVB';
 const ACTITUD: Record<Stance, [string, string, Stance]> = {
   agresiva: ['Agresiva', 'Persiguen a lo que ven.', 'defensiva'],
@@ -118,8 +118,8 @@ export class Hud {
   private ayuda = h('div', { class: 'ayuda oculto' });
   private pagina = 0; private contexto = ''; private apretado = false; private vende: Res = 'materiales';
   private visibles: Btn[] = [];
-  /** Meta en curso de La Planificación, siempre a la vista. */
-  private meta = h('button', { class: 'meta oculto', onclick: () => this.host.setMode({ t: 'plan' }) });
+  /** Lo propio de la facción que hay que tener a la vista: la meta del Plan, la rueda y la deuda, o la huelga. */
+  private meta = h('button', { class: 'meta oculto', onclick: () => this.host.setMode({ t: RASGOS[this.host.state().players[this.host.lado()].civ].metas ? 'plan' : 'propia' }) });
   private mia = h('div', { class: 'mia oculto' });
   /** Fijo, fuera de la barra que se rearma: si no, el toque se pierde. */
   private emblema = h('button', { class: 'mi-emblema', onclick: () => { this.mia.replaceChildren(fichaCorta(this.host.state().players[this.host.lado()].civ)); this.mia.classList.toggle('oculto'); } });
@@ -186,23 +186,26 @@ export class Hud {
     poner(this.emblema, s.players[p].civ + COLOR_CSS[p], () => [emblema(s.players[p].civ, '', COLOR_CSS[p])]);
     this.emblema.setAttribute('aria-label', `Mi facción: ${CIVS[s.players[p].civ].nombre}`); this.emblema.classList.remove('oculto');
     const pl = s.players[p], cuenta = taskCounts(s)[p], usado = popUsed(s, p), tope = popCap(s, p), bur = bureaucracy(s, p);
-    poner(this.barra, [RESOURCES.map((r) => `${Math.floor(pl.res[r])},${cuenta[r]}`), usado, tope, pl.era, Math.floor(s.tick / 10), bur, s.tick < pl.impulso].join('|'), () => [
+    poner(this.barra, [RESOURCES.map((r) => `${Math.floor(pl.res[r])},${cuenta[r]}`), usado, tope, pl.era, Math.floor(s.tick / 10), bur, s.tick < pl.impulso, enHuelga(s, 1 - p)].join('|'), () => [
       ...RESOURCES.map((r) => h('span', { class: 'rec', 'data-r': r, title: `${RES_NAME[r]}: ${cuenta[r]} trabajando` }, icono(RES_ICONO[r]), h('b', {}, Math.floor(pl.res[r])), h('small', {}, cuenta[r]))),
       h('span', { class: `rec ${usado >= tope ? 'falta' : ''}`, title: 'Población' }, icono('poblacion'), h('b', {}, `${usado}/${tope}`)),
       h('span', { class: 'rec era', title: 'Era' }, icono('era'), h('b', {}, RULES.eras[pl.era - 1].nombre)),
       h('span', { class: 'rec', title: 'Tiempo' }, icono('reloj'), h('b', {}, reloj(s.tick))),
       s.tick < pl.impulso && h('span', { class: 'rec impulso', title: 'Impulso: entrenás más rápido' }, icono('destruccion'), h('b', {}, `+${Math.round(CIVS.destruccion.impulso * 100)}% ${reloj(pl.impulso - s.tick)}`)),
+      enHuelga(s, 1 - p) && h('span', { class: 'rec falta', title: 'El rival está en huelga: tu gente junta menos y tus edificios entrenan más lento' }, icono('huelga'), h('b', {}, `Juntás −${Math.round(CIVS.huelga.frenaJunta * 100)}% ${reloj(s.players[1 - p].huelga!.hasta - s.tick)}`)),
       bur > 0 && h('span', { class: 'rec falta' }, `Burocracia −${Math.round(bur * 100)}%`),
     ]);
     const quietos = s.ents.filter((e) => e.kind === 'unit' && e.owner === p && e.type === 'trabajador' && e.order.t === 'idle').length;
     const refugio = s.ents.some((e) => e.kind === 'building' && e.owner === p && e.inside.some((u) => u.type === 'trabajador'));
     const cansados = RASGOS[pl.civ].cansancio ? s.ents.filter((e) => e.kind === 'unit' && e.owner === p && isTired(s, e)).length : 0;
-    poner(this.rapidos, `${quietos}|${refugio}|${cansados}|${pl.civ}|${!pl.plan}`, () => {
+    const R = RASGOS[pl.civ], puede = R.credito ? !porQueNoCredito(s, p) : R.huelga ? !porQueNoHuelga(s, p) : false;
+    poner(this.rapidos, `${quietos}|${refugio}|${cansados}|${pl.civ}|${!pl.plan}|${puede}`, () => {
       const b = (i: Icono, t: string, run: () => void, n = 0, cls = '') => h('button', { class: `rapido ${cls}`, title: t, 'aria-label': t, onclick: run }, icono(i), n > 0 && h('em', {}, n));
       return [
         cansados > 0 && b('rotar', 'Rotar a los cansados', () => { this.host.order({ t: 'rotate' }); }, cansados, 'llama'),
         RASGOS[pl.civ].prioridades && b('prioridad', 'Prioridades de la asamblea', () => this.host.setMode({ t: 'priority' })),
         RASGOS[pl.civ].metas && b('planificacion', pl.plan ? 'Ver el Plan' : 'Elegir una meta', () => this.host.setMode({ t: 'plan' }), 0, pl.plan ? '' : 'llama'),
+        (R.credito || R.huelga) && b(pl.civ, R.credito ? 'Pedir crédito' : 'Llamar a la huelga', () => this.host.setMode({ t: 'propia' }), 0, puede ? 'llama' : ''),
         b('ocioso', 'Trabajador inactivo', () => this.host.idleWorker(), quietos, quietos ? 'llama' : ''),
         b('ejercito', 'Todo el ejército', () => this.host.army()),
         b('base', 'Ir a la Sede', () => this.host.base()),
@@ -225,8 +228,24 @@ export class Hud {
 
   private metaDe(s: State, p: number) {
     const pl = s.players[p], q = pl.plan, falta = (hasta: number) => reloj(Math.max(0, hasta - s.tick));
-    this.meta.classList.toggle('oculto', !RASGOS[pl.civ].metas);
-    if (!RASGOS[pl.civ].metas) return;
+    const R = RASGOS[pl.civ];
+    this.meta.classList.toggle('oculto', !R.metas && !R.credito && !R.huelga);
+    const riel = (f: number) => h('div', { class: 'vida obra' }, h('i', { style: `width:${Math.round(f * 100)}%` }));
+    if (R.credito) {
+      const g = Math.round(rueda(s, p) * 20) * 5, deuda = Math.ceil(pl.deuda ?? 0), no = porQueNoCredito(s, p), lleno = plenoEmpleo(s, p);
+      this.meta.classList.toggle('llama', !no);
+      return poner(this.meta, [g, deuda, no, lleno].join('|'), () => [
+        h('span', {}, icono('demanda'), `La rueda: ${g}%${lleno ? ' · pleno empleo' : ''}`), riel(g / 100),
+        h('small', { class: deuda ? 'falta' : '' }, deuda ? `Debés ${deuda}: se paga con lo que juntás` : no ?? 'Hay crédito: tocá para pedirlo')]);
+    }
+    if (R.huelga) {
+      const q = pl.huelga!, si = enHuelga(s, p), no = porQueNoHuelga(s, p), sabe = Math.round(aprendido(pl) * 100);
+      this.meta.classList.toggle('llama', !no);
+      return poner(this.meta, [si ? Math.ceil((q.hasta - s.tick) / 5) : no, sabe].join('|'), () => [
+        h('span', {}, icono('huelga'), si ? `¡En huelga! ${falta(q.hasta)}` : no ? s.tick < q.lista ? `Otra huelga en ${falta(q.lista)}` : no : 'Huelga: tocá para convocar'),
+        si && riel((q.hasta - s.tick) * DT / CIVS.huelga.dura), sabe > 0 && h('small', {}, `Aprendieron: juntan +${sabe}%`)]);
+    }
+    if (!R.metas) return;
     const va = q ? Math.min(q.objetivo, Math.floor(avancePlan(pl))) : 0, mal = s.tick < pl.castigo;
     poner(this.meta, [q?.meta, q?.cumplida, va, q ? falta(q.hasta) : '', mal && falta(pl.castigo)].join('|'), () => [
       h('span', {}, icono(q ? META_ICONO[q.meta] : 'planificacion'), !q ? 'Elegí una meta' : q.cumplida ? `¡Cumplida! La próxima en ${falta(q.hasta)}` : `${CIVS.planificacion.metas[q.meta].nombre} ${va}/${q.objetivo} · ${falta(q.hasta)}`),
@@ -315,6 +334,18 @@ export class Hud {
       add('Volver', normal, { icono: 'volver', fijo: true });
       return r(!q ? 'Elegí una meta para 4 minutos. Abajo, el premio.' : q.cumplida ? 'Meta cumplida. Cuando se termine el tiempo elegís otra.' : `${META_QUE[q.meta](q.objetivo)}. Vas ${Math.floor(avancePlan(pl))}.`);
     }
+    if (mode.t === 'propia') {
+      const C = CIVS.demanda.credito, H = CIVS.huelga;
+      if (RASGOS[pl.civ].credito) {
+        const c = creditoDe(s, p);
+        add('Pedir crédito', () => { dar({ t: 'credito' }); normal(); }, { icono: 'demanda', cls: 'dorado', cost: c.trae, premio: true, off: porQueNoCredito(s, p) ?? undefined, desc: `Recibís todo ya y devolvés ${c.devuelve} con lo que junte tu gente: ${Math.round(C.cuota * 100)}% de cada carga se va en la deuda.` });
+        add('Volver', normal, { icono: 'volver', fijo: true });
+        return r(`Llega ya y se devuelve de a poco: ${c.devuelve} en total. La rueda va ${Math.round(rueda(s, p) * 100)}%: sube cuando gastás.`);
+      }
+      add('¡Huelga!', () => { dar({ t: 'huelga' }); normal(); }, { icono: 'huelga', cls: 'dorado', off: porQueNoHuelga(s, p) ?? undefined, desc: `Por ${H.dura} segundos tu gente no junta. El rival junta ${Math.round(H.frenaJunta * 100)}% menos y entrena ${Math.round(H.frenaTaller * 100)}% más lento, y los tuyos pegan ${Math.round(H.golpe * 100)}% más.` });
+      add('Volver', normal, { icono: 'volver', fijo: true });
+      return r(`Tu gente deja de juntar ${H.dura} segundos; el rival se frena y los tuyos pegan más.`);
+    }
     if (mode.t === 'buildMenu' && units.some((u) => u.type === 'trabajador')) {
       for (const type of CONSTRUIR) {
         const d = BUILDINGS[type];
@@ -335,6 +366,7 @@ export class Hud {
         const sig = RULES.eras[pl.era];
         if (b.type === 'sede' && sig) act(`Era ${sig.nombre}`, 'age', 'era', sig.cost!, { t: 'age' }, { icono: 'era', cls: 'dorado', desc: `Abre: ${abre(pl.era + 1, pl.civ).map((x) => x.nombre).join(', ')}.${requisitoEra(s, p).faltan ? '' : ' Los edificios que pide ya están.'}` });
         for (const [id, u] of Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]) if (seInvestiga(id, b.type) && !pl.upgrades.includes(id) && (!ESCALONES.includes(id) || ESCALONES.indexOf(id) === escalon(pl.upgrades) - 1)) act(u.nombre, 'upgrade', id, upgradeCost(s, p, id), { t: 'upgrade', id }, { icono: id, desc: u.desc });
+        if (b.type === 'tesoro' || b.type === 'sindicato') add(b.type === 'tesoro' ? 'Pedir crédito' : 'Huelga', () => host.setMode({ t: 'propia' }), { icono: pl.civ, cls: 'dorado', off: (b.type === 'tesoro' ? porQueNoCredito(s, p) : porQueNoHuelga(s, p)) ?? undefined, desc: b.type === 'tesoro' ? 'Recursos ahora, que se devuelven con lo que juntás.' : 'Paran todos: el rival se frena y tu gente pega más.' });
         if (b.type === 'mercado') {
           const { lot } = RULES.market;
           for (const x of RESOURCES) add(RES_NAME[x], () => { this.vende = x; }, { icono: RES_ICONO[x], cls: x === this.vende ? 'elegido' : '', n: '−', desc: `Vender ${RES_NAME[x].toLowerCase()} de a ${lot}.` });

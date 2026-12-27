@@ -1,6 +1,6 @@
 /** Lo que hace distinta a la tropa propia de cada facción. Cada una depende de cómo se juega su facción. */
 import { CIVS } from './data';
-import { enTerreno, postsOf } from './rasgos';
+import { enHuelga, enTerreno, postsOf } from './rasgos';
 import { distTo } from './state';
 import type { State, Unit } from './types';
 
@@ -16,6 +16,8 @@ const piquetes = (s: State, u: Unit) => {
 
 /** Cuánto más pega ahora (1 = normal). */
 export function golpePropio(s: State, u: Unit): number {
+  // La huelga y la bandera empujan a toda su gente.
+  if (s.players[u.owner].huelga) { const k = (enHuelga(s, u.owner) ? 1 + CIVS.huelga.golpe : 1) * (cerca(s, u, CIVS.huelga.banderaRadio, (e) => e.type === 'abanderada') ? 1 + CIVS.huelga.bandera : 1); if (k > 1) return k; }
   switch (u.type) {
     case 'escolta': return conCaravana(s, u) ? 1.25 : 1;
     case 'piquete': return 1 + 0.06 * piquetes(s, u);

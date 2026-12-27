@@ -12,6 +12,7 @@ export const CONJUNTOS: Record<string, Conjunto> = {
   talleres: C('salterio', 'oboe', 'fagot', 'clave', 'pizz', 'yunque'), liga: C('flauta', 'violin', 'corno', 'arpa', 'contrabajo', 'pandero'), propiedad: C('clave', 'violin', 'chelos', 'arpa', 'pizz', 'madera'),
   destruccion: C('violin', 'salterio', 'trombon', 'clave', 'cortograve', 'darbuka'), comuna: C('corno', 'violas', 'chelos', 'laud', 'contrabajo', 'palmas'), vanguardia: C('trompeta', 'corno', 'trombon', 'laud', 'cortograve', 'caja'),
   planificacion: C('organo', 'fagot', 'corno', 'clave', 'pizz', 'madera'), hegemonia: C('violin', 'tenor', 'chelos', 'laud', 'contrabajo', 'cascabel'),
+  demanda: C('oboe', 'flautin', 'fagot', 'arpa', 'pizz', 'madera'), huelga: C('violas', 'tenor', 'corno', 'laud', 'cortograve', 'palmas'),
 };
 /** Lo que puede entrar en cualquier tema cuando cambia el momento. */
 export const SIEMPRE = ['chelos', 'violas', 'violines', 'cortograve', 'corto', 'corno', 'trombon', 'trompeta', 'timbal', 'tambor', 'marco', 'caja', 'platillo', 'gong'];

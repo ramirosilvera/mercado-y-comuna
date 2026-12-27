@@ -36,6 +36,12 @@ export interface Rasgos {
   comision?: number;
   /** Lo que pasa en cada paso. */
   tick?: (s: State, p: number, avisar: (p: number, res: Res, n: number) => void, plan: (p: number, ok: boolean) => void) => void;
+  /** Lo que la facción `p` le hace al trabajo de los rivales (1 = nada). */
+  frenaJunta?: (s: State, p: number) => number;
+  /** Pide crédito y lo devuelve con lo que junta. */
+  credito?: boolean;
+  /** Puede llamar a la huelga. */
+  huelga?: boolean;
   /** Cuánto más daño aguantan sus edificios (1,25 = 25% más). */
   aguante?: number;
   /** Lo que rodea a sus edificios es terreno propio. */
@@ -127,6 +133,18 @@ export const RASGOS: Record<CivId, Rasgos> = {
     },
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('laboratorio') ? 'laboratorio' : null) },
   },
+  demanda: {
+    suelo: { tipo: 'seco', bono: CIVS.demanda.suelo.bono },
+    credito: true,
+    inicio: () => ({ gasto: 0, deuda: 0, credito: 0 }),
+    recolecta: (s, u, _r, _c, m) => m * (1 + CIVS.demanda.tope * rueda(s, u.owner)),
+    tick(s, p) {
+      const pl = s.players[p];
+      pl.gasto = (pl.gasto ?? 0) * (1 - DT / 60);
+      if (s.tick % 5 === 0 && plenoEmpleo(s, p)) pl.stats.pleno = (pl.stats.pleno ?? 0) + 5;
+    },
+    bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('tesoro') ? 'tesoro' : null), jugada: (b) => { if (b.m.mode !== 'defensa' || b.army.length) command(b.s, b.p, { t: 'credito' }); } },
+  },
   comuna: {
     suelo: { tipo: 'chico', bono: CIVS.comuna.suelo.bono, junta: { desde: 1 } },
     prioridades: true,
@@ -180,7 +198,84 @@ export const RASGOS: Record<CivId, Rasgos> = {
     recolecta: (s, u, _r, _c, m) => (cercaDelAteneo(s, u) ? m * (1 + CIVS.hegemonia.aula) : m),
     bot: { edificio: (b) => (b.workers.length >= 10 && !b.count('ateneo') ? 'ateneo' : null) },
   },
+  huelga: {
+    suelo: { tipo: 'cordon', bono: CIVS.huelga.suelo.bono },
+    huelga: true,
+    inicio: () => ({ huelga: { hasta: 0, lista: 0, n: 0 } }),
+    recolecta: (s, u, _r, _c, m) => (enHuelga(s, u.owner) ? 0 : m * (1 + aprendido(s.players[u.owner]))),
+    frena: (s, p, _b, v) => (enHuelga(s, p) ? v * (1 - CIVS.huelga.frenaTaller) : v),
+    frenaJunta: (s, p) => (enHuelga(s, p) ? 1 - CIVS.huelga.frenaJunta : 1),
+    bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('sindicato') ? 'sindicato' : null), jugada: (b) => { if (b.workers.length >= 9) command(b.s, b.p, { t: 'huelga' }); } },
+  },
 };
+
+// ---------- La Demanda Efectiva ----------
+/** Qué tan llena está la rueda (0 a 1): lo gastado en el último minuto contra lo que puede juntar su gente. */
+export function rueda(s: State, p: number): number {
+  let n = 0;
+  for (const e of s.ents) if (e.kind === 'unit' && e.owner === p && e.type === 'trabajador') n++;
+  return Math.min(1, (s.players[p].gasto ?? 0) / Math.max(1, n * CIVS.demanda.porTrabajador));
+}
+/** La rueda bien arriba y nadie sin tarea. Con menos de ocho trabajadores todavía no hay un pueblo. */
+export function plenoEmpleo(s: State, p: number): boolean {
+  let n = 0;
+  for (const e of s.ents) if (e.kind === 'unit' && e.owner === p && e.type === 'trabajador') { if (e.order.t === 'idle') return false; n++; }
+  return n >= 8 && rueda(s, p) >= CIVS.demanda.pleno;
+}
+/** Lo que trae el crédito hoy, y cuánto hay que devolver. */
+export function creditoDe(s: State, p: number): { trae: Record<Res, number>; devuelve: number } {
+  const C = CIVS.demanda.credito, n = C.monto[s.players[p].era - 1], k = n * (1 + delSuelo(s, p)), trae = { comida: Math.round(k), materiales: Math.round(k), metal: Math.round(k / 2), piedra: 0 };
+  return { trae, devuelve: Math.round(n * 2.5 * (1 + C.interes)) };
+}
+export function porQueNoCredito(s: State, p: number): string | null {
+  const pl = s.players[p];
+  if (!RASGOS[pl.civ].credito) return 'Tu facción no pide crédito';
+  if (!listos(s, p, 'tesoro')) return 'Falta el Tesoro Público';
+  if ((pl.deuda ?? 0) > 0) return `Primero hay que devolver ${Math.ceil(pl.deuda!)}`;
+  if (s.tick < (pl.credito ?? 0)) return `Se puede pedir otro en ${Math.ceil((pl.credito! - s.tick) * DT)} segundos`;
+  return null;
+}
+export function pedirCredito(s: State, p: number): boolean {
+  if (porQueNoCredito(s, p)) return false;
+  const pl = s.players[p], c = creditoDe(s, p);
+  for (const r of RESOURCES) pl.res[r] += c.trae[r];
+  pl.deuda = c.devuelve; pl.stats.creditos = (pl.stats.creditos ?? 0) + 1;
+  (pl.sucesos ??= []).push('credito');
+  return true;
+}
+/** Lo que entra al depósito: si hay deuda, una parte se va en devolverla. */
+export function entregar(s: State, p: number, res: Res, n: number) {
+  const pl = s.players[p]; pl.stats.gathered += n;
+  if ((pl.deuda ?? 0) > 0) {
+    const paga = Math.min(pl.deuda!, n * CIVS.demanda.credito.cuota);
+    pl.deuda! -= paga; n -= paga;
+    if (pl.deuda! <= 0) { pl.deuda = 0; pl.credito = s.tick + CIVS.demanda.credito.espera / DT; (pl.sucesos ??= []).push('saldado'); }
+  }
+  pl.res[res] += n;
+}
+
+// ---------- La Huelga General ----------
+export const enHuelga = (s: State, p: number) => s.tick < (s.players[p].huelga?.hasta ?? 0);
+/** Lo que le dejaron las huelgas que ya hizo. */
+export const aprendido = (pl: Player) => CIVS.huelga.aprende * Math.min(CIVS.huelga.maxAprende, pl.huelga?.n ?? 0);
+/** Segundos entre el final de una huelga y la siguiente. */
+export const esperaHuelga = (s: State, p: number) => CIVS.huelga.cada * (1 - delSuelo(s, p));
+export function porQueNoHuelga(s: State, p: number): string | null {
+  const pl = s.players[p];
+  if (!pl.huelga) return 'Tu facción no llama a la huelga';
+  if (!listos(s, p, 'sindicato')) return 'Falta el Sindicato';
+  if (enHuelga(s, p)) return 'Ya están parados';
+  if (s.tick < pl.huelga.lista) return `Se puede volver a parar en ${Math.ceil((pl.huelga.lista - s.tick) * DT)} segundos`;
+  return null;
+}
+export function llamarHuelga(s: State, p: number): boolean {
+  if (porQueNoHuelga(s, p)) return false;
+  const pl = s.players[p], q = pl.huelga!, n = s.ents.filter((e) => e.kind === 'unit' && e.owner === p && e.type === 'trabajador').length;
+  q.hasta = s.tick + CIVS.huelga.dura / DT; q.lista = q.hasta + Math.round(esperaHuelga(s, p) / DT); q.n++;
+  pl.stats.huelguistas = (pl.stats.huelguistas ?? 0) + n;
+  (pl.sucesos ??= []).push('huelga');
+  return true;
+}
 
 /** Hasta dónde llega el terreno alrededor de cada edificio de La Propiedad Privada. */
 export const radioTerreno = (s: State, p: number) => CIVS.propiedad.radius + CIVS.propiedad.ampliar * Math.min(CIVS.propiedad.maxRegistros, listos(s, p, 'registro'));

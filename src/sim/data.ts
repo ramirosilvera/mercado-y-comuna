@@ -9,14 +9,14 @@ export type Res = 'comida' | 'materiales' | 'metal' | 'piedra';
 export const RESOURCES: Res[] = ['comida', 'materiales', 'metal', 'piedra'];
 export type Cost = Partial<Record<Res, number>>;
 export type UnitType = 'trabajador' | 'milicia' | 'lancero' | 'explorador' | 'tirador' | 'jinete' | 'sanitario' | 'ariete' | 'artilleria' | 'caravana' | 'maestro'
-  | 'mercenario' | 'escolta' | 'guardian' | 'prototipo' | 'piquete' | 'avanzada' | 'brigada' | 'agitador';
+  | 'mercenario' | 'escolta' | 'guardian' | 'prototipo' | 'piquete' | 'avanzada' | 'brigada' | 'agitador' | 'zapador' | 'abanderada';
 export type BuildingType = 'sede' | 'vivienda' | 'deposito' | 'granja' | 'cuartel' | 'taller' | 'torre' | 'mercado' | 'hospital' | 'fundicion' | 'muralla' | 'puerta'
-  | 'manufactura' | 'lonja' | 'comunal' | 'consejo' | 'puesto' | 'registro' | 'oficina' | 'laboratorio' | 'ateneo' | 'obrafinal';
-export type CivId = 'talleres' | 'liga' | 'propiedad' | 'destruccion' | 'comuna' | 'vanguardia' | 'planificacion' | 'hegemonia';
+  | 'manufactura' | 'lonja' | 'comunal' | 'consejo' | 'puesto' | 'registro' | 'oficina' | 'laboratorio' | 'ateneo' | 'tesoro' | 'sindicato' | 'obrafinal';
+export type CivId = 'talleres' | 'liga' | 'propiedad' | 'destruccion' | 'demanda' | 'comuna' | 'vanguardia' | 'planificacion' | 'hegemonia' | 'huelga';
 /** Metas de La Planificación. */
 export type MetaId = 'cosecha' | 'obra' | 'tropa';
 export type Upgrade = 'herramientas' | 'carros' | 'armas' | 'punteria' | 'mamposteria' | 'blindaje' | 'herraduras' | 'tropa2' | 'tropa3' | 'tropa4';
-export type MapKind = 'llanura' | 'rios' | 'bosque' | 'cuenca' | 'mosaico' | 'camino' | 'quintas' | 'veta' | 'pasos' | 'llano' | 'plaza';
+export type MapKind = 'llanura' | 'rios' | 'bosque' | 'cuenca' | 'mosaico' | 'camino' | 'quintas' | 'veta' | 'pasos' | 'llano' | 'plaza' | 'seca' | 'cordon';
 /** Los mapas. `favorece`: la facción que aprovecha mejor ese terreno; se dice siempre en pantalla. */
 export interface Mapa { nombre: string; terreno: string; favorece: CivId | null; porque?: string; freno?: string; rinde?: number; suelo?: Suelo; /** Para el bot: cuántos depósitos levanta y a qué distancia pide otro. */ depositos?: number; acopio?: number }
 export type MapSize = 'chico' | 'grande';
@@ -48,7 +48,7 @@ export function ventajas(t: UnitType): { gana: UnitType[]; pierde: UnitType[] } 
 }
 export const CIVS = civs;
 /** Cómo son los yacimientos de un mapa: hay facciones que aprovechan mejor los grandes o los chicos. */
-export type Suelo = 'comun' | 'grande' | 'chico' | 'ruta' | 'parcelas' | 'veta' | 'pasos' | 'llano' | 'plaza';
+export type Suelo = 'comun' | 'grande' | 'chico' | 'ruta' | 'parcelas' | 'veta' | 'pasos' | 'llano' | 'plaza' | 'seco' | 'cordon';
 export const sueloDe = (k: MapKind): Suelo => MAPAS[k].suelo ?? 'comun';
 export const MAPAS = mapas as Record<MapKind, Mapa>;
 export const METAS = Object.keys(civs.planificacion.metas) as MetaId[];
@@ -57,7 +57,7 @@ export type BloqueId = 'mercado' | 'comuna';
 export const HISTORIA = historia;
 export const bloqueDe = (c: CivId) => CIVS[c].bloque as BloqueId;
 export const rgbDe = (c: CivId) => CIVS[c].rgb as unknown as [number, number, number];
-export const CIV_IDS: CivId[] = ['talleres', 'liga', 'propiedad', 'destruccion', 'comuna', 'vanguardia', 'planificacion', 'hegemonia'];
+export const CIV_IDS: CivId[] = ['talleres', 'liga', 'propiedad', 'destruccion', 'demanda', 'comuna', 'vanguardia', 'planificacion', 'hegemonia', 'huelga'];
 export const DT = 1 / rules.tickRate;
 /** Lado del mapa en juego. Cambia con la partida: cada entrada al motor llama a `useSize`. */
 export let SIZE = 64;
