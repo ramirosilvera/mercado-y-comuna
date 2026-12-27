@@ -3,6 +3,7 @@ import buildings from '../../data/buildings.json';
 import rules from '../../data/rules.json';
 import civs from '../../data/civs.json';
 import historia from '../../data/historia.json';
+import mapas from '../../data/mapas.json';
 
 export type Res = 'comida' | 'materiales' | 'metal' | 'piedra';
 export const RESOURCES: Res[] = ['comida', 'materiales', 'metal', 'piedra'];
@@ -15,7 +16,9 @@ export type CivId = 'talleres' | 'liga' | 'propiedad' | 'destruccion' | 'comuna'
 /** Metas de La Planificación. */
 export type MetaId = 'cosecha' | 'obra' | 'tropa';
 export type Upgrade = 'herramientas' | 'carros' | 'armas' | 'punteria' | 'mamposteria' | 'blindaje' | 'herraduras' | 'tropa2' | 'tropa3' | 'tropa4';
-export type MapKind = 'llanura' | 'rios' | 'bosque';
+export type MapKind = 'llanura' | 'rios' | 'bosque' | 'cuenca' | 'mosaico';
+/** Los mapas. `favorece`: la facción que aprovecha mejor ese terreno; se dice siempre en pantalla. */
+export interface Mapa { nombre: string; terreno: string; favorece: CivId | null; porque?: string; freno?: string; rinde?: number; /** Para el bot: cuántos depósitos levanta y a qué distancia pide otro. */ depositos?: number; acopio?: number }
 export type MapSize = 'chico' | 'grande';
 
 export interface UnitDef {
@@ -44,6 +47,10 @@ export function ventajas(t: UnitType): { gana: UnitType[]; pierde: UnitType[] } 
   return { gana: pelean.filter((k) => contra(t, k) >= 1.3), pierde: pelean.filter((k) => contra(k, t) >= 1.3) };
 }
 export const CIVS = civs;
+/** Cómo son los yacimientos de un mapa: hay facciones que aprovechan mejor los grandes o los chicos. */
+export type Suelo = 'grande' | 'chico' | 'comun';
+export const sueloDe = (k: MapKind): Suelo => { const r = MAPAS[k].rinde ?? 1; return r > 1 ? 'grande' : r < 1 ? 'chico' : 'comun'; };
+export const MAPAS = mapas as Record<MapKind, Mapa>;
 export const METAS = Object.keys(civs.planificacion.metas) as MetaId[];
 /** Los dos bloques: capitalistas (mercado) y comunistas (comuna). */
 export type BloqueId = 'mercado' | 'comuna';

@@ -2,7 +2,7 @@
 import datos from '../data/campana.json';
 import { taskCounts } from './sim/civ';
 import { command } from './sim/commands';
-import { bloqueDe, CIV_IDS, CIVS, DT, isTroop, RESOURCES, SIZE, type BloqueId, type CivId, type Res, type UnitType } from './sim/data';
+import { bloqueDe, CIV_IDS, CIVS, DT, isTroop, MAPAS, RESOURCES, SIZE, type BloqueId, type CivId, type MapKind, type Res, type UnitType } from './sim/data';
 import { idx } from './sim/map';
 import { bureaucracy, enTerreno, listos, postsOf } from './sim/rasgos';
 import { addUnit, blockedGrid, createGame, isTired, popUsed, updateFog } from './sim/state';
@@ -15,7 +15,7 @@ export interface Opcion { texto: string; efecto: Efecto; dice: string }
 export interface Dilema { paso: number; pregunta: string; opciones: Opcion[] }
 export type Medida = 'grupos' | 'edificio' | 'descansados' | 'junta' | 'prioridades' | 'era' | 'gente' | 'enRes' | 'unidad' | 'viajes' | 'eligio' | 'metas' | 'terreno' | 'tropas' | 'puestos' | 'frente' | 'mejoras' | 'sumadas';
 export interface Mision { texto: string; mide: Medida; n: number; que?: string }
-export interface Capitulo { civ: CivId; rival: CivId; titulo: string; seed: number; intro: string; mision: Mision[]; dilemas: Dilema[]; cierre: string; favorito?: Res; da?: Efecto }
+export interface Capitulo { civ: CivId; rival: CivId; titulo: string; seed: number; intro: string; mision: Mision[]; dilemas: Dilema[]; cierre: string; favorito?: Res; da?: Efecto; /** En qué terreno se juega; sin nada, en la llanura. */ mapa?: MapKind }
 interface Consejero { nombre: string; oficio: string; quien: string }
 
 export const CAMPANA = datos as unknown as { titulo: string; presenta: string; consejeros: Record<BloqueId, Consejero>; epilogo: { titulo: string; texto: string }; fichas: Record<CivId, Ficha>; tarjetas: Record<CivId, Record<TarjetaId, string>>; capitulos: Capitulo[] };
@@ -26,11 +26,19 @@ export const quienDice = (c: CivId, t: TarjetaId | 'intro' | 'cierre'): BloqueId
 export const capituloDe = (c: CivId) => CAMPANA.capitulos.find((k) => k.civ === c)!;
 
 export function crearCapitulo(c: CivId): State {
-  const k = capituloDe(c), s = createGame(k.seed, [{ civ: c, bot: null, favorite: k.favorito }, { civ: k.rival, bot: 'facil' }]);
+  const k = capituloDe(c), s = createGame(k.seed, [{ civ: c, bot: null, favorite: k.favorito }, { civ: k.rival, bot: 'facil' }], { kind: k.mapa });
   s.campana = { cap: c, paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
   aplicar(s, { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 }, ...k.da });
   return s;
 }
+/** El mismo Valle desde el otro lado: jugás con quien era tu rival, y la facción del capítulo juega en su terreno. */
+export function crearRevancha(c: CivId): State {
+  const k = capituloDe(c), s = createGame(k.seed, [{ civ: k.rival, bot: null }, { civ: c, bot: 'facil', favorite: k.favorito }], { kind: k.mapa });
+  s.revancha = c;
+  return s;
+}
+/** Solo tiene sentido donde el terreno le conviene a alguien. */
+export const hayRevancha = (c: CivId) => MAPAS[capituloDe(c).mapa ?? 'llanura'].favorece === c;
 
 // ---------- objetivos ----------
 const mias = (s: State) => s.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === 0);
@@ -153,7 +161,7 @@ export const DICHOS: Record<string, [BloqueId, string]> = Object.fromEntries(CIV
 }));
 
 // ---------- progreso guardado en el aparato ----------
-export interface Progreso { hechos: CivId[]; vistas: string[]; epilogo: boolean }
+export interface Progreso { hechos: CivId[]; vistas: string[]; epilogo: boolean; revanchas?: CivId[] }
 export const progresoVacio = (): Progreso => ({ hechos: [], vistas: [], epilogo: false });
 /** El capítulo que sigue: el primero sin terminar. Todos están abiertos igual. */
 export const siguiente = (p: Progreso): CivId | null => CAMPANA.capitulos.find((k) => !p.hechos.includes(k.civ))?.civ ?? null;

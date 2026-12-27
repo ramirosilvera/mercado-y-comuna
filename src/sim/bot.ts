@@ -5,7 +5,7 @@
 import levels from '../../data/bot.json';
 import { command, marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNotBuild } from './commands';
 import { assignTo, nearestResource, workRes } from './civ';
-import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, contra, DT, ESCALONES, escalon, isApoyo, RESOURCES, RULES, SIZE, seInvestiga, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
+import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, contra, DT, ESCALONES, escalon, isApoyo, MAPAS, RESOURCES, RULES, SIZE, seInvestiga, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
 import { FREE, idx, inMap } from './map';
 import { rasgosDe } from './rasgos';
 import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf, vidaMax } from './state';
@@ -233,14 +233,16 @@ export class Bot {
       this.place('granja', this.home, 3);
       return;
     }
-    if (whyNotBuild(this.s, this.p, 'deposito') || this.count('deposito') >= 5) return;
+    if (whyNotBuild(this.s, this.p, 'deposito') || this.count('deposito') >= (MAPAS[this.s.kind].depositos ?? 5)) return;
     for (const res of RESOURCES) {
       const gatherers = this.workers.filter((w) => w.order.t === 'gather' && w.order.res === res);
       if (gatherers.length < 3) continue;
-      const o = gatherers[0].order as { tile: number };
-      const x = o.tile % SIZE, y = (o.tile / SIZE) | 0;
-      const nearDrop = this.blds.some((b) => BUILDINGS[b.type].drop && distTo(x + 0.5, y + 0.5, b) < (rasgosDe(this.s, this.p).bot.acopio ?? 7));
-      if (!nearDrop) { this.place('deposito', { x, y }, 1); return; }
+      // Con yacimientos chicos la gente anda repartida: mira dónde está cada uno y no solo el primero.
+      const M = MAPAS[this.s.kind], hasta = M.acopio ?? rasgosDe(this.s, this.p).bot.acopio ?? 7;
+      for (const g of M.acopio ? gatherers : gatherers.slice(0, 1)) {
+        const { tile } = g.order as { tile: number }, x = tile % SIZE, y = (tile / SIZE) | 0;
+        if (!this.blds.some((b) => BUILDINGS[b.type].drop && distTo(x + 0.5, y + 0.5, b) < hasta)) { this.place('deposito', { x, y }, 1); return; }
+      }
     }
   }
 

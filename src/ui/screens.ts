@@ -1,10 +1,11 @@
 /** Menús y pantallas fuera de la partida. */
 import { COLOR_CSS, GEMELO } from '../iso/escena';
-import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, HISTORIA, RESOURCES, RULES, UNITS, type BloqueId, type BuildingType, type CivId, type Cost, type MapKind, type MapSize, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, HISTORIA, MAPAS, RESOURCES, RULES, SIZE, UNITS, useSize, type BloqueId, type BuildingType, type CivId, type Cost, type MapKind, type MapSize, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { RASGOS } from '../sim/rasgos';
 import { popUsed } from '../sim/state';
 import type { Player, State } from '../sim/types';
 import { conIdeas, IDEAS, textoIdea } from '../sim/victoria';
+import { generateMap } from '../sim/map';
 import { h, reloj } from './dom';
 import { grafico } from './grafico';
 import { caminos, tablaPuntos } from './tablero';
@@ -46,9 +47,33 @@ export function fichaCorta(c: CivId) {
 }
 
 /** Presentación al empezar: quién es quién. Se va sola. */
+/** El mapa en chico, girado como se ve al jugar. Con la semilla puesta, es el que va a tocar. */
+const COLOR_SUELO = ['#7f9148', '#34688a', '#84807a', '#ce4e5c', '#2c4a28', '#f0b83e', '#d8d0ba'], hechas = new Map<string, HTMLCanvasElement>();
+export function miniatura(kind: MapKind, seed = 7): HTMLCanvasElement {
+  const k = `${kind}:${seed}`, previa = hechas.get(k); if (previa) return previa;
+  const antes = SIZE; useSize(RULES.maps.chico.size); const m = generateMap(seed, kind), n = SIZE; useSize(antes);
+  const c = h('canvas', { class: 'miniatura', width: String(n * 4), height: String(n * 2), 'aria-hidden': 'true' }), g = c.getContext('2d')!;
+  g.setTransform(2, 1, -2, 1, n * 2, 0);
+  m.tiles.forEach((t, i) => { g.fillStyle = COLOR_SUELO[t]; g.fillRect(i % n, (i / n) | 0, 1.06, 1.06); });
+  m.starts.forEach((p, i) => { g.fillStyle = COLOR_CSS[i]; g.fillRect(p.x - 2, p.y - 2, 4, 4); });
+  if (hechas.size > 60) hechas.clear();
+  hechas.set(k, c); return c;
+}
+/** Qué tiene el terreno y a quién le conviene: siempre a la vista, nunca escondido. */
+export const sobreMapa = (k: MapKind) => { const m = MAPAS[k]; return h('div', { class: 'sobre-mapa' }, h('p', {}, h('b', {}, `${m.nombre}. `), m.terreno), m.favorece
+  ? h('p', { class: 'favorece', style: `--c:${CIVS[m.favorece].color}` }, emblema(m.favorece, 'mini-e'), h('span', {}, h('b', {}, `Le conviene un poco a ${CIVS[m.favorece].nombre}. `), `${m.porque} `, h('b', {}, 'Para frenarla: '), m.freno))
+  : h('p', { class: 'favorece' }, 'No le conviene a ninguna facción en especial.')); };
+const elegirMapa = (en: MapKind, seed: number | undefined, set: (k: MapKind) => void) => h('div', { class: 'grupo' }, h('span', {}, 'Mapa'),
+  h('div', { class: 'mapas' }, ...(Object.keys(MAPAS) as MapKind[]).map((k) => { const m = MAPAS[k]; return h('button', { class: `mapa ${k === en ? 'elegida' : ''}`, 'aria-pressed': String(k === en), 'aria-label': m.nombre, onclick: () => set(k) }, copia(miniatura(k, seed)), h('span', {}, m.favorece && emblema(m.favorece, 'mini-e'), m.nombre)); })), sobreMapa(en));
+/** Un lienzo no puede estar en dos lugares a la vez. */
+const copia = (c: HTMLCanvasElement) => { const d = c.cloneNode() as HTMLCanvasElement; d.getContext('2d')!.drawImage(c, 0, 0); return d; };
+export const miniaturaDe = (k: MapKind, seed?: number) => copia(miniatura(k, seed));
+/** Lo que una facción aprovecha del terreno. */
+const enElTerreno = (c: CivId) => { const t = (CIVS[c] as { suelo?: { texto: string } }).suelo; return t && dato('truco', 'En el terreno:', t.texto); };
+
 export function presentacion(s: State, mirando: boolean) {
   const lado = (p: number) => { const c = s.players[p].civ, C = CIVS[c]; return h('div', { class: 'contra', style: `--c:${COLOR_CSS[p]}` }, emblema(c, 'gigante', COLOR_CSS[p]), h('div', {}, h('small', {}, mirando ? '' : p ? 'Rival' : 'Vos'), h('h3', {}, C.nombre), chapa(bloqueDe(c)), conIdeas(s) ? gana(c) : laIdea(c))); };
-  return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
+  return h('div', { class: 'presentacion' }, h('div', { class: 'duelo' }, lado(0), h('b', { class: 'vs' }, 'contra'), lado(1)), h('p', { class: 'dato' }, h('b', {}, 'Terreno: '), `${MAPAS[s.kind].nombre}.`, MAPAS[s.kind].favorece && ` Le conviene un poco a ${CIVS[MAPAS[s.kind].favorece!].nombre}.`), !mirando && dato('truco', 'Tu truco:', CIVS[s.players[0].civ].truco));
 }
 
 export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
@@ -105,10 +130,9 @@ export function setupScreen(initial: Setup, start: (s: Setup) => void, back: () 
     root.replaceChildren(h('div', { class: 'caja nueva' },
       !bajo && modos(),
       h('div', { class: 'dos' }, bando(0), bando(1)),
-      h('div', { class: 'dos' },
-        choices('Mapa', Object.entries(RULES.kinds) as [MapKind, string][], s.kind, (v) => { s.kind = v; }),
-        h('div', { class: 'dos' }, choices('Tamaño', (['chico', 'grande'] as MapSize[]).map((k) => [k, RULES.maps[k].nombre] as [MapSize, string]), s.size, (v) => { s.size = v; }),
-          h('div', { class: 'grupo' }, h('span', {}, 'Número de mapa'), semilla))),
+      elegirMapa(s.kind, s.semilla ? Number(s.semilla) : undefined, (k) => { s.kind = k; render(); }),
+      h('div', { class: 'dos' }, choices('Tamaño', (['chico', 'grande'] as MapSize[]).map((k) => [k, RULES.maps[k].nombre] as [MapSize, string]), s.size, (v) => { s.size = v; }),
+          h('div', { class: 'grupo' }, h('span', {}, 'Número de mapa'), semilla)),
       choices('Cómo se gana', [['ideas', 'Con las ideas o por conquista'], ['conquista', 'Solo por conquista']], s.reglas, (v) => { s.reglas = v; }),
       h('div', { class: 'fila pie' }, button('Volver', back), bajo && modos(), button(s.mirar ? 'Mirar la partida' : 'Empezar', () => start(s), 'principal'))));
     root.firstElementChild!.scrollTop = scroll;
@@ -154,7 +178,7 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia', alV
       h('div', { class: 'portada-f', style: `--c:${c.color}` }, emblema(civ, 'gigante'), h('div', {}, h('h2', {}, c.nombre), h('div', { class: 'chapas' }, chapa(bloqueDe(civ)), h('span', { class: 'chapa' }, c.estilo)), laIdea(civ), h('p', { class: 'lema' }, `«${c.lema}»`)), medidas(civ)),
       h('p', { class: 'relato' }, c.historia),
       h('div', { class: 'dos' },
-        h('div', { class: 'ficha', style: `border-color:${c.color}` }, dato('truco', 'Tu truco:', c.truco), dato('debil', 'Punto débil:', c.debil), dato('', `${b.rasgo}:`, b.regla), gana(civ, true)),
+        h('div', { class: 'ficha', style: `border-color:${c.color}` }, dato('truco', 'Tu truco:', c.truco), enElTerreno(civ), dato('debil', 'Punto débil:', c.debil), dato('', `${b.rasgo}:`, b.regla), gana(civ, true)),
         h('div', { class: 'ficha', style: `border-color:${c.color}` }, h('b', {}, 'Cómo se juega'), h('ol', {}, ...c.pasos.map((t) => h('li', {}, t))))),
       h('details', { class: 'nota' }, h('summary', {}, c.base), h('p', {}, c.ficha)),
       h('h3', { class: 'sub-t' }, 'Edificios, tropas y mejoras'),

@@ -1,11 +1,11 @@
 /** Pantallas de la campaña: capítulos, tarjetas que explican, dilemas, cuaderno e informe final. */
-import { CAMPANA, capituloDe, mide, quienDice, siguiente, type Dilema, type Efecto, type Mision, type Opcion, type Progreso, type TarjetaId } from '../campana';
-import { bloqueDe, CIV_IDS, CIVS, RULES, UNITS, type BloqueId, type CivId, type Res } from '../sim/data';
+import { CAMPANA, capituloDe, hayRevancha, mide, quienDice, siguiente, type Dilema, type Efecto, type Mision, type Opcion, type Progreso, type TarjetaId } from '../campana';
+import { bloqueDe, CIV_IDS, CIVS, MAPAS, RULES, UNITS, type BloqueId, type CivId, type Res } from '../sim/data';
 import type { State } from '../sim/types';
 import { COLOR_CSS } from '../iso/escena';
 import { h, reloj } from './dom';
 import { emblema, icono } from './iconos';
-import { button, chapa, nombres, screen } from './screens';
+import { button, chapa, miniaturaDe, nombres, screen } from './screens';
 
 const num = (n: number) => Math.round(n).toLocaleString('es-AR');
 /** Retrato dibujado del consejero: Elvira con rodete y delantal, Anselmo con gorra y bigote. */
@@ -23,7 +23,7 @@ const consejero = (b: BloqueId) => CAMPANA.consejeros[b];
 const dice = (b: BloqueId, texto: string) => h('div', { class: `habla ${b}` }, cara(b), h('p', {}, h('b', {}, `${consejero(b).nombre}: `), texto));
 
 // ---------- capítulos ----------
-export function campanaScreen(p: Progreso, enCurso: { cap: CivId; tick: number } | null, a: { seguir(): void; jugar(c: CivId): void; prologo(): void; epilogo(): void; cuaderno(): void; back(): void }) {
+export function campanaScreen(p: Progreso, enCurso: { cap: CivId; tick: number; revancha?: boolean } | null, a: { seguir(): void; jugar(c: CivId): void; revancha(c: CivId): void; prologo(): void; epilogo(): void; cuaderno(): void; back(): void }) {
   const toca = siguiente(p), todos = p.hechos.length === CAMPANA.capitulos.length;
   const detalle = h('div', { class: 'cap-det' }), acciones = h('div', { class: 'juntos' });
   const ver = (c: CivId) => {
@@ -31,9 +31,9 @@ export function campanaScreen(p: Progreso, enCurso: { cap: CivId; tick: number }
     for (const b of lista.querySelectorAll('button')) b.classList.toggle('elegida', b.dataset.c === c);
     detalle.style.setProperty('--c', CIVS[c].color);
     detalle.replaceChildren(h('div', { class: 'titulo-f' }, emblema(c), h('div', {}, h('h3', {}, k.titulo), chapa(bloqueDe(c)))), h('p', { class: 'pregunta' }, F.pregunta),
-      h('p', { class: 'sub' }, `Jugás con ${CIVS[c].nombre} contra ${CIVS[k.rival].nombre}. Idea de ${CIVS[c].autor}.`));
+      h('p', { class: 'sub' }, `Jugás con ${CIVS[c].nombre} contra ${CIVS[k.rival].nombre}${k.mapa ? `, en ${MAPAS[k.mapa].nombre}` : ''}. Idea de ${CIVS[c].autor}.`));
     // Al pie, para que se vea sin deslizar en un teléfono chico.
-    acciones.replaceChildren(...[enCurso?.cap === c && button(`Seguir (${reloj(enCurso.tick)})`, a.seguir, 'principal'), button(enCurso?.cap === c ? 'Empezar de nuevo' : p.hechos.includes(c) ? 'Jugar otra vez' : 'Jugar', () => a.jugar(c), enCurso?.cap === c ? '' : 'principal')].filter((x): x is HTMLButtonElement => !!x));
+    acciones.replaceChildren(...[enCurso?.cap === c && button(`${enCurso.revancha ? 'Seguir la revancha' : 'Seguir'} (${reloj(enCurso.tick)})`, a.seguir, 'principal'), p.hechos.includes(c) && hayRevancha(c) && !(enCurso?.cap === c && enCurso.revancha) && button(p.revanchas?.includes(c) ? 'Revancha ✓' : 'Revancha', () => a.revancha(c)), button(enCurso?.cap === c && !enCurso.revancha ? 'Empezar de nuevo' : p.hechos.includes(c) ? 'Jugar otra vez' : 'Jugar', () => a.jugar(c), enCurso?.cap === c ? '' : 'principal')].filter((x): x is HTMLButtonElement => !!x));
   };
   const lista = h('div', { class: 'capitulos' }, ...CAMPANA.capitulos.map((k, i) => h('button', { class: `cap ${bloqueDe(k.civ)} ${p.hechos.includes(k.civ) ? 'hecho' : ''}`, 'data-c': k.civ, style: `--c:${CIVS[k.civ].color}`, onclick: () => ver(k.civ) },
     emblema(k.civ, 'mini-e'), h('span', {}, h('small', {}, `Capítulo ${i + 1}`), h('b', {}, k.titulo)), p.hechos.includes(k.civ) && h('i', { class: 'tilde', 'aria-label': 'Terminado' }, '✓'))));
@@ -52,9 +52,21 @@ export function introScreen(c: CivId, empezar: () => void, back: () => void) {
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja intro-c', style: `--c:${CIVS[c].color}` },
     h('div', { class: 'titulo-f' }, emblema(c, 'gigante'), h('div', {}, h('small', {}, `Capítulo ${i}`), h('h2', {}, k.titulo), chapa(bloqueDe(c)))),
     h('p', { class: 'pregunta' }, CAMPANA.fichas[c].pregunta), dice(quienDice(c, 'intro'), k.intro),
-    h('ol', { class: 'misiones' }, ...k.mision.map((m) => h('li', {}, m.texto))),
+    h('div', { class: 'con-terreno' }, h('ol', { class: 'misiones' }, ...k.mision.map((m) => h('li', {}, m.texto))),
+      k.mapa && h('div', { class: 'terreno-c' }, miniaturaDe(k.mapa, k.seed), h('p', {}, h('b', {}, `${MAPAS[k.mapa].nombre}. `), MAPAS[k.mapa].terreno))),
     h('div', { class: 'fila pie' }, button('Volver', back), button('Empezar', empezar, 'principal'))));
 }
+/** La revancha: el mismo terreno desde el otro bando. */
+export function revanchaScreen(c: CivId, empezar: () => void, back: () => void) {
+  const k = capituloDe(c), M = MAPAS[k.mapa!];
+  return h('div', { class: 'pantalla' }, h('div', { class: 'caja intro-c', style: `--c:${CIVS[k.rival].color}` },
+    h('div', { class: 'titulo-f' }, emblema(k.rival, 'gigante'), h('div', {}, h('small', {}, `Revancha: ${k.titulo}`), h('h2', {}, 'Ahora, del otro lado'), chapa(bloqueDe(k.rival)))),
+    h('p', { class: 'pregunta' }, PREGUNTA_REVANCHA),
+    h('div', { class: 'con-terreno' }, h('div', { class: 'relato' }, h('p', {}, `El mismo Valle, pero jugás con ${CIVS[k.rival].nombre}. ${CIVS[c].nombre} juega en el terreno que le conviene.`), h('p', {}, h('b', {}, 'Por qué le conviene: '), M.porque), h('p', {}, h('b', {}, 'Cómo frenarla: '), M.freno)),
+      h('div', { class: 'terreno-c' }, miniaturaDe(k.mapa!, k.seed), h('p', {}, h('b', {}, `${M.nombre}. `), M.terreno))),
+    h('div', { class: 'fila pie' }, button('Volver', back), button('Empezar', empezar, 'principal'))));
+}
+const PREGUNTA_REVANCHA = '¿Habría salido igual en otro terreno?';
 
 // ---------- durante la partida ----------
 export function misionTexto(s: State, m: Mision) {
@@ -126,7 +138,9 @@ export function informeScreen(s: State, o: { titulo: string; seguir: [string, ()
   const cap = s.campana, c = s.players[0].civ, F = CAMPANA.fichas[c], K = cap && capituloDe(cap.cap), n = nombres(s, !!o.mirando);
   const lado = (p: number) => { const q = s.players[p].civ, b = balance(s, p); return h('div', { class: 'lado-i', style: `--c:${COLOR_CSS[p]}` }, h('div', { class: 'titulo-f' }, emblema(q, 'mini-e', COLOR_CSS[p]), h('b', {}, o.mirando ? n[p] : p ? `Rival: ${CIVS[q].corto}` : `Vos: ${CIVS[q].corto}`)), h('p', {}, b.bien), h('p', {}, b.costo)); };
   const decidiste = cap && K ? cap.eligio.map((i, k) => h('li', {}, h('b', {}, K.dilemas[k].opciones[i].texto), ` (la otra era «${K.dilemas[k].opciones[1 - i].texto}»)`)) : [];
-  return h('div', { class: 'pantalla' }, h('div', { class: 'caja informe' }, h('h2', {}, o.titulo), h('p', { class: 'pregunta' }, F.pregunta),
+  const r = s.revancha, donde = MAPAS[s.kind];
+  return h('div', { class: 'pantalla' }, h('div', { class: 'caja informe' }, h('h2', {}, o.titulo), h('p', { class: 'pregunta' }, r ? PREGUNTA_REVANCHA : F.pregunta),
+    r ? h('p', { class: 'relato' }, `Jugaste en ${donde.nombre}, donde a ${CIVS[r].nombre} le conviene el terreno: ${donde.porque} ${s.winner === 0 ? 'Le ganaste igual.' : 'Esta vez ganó.'} ¿Cuánto fue por la idea y cuánto por el lugar donde le tocó? Los dos bandos lo pensaron: Smith decía que dividir el trabajo depende del tamaño del mercado, y Marx, que la gente hace su historia, pero no de la nada.`) : null,
     K ? dice(quienDice(c, 'cierre'), K.cierre) : null,
     h('div', { class: 'dos' }, lado(0), lado(1)),
     h('div', { class: 'dos' }, dice(quienDice(c, 'idea'), CAMPANA.tarjetas[c].idea), dice(quienDice(c, 'critica'), CAMPANA.tarjetas[c].critica)),

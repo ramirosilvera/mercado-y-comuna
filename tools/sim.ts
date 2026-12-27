@@ -1,5 +1,5 @@
 /**
- * Partidas bot contra bot.
+ * Partidas bot contra bot. Con MAPA=cuenca (u otro) se juegan en ese terreno.
  *   node tools/sim.mjs dificultad N   (Difícil vs Fácil)
  *   node tools/sim.mjs civs N [civ]   (cruce de civilizaciones, bot Normal; con civ, solo sus cruces)
  *   node tools/sim.mjs normal N       (Normal vs Fácil, por facción del Normal)
@@ -7,7 +7,7 @@
  */
 import { fork } from 'node:child_process';
 import { cpus } from 'node:os';
-import { CIV_IDS, DT, type CivId, type Res } from '../src/sim/data';
+import { CIV_IDS, DT, type CivId, type MapKind, type Res } from '../src/sim/data';
 import { createGame, popUsed } from '../src/sim/state';
 import { step } from '../src/sim/step';
 import { avanceIdea, puntos } from '../src/sim/victoria';
@@ -15,7 +15,7 @@ import type { Player } from '../src/sim/types';
 
 type Level = NonNullable<Player['bot']>;
 interface Match { civ: [CivId, CivId]; bot: [Level, Level]; seed: number; key: string; a: number }
-interface Result { key: string; aWon: boolean; civ0: string; va?: [number, number]; lider15?: boolean; ganoCiv: string; min: number; reason: string; winner: number; stuck: boolean }
+interface Result { key: string; aWon: boolean; civ0: string; va?: [number, number]; m10?: [number, number][]; lider15?: boolean; ganoCiv: string; min: number; reason: string; winner: number; stuck: boolean }
 
 const N = CIV_IDS.length;
 const FAVORITES: Res[] = ['comida', 'materiales', 'metal'];
@@ -24,10 +24,11 @@ function play(m: Match, log = false): Result {
   const s = createGame(m.seed, [
     { civ: m.civ[0], bot: m.bot[0], favorite: FAVORITES[m.seed % 3] },
     { civ: m.civ[1], bot: m.bot[1], favorite: FAVORITES[m.seed % 3] },
-  ], { reglas: process.env.REGLAS === 'conquista' ? 'conquista' : 'ideas' });
-  let stuck = false, a15 = -1;
+  ], { reglas: process.env.REGLAS === 'conquista' ? 'conquista' : 'ideas', kind: process.env.MAPA as MapKind | undefined });
+  let stuck = false, a15 = -1, m10: [number, number][] | undefined;
   while (s.winner === null) {
     step(s);
+    if (s.tick === 6000) m10 = [0, 1].map((p) => [s.players[p].stats.gathered, popUsed(s, p)]);
     if (s.tick === 9000) a15 = puntos(s, 0).total >= puntos(s, 1).total ? 0 : 1;
     if (s.tick % 600 === 0) {
       for (const p of [0, 1]) {
@@ -46,7 +47,7 @@ function play(m: Match, log = false): Result {
       }
     }
   }
-  return { key: m.key, civ0: m.civ[0], aWon: s.winner === m.a, min: s.tick * DT / 60, reason: s.endReason!, winner: s.winner, stuck, ganoCiv: m.civ[s.winner], va: [avanceIdea(s, 0), avanceIdea(s, 1)], lider15: a15 < 0 ? undefined : a15 === s.winner };
+  return { key: m.key, civ0: m.civ[0], aWon: s.winner === m.a, min: s.tick * DT / 60, reason: s.endReason!, winner: s.winner, stuck, ganoCiv: m.civ[s.winner], m10, va: [avanceIdea(s, 0), avanceIdea(s, 1)], lider15: a15 < 0 ? undefined : a15 === s.winner };
 }
 
 function matches(mode: string, n: number): Match[] {
@@ -105,6 +106,9 @@ async function main() {
     console.log(`${key.padEnd(24)} gana el primero ${pct(rs.filter((r) => r.aWon).length, rs.length)} (${rs.length} partidas)`);
   }
   if (mode === 'civs') {
+    // Al minuto 10, contra el promedio de todas: mucho menos ruidoso que contar victorias.
+    const en10 = (c: CivId | null, k: 0 | 1) => { const l = results.flatMap((r) => (r.m10 ?? []).filter((_, p) => !c || (r.key.split('>').includes(c) && (r.civ0 === c) === (p === 0))).map((x) => x[k])); return l.reduce((a, b) => a + b, 0) / Math.max(1, l.length); };
+    const ind = (c: CivId, k: 0 | 1) => `${((100 * en10(c, k)) / en10(null, k)).toFixed(0)}%`;
     for (const c of CIV_IDS) {
       let w = 0, n = 0;
       for (const r of results) {
@@ -114,7 +118,7 @@ async function main() {
       }
       const g = results.filter((r) => r.ganoCiv === c), por = (q: string) => g.filter((r) => r.reason === q).length;
       const va = results.filter((r) => r.key.split('>').includes(c)).map((r) => r.va![r.civ0 === c ? 0 : 1]).sort((q, z) => q - z);
-      console.log(`TOTAL ${c.padEnd(13)} ${pct(w, n).padStart(6)} de ${n} · por su idea ${pct(por('idea'), Math.max(1, g.length)).padStart(6)} · por tiempo ${por('tiempo')} (minuto ${g.filter((r) => r.reason === 'idea').map((r) => r.min).sort((q, z) => q - z).filter((_, i, l) => i === l.length >> 1).map((m) => m.toFixed(0))[0] ?? '-'}) · avance mediano ${pct(va[va.length >> 1] ?? 0, 1)}`);
+      console.log(`TOTAL ${c.padEnd(13)} ${pct(w, n).padStart(6)} de ${n} · min 10: junta ${ind(c, 0)}, gente ${ind(c, 1)} · por su idea ${pct(por('idea'), Math.max(1, g.length)).padStart(6)} · por tiempo ${por('tiempo')} (minuto ${g.filter((r) => r.reason === 'idea').map((r) => r.min).sort((q, z) => q - z).filter((_, i, l) => i === l.length >> 1).map((m) => m.toFixed(0))[0] ?? '-'}) · avance mediano ${pct(va[va.length >> 1] ?? 0, 1)}`);
     }
   }
   const mins = results.map((r) => r.min).sort((a, b) => a - b);

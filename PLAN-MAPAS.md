@@ -1,9 +1,11 @@
 # Plan: mapas que inclinan la cancha y el Valle vivo
 
-Estado: **plan, sin implementar**. 27/12/2026. Reemplaza la fase 2 de `PLAN-DETALLES.md` (el Valle vivo entra acá).
+Estado: **muestra hecha** (La Cuenca, El Mosaico, sus dos capítulos y la revancha); faltan los otros seis mapas, los sucesos y el ambiente. 27/12/2026. Reemplaza la fase 2 de `PLAN-DETALLES.md` (el Valle vivo entra acá).
 
 ## Idea
 En los juegos del género, el terreno conviene más a unos que a otros. Acá la ventaja sale de **cómo es el mapa**, cruzado con lo que cada facción ya sabe hacer. No hay bonos escondidos por facción.
+
+**Lo que enseñó la muestra:** el terreno solo no alcanza. Sin una regla que dependa de él, La Mano Invisible y La Conciencia de Clase juntaban lo mismo en su mapa que en la llanura. Por eso cada facción lleva una regla propia ligada al suelo, que solo sirve donde ese suelo existe, y que se lee en su ficha y en la tarjeta del mapa. Los seis mapas que faltan necesitan la suya: conviene medir primero si la caravana por distancia, el terreno propio y los puestos ya la cumplen, porque esos sí dependen del lugar.
 
 No hay barcos en el juego, así que no se puede copiar el caso «mapa de agua, facción naval» sin agregarlos (ver «Agua»).
 
@@ -68,3 +70,16 @@ Un noveno mapa, «Los Esteros», pide pesca y barcos: unidades nuevas, caminos s
 3. **Sucesos**.
 4. **Ambiente**.
 5. Agua, solo si se pide.
+
+## Resultados de la muestra (bots nivel Normal)
+
+| Facción | En la llanura | En su mapa | Diferencia |
+|---|---|---|---|
+| La Mano Invisible en La Cuenca | 42,5% | 53,2% | +10,7 |
+| La Conciencia de Clase en El Mosaico | 46,4% | 57,1% | +10,7 |
+
+280 partidas por casillero, contra las otras siete (±6 cada uno). Con la regla en 4% la primera subía 6 puntos y con 8%, 23: es muy sensible, hay que medir cada cambio.
+
+Bando contra bando, 256 partidas por mapa (±6): el Mercado gana 49% en La Cuenca y 47% en El Mosaico. La más floja es La Destrucción Creativa en La Cuenca, con 39% (64 partidas, ±12).
+
+De paso se corrigió La Conciencia de Clase, que estaba fuerte en todos lados: su organización pasó de 12/18/24% a 10/15/20%.

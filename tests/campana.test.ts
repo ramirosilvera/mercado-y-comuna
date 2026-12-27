@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aplicar, CAMPANA, capituloDe, crearCapitulo, DICHOS, dilemaDe, elegir, mide, pasoCampana, PAUSA, queTarjeta, quienDice, TARJETAS, type TarjetaId } from '../src/campana';
-import { bloqueDe, BUILDINGS, CIV_IDS, UNITS, type CivId } from '../src/sim/data';
+import { aplicar, CAMPANA, capituloDe, crearCapitulo, crearRevancha, DICHOS, dilemaDe, elegir, hayRevancha, mide, pasoCampana, PAUSA, queTarjeta, quienDice, TARJETAS, type TarjetaId } from '../src/campana';
+import { bloqueDe, BUILDINGS, CIV_IDS, MAPAS, UNITS, type CivId } from '../src/sim/data';
 import { deserialize, serialize } from '../src/sim/state';
 import { step } from '../src/sim/step';
 import { game, run, units } from './util';
@@ -67,4 +67,14 @@ for (const k of CAMPANA.capitulos) test(`se puede terminar: ${k.titulo}`, () => 
     const r = jugar(k.civ, op); if (process.env.VER) console.log(k.civ, op, r.cuando.join(' '), r.falta ? `falta ${r.falta.mide} ${r.va}/${r.falta.n} ganó ${r.s.winner}` : 'terminado');
     assert.equal(r.falta, undefined, `falta ${r.falta?.texto} (${r.va})`);
   }
+});
+
+test('la revancha es el mismo Valle desde el otro bando, y se guarda sin confundirse con el capítulo', () => {
+  for (const c of CIV_IDS.filter(hayRevancha)) {
+    const a = crearCapitulo(c), b = crearRevancha(c);
+    assert.deepEqual(a.tiles, b.tiles); assert.equal(a.kind, b.kind); assert.equal(MAPAS[b.kind].favorece, c);
+    assert.equal(b.players[0].civ, capituloDe(c).rival); assert.equal(b.players[1].civ, c); assert.equal(b.players[1].bot, 'facil'); assert.equal(b.campana, undefined);
+    assert.equal(deserialize(serialize(b)).revancha, c);
+  }
+  assert.ok(hayRevancha('talleres') && hayRevancha('comuna'));
 });

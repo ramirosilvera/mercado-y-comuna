@@ -3,7 +3,7 @@
  * preguntan acá: sumar una facción es sumar una entrada, sin tocar el resto.
  */
 import type { Bot } from './bot';
-import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, METAS, type BuildingType, type CivId, type MetaId, type Res, type UnitType } from './data';
+import { BUILDINGS, CIVS, DT, isTroop, RESOURCES, RULES, METAS, type BuildingType, type CivId, type MetaId, type Res, type Suelo, type UnitType } from './data';
 import { assignTo, workRes } from './civ';
 import { command, whyNotBuild } from './commands';
 import { conIdeas } from './victoria';
@@ -16,6 +16,8 @@ export interface Rasgos {
   inicio?: () => Partial<Player>;
   /** Rendimiento de un trabajador: recibe el valor hasta acá y devuelve el corregido. */
   recolecta?: (s: State, u: Unit, res: Res, counts: Record<Res, number>[], m: number) => number;
+  /** Junta más en un tipo de yacimiento, si hay `desde` o más en ese recurso. Solo se nota en los mapas que lo tienen. */
+  suelo?: { tipo: Suelo; desde: number; bono: number };
   /** Velocidad de producción de un edificio propio. */
   produccion?: (s: State, b: Building, v: number) => number;
   /** Lo que la facción `p` le hace a la producción de un edificio rival. */
@@ -81,6 +83,7 @@ export function bureaucracy(s: State, p: number): number {
 
 export const RASGOS: Record<CivId, Rasgos> = {
   talleres: {
+    suelo: { tipo: 'grande', desde: CIVS.talleres.groupMin, bono: CIVS.talleres.suelo.bono },
     cansancio: CIVS.talleres.tiredAfter,
     recolecta(s, u, res, counts, m) {
       if (counts[u.owner][res] >= CIVS.talleres.groupMin) m *= 1 + CIVS.talleres.groupBonus + CIVS.talleres.porManufactura * Math.min(2, listos(s, u.owner, 'manufactura'));
@@ -119,6 +122,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('laboratorio') ? 'laboratorio' : null) },
   },
   comuna: {
+    suelo: { tipo: 'chico', desde: 1, bono: CIVS.comuna.suelo.bono },
     prioridades: true,
     inicio: () => ({ priorities: { comida: 45, materiales: 40, metal: 15, piedra: 0 } }),
     recolecta: (s, u, _r, _c, m) => m * (1 + CIVS.comuna.organizacion[s.players[u.owner].era - 1]),

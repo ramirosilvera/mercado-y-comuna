@@ -176,11 +176,6 @@
    "pop": 80
   }
  },
- "kinds": {
-  "llanura": "Llanura",
-  "rios": "Ríos",
-  "bosque": "Bosque"
- },
  "bloques": {
   "interes": 0.05,
   "interesTope": 10,

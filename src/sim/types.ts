@@ -111,6 +111,8 @@ export interface State {
   ents: Entity[];
   tiros?: Proyectil[];
   /** Capítulo en curso: por qué objetivo va y qué eligió en cada dilema. */
+  /** Revancha de un capítulo: qué facción jugaba de local. */
+  revancha?: CivId;
   campana?: { cap: CivId; paso: number; eligio: number[]; cansados: boolean; prioridades: string };
   winner: number | null;
   endReason: 'sede' | 'rendicion' | 'tiempo' | 'idea' | null;

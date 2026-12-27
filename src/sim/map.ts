@@ -1,4 +1,4 @@
-import { RULES, SIZE, type MapKind } from './data';
+import { MAPAS, RULES, SIZE, type MapKind } from './data';
 import { random, randInt } from './rng';
 
 export const FREE = 0, WATER = 1, ROCK = 2, FOOD = 3, WOOD = 4, ORE = 5, STONE = 6;
@@ -39,6 +39,42 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
       set(x, y, WATER);
     }
   }
+  const s = START[0], e = SIZE / 64;
+  const near = (dx: number, dy: number, n: number, t: number) => {
+    const cx = s.x + dx + randInt(r, 2), cy = s.y + dy + randInt(r, 2);
+    blob(cx, cy, n, t, 4);
+  };
+  const lejos = (x: number, y: number, n: number, t: number) => blob(Math.round(x * e) + randInt(r, 4), Math.round(y * e) + randInt(r, 4), n, t, 12);
+  if (kind === 'cuenca') cuenca(); else if (kind === 'mosaico') mosaico(); else parejo();
+
+  /** Pocos yacimientos, juntos y enormes; el mayor, al medio. */
+  function cuenca() {
+    const m = SIZE / 2, R = 11 * e, abre = random(r) * 0.5 - 0.25;
+    // El borde de la cuenca: piedra a los costados, abierta de frente a las dos bases y a las ferias.
+    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+      const d = Math.hypot(x + 0.5 - m, y + 0.5 - m), a = Math.atan2(y + 0.5 - m, x + 0.5 - m);
+      if (Math.abs(d - R) < 0.9 && Math.abs(Math.cos(2 * a + abre)) > 0.62) set(x, y, ROCK);
+    }
+    blob(Math.round(m - 3), Math.round(m - 2), 14, ORE, 12);
+    blob(Math.round(m + 3), Math.round(m - 5), 10, FOOD, 12);
+    // Cerca de cada base hay lo mismo que en la llanura, en menos lugares: la abundancia se disputa.
+    near(7, -3, 5, FOOD); near(-6, 3, 9, WOOD); near(2, 8, 10, WOOD); near(8, 5, 4, ORE); near(-5, -5, 3, STONE);
+    for (const [x, y] of [[12, 34], [34, 12]]) lejos(x, y, 20, WOOD);
+    lejos(24, 40, 6, STONE);
+  }
+  /** Manchones chicos de todo, desparramados y sin repetir vecino. */
+  function mosaico() {
+    near(6, -3, 6, FOOD); near(-5, 3, 9, WOOD); near(2, 7, 9, WOOD); near(7, 5, 6, ORE); near(-5, -4, 4, STONE);
+    const paso = 7, tipos = [FOOD, WOOD, ORE, WOOD, STONE, FOOD, WOOD, ORE];
+    let k = randInt(r, tipos.length);
+    for (let y = 3; y < SIZE / 2; y += paso) for (let x = 3; x < SIZE - 3; x += paso, k += 3) {
+      const t = tipos[k % tipos.length];
+      blob(x + randInt(r, 4), y + randInt(r, 4), t === WOOD ? 8 : t === ORE ? 5 : 4, t, 9);
+    }
+    // Una huella limpia hacia cada feria: entre tanto manchón, las caravanas se la pasaban esquivando.
+    for (let i = 10; i < SIZE - 8; i++) for (let j = -1; j <= 1; j++) { set(s.x + i, s.y - 1 + j, FREE); set(s.x - 1 + j, s.y + i, FREE); }
+  }
+  function parejo() {
   // Obstáculos y bosques del resto del mapa.
   const veces = (n: number) => Math.round(n * area);
   const [aguas, rocas, bosques, hojas] = kind === 'bosque' ? [1, 2, 20, 18] : kind === 'rios' ? [0, 4, 9, 10] : [3, 4, 9, 10];
@@ -46,24 +82,19 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
   for (let i = 0; i < veces(rocas); i++) blob(randInt(r, SIZE), randInt(r, SIZE / 2), 5 + randInt(r, 6), ROCK, 13);
   for (let i = 0; i < veces(bosques); i++) blob(randInt(r, SIZE), randInt(r, SIZE / 2), hojas + randInt(r, 12), WOOD, 12);
   // Recursos propios, a distancia fija de la base (el espejo da los del rival).
-  const s = START[0];
-  const near = (dx: number, dy: number, n: number, t: number) => {
-    const cx = s.x + dx + randInt(r, 2), cy = s.y + dy + randInt(r, 2);
-    blob(cx, cy, n, t, 4);
-  };
   near(7, -3, 8, FOOD);
   near(-6, 3, 18, WOOD);
   near(2, 8, 18, WOOD);
   near(8, 6, 6, ORE);
   near(-5, -5, 5, STONE);
   // Recursos disputados hacia el centro. En el mapa grande se reparten más lejos.
-  const e = SIZE / 64, lejos = (x: number, y: number, n: number, t: number) => blob(Math.round(x * e) + randInt(r, 4), Math.round(y * e) + randInt(r, 4), n, t, 12);
   lejos(22, 30, 8, ORE);
   lejos(36, 18, 8, FOOD);
   lejos(14, 34, 8, ORE);
   lejos(26, 14, 6, STONE);
   lejos(18, 24, 5, STONE);
   if (SIZE > 64) { lejos(28, 26, 8, ORE); lejos(20, 14, 8, FOOD); lejos(12, 22, 8, FOOD); lejos(40, 10, 7, ORE); }
+  }
 
   // Claro alrededor de las bases.
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) set(s.x + dx, s.y + dy, FREE);
@@ -86,8 +117,9 @@ export function generateMap(seed: number, kind: MapKind = 'llanura') {
   carve(START[0], ferias[0]);
   carve(START[0], ferias[1]);
 
-  const amounts = tiles.map((t) =>
-    t === FOOD ? RULES.node.comida : t === WOOD ? RULES.node.materiales : t === ORE ? RULES.node.metal : t === STONE ? RULES.node.piedra : 0);
+  const rinde = MAPAS[kind].rinde ?? 1;
+  const amounts = tiles.map((t) => rinde * (
+    t === FOOD ? RULES.node.comida : t === WOOD ? RULES.node.materiales : t === ORE ? RULES.node.metal : t === STONE ? RULES.node.piedra : 0));
   return { tiles, amounts, ferias, starts: START.map((p) => ({ ...p })) };
 }
 

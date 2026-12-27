@@ -1,5 +1,5 @@
 /** Economía y reglas de los bloques. Lo propio de cada facción está en `rasgos.ts`. */
-import { bloqueDe, BUILDINGS, DT, RESOURCES, RULES, SIZE, type Res } from './data';
+import { bloqueDe, BUILDINGS, DT, RESOURCES, RULES, SIZE, sueloDe, type Res } from './data';
 import { idx } from './map';
 import { setOrder, resOfTile, unitCost } from './commands';
 import { listos, RASGOS, rasgosDe } from './rasgos';
@@ -23,6 +23,8 @@ export function gatherMultiplier(s: State, u: Unit, res: Res, counts: Record<Res
   let m = pl.upgrades.includes('herramientas') ? 1.15 : 1;
   if (res === 'metal' && listos(s, u.owner, 'fundicion')) m *= 1.2;
   if (pl.animo && s.tick < pl.animo.hasta) m *= 1 + pl.animo.k;
+  const suelo = RASGOS[pl.civ].suelo;
+  if (suelo && u.order.t === 'gather' && sueloDe(s.kind) === suelo.tipo && counts[u.owner][res] >= suelo.desde) m *= 1 + suelo.bono;
   return RASGOS[pl.civ].recolecta?.(s, u, res, counts, m) ?? m;
 }
 

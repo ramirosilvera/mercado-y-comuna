@@ -106,3 +106,10 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - `npm run build` arma un `voz-<facción>.js` por facción, que se pide al empezar la partida.
 - Un reconocedor de voz entendió casi todas las frases y se reescribieron las que no. Falta que las escuche una persona.
 - Toque propio por facción (`TOQUE` en `src/audio/audio.ts`) y rival que comenta (`Comentarios` en `src/audio/turnos.ts`, frases en `rival` de `data/voces-facciones.json`). Prueba de pantalla: `node tools/rival.mjs`.
+
+## Mapas con ventaja leve (muestra)
+- `data/mapas.json`: nombre, terreno, a quién le conviene, por qué, cómo frenarla, cuánto rinde cada yacimiento y parámetros del bot. Generadores en `src/sim/map.ts`. Llanura, Ríos y Bosque salen idénticos a antes.
+- `suelo` en `data/civs.json` y `rasgos.ts`: la facción junta más en un tipo de yacimiento.
+- Al armar la partida: tarjetas con miniatura del mapa y a quién le conviene. En la campaña, capítulos 1 y 2 en su terreno, y revancha desde el otro bando (`state.revancha`, se guarda junto a la campaña).
+- Medir: `MAPA=cuenca node tools/sim.mjs civs 40 talleres` y `node tools/sim.mjs bandos 16 91000 normal cuenca`. Resultados en `PLAN-MAPAS.md`.
+- Recorridos de la 2.0.30: en Android la única falla era de la prueba (tocaba «Rendirme» sin esperar la carga). En iPhone el simulador agotó el tiempo al tocar «Tutorial»; el resto pasó y el arreglo del Jinete solo está confirmado en Android.

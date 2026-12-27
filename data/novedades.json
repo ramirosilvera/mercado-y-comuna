@@ -1,10 +1,11 @@
 {
- "id": "2026-12-rival",
+ "id": "2026-12-mapas",
  "titulo": "Qué hay de nuevo",
  "puntos": [
+  ["Mapas con ventaja", "En La Cuenca le va un poco mejor a La Mano Invisible; en El Mosaico, a La Conciencia de Clase. Cada mapa dice a quién le conviene y cómo frenarla."],
+  ["Revancha", "Al terminar los capítulos 1 y 2 podés jugarlos del otro lado, en el mismo terreno."],
   ["Campaña", "Ocho capítulos cortos, uno por facción, para entender cada idea jugándola."],
   ["Voces propias", "Cada facción habla a su manera: el Mercado de a uno, la Comuna a coro. El volumen se cambia en Opciones."],
-  ["Toques y rival", "Cada facción avisa con su propio instrumento, y tu rival a veces comenta la partida. Se apaga en Opciones."],
-  ["Cuatro eras", "Las tropas y los edificios cambian al avanzar, y cada facción tiene su propia tropa."]
+  ["Toques y rival", "Cada facción avisa con su propio instrumento, y tu rival a veces comenta la partida. Se apaga en Opciones."]
  ]
 }

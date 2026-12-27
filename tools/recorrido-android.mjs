@@ -172,7 +172,7 @@ async function partida() {
   await boton('Seguir'); await dormir(1);
   t = await tick(); await sh(`am force-stop ${APP}`); await dormir(2); await abrirApp(); await dormir(1.5);
   ver(!!(await donde('Continuar partida')), 'después de cerrar la app aparece «Continuar partida»');
-  await boton('Continuar partida'); await dormir(1.5);
+  await boton('Continuar partida'); await cargada(); await dormir(1.5);
   const t2 = await tick(); ver(t2 >= t - 150 && t2 <= t + 150, `continúa donde estaba (paso ${t} → ${t2})`); await foto('continuada');
   anotar('R7 perder');
   await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2);

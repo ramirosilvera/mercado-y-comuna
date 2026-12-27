@@ -7,8 +7,8 @@ import { createGame, deserialize, serialize } from './sim/state';
 import { step } from './sim/step';
 import type { State } from './sim/types';
 import { createTutorial } from './tutorial';
-import { CAMPANA, capituloDe, crearCapitulo, elegir, progresoVacio, siguiente, type Progreso } from './campana';
-import { campanaScreen, cuadernoScreen, dilemaScreen, informeScreen, introScreen, misionTexto, perdisteScreen } from './ui/campana';
+import { CAMPANA, capituloDe, crearCapitulo, crearRevancha, elegir, progresoVacio, siguiente, type Progreso } from './campana';
+import { campanaScreen, cuadernoScreen, dilemaScreen, informeScreen, introScreen, misionTexto, perdisteScreen, revanchaScreen } from './ui/campana';
 import { h, reloj } from './ui/dom';
 import { grafico } from './ui/grafico';
 import { icono, usarArte } from './ui/iconos';
@@ -82,7 +82,7 @@ function savedGame(): State | null {
 const enJuego = () => (partida?.state && partida.papel !== 'demo' ? partida.state : null);
 function save() { if (partida?.papel === 'juega' && partida.state && partida.state.winner === null) store.set(claveDe(partida.state), serialize(partida.state)); }
 /** El capítulo en curso se guarda aparte: no pisa la partida libre. */
-const claveDe = (s: State) => (s.campana ? CAPITULO : SAVE);
+const claveDe = (s: State) => (s.campana || s.revancha ? CAPITULO : SAVE);
 
 function begin(s: State, papel: Papel = 'juega') {
   partida!.abrir(s, papel); show(null); awake(true);
@@ -210,22 +210,24 @@ function finish(s: State) {
   if (!estadoAudio().orquesta) play(gano ? 'victoria' : 'derrota');
   if (!mira) decir(gano ? 'gana' : 'pierde', 'aviso', 1.2);
   p.pausada = true; awake(false);
-  const cierre = () => show(endScreen(s, mira, () => armar(mira), showMenu, informe), showMenu);
+  if (s.revancha) { const R = progreso(); R.revanchas = [...new Set([...(R.revanchas ?? []), s.revancha])]; store.set(CAMP, JSON.stringify(R)); }
+  const cierre = () => show(endScreen(s, mira, () => armar(mira), s.revancha ? showCampana : showMenu, informe), showMenu);
   const informe = () => { play('pantalla'); show(informeScreen(s, { titulo: 'Qué hizo cada uno', mirando: mira, seguir: [mira ? 'Otra vez' : 'Otra partida', () => armar(mira)], back: ['Volver', cierre], cuaderno: () => show(cuadernoScreen(progreso(), informe, s.players[0].civ), informe) }), cierre); };
   cierre();
 }
 
 // ---------- campaña ----------
 function progreso(): Progreso { return { ...progresoVacio(), ...store.leer(CAMP) }; }
-function capituloGuardado(): State | null { const t = store.get(CAPITULO); if (!t) return null; try { const s = deserialize(t); return s.campana ? s : null; } catch { store.del(CAPITULO); return null; } }
+function capituloGuardado(): State | null { const t = store.get(CAPITULO); if (!t) return null; try { const s = deserialize(t); return s.campana || s.revancha ? s : null; } catch { store.del(CAPITULO); return null; } }
 function anotarVista(c: string, t: string) { const p = progreso(), k = `${c}-${t}`; if (!p.vistas.includes(k)) { p.vistas.push(k); store.set(CAMP, JSON.stringify(p)); } }
 function showCampana() {
   if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
   play('pantalla'); ambientar({ tema: 'historia', era: 2, momento: 'calma' }); store.set(VISTA_CAMP, 'si');
   const g = capituloGuardado();
-  show(campanaScreen(progreso(), g && { cap: g.campana!.cap, tick: g.tick }, {
+  show(campanaScreen(progreso(), g && { cap: g.campana?.cap ?? g.revancha!, tick: g.tick, revancha: !!g.revancha }, {
     seguir: () => { const s = capituloGuardado(); if (s) begin(s); else showCampana(); },
     jugar: (c) => { play('pantalla'); ambientar({ tema: c, era: 2, momento: 'prospera' }); presentar(c); },
+    revancha: (c) => { play('pantalla'); ambientar({ tema: capituloDe(c).rival, era: 2, momento: 'calma' }); show(revanchaScreen(c, () => { begin(crearRevancha(c)); save(); }, showCampana), showCampana); },
     prologo: () => begin(createTutorial(), 'tutorial'), epilogo: () => armar(false),
     cuaderno: () => { play('pantalla'); show(cuadernoScreen(progreso(), showCampana), showCampana); }, back: showMenu,
   }), showMenu);

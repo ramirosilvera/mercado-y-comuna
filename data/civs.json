@@ -7,6 +7,7 @@
   "plus": "Con 3 o más trabajadores en la misma tarea, rinden 6% más (3% extra por cada Manufactura, hasta dos). Las Manufacturas también aceleran lo que entrena.",
   "minus": "Tras 3 minutos en la misma tarea se cansan (-10%) hasta que toques Rotar.",
   "ficha": "La mano invisible es la idea de que quien busca su propio provecho puede terminar sirviendo a todos sin proponérselo. Smith también notó que repartir un trabajo en tareas multiplica lo que se produce, y que repetir siempre lo mismo embota. Acá es una simplificación: un bono por agruparse y un cansancio que se arregla rotando.",
+  "suelo": {"bono": 0.05, "texto": "En los yacimientos grandes entran más manos en la misma tarea: con 3 o más, juntan 5% más."},
   "groupMin": 3,
   "groupBonus": 0.06,
   "tiredAfter": 180,
@@ -172,7 +173,7 @@
   "building": "comunal",
   "color": "#ff5a48",
   "base": "Inspirada en Karl Marx: la conciencia de clase.",
-  "plus": "Reparte los trabajadores sola según tus prioridades y la organización crece con las eras: juntan 12% más en la Aldea, 18% en Gremios y 24% desde Industria.",
+  "plus": "Reparte los trabajadores sola según tus prioridades y la organización crece con las eras: juntan 10% más en la Aldea, 15% en Gremios y 20% desde Industria.",
   "minus": "Lo más fuerte llega tarde: si no avanzás de era, la ventaja se queda chica.",
   "ficha": "Para la tradición de Marx, los trabajadores pesan en la historia cuando dejan de verse cada uno por su lado y reconocen un interés común: de ahí que lo que se usa para producir pase a ser de todos. Acá es una simplificación: el trabajo se reparte según prioridades compartidas, y organizarse lleva un tiempo.",
   "corto": "Conciencia de Clase",
@@ -189,7 +190,7 @@
   "debil": "Al principio la ventaja es chica: hay que avanzar de era para que se note.",
   "pasos": [
    "Abrí Prioridades y decidí qué hace falta.",
-   "Avanzá de era: la organización sube de 12% a 24%.",
+   "Avanzá de era: la organización sube de 10% a 20%.",
    "Levantá Casas Comunales: +14 de población cada una."
   ],
   "medidas": {
@@ -202,11 +203,12 @@
   "autor": "Karl Marx",
   "idea": "Cuando los trabajadores ven que quieren lo mismo, cambian la historia.",
   "tropa": "piquete",
+  "suelo": {"bono": 0.05, "texto": "En los manchones chicos su gente se turna y no se pisa: juntan 5% más."},
   "organizacion": [
-   0.12,
-   0.18,
-   0.24,
-   0.24
+   0.1,
+   0.15,
+   0.2,
+   0.2
   ]
  },
  "vanguardia": {

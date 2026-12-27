@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { command, formation, marketGain, wallLine } from '../src/sim/commands';
-import { BUILDINGS, RULES, UNITS, useSize, type BuildingType, type MapKind } from '../src/sim/data';
+import { bloqueDe, BUILDINGS, CIVS, MAPAS, RULES, UNITS, useSize, type BuildingType, type CivId, type MapKind } from '../src/sim/data';
+import { gatherMultiplier, taskCounts } from '../src/sim/civ';
 import { findPath } from '../src/sim/path';
 import { reachable, starts } from '../src/sim/map';
 import { addBuilding, addUnit, blockedGrid, createGame, deserialize, popUsed, serialize } from '../src/sim/state';
@@ -177,8 +178,8 @@ test('mejoras nuevas: puntería, herraduras y carros cambian lo que dicen', () =
   assert.equal(rangeOf(s, t), a + 1); assert.ok(speedOf(s, j) > v && speedOf(s, w) > x);
 });
 
-test('mapas: los 3 tipos y 2 tamaños son simétricos, con paso y recursos', () => {
-  for (const kind of ['llanura', 'rios', 'bosque'] as MapKind[]) for (const size of ['chico', 'grande'] as const) for (let seed = 1; seed <= 25; seed++) {
+test('mapas: todos los tipos y los 2 tamaños son simétricos, con paso y recursos', () => {
+  for (const kind of Object.keys(MAPAS) as MapKind[]) for (const size of ['chico', 'grande'] as const) for (let seed = 1; seed <= 25; seed++) {
     const s = createGame(seed, [{ civ: 'liga', bot: null }, { civ: 'comuna', bot: null }], { kind, size }), n = s.size;
     assert.equal(s.tiles.length, n * n); assert.equal(n, RULES.maps[size].size);
     for (let i = 0; i < n * n; i++) assert.equal(s.tiles[i], s.tiles[n * n - 1 - i], `${kind} ${size} ${seed}`);
@@ -212,4 +213,24 @@ test('el bot usa las mecánicas nuevas', () => {
     }
   }
   for (const k of ['lancero', 'explorador', 'sanitario', 'ariete', 'muralla', 'puerta', 'mercado', 'torre', 'refugio', 'cambio'] as (BuildingType | string)[]) assert.ok(visto.has(k), `nunca usó: ${k}`);
+});
+
+test('mapas: el que le conviene a alguien lo dice, explica cómo frenarlo y hay uno por bando', () => {
+  const con = Object.values(MAPAS).filter((m) => m.favorece);
+  for (const m of con) assert.ok(m.porque && m.freno && m.terreno, m.nombre);
+  const de = (b: string) => con.filter((m) => bloqueDe(m.favorece!) === b).length;
+  assert.equal(de('mercado'), de('comuna')); assert.equal(new Set(con.map((m) => m.favorece)).size, con.length);
+});
+test('suelo: cada facción junta más solo en su tipo de yacimiento, y es lo que dice su ficha', () => {
+  const rinde = (civ: CivId, kind: MapKind, n: number) => {
+    const s = createGame(3, [{ civ, bot: null }, { civ: 'liga', bot: null }], { kind }), w = units(s, 0, 'trabajador').slice(0, n);
+    for (const u of w) u.order = { t: 'gather', res: 'materiales', tile: 0 } as typeof u.order;
+    return gatherMultiplier(s, w[0], 'materiales', taskCounts(s));
+  };
+  const casi = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ${b}`);
+  for (const [civ, suyo, otro] of [['talleres', 'cuenca', 'mosaico'], ['comuna', 'mosaico', 'cuenca']] as [CivId, MapKind, MapKind][]) {
+    const k = CIVS[civ as 'talleres'].suelo; casi(rinde(civ, suyo, 3) / rinde(civ, 'llanura', 3), 1 + k.bono); casi(rinde(civ, otro, 3), rinde(civ, 'llanura', 3));
+    assert.match(k.texto, new RegExp(`${Math.round(k.bono * 100)}%`));
+  }
+  casi(rinde('talleres', 'cuenca', 2), rinde('talleres', 'llanura', 2)); // de a dos no es un grupo
 });

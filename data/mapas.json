@@ -1,0 +1,35 @@
+{
+ "llanura": {
+  "nombre": "Llanura",
+  "terreno": "Un poco de todo y lugar para moverse.",
+  "favorece": null
+ },
+ "rios": {
+  "nombre": "Ríos",
+  "terreno": "Un río cruza el medio y solo se pasa por los vados.",
+  "favorece": null
+ },
+ "bosque": {
+  "nombre": "Bosque",
+  "terreno": "Mucha madera y caminos angostos.",
+  "favorece": null
+ },
+ "cuenca": {
+  "nombre": "La Cuenca",
+  "terreno": "Yacimientos pocos y enormes. El mayor está al medio, para quien llegue.",
+  "favorece": "talleres",
+  "porque": "En un yacimiento grande entran más manos: con 3 o más en la tarea, junta 5% más.",
+  "freno": "Atacá a sus trabajadores: con menos de 3 en la tarea pierde la ventaja.",
+  "rinde": 1.4
+ },
+ "mosaico": {
+  "nombre": "El Mosaico",
+  "terreno": "Manchones chicos por todos lados. Se agotan rápido y hay que mudarse.",
+  "favorece": "comuna",
+  "porque": "En los manchones chicos su gente se turna y no se pisa: junta 5% más.",
+  "freno": "Su gente trabaja desparramada: buscala lejos de la Sede.",
+  "rinde": 0.6,
+  "depositos": 8,
+  "acopio": 5
+ }
+}
