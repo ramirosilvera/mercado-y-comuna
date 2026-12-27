@@ -10,8 +10,8 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 | Linux | AppImage; abre y juega en GitHub |
 | iPhone | IPA sin firma y versión web que funciona sin conexión |
 | Gráficos | Modelos 3D propios, retratados en vista isométrica: edificios por era, unidades en 8 direcciones, monumento de cada facción |
-| Juego | 3 eras, 10 unidades, murallas, mercado, formaciones, grupos, 3 mapas en 2 tamaños, espectador con cámara automática |
-| Facciones | 2 capitalistas y 2 comunistas, con nombre, historia, color, emblema y una regla por bloque |
+| Juego | 4 eras con requisitos y ceremonia, tropas que evolucionan en cada era, una tropa propia por facción, hospital y fundición, murallas, mercado, formaciones, grupos, 3 mapas en 2 tamaños, espectador con cámara automática |
+| Facciones | 4 capitalistas y 4 comunistas, con nombre, historia, color, emblema y una regla por bloque |
 | Instalador universal | `web/instalar.html`: reconoce el dispositivo; probado con 9 navegadores simulados |
 
 ### Medido
@@ -61,3 +61,12 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Si el teléfono cierra el motor web por falta de memoria, la app vuelve a abrir el juego (Android e iPhone).
 - Equilibrio con los valores finales, 168 partidas entre bots: entre 38% y 69% por facción (con 42 partidas por facción, el margen de error ronda 15 puntos); mediana de 20 minutos; ninguna trabada.
 - La versión 2.0.23 falló el tutorial en el simulador de iPhone: el menú apareció a los 102 segundos y después dejó de responder. Los demás recorridos pasaron.
+
+## Cuatro eras, tropas que evolucionan y tropas propias (fases 2, 3 y 4 de `PLAN-COMBATE.md`)
+- Eras: Aldea, Gremios, Industria y Máquinas. Para pasar hay que pagar y tener dos edificios de la era anterior. Los edificios cambian de aspecto y un cartel muestra qué se abre.
+- Cada tropa del Cuartel tiene cuatro escalones, con nombre, aspecto y valores propios (`rules.json`, `tropa`).
+- Una tropa propia por facción, desde Gremios (`src/sim/propias.ts`). Hospital y Fundición, desde Industria.
+- Los dibujos se cargan por hoja según lo que hay en el mapa; hasta cinco páginas, que se reacomodan solas. Medido en partidas enteras: de 179 a 380 MB de memoria gráfica.
+- Medido: 74 pruebas; 224 partidas entre bots, cada facción gana entre 41% y 63%, mediana 19 min, quien lidera a los 15 min gana el 77%.
+- Pasan gestos, sin conexión, toques al azar, instalador, 126 sonidos y el recorrido de teléfono simulado.
+- Las partidas guardadas de tres eras siguen cargando.

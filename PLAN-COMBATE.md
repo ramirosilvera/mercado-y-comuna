@@ -1,6 +1,6 @@
 # Plan: vista, eras, unidades y batallas
 
-Estado: propuesta, sin implementar (27/12/2026). Todo el diseño y el arte son propios del juego.
+Estado: fases A, 0, 1, 2, 3 y 4 implementadas (27/12/2026). Falta verlo en un teléfono real. Todo el diseño y el arte son propios del juego.
 
 ## 1. Cómo está hoy (revisado en el código y en una captura)
 

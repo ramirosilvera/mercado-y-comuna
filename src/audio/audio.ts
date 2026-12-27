@@ -111,7 +111,7 @@ const vario = (n: number) => n * (0.92 + Math.random() * 0.16);
 /** Cuánto se refuerza cada sonido para que todos se oigan parejo, también en el parlante de un teléfono (medido con tools/sonidos.mjs). */
 const FUERZA: Record<string, number> = {
   toque: 5, orden: 5, error: 4, moneda: 2.6, unidad: 1.8, alerta: 1.4, pierde: 1.5,
-  'mapa golpe': 7, 'mapa golpeEdificio': 3.6, 'mapa flecha': 4.5, 'mapa caida': 5.5, 'mapa tala': 4.5, 'mapa mina': 4, 'mapa obra': 5, 'mapa paso': 6, 'mapa rueda': 9, 'mapa cura': 1.8, 'mapa habla': 1.8, 'mapa derrumbe': 1.4,
+  'mapa golpe': 7, 'mapa golpeEdificio': 3.6, 'mapa flecha': 4.5, 'mapa caida': 5.5, 'mapa tala': 4.5, 'mapa mina': 4, 'mapa obra': 5, 'mapa paso': 6, 'mapa rueda': 9, 'mapa cura': 1.8, 'mapa habla': 1.8, 'mapa impacto': 4, 'mapa derrumbe': 1.4,
   trabajador: 1.9, milicia: 2, lancero: 1.4, sanitario: 1.6, maestro: 1.9, jinete: 1.8, explorador: 1.4,
   'edificio deposito': 4, 'edificio muralla': 4, 'edificio puerta': 4, 'edificio granja': 1.8, 'edificio mercado': 2.4, 'edificio comunal': 2.4, 'edificio torre': 1.6, 'edificio puesto': 2.6, 'edificio cuartel': 0.7,
   'lema propiedad': 3.4, 'lema hegemonia': 2.8, 'lema planificacion': 0.7,
@@ -231,6 +231,14 @@ const OFICIO: Record<string, (a: AudioNode, orden: boolean) => void> = {
   ariete: (a) => { tono(80, 0, 0.45, 'sawtooth', 0.1, a, 115); madera(0.3, a, 120); },
   artilleria: (a) => { yunque(0, a); tono(70, 0.06, 0.3, 'sine', 0.4, a, 45); },
   caravana: (a) => { monedas(0, 3, a); casco(0.12, a); casco(0.24, a); },
+  mercenario: (a, o) => { monedas(0, 2, a); acero(0.08, a); contesta(102, o, 0.18, a); },
+  escolta: (a, o) => { for (const t of [0, 0.09, 0.18]) casco(t, a); acero(0.12, a); contesta(142, o, 0.28, a); },
+  guardian: (a, o) => { yunque(0, a); contesta(88, o, 0.12, a); },
+  prototipo: (a) => { soplo(0, 0.35, 0.22, 'highpass', 2200, 0.7, a, 900); for (let i = 0; i < 5; i++) madera(0.1 + i * 0.05, a, 380); },
+  piquete: (a, o) => { madera(0, a, 210); for (const f of [112, 140, 171]) contesta(f, o, 0.08 + Math.random() * 0.05, a); },
+  avanzada: (a, o) => { tambor(0, 0.6, a); tambor(0.09, 0.7, a); contesta(158, o, 0.16, a); },
+  brigada: (a, o) => { madera(0, a, 120); yunque(0.1, a); contesta(114, o, 0.2, a); },
+  agitador: (a, o) => { cuerno(233, 0, 0.14, a); contesta(176, o, 0.14, a); },
 };
 function relincho(en: number, a: AudioNode) { const t = ctx!.currentTime + en, o = ctx!.createOscillator(), l = ctx!.createOscillator(), lg = ctx!.createGain(), g = ctx!.createGain(), b = ctx!.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.setValueAtTime(700, t); o.frequency.linearRampToValueAtTime(980, t + 0.1); o.frequency.exponentialRampToValueAtTime(380, t + 0.55); l.frequency.value = 17; lg.gain.value = 70; l.connect(lg).connect(o.frequency); b.type = 'bandpass'; b.frequency.value = 1500; b.Q.value = 1; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.13, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.55); o.connect(b).connect(g).connect(a); for (const x of [o, l]) { x.start(t); x.stop(t + 0.6); } }
 const PIEDRA = (a: AudioNode) => { soplo(0, 0.14, 0.32, 'lowpass', 700, 0.8, a); tono(95, 0, 0.14, 'triangle', 0.3, a, 60); };
@@ -243,6 +251,8 @@ const EDIFICIO: Record<string, (a: AudioNode) => void> = {
   torre: (a) => { cuerno(220, 0, 0.35, a); },
   taller: (a) => { yunque(0, a); yunque(0.2, a); },
   mercado: (a) => { monedas(0, 5, a); },
+  hospital: (a) => { campana(1175, 0, a); campana(1480, 0.18, a); papel(0.3, a); },
+  fundicion: (a) => { soplo(0, 0.6, 0.3, 'lowpass', 500, 0.8, a, 1100); yunque(0.22, a); yunque(0.42, a); },
   muralla: PIEDRA, puerta: (a) => { tono(90, 0, 0.35, 'sawtooth', 0.09, a, 130); PIEDRA(a); },
   manufactura: (a) => { soplo(0, 0.4, 0.22, 'highpass', 2200, 0.7, a, 900); yunque(0.18, a); },
   lonja: (a) => { cuerno(147, 0, 0.4, a); monedas(0.3, 3, a); },
