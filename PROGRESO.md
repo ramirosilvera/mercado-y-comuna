@@ -70,3 +70,11 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Medido: 74 pruebas; 224 partidas entre bots, cada facción gana entre 41% y 63%, mediana 19 min, quien lidera a los 15 min gana el 77%.
 - Pasan gestos, sin conexión, toques al azar, instalador, 126 sonidos y el recorrido de teléfono simulado.
 - Las partidas guardadas de tres eras siguen cargando.
+
+## Bandos emparejados (`PLAN-EQUILIBRIO.md`)
+- El problema: en los cruces entre bandos ganaban los capitalistas (57%) y el control anterior no lo miraba, porque medía cada facción contra todas.
+- Cambios: bonos capitalistas más chicos que crecen al invertir; organización comunista desde la Aldea; obras en grupo 25% más rápidas para la Comuna; primer puesto gratis; el Ateneo hace rendir más; puestos y murallas no puntúan como arrasados.
+- Rubro nuevo «Influencia» en el tablero. Las estrellas salen de las mediciones.
+- Medido en 800 partidas: Mercado 48%, Comuna 52%; detalle en el plan.
+- `node tools/sim.mjs bandos N` mide; el flujo `equilibrio.yml` avisa si se vuelve a desparejar.
+- 76 pruebas pasan.

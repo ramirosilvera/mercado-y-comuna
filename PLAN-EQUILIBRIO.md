@@ -1,6 +1,6 @@
 # Plan: que los dos bandos tengan la misma capacidad
 
-Estado: propuesta, sin implementar (27/12/2026).
+Estado: implementado (27/12/2026). Resultados al final.
 
 **Objetivo:** cada bando representa sus ideas en la forma de jugar, no en cuánta fuerza tiene.
 
@@ -88,3 +88,20 @@ Valores de arranque, a confirmar midiendo de a un cambio por vez.
 - **Los bots no son personas.** Una ventaja que rinde sola la aprovecha cualquier bot; una que pide decisiones, no. Una persona puede sacarles más a las comunistas de lo que muestra la medición, así que también hay que mejorar cómo el bot usa los puestos y los Maestros.
 - **Pasarse para el otro lado.** Por eso, un cambio por vez y la misma meta para los dos bandos.
 - **Que todo se parezca.** Si para emparejar hay que borrar una idea, se cambia el número, no la idea.
+
+## 7. Cómo quedó (800 partidas entre bandos, bots en Normal, llanura chica)
+
+| Medida | Antes | Ahora | Meta | |
+|---|---|---|---|---|
+| Victorias por bando (Mercado / Comuna) | 57 / 43 | 48 / 52 | 47 a 53 | cumplida |
+| Va arriba el Mercado al minuto 10 | 75% | 57% | 45 a 55 | cerca |
+| Diferencia de puntaje a los 5, 10 y 15 minutos | 8%, 20%, 19% | 0,8%, 6,3%, 3,6% | menos de 5% | falla a los 10 |
+| Cada facción contra el otro bando | 33% a 62% | 45% a 59% | 43 a 57 | La Hegemonía, 2 puntos arriba |
+| Cruce más desparejo (50 partidas) | 81% | 62% | menos de 65 | cumplida |
+
+Lo que cambió respecto de la propuesta:
+- Puestos de agitación y murallas ya no puntúan como edificio arrasado: daban ventaja en el tablero sin dar ventaja en la partida.
+- Las estrellas son el puntaje medio de cada rubro al minuto 10. Reemplazan a «Velocidad» y «Facilidad», que no se podían medir. Suman 50 para las capitalistas y 43 para las comunistas, porque a los 10 minutos las capitalistas todavía tienen algo más de ejército y de pueblo.
+- No se cambió cómo el bot usa los puestos y los Maestros.
+
+Para repetir la medición: `node tools/sim.mjs bandos 50 96000`. El flujo `equilibrio.yml` avisa si un cambio de reglas vuelve a desparejar los bandos.

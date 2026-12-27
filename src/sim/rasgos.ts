@@ -28,8 +28,6 @@ export interface Rasgos {
   adelanto?: number;
   /** Pasa al terminar una mejora o una era. */
   progresa?: (s: State, p: number, que: 'era' | 'mejora') => void;
-  /** Cuánto pegan sus tropas (1 = normal). */
-  golpe?: number;
   /** Máximo de un edificio, con el motivo que se muestra. */
   tope?: { type: BuildingType; max: number; motivo: string };
   /** Comisión del mercado, si no es la común. */
@@ -67,9 +65,13 @@ export const postsOf = (s: State, p: number) =>
   s.ents.filter((e): e is Building => e.kind === 'building' && e.owner === p && e.type === 'puesto' && e.done);
 
 /** Los puestos funcionan solo si se puede pagar el mantenimiento. */
-export const postsActive = (s: State, p: number) => s.players[p].res.materiales > 0;
+export const postsActive = (s: State, p: number) => s.players[p].res.materiales > 0 || postsOf(s, p).length <= CIVS.vanguardia.gratis;
 
 export const listos = (s: State, p: number, type: BuildingType) => s.ents.filter((e) => e.kind === 'building' && e.owner === p && e.type === type && e.done).length;
+
+const caravanas = (s: State, p: number) => s.ents.filter((e) => e.type === 'caravana' && e.owner === p).length;
+/** Los que trabajan cerca de un Ateneo se organizan mejor. */
+export const cercaDelAteneo = (s: State, u: Unit) => s.ents.some((e) => e.type === 'ateneo' && e.kind === 'building' && e.owner === u.owner && e.done && distTo(u.x, u.y, e) <= CIVS.hegemonia.aulaRadio);
 
 export function bureaucracy(s: State, p: number): number {
   if (s.players[p].civ !== 'vanguardia') return 0;
@@ -81,11 +83,11 @@ export const RASGOS: Record<CivId, Rasgos> = {
   talleres: {
     cansancio: CIVS.talleres.tiredAfter,
     recolecta(s, u, res, counts, m) {
-      if (counts[u.owner][res] >= CIVS.talleres.groupMin) m *= 1 + CIVS.talleres.groupBonus;
+      if (counts[u.owner][res] >= CIVS.talleres.groupMin) m *= 1 + CIVS.talleres.groupBonus + CIVS.talleres.porManufactura * Math.min(2, listos(s, u.owner, 'manufactura'));
       if (u.taskTime >= CIVS.talleres.tiredAfter) m *= 1 - CIVS.talleres.tiredPenalty;
       return m;
     },
-    produccion: (s, b, v) => v * (1 + 0.12 * Math.min(2, listos(s, b.owner, 'manufactura'))),
+    produccion: (s, b, v) => v * (1 + CIVS.talleres.ritmo * Math.min(2, listos(s, b.owner, 'manufactura'))),
     bot: {
       edificio: (b) => (b.workers.length >= 10 && b.count('manufactura') < (b.pl.era > 1 ? 2 : 1) ? 'manufactura' : null),
       jugada: (b) => { command(b.s, b.p, { t: 'rotate' }); },
@@ -94,13 +96,13 @@ export const RASGOS: Record<CivId, Rasgos> = {
   liga: {
     especialidad: true,
     comision: RULES.market.feeLiga,
-    recolecta: (s, u, res, _c, m) => m * (s.players[u.owner].favorite === res ? 1 + CIVS.liga.bonus : 1 - CIVS.liga.penalty),
+    recolecta: (s, u, res, _c, m) => m * (s.players[u.owner].favorite === res ? 1 + CIVS.liga.bonus + CIVS.liga.porCaravana * Math.min(CIVS.liga.topeCaravanas, caravanas(s, u.owner)) : 1 - CIVS.liga.penalty),
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('lonja') ? 'lonja' : null) },
   },
   propiedad: {
     terreno: true,
     aguante: CIVS.propiedad.aguante,
-    recolecta: (s, u, _r, _c, m) => m * (enTerreno(s, u.owner, u.x, u.y) ? 1 + CIVS.propiedad.bonus : 1 - CIVS.propiedad.penalty),
+    recolecta: (s, u, _r, _c, m) => m * (enTerreno(s, u.owner, u.x, u.y) ? 1 + CIVS.propiedad.bonus + CIVS.propiedad.porRegistro * Math.min(CIVS.propiedad.maxRegistros, listos(s, u.owner, 'registro')) : 1 - CIVS.propiedad.penalty),
     bot: { torres: 1, acopio: 5, edificio: (b) => (b.workers.length >= 10 && b.count('registro') < (b.pl.era > 1 ? 2 : 1) ? 'registro' : null), jugada: ampliarTerreno },
   },
   destruccion: {
@@ -119,8 +121,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
   comuna: {
     prioridades: true,
     inicio: () => ({ priorities: { comida: 45, materiales: 40, metal: 15, piedra: 0 } }),
-    recolecta: (s, u, _r, _c, m) => (s.players[u.owner].era >= 2 ? m * (1 + CIVS.comuna.gatherBonus) : m),
-    produccion: (s, b, v) => (s.players[b.owner].era === 1 ? v / (1 + CIVS.comuna.slowEra1) : v),
+    recolecta: (s, u, _r, _c, m) => m * (1 + CIVS.comuna.organizacion[s.players[u.owner].era - 1]),
     tick(s, p) { if (s.players[p].priorities && s.tick % 20 === p * 10) redistribute(s, p); },
     bot: { casa: 'comunal', edificio: (b) => (b.workers.length >= 10 && !b.count('comunal') ? 'comunal' : null) },
   },
@@ -137,7 +138,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
     },
     tick(s, p) {
       const pl = s.players[p];
-      pl.res.materiales = Math.max(0, pl.res.materiales - postsOf(s, p).length * CIVS.vanguardia.upkeep * DT);
+      pl.res.materiales = Math.max(0, pl.res.materiales - Math.max(0, postsOf(s, p).length - CIVS.vanguardia.gratis) * CIVS.vanguardia.upkeep * DT);
     },
     bot: {
       luego: (b) => (b.pl.era >= 2 && b.count('consejo') < 1 && b.count('puesto') >= CIVS.vanguardia.freePosts && b.workers.length >= 14 ? 'consejo' : null),
@@ -163,7 +164,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
     bot: { edificio: (b) => (b.workers.length >= 9 && !b.count('oficina') ? 'oficina' : null), jugada: (b) => { if (!b.pl.plan) command(b.s, b.p, { t: 'plan', meta: metaPosible(b) }); } },
   },
   hegemonia: {
-    golpe: 1 - CIVS.hegemonia.flojas,
+    recolecta: (s, u, _r, _c, m) => (cercaDelAteneo(s, u) ? m * (1 + CIVS.hegemonia.aula) : m),
     bot: { edificio: (b) => (b.workers.length >= 10 && !b.count('ateneo') ? 'ateneo' : null) },
   },
 };

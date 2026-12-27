@@ -65,7 +65,9 @@ test('puntaje: sube con lo que se hace y se anota en el tiempo', () => {
   s.players[0].stats.gathered += 500; s.players[0].era = 2; addUnit(s, 0, 'milicia', 12, 12);
   const b = puntos(s, 0);
   for (const k of ['economia', 'tecnologia', 'ejercito', 'pueblo'] as const) assert.ok(b[k] > a[k], k);
-  assert.equal(b.total, b.economia + b.tecnologia + b.ejercito + b.pueblo);
+  assert.equal(b.total, b.economia + b.tecnologia + b.ejercito + b.pueblo + b.influencia);
+  assert.ok(b.influencia > a.influencia, 'juntar acerca a La Mano Invisible a su idea');
+  s.reglas = 'conquista'; assert.equal(puntos(s, 0).influencia, 0, 'en solo conquista no hay ideas que cumplir'); s.reglas = 'ideas';
   run(s, 20); assert.equal(s.puntaje!.length, s.history.length);
 });
 

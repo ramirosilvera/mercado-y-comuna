@@ -4,11 +4,11 @@
   "building": "manufactura",
   "color": "#4c8dff",
   "base": "Inspirada en Adam Smith: la mano invisible y la división del trabajo.",
-  "plus": "Con 3 o más trabajadores en la misma tarea, rinden 12% más. Sus Manufacturas aceleran todo lo que entrena.",
+  "plus": "Con 3 o más trabajadores en la misma tarea, rinden 6% más (3% extra por cada Manufactura, hasta dos). Las Manufacturas también aceleran lo que entrena.",
   "minus": "Tras 3 minutos en la misma tarea se cansan (-10%) hasta que toques Rotar.",
   "ficha": "La mano invisible es la idea de que quien busca su propio provecho puede terminar sirviendo a todos sin proponérselo. Smith también notó que repartir un trabajo en tareas multiplica lo que se produce, y que repetir siempre lo mismo embota. Acá es una simplificación: un bono por agruparse y un cansancio que se arregla rotando.",
   "groupMin": 3,
-  "groupBonus": 0.12,
+  "groupBonus": 0.06,
   "tiredAfter": 180,
   "tiredPenalty": 0.1,
   "rotatePause": 5,
@@ -22,33 +22,35 @@
   "estilo": "Fábrica",
   "lema": "Cada uno en lo suyo, y todo encaja.",
   "historia": "Eran alfileteros. Uno estiraba el alambre, otro lo cortaba, otro sacaba la punta, y entre diez hacían lo que antes hacían cien. Cuando murió el rey, compraron los talleres uno por uno. Juran que nadie da las órdenes. Igual, cada mañana, todo encaja.",
-  "truco": "Juntá trabajadores en la misma tarea: de a 3 o más rinden 12% más. Si se cansan, tocá Rotar.",
+  "truco": "Juntá de a 3 o más en la misma tarea y levantá Manufacturas: el grupo pasa de 6% a 12% más. Si se cansan, tocá Rotar.",
   "debil": "A los 3 minutos en lo mismo se cansan y rinden 10% menos.",
   "pasos": [
    "Poné de a 3 o más en cada recurso.",
-   "Levantá 2 Manufacturas: entrenás 24% más rápido.",
+   "Levantá 2 Manufacturas: el grupo rinde el doble y entrenás 16% más rápido.",
    "Cuando aparezca Rotar, tocalo."
   ],
   "medidas": {
-   "Economía": 4,
-   "Ejército": 3,
-   "Velocidad": 5,
-   "Facilidad": 4
+   "Economía": 3,
+   "Ejército": 4,
+   "Tecnología": 2,
+   "Pueblo": 3
   },
   "victoria": "Las máquinas del Valle arrancaron todas juntas a la mañana siguiente. Nadie dio la orden.",
   "autor": "Adam Smith",
   "idea": "Cada uno busca lo suyo y el conjunto se ordena solo.",
-  "tropa": "mercenario"
+  "tropa": "mercenario",
+  "porManufactura": 0.03,
+  "ritmo": 0.08
  },
  "liga": {
   "nombre": "La Ventaja Comparativa",
   "building": "lonja",
   "color": "#2cc9ba",
   "base": "Inspirada en David Ricardo: la ventaja comparativa.",
-  "plus": "Un recurso a elección rinde 30% más, y comercia con caravanas.",
+  "plus": "Un recurso a elección rinde 26% más, y otro 3% por cada caravana en marcha (hasta tres).",
   "minus": "Los otros recursos rinden 10% menos y las caravanas se pueden atacar.",
   "ficha": "La ventaja comparativa es la idea de que conviene especializarse en lo que uno hace relativamente mejor e intercambiar por lo demás, aun siendo bueno en todo. Acá es una simplificación: elegís tu especialidad y las rutas de caravanas hacen de comercio.",
-  "bonus": 0.3,
+  "bonus": 0.26,
   "penalty": 0.1,
   "caravanPerTile": 0.55,
   "corto": "Ventaja Comparativa",
@@ -61,7 +63,7 @@
   "estilo": "Comercio",
   "lema": "Lo que no conviene hacer, se compra.",
   "historia": "Navegantes y contadores. Hacen una sola cosa mejor que nadie y el resto lo traen de afuera. Sus caravanas cruzan el Valle hasta las ferias, y donde el negocio es bueno aparece, tarde o temprano, un ancla pintada en la puerta.",
-  "truco": "Elegí un recurso que rinde 30% más y conseguí los otros con caravanas y en el Mercado.",
+  "truco": "Elegí un recurso que rinde 26% más, mandá caravanas para subirlo hasta 35% y conseguí el resto comerciando.",
   "debil": "Los demás recursos rinden 10% menos, y las caravanas se pueden asaltar.",
   "pasos": [
    "Elegí tu especialidad antes de empezar.",
@@ -69,28 +71,30 @@
    "Escoltá las caravanas: son tu billetera."
   ],
   "medidas": {
-   "Economía": 5,
+   "Economía": 3,
    "Ejército": 3,
-   "Velocidad": 3,
-   "Facilidad": 2
+   "Tecnología": 2,
+   "Pueblo": 3
   },
   "victoria": "El Valle amaneció con puerto, aduana y tarifa. El ancla ya estaba pintada.",
   "autor": "David Ricardo",
   "idea": "Hacé lo que mejor te sale y comerciá por el resto.",
-  "tropa": "escolta"
+  "tropa": "escolta",
+  "porCaravana": 0.03,
+  "topeCaravanas": 3
  },
  "propiedad": {
   "nombre": "La Propiedad Privada",
   "building": "registro",
   "color": "#a274ff",
   "base": "Inspirada en John Locke: la propiedad que nace del trabajo.",
-  "plus": "Cerca de sus edificios se junta 18% más, y sus edificios aguantan 25% más.",
+  "plus": "Cerca de sus edificios se junta 15% más (5% extra por cada Registro, hasta dos), y sus edificios aguantan 25% más.",
   "minus": "Lejos de sus edificios se junta 10% menos.",
   "ficha": "Locke escribió que la tierra es de todos hasta que alguien la trabaja: al poner su esfuerzo en ella, la vuelve suya, y el gobierno existe para protegerla. Acá es una simplificación: lo que rodea a tus edificios es tu terreno, ahí se trabaja con más ganas y cuesta más que te lo saquen.",
   "radius": 5,
   "ampliar": 2,
   "maxRegistros": 2,
-  "bonus": 0.18,
+  "bonus": 0.15,
   "penalty": 0.1,
   "aguante": 1.25,
   "corto": "Propiedad Privada",
@@ -103,34 +107,35 @@
   "estilo": "Defensa",
   "lema": "Hasta acá llega lo mío.",
   "historia": "Cuando murió el rey, no corrieron al palacio: corrieron a clavar estacas. El que desmontó un campo lo cercó, el que levantó un molino le puso llave. Al anochecer cada familia tenía un papel firmado con los límites de lo suyo. No buscan pelea, pero nadie cruza esa cerca dos veces.",
-  "truco": "Lo que rodea a tus edificios es tu terreno: ahí se junta 18% más. Tus edificios aguantan 25% más.",
+  "truco": "Lo que rodea a tus edificios es tu terreno: ahí se junta 15% más, y hasta 25% con dos Registros. Tus edificios aguantan 25% más.",
   "debil": "Fuera de tu terreno se junta 10% menos: poné un Depósito antes de ir lejos.",
   "pasos": [
    "Poné Depósitos pegados a los recursos: agrandan tu terreno.",
-   "Levantá el Registro: todo tu terreno se estira.",
+   "Levantá el Registro: estira tu terreno y lo hace rendir más.",
    "Defendete con Torres y murallas, y salí cuando seas fuerte."
   ],
   "medidas": {
    "Economía": 4,
    "Ejército": 3,
-   "Velocidad": 2,
-   "Facilidad": 5
+   "Tecnología": 2,
+   "Pueblo": 4
   },
   "victoria": "Midieron el Valle entero, piedra por piedra. A la tarde ya estaba todo escriturado.",
   "autor": "John Locke",
   "idea": "Lo que trabajás con tus manos pasa a ser tuyo.",
-  "tropa": "guardian"
+  "tropa": "guardian",
+  "porRegistro": 0.05
  },
  "destruccion": {
   "nombre": "La Destrucción Creativa",
   "building": "laboratorio",
   "color": "#5fd068",
   "base": "Inspirada en Joseph Schumpeter: la destrucción creativa.",
-  "plus": "Sus mejoras cuestan 35% menos y se abren una era antes. Cada mejora y cada era nueva le da un impulso: entrena 30% más rápido durante un minuto.",
+  "plus": "Sus mejoras cuestan 35% menos y se abren una era antes. Cada mejora y cada era nueva le da un impulso: entrena 35% más rápido durante un minuto.",
   "minus": "Al avanzar de era, las tropas que ya tenía quedan viejas y aguantan 10% menos.",
   "ficha": "Schumpeter describió al capitalismo como un vendaval: lo nuevo barre lo viejo, las empresas que inventan desplazan a las que se quedan, y de ahí salen a la vez el progreso y la crisis. Acá es una simplificación: cada mejora te acelera, y lo que hiciste antes pierde valor.",
   "descuento": 0.35,
-  "impulso": 0.3,
+  "impulso": 0.35,
   "dura": 60,
   "vieja": 0.1,
   "corto": "Destrucción Creativa",
@@ -143,7 +148,7 @@
   "estilo": "Tecnología",
   "lema": "Lo de ayer ya es viejo.",
   "historia": "Inventaron un arado y tiraron el anterior al río. A la semana inventaron otro. Cuando murió el rey, no preguntaron de quién era el Valle: preguntaron qué le faltaba. En su pueblo siempre hay algo a medio armar, algo que humea y alguien que perdió el trabajo y está inventando el siguiente.",
-  "truco": "Tus mejoras cuestan 35% menos y llegan una era antes. Con cada una, entrenás 30% más rápido por un minuto.",
+  "truco": "Tus mejoras cuestan 35% menos y llegan una era antes. Con cada una, entrenás 35% más rápido por un minuto.",
   "debil": "Cuando avanzás de era, tus tropas viejas aguantan 10% menos.",
   "pasos": [
    "Levantá el Laboratorio enseguida: ahí se investiga desde la primera era.",
@@ -151,10 +156,10 @@
    "Gastá las tropas viejas antes de avanzar de era."
   ],
   "medidas": {
-   "Economía": 4,
+   "Economía": 3,
    "Ejército": 4,
-   "Velocidad": 4,
-   "Facilidad": 3
+   "Tecnología": 5,
+   "Pueblo": 2
   },
   "victoria": "Al día siguiente ya estaban desarmando el palacio para probar una idea mejor.",
   "autor": "Joseph Schumpeter",
@@ -167,11 +172,9 @@
   "building": "comunal",
   "color": "#ff5a48",
   "base": "Inspirada en Karl Marx: la conciencia de clase.",
-  "plus": "Reparte los trabajadores sola según tus prioridades; desde la era Gremios recolecta 22% más.",
-  "minus": "En la era Aldea entrena 5% más lento.",
+  "plus": "Reparte los trabajadores sola según tus prioridades y la organización crece con las eras: juntan 12% más en la Aldea, 18% en Gremios y 24% desde Industria.",
+  "minus": "Lo más fuerte llega tarde: si no avanzás de era, la ventaja se queda chica.",
   "ficha": "Para la tradición de Marx, los trabajadores pesan en la historia cuando dejan de verse cada uno por su lado y reconocen un interés común: de ahí que lo que se usa para producir pase a ser de todos. Acá es una simplificación: el trabajo se reparte según prioridades compartidas, y organizarse lleva un tiempo.",
-  "gatherBonus": 0.22,
-  "slowEra1": 0.05,
   "corto": "Conciencia de Clase",
   "bloque": "comuna",
   "rgb": [
@@ -183,35 +186,41 @@
   "lema": "Solos piden. Juntos deciden.",
   "historia": "Cosechaban la tierra de otro, cada uno convencido de que su mala suerte era solo suya. La noche en que murió el rey se juntaron, se contaron y descubrieron que eran muchos y querían lo mismo. Abrieron el granero y no lo volvieron a cerrar: la asamblea dice qué hace falta y cada uno va.",
   "truco": "No repartas trabajadores uno por uno: marcá las prioridades y se acomodan solos.",
-  "debil": "Arrancan lento: en la era Aldea entrenan 5% más despacio.",
+  "debil": "Al principio la ventaja es chica: hay que avanzar de era para que se note.",
   "pasos": [
    "Abrí Prioridades y decidí qué hace falta.",
-   "Aguantá la primera era: después recolectás 22% más.",
+   "Avanzá de era: la organización sube de 12% a 24%.",
    "Levantá Casas Comunales: +14 de población cada una."
   ],
   "medidas": {
-   "Economía": 5,
-   "Ejército": 3,
-   "Velocidad": 2,
-   "Facilidad": 5
+   "Economía": 3,
+   "Ejército": 2,
+   "Tecnología": 4,
+   "Pueblo": 2
   },
   "victoria": "Abrieron los graneros del Valle y sacaron las puertas, por las dudas.",
   "autor": "Karl Marx",
   "idea": "Cuando los trabajadores ven que quieren lo mismo, cambian la historia.",
-  "tropa": "piquete"
+  "tropa": "piquete",
+  "organizacion": [
+   0.12,
+   0.18,
+   0.24,
+   0.24
+  ]
  },
  "vanguardia": {
   "nombre": "La Revolución Permanente",
   "building": "consejo",
   "color": "#ffa52e",
   "base": "Inspirada en León Trotsky: la revolución permanente.",
-  "plus": "Sus tropas cuestan 24% menos y sus puestos de agitación frenan la producción enemiga cercana.",
-  "minus": "Cada puesto cuesta mantenimiento y más de 3 generan burocracia.",
+  "plus": "Sus tropas cuestan 30% menos, el primer puesto no paga mantenimiento y sus puestos de agitación frenan la producción enemiga cercana.",
+  "minus": "Cada puesto de más cuesta mantenimiento, y más de 3 generan burocracia.",
   "ficha": "Marx usó la expresión y Trotsky la convirtió en teoría: la revolución tiene que seguir avanzando y cruzar fronteras. También alertó contra la burocracia que la frena. Acá es una simplificación: extender la influencia da ventaja, pero sostenerla cuesta.",
   "radius": 7,
   "slow": 0.45,
   "upkeep": 0.06,
-  "discount": 0.24,
+  "discount": 0.3,
   "freePosts": 3,
   "bureaucracy": 0.08,
   "maxPosts": 6,
@@ -225,23 +234,24 @@
   "estilo": "Asalto",
   "lema": "Si se detiene, se apaga.",
   "historia": "Para ellos, una revolución encerrada en un solo pueblo ya está perdida. Viajan livianos, reclutan en cada aldea y plantan un puesto de agitación frente a cada cuartel ajeno. No quieren ganar el Valle: quieren que no termine ahí.",
-  "truco": "Tropas 24% más baratas. Plantá puestos cerca del rival: su producción cae casi a la mitad.",
-  "debil": "Cada puesto gasta madera, y más de 3 traen burocracia: todo se frena.",
+  "truco": "Tropas 30% más baratas. Plantá puestos cerca del rival: su producción cae casi a la mitad. El primero es gratis.",
+  "debil": "Del segundo puesto en adelante gastan madera, y más de 3 traen burocracia.",
   "pasos": [
    "Atacá temprano: tus tropas salen más baratas.",
-   "Plantá un puesto de agitación al lado de su Sede o su cuartel.",
+   "Plantá tu puesto gratis al lado de su Sede o su cuartel.",
    "No pases de 3 puestos sin un Consejo Obrero."
   ],
   "medidas": {
    "Economía": 2,
-   "Ejército": 5,
-   "Velocidad": 4,
-   "Facilidad": 3
+   "Ejército": 3,
+   "Tecnología": 2,
+   "Pueblo": 3
   },
   "victoria": "No hubo fiesta. Al alba ya estaban cruzando la montaña, hacia el valle siguiente.",
   "autor": "León Trotsky",
   "idea": "La revolución no se frena ni se encierra en un solo país.",
-  "tropa": "avanzada"
+  "tropa": "avanzada",
+  "gratis": 1
  },
  "planificacion": {
   "nombre": "La Planificación",
@@ -288,10 +298,10 @@
    }
   },
   "premio": [
-   170,
-   230,
-   290,
-   350
+   105,
+   145,
+   185,
+   225
   ],
   "corto": "Planificación",
   "bloque": "comuna",
@@ -311,10 +321,10 @@
    "Levantá la Oficina del Plan: los premios son 40% más grandes."
   ],
   "medidas": {
-   "Economía": 4,
+   "Economía": 2,
    "Ejército": 3,
-   "Velocidad": 3,
-   "Facilidad": 3
+   "Tecnología": 3,
+   "Pueblo": 3
   },
   "victoria": "La última línea del pizarrón decía «ganar el Valle». La tacharon y pidieron más tiza.",
   "autor": "Yevgueni Preobrazhenski",
@@ -328,10 +338,9 @@
   "building": "ateneo",
   "color": "#ffe14a",
   "base": "Inspirada en Antonio Gramsci: la hegemonía cultural.",
-  "plus": "Sus Maestros convencen a unidades rivales, que se pasan a su bando.",
-  "minus": "Sus tropas pegan 5% menos, y los Maestros no pelean y caen fácil.",
+  "plus": "Sus Maestros convencen a unidades rivales, que se pasan a su bando. Cerca de sus Ateneos se junta 11% más.",
+  "minus": "Los Maestros no pelean y caen fácil, y lejos del Ateneo no hay ventaja económica.",
   "ficha": "Gramsci se preguntó por qué un sistema dura aun sin usar la fuerza. Su respuesta: porque sus ideas pasan a ser el sentido común de todos. Por eso, decía, antes de ganar el poder hay que ganar las ideas. Acá es una simplificación: tus Maestros hablan, y el que los escucha cambia de lado.",
-  "flojas": 0.05,
   "segundos": 4.5,
   "descanso": 7,
   "olvida": 0.5,
@@ -345,22 +354,24 @@
   "estilo": "Influencia",
   "lema": "Primero, las ideas.",
   "historia": "No tenían tierra ni lanzas: tenían una biblioteca. Enseñaban a leer de noche, en los galpones, y al terminar siempre quedaba alguien haciendo preguntas. Cuando murió el rey, la mitad del Valle ya pensaba como ellos sin haberse dado cuenta. La otra mitad todavía no los había escuchado.",
-  "truco": "Entrená Maestros en el Ateneo: hablan con una unidad rival y, en unos segundos, se pasa a tu bando.",
-  "debil": "Tus tropas pegan 5% menos, y un Maestro sin escolta no dura nada.",
+  "truco": "Entrená Maestros en el Ateneo: convencen rivales en unos segundos. Y poné a trabajar a tu gente cerca: rinde 11% más.",
+  "debil": "Un Maestro sin escolta no dura nada, y lejos del Ateneo se trabaja como cualquiera.",
   "pasos": [
-   "Levantá el Ateneo y entrená 2 o 3 Maestros.",
+   "Levantá el Ateneo cerca de los recursos y entrená 2 o 3 Maestros.",
    "Ponelos detrás de tus Lanceros: solos no se defienden.",
    "Varios Maestros sobre la misma unidad la convencen más rápido."
   ],
   "medidas": {
    "Economía": 3,
-   "Ejército": 4,
-   "Velocidad": 2,
-   "Facilidad": 2
+   "Ejército": 3,
+   "Tecnología": 2,
+   "Pueblo": 3
   },
   "victoria": "Nadie recuerda la última batalla. Todos juran que siempre pensaron así.",
   "autor": "Antonio Gramsci",
   "idea": "Para cambiar el mundo, primero hay que ganar las ideas.",
-  "tropa": "agitador"
+  "tropa": "agitador",
+  "aula": 0.11,
+  "aulaRadio": 8
  }
 }

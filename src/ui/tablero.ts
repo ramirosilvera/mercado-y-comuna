@@ -28,13 +28,16 @@ export function filasTablero(s: State, mirando: boolean) {
 const RUBROS: [keyof Puntos, string, Icono, string][] = [
   ['economia', 'Economía', 'metal', 'Lo que juntaste'], ['ejercito', 'Ejército', 'ejercito', 'Tropas, derrotados y edificios destruidos'],
   ['tecnologia', 'Tecnología', 'era', 'Eras y mejoras'], ['pueblo', 'Pueblo', 'poblacion', 'Gente y edificios en pie'],
+  ['influencia', 'Influencia', 'reunion', 'Cuánto avanzaste hacia la victoria de tu facción'],
 ];
 /** Puntaje por rubro, con una barra por bando: se ve de un vistazo dónde se saca ventaja. */
 export function tablaPuntos(s: State, n: [string, string]) {
-  const P = [puntos(s, 0), puntos(s, 1)], tope = Math.max(1, ...RUBROS.flatMap(([k]) => [P[0][k], P[1][k]]));
+  // En solo conquista nadie avanza hacia su idea: ese renglón no va.
+  const rubros = RUBROS.filter(([k]) => k !== 'influencia' || conIdeas(s));
+  const P = [puntos(s, 0), puntos(s, 1)], tope = Math.max(1, ...rubros.flatMap(([k]) => [P[0][k], P[1][k]]));
   return h('div', { class: 'puntos' },
     h('div', { class: 'fila-p cab' }, h('span', {}, 'Puntaje'), ...[0, 1].map((p) => h('b', { style: `color:${COLOR_CSS[p]}` }, n[p], ' ', h('em', {}, num(P[p].total))))),
-    ...RUBROS.map(([k, t, i, que]) => h('div', { class: 'fila-p', title: que }, h('span', {}, icono(i), t), ...[0, 1].map((p) => h('span', { class: `barra-p ${P[p][k] > P[1 - p][k] ? 'mas' : ''}`, style: `--c:${COLOR_CSS[p]}` }, h('i', { style: `width:${Math.round((P[p][k] / tope) * 70)}%` }), num(P[p][k]))))));
+    ...rubros.map(([k, t, i, que]) => h('div', { class: 'fila-p', title: que }, h('span', {}, icono(i), t), ...[0, 1].map((p) => h('span', { class: `barra-p ${P[p][k] > P[1 - p][k] ? 'mas' : ''}`, style: `--c:${COLOR_CSS[p]}` }, h('i', { style: `width:${Math.round((P[p][k] / tope) * 70)}%` }), num(P[p][k]))))));
 }
 
 /** El camino de cada bando a su victoria: qué tiene que hacer, cuánto lleva y cómo frenarlo. */

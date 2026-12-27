@@ -1,0 +1,17 @@
+# Avisa si un cambio de reglas deja a un bando más fuerte que al otro.
+name: equilibrio
+on:
+  workflow_dispatch:
+  push:
+    paths: ['data/**', 'src/sim/**', 'tools/bandos.ts']
+jobs:
+  bandos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node tools/sim.mjs bandos 12 93000
+        env: { EXIGIR: '1' }

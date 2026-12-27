@@ -185,7 +185,7 @@
   "interes": 0.05,
   "interesTope": 10,
   "interesCada": 30,
-  "devuelve": 0.1
+  "juntos": 0.25, "devuelve": 0.1
  },
  "market": {
   "lot": 100,

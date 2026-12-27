@@ -5,7 +5,7 @@
 import levels from '../../data/bot.json';
 import { command, marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNotBuild } from './commands';
 import { assignTo, nearestResource, workRes } from './civ';
-import { BUILDINGS, CIV_IDS, CIVS, contra, DT, ESCALONES, escalon, isApoyo, RESOURCES, RULES, SIZE, seInvestiga, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
+import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, contra, DT, ESCALONES, escalon, isApoyo, RESOURCES, RULES, SIZE, seInvestiga, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
 import { FREE, idx, inMap } from './map';
 import { rasgosDe } from './rasgos';
 import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf, vidaMax } from './state';
@@ -259,7 +259,8 @@ export class Bot {
         const k = this.p === 0 ? 1 : -1;
         const x = near.x + dx * k - (n >> 1), y = near.y + dy * k - (n >> 1);
         if (!canPlace(this.s, this.p, type, x, y) || !this.hasMargin(x, y, n)) continue;
-        const w = this.builders({ x, y }, n >= 3 && this.workers.length > 12 ? 2 : 1);
+        // A la Comuna le rinde construir en grupo.
+        const w = this.builders({ x, y }, n >= 3 && this.workers.length > (bloqueDe(this.pl.civ) === 'comuna' ? 7 : 12) ? 2 : 1);
         if (!w.length) return false;
         return command(this.s, this.p, { t: 'build', ids: w.map((u) => u.id), type, x, y });
       }

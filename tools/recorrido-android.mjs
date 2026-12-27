@@ -231,7 +231,7 @@ async function ideas() {
   await boton('Jugar'); await dormir(1); await boton('La Mano Invisible'); await boton('Empezar'); await cargada(); await dormir(8);
   ver((await texto()).includes('Rival'), 'el tablero está a la vista');
   await boton('Tablero de puntajes'); await dormir(1);
-  const t = await texto(); ver(['Economía', 'Ejército', 'Tecnología', 'Pueblo', 'Para frenarlo'].every((q) => t.includes(q)), 'el detalle muestra los cuatro rubros y cómo frenar al rival'); await foto('tablero');
+  const t = await texto(); ver(['Economía', 'Ejército', 'Tecnología', 'Pueblo', 'Influencia', 'Para frenarlo'].every((q) => t.includes(q)), 'el detalle muestra los cinco rubros y cómo frenar al rival'); await foto('tablero');
   await boton('Volver'); await dormir(0.5);
   // Se acerca el final a mano: una partida entera ya la juega el bot en las pruebas de equilibrio.
   await js(`(() => { const j = window.juego, s = j.state; s.players[0].stats.gathered = 1e5; for (let i = 0; i < 20; i++) j.step(s); })()`); await dormir(1.5);

@@ -23,6 +23,8 @@ test('La Mano Invisible: bono por grupo, cansancio y rotación', () => {
   near(work(), 1 + CIVS.talleres.groupBonus);
   assert.equal(a.pause, CIVS.talleres.rotatePause);
   assert.ok(!command(s, 1, { t: 'rotate' }), 'solo La Mano Invisible rota');
+  addBuilding(s, 0, 'manufactura', 40, 40, true);
+  near(work(), 1 + CIVS.talleres.groupBonus + CIVS.talleres.porManufactura);
 });
 
 test('La Ventaja Comparativa: especialidad y caravanas que comercian y se pueden atacar', () => {
@@ -33,6 +35,9 @@ test('La Ventaja Comparativa: especialidad y caravanas que comercian y se pueden
   s.tiles.fill(0); s.amounts.fill(0);
   const lonja = addBuilding(s, 0, 'lonja', 14, 6, true);
   s.players[0].res = { comida: 100, materiales: 100, metal: 0, piedra: 0 };
+  const carro = addUnit(s, 0, 'caravana', 20, 6);
+  near(gatherMultiplier(s, u, 'metal', taskCounts(s)), 1 + CIVS.liga.bonus + CIVS.liga.porCaravana);
+  s.ents.splice(s.ents.indexOf(carro), 1);
   assert.ok(command(s, 0, { t: 'train', building: lonja.id, unit: 'caravana' }));
   const before = { ...s.players[0].res };
   run(s, 120);
@@ -46,7 +51,7 @@ test('La Ventaja Comparativa: especialidad y caravanas que comercian y se pueden
   assert.equal(units(s, 0, 'caravana').length, 0);
 });
 
-test('La Conciencia de Clase: reparto por prioridades, bono desde la era 2 y arranque lento', () => {
+test('La Conciencia de Clase: reparto por prioridades, el bono crece con las eras', () => {
   const s = game('comuna', 'liga');
   s.players[0].explored.fill(1);
   command(s, 0, { t: 'priority', weights: { comida: 0, materiales: 100, metal: 0, piedra: 0 } });
@@ -57,12 +62,11 @@ test('La Conciencia de Clase: reparto por prioridades, bono desde la era 2 y arr
   const jobs = units(s, 0, 'trabajador').map(workRes);
   assert.equal(jobs.filter((r) => r === 'comida').length, 3);
   assert.equal(jobs.filter((r) => r === 'materiales').length, 2);
-  const sede = buildings(s, 0, 'sede')[0];
-  near(productionSpeed(s, sede), 1 / (1 + CIVS.comuna.slowEra1));
-  near(gatherMultiplier(s, units(s, 0)[0], 'comida', taskCounts(s)), 1);
-  s.players[0].era = 2;
-  near(productionSpeed(s, sede), 1);
-  near(gatherMultiplier(s, units(s, 0)[0], 'comida', taskCounts(s)), 1 + CIVS.comuna.gatherBonus);
+  for (const era of [1, 2, 3, 4]) {
+    s.players[0].era = era;
+    near(gatherMultiplier(s, units(s, 0)[0], 'comida', taskCounts(s)), 1 + CIVS.comuna.organizacion[era - 1]);
+  }
+  assert.ok(CIVS.comuna.organizacion[0] > 0 && CIVS.comuna.organizacion[0] < CIVS.comuna.organizacion[2]);
 });
 
 test('La Revolución Permanente: sus tropas cuestan menos', () => {
@@ -82,7 +86,7 @@ test('La Revolución Permanente: los puestos frenan, cuestan mantenimiento y gen
   near(productionSpeed(s, enemy), 1 - CIVS.vanguardia.slow); // no se acumula
   const before = s.players[0].res.materiales;
   run(s, 10);
-  assert.ok(Math.abs(before - s.players[0].res.materiales - 2 * CIVS.vanguardia.upkeep * 10) < 1e-6);
+  assert.ok(Math.abs(before - s.players[0].res.materiales - (2 - CIVS.vanguardia.gratis) * CIVS.vanguardia.upkeep * 10) < 1e-6);
   s.players[0].res.materiales = 0;
   near(productionSpeed(s, enemy), 1); // sin mantenimiento no funcionan
   for (let i = 0; i < 2; i++) addBuilding(s, 0, 'puesto', 20 + i * 2, 20, true);
@@ -103,7 +107,7 @@ test('La Propiedad Privada: el terreno rinde, lo de afuera no, y el Registro lo 
   near(rinde(), 1 - C.penalty); // en obra todavía no cuenta
   addBuilding(s, 0, 'registro', 40, 40, true);
   assert.equal(radioTerreno(s, 0), C.radius + C.ampliar);
-  near(rinde(), 1 + C.bonus);
+  near(rinde(), 1 + C.bonus + C.porRegistro);
   for (let i = 0; i < 3; i++) addBuilding(s, 0, 'registro', 40 + i * 4, 44, true);
   assert.equal(radioTerreno(s, 0), C.radius + C.ampliar * C.maxRegistros, 'tiene tope');
   assert.ok(!enTerreno(s, 1, sede.x, sede.y), 'el terreno es de cada uno');
@@ -192,6 +196,29 @@ test('Comunistas: el fondo común devuelve parte de cada unidad caída', () => {
   run(s, 0.1);
   assert.equal(s.players[0].res.comida, antes[0]);
   assert.equal(s.players[1].res.comida, antes[1] + Math.round(50 * RULES.bloques.devuelve));
+});
+
+test('Comunistas: una obra hecha entre varios avanza más rápido; sola, igual que la de cualquiera', () => {
+  const avance = (civ: 'liga' | 'comuna', n: number) => {
+    const s = game(civ, 'talleres'), b = addBuilding(s, 0, 'cuartel', 20, 20, false);
+    if (s.players[0].priorities) s.players[0].priorities = null;
+    for (const [i, u] of units(s, 0, 'trabajador').slice(0, n).entries()) { u.x = 19.5; u.y = 20.5 + i; u.order = { t: 'build', target: b.id }; }
+    run(s, 3);
+    return b.progress;
+  };
+  near(avance('comuna', 1), avance('liga', 1));
+  near(avance('comuna', 2) / avance('liga', 2), 1 + RULES.bloques.juntos);
+});
+
+test('La Hegemonía: cerca del Ateneo se trabaja mejor', () => {
+  const s = game('hegemonia', 'liga'), u = units(s, 0, 'trabajador')[0], rinde = () => gatherMultiplier(s, u, 'comida', taskCounts(s));
+  near(rinde(), 1);
+  const a = addBuilding(s, 0, 'ateneo', Math.floor(u.x) + 3, Math.floor(u.y), false);
+  near(rinde(), 1); // en obra todavía no
+  a.done = true;
+  near(rinde(), 1 + CIVS.hegemonia.aula);
+  u.x = a.x + 3 + CIVS.hegemonia.aulaRadio + 1;
+  near(rinde(), 1);
 });
 
 test('La Destrucción Creativa: mejoras más baratas y una era antes, en el Laboratorio', () => {

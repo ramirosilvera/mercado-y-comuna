@@ -1,5 +1,5 @@
 /** Avance de la partida en pasos fijos de 1/10 de segundo. */
-import { aCaballo, BUILDINGS, CIVS, contra, DT, ESCALONES, escalon, isRanged, isTroop, MAX_SIZE, RESOURCES, RULES, SIZE, UNITS, useSize, type Res, type Upgrade, type UnitType } from './data';
+import { aCaballo, bloqueDe, BUILDINGS, CIVS, contra, DT, ESCALONES, escalon, isRanged, isTroop, MAX_SIZE, RESOURCES, RULES, SIZE, UNITS, useSize, type Res, type Upgrade, type UnitType } from './data';
 import { convencible, resOfTile, setOrder } from './commands';
 import { botStep } from './bot';
 import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
@@ -431,7 +431,8 @@ function construct(s: State, u: Unit, target: number) {
   if (!b.done) {
     // Cada trabajador de más suma la mitad que el primero.
     const n = builders.get(b.id) ?? 1;
-    const rate = (DT / def.time) * ((1 + (n - 1) * 0.5) / n);
+    const juntos = n > 1 && bloqueDe(s.players[b.owner].civ) === 'comuna' ? 1 + RULES.bloques.juntos : 1;
+    const rate = (DT / def.time) * ((1 + (n - 1) * 0.5) / n) * juntos;
     b.progress = Math.min(1, b.progress + rate);
     b.hp = Math.min(def.hp, b.hp + def.hp * 0.9 * rate);
     if (b.progress >= 1) {
@@ -558,7 +559,7 @@ export const siegeMultiplier = (tick: number) =>
 
 function hit(s: State, u: Unit, t: Entity) {
   const def = UNITS[u.type];
-  const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1) * (isTroop(u.type) ? rasgosDe(s, u.owner).golpe ?? 1 : 1) * RULES.tropa.dmg[nivelDe(s, u) - 1] * golpePropio(s, u) * (hayAgitador && desanimado(s, u) ? 0.85 : 1);
+  const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1) * RULES.tropa.dmg[nivelDe(s, u) - 1] * golpePropio(s, u) * (hayAgitador && desanimado(s, u) ? 0.85 : 1);
   const at = centerOf(t);
   if (def.range > 2) return disparar(s, u, u.x, u.y, t, power);
   const carga = !!def.carga && (u.corre ?? 0) > 3 && t.kind === 'unit', frenada = carga && t.type === 'lancero' && !t.path.length;
@@ -636,7 +637,8 @@ function damage(s: State, attacker: Unit | Building | Proyectil['de'], t: Entity
   owner.alert = { x: c.x, y: c.y, tick: s.tick };
   if (before > 0 && t.hp <= 0) {
     if (t.kind === 'unit') { owner.stats.lost++; s.players[attacker.owner].stats.killed++; }
-    else s.players[attacker.owner].stats.razed++;
+    // Puestos y murallas son obras chicas: derribarlos no puntúa como arrasar un edificio.
+    else if (t.type !== 'puesto' && t.type !== 'muralla' && t.type !== 'puerta') s.players[attacker.owner].stats.razed++;
   }
   // Las tropas sin orden o avanzando responden a quien las ataca.
   if (t.kind === 'unit' && attacker.kind === 'unit' && isTroop(t.type) && UNITS[t.type].dmg > 0 && !UNITS[t.type].solo && t.stance !== 'quieta'

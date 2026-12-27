@@ -90,7 +90,9 @@ export function pasoIdeas(s: State, avisar: AvisoIdea): number | null {
   return null;
 }
 
-export interface Puntos { economia: number; ejercito: number; tecnologia: number; pueblo: number; total: number }
+export interface Puntos { economia: number; ejercito: number; tecnologia: number; pueblo: number; influencia: number; total: number }
+/** Cuánto vale haber cumplido entera la idea propia. Es la misma cuenta para las ocho facciones. */
+const INFLUENCIA = 300;
 /** Puntaje por rubro. No da ni quita nada en la partida: es para saber quién va mejor. */
 export function puntos(s: State, p: number): Puntos {
   const pl = s.players[p], st = pl.stats;
@@ -105,7 +107,8 @@ export function puntos(s: State, p: number): Puntos {
     ejercito: Math.round(tropa * 15 + st.killed * 12 + st.razed * 50),
     tecnologia: (pl.era - 1) * 110 + pl.upgrades.length * 50,
     pueblo: popUsed(s, p) * 8 + obras * 15,
+    influencia: conIdeas(s) ? Math.round(avanceIdea(s, p) * INFLUENCIA) : 0,
   };
-  return { ...r, total: r.economia + r.ejercito + r.tecnologia + r.pueblo };
+  return { ...r, total: r.economia + r.ejercito + r.tecnologia + r.pueblo + r.influencia };
 }
 export const ventajaTiempo = (s: State) => { const [a, b] = [avanceIdea(s, 0), avanceIdea(s, 1)]; return a !== b ? (a > b ? 0 : 1) : puntos(s, 0).total >= puntos(s, 1).total ? 0 : 1; };

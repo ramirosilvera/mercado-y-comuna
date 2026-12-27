@@ -11,14 +11,14 @@
   "mercado": {"nombre": "Mercado", "size": 3, "hp": 600, "cost": {"materiales": 120}, "time": 25, "era": 2, "desc": "Cambia un recurso por otro."},
   "hospital": {"nombre": "Hospital", "size": 3, "hp": 600, "cost": {"materiales": 130, "metal": 40}, "time": 28, "era": 3, "desc": "Cura de a poco a tus unidades que estén a menos de 7 casillas."},
   "fundicion": {"nombre": "Fundición", "size": 3, "hp": 700, "cost": {"materiales": 150, "piedra": 60}, "time": 32, "era": 3, "desc": "Tus trabajadores sacan 20% más metal. Con una alcanza."},
-  "manufactura": {"nombre": "Manufactura", "size": 3, "hp": 600, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "talleres", "desc": "Depósito. Cada una entrena 12% más rápido (máximo 2)."},
+  "manufactura": {"nombre": "Manufactura", "size": 3, "hp": 600, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "talleres", "desc": "Depósito. Cada una entrena 8% más rápido y mejora el bono de grupo (máximo 2)."},
   "lonja": {"nombre": "Lonja", "size": 3, "hp": 600, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "liga", "desc": "Depósito. Entrena caravanas."},
   "comunal": {"nombre": "Casa Comunal", "size": 3, "hp": 700, "cost": {"materiales": 120}, "time": 25, "era": 1, "drop": true, "pop": 14, "civ": "comuna", "desc": "Depósito. +14 de población."},
-  "registro": {"nombre": "Registro de la Propiedad", "size": 3, "hp": 700, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "propiedad", "desc": "Depósito. Agranda tu terreno alrededor de todos tus edificios (máximo 2)."},
+  "registro": {"nombre": "Registro de la Propiedad", "size": 3, "hp": 700, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "propiedad", "desc": "Depósito. Agranda tu terreno alrededor de todos tus edificios y hace rendir 5% más (máximo 2)."},
   "oficina": {"nombre": "Oficina del Plan", "size": 3, "hp": 600, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "planificacion", "desc": "Depósito. Con una, los premios de tus metas son 40% más grandes."},
   "laboratorio": {"nombre": "Laboratorio", "size": 3, "hp": 600, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "destruccion", "desc": "Depósito. Investiga mejoras desde la primera era, sin Taller."},
-  "ateneo": {"nombre": "Ateneo", "size": 3, "hp": 600, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "hegemonia", "desc": "Depósito. Entrena Maestros."},
+  "ateneo": {"nombre": "Ateneo", "size": 3, "hp": 600, "cost": {"materiales": 130}, "time": 25, "era": 1, "drop": true, "civ": "hegemonia", "desc": "Depósito. Entrena Maestros. Cerca se junta 11% más."},
   "consejo": {"nombre": "Consejo Obrero", "size": 3, "hp": 600, "cost": {"materiales": 130, "metal": 30}, "time": 25, "era": 2, "civ": "vanguardia", "desc": "Cada uno compensa un puesto de más (menos burocracia)."},
-  "puesto": {"nombre": "Puesto de agitación", "size": 1, "hp": 250, "cost": {"materiales": 35, "metal": 10}, "time": 12, "era": 1, "civ": "vanguardia", "sight": 6, "desc": "Frena la producción enemiga cercana. Cuesta mantenimiento."},
+  "puesto": {"nombre": "Puesto de agitación", "size": 1, "hp": 250, "cost": {"materiales": 35, "metal": 10}, "time": 12, "era": 1, "civ": "vanguardia", "sight": 6, "desc": "Frena la producción enemiga cercana. Desde el segundo cuesta mantenimiento."},
   "obrafinal": {"nombre": "Obra final", "size": 3, "hp": 1400, "cost": {}, "time": 0, "era": 1, "sight": 7, "desc": "Si sigue en pie cuando termina la cuenta, gana su dueño."}
 }
