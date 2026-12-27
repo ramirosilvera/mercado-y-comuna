@@ -61,6 +61,7 @@ if __name__ == '__main__':
             D['hablantes'].update({f'{c}.{q}': h for q, h in hs.items()}); D['hablantes'][f'{c}.coro'] = {'tono': 1}
         comunes = {k: v for k, v in D['frases'].items() if k.startswith('trabajador-') and k.split('-')[1] in FAC['tambien']}
         todas = {f'{c}.{k}': [f'{c}.{q}', t] for c, fs in FAC['frases'].items() for k, (q, t) in {**fs, **comunes}.items()}
+        todas.update({f'{c}.rival-{k}': [f'{c}.tropa', t] for c, fs in FAC['rival'].items() for k, t in fs.items()})
     os.makedirs(OUT, exist_ok=True); total = 0
     for k, (quien, t) in todas.items():
         if not (k in solo.split(',') if ',' in solo else k.startswith(solo)): continue

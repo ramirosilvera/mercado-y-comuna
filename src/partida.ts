@@ -1,5 +1,6 @@
 /** Una partida en pantalla: cámara, selección, órdenes, ritmo del juego y modo espectador. */
-import { callaConsejo, conVoz, decir, hayVoz, nuevosTurnos, ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, voz } from './audio/audio';
+import { callaConsejo, callados, conVoz, decir, hayVoz, nuevosTurnos, ambientar, edificioSuena, eventoSonoro, lema, musicaDeBatalla, paisaje, play, toque, voz } from './audio/audio';
+import { Comentarios, FRASES, type Motivo } from './audio/turnos';
 import type { Momento } from './audio/orquesta';
 import { bindInput, type Caja } from './input/input';
 import type { Arte } from './iso/arte';
@@ -107,7 +108,8 @@ export class Partida {
     this.visto = { units: new Set(s.ents.map((e) => e.id)), era: s.players[0].era, alertas: {} };
     // Al retomar una partida no se repiten los avisos ya pasados.
     this.avisado = { ...this.sinAvisar(), visto: s.tick > 20, eraRival: s.players[1].era, tiempo: s.tick >= 35 * 60 / DT };
-    this.mensajes = []; nuevosTurnos(papel === 'demo' || this.mirando ? null : s.players[0].civ);
+    this.mensajes = []; const habla = papel === 'demo' || this.mirando ? null : s.players[1].civ, comenta = habla && papel === 'juega' && !s.campana ? habla : null;
+    nuevosTurnos(habla && s.players[0].civ, this.op.rival ? comenta : null); this.rival = comenta ? new Comentarios(comenta) : null; this.hud.root.style.setProperty('--rival', CIVS[s.players[1].civ].color);
     this.toastBox.classList.add('oculto'); this.tutBox.classList.add('oculto');
     if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.hud.pila.append(this.barraEra); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
@@ -123,6 +125,16 @@ export class Partida {
   avisar(grupo: string | null, texto: string, tipo: Tono = 'info', donde?: { x: number; y: number }, en = 0) {
     if (grupo) decir(grupo, 'aviso', en);
     this.hud.anotar(texto, tipo, donde); this.mensajes.push({ tick: this.state!.tick, texto, tipo, donde }); if (this.mensajes.length > 60) this.mensajes.shift();
+  }
+  /** El rival comenta la partida: poco y solo si nadie más habla. En el tutorial y en la campaña ya hablan otros. */
+  private rival: Comentarios | null = null;
+  private picar(m: Motivo) { this.rival?.pasa(m, this.state!.tick * DT); }
+  private comentarios(s: State) {
+    if (!this.rival || !this.op.rival) return;
+    // Cada minuto, desde el quinto, el que va cómodo arriba lo hace notar.
+    if (s.tick % (60 / DT) === 0 && s.tick >= 300 / DT && puntos(s, 1).total > puntos(s, 0).total * 1.2) this.picar('gana');
+    const k = this.rival.toca(s.tick * DT, callados()); if (!k) return;
+    decir(k, 'consejo'); this.avisar(null, `${CIVS[s.players[1].civ].corto}: «${FRASES[k][1]}»`, 'rival');
   }
   /** La unidad dice algo, con su subtítulo. Devuelve si habló. */
   private habla(grupo: string, nivel: 'unidad' | 'fondo' = 'unidad') { const t = decir(grupo, nivel); if (t) this.hud.decir(t); return !!t && hayVoz(); }
@@ -554,7 +566,7 @@ export class Partida {
     if (popUsed(s, 0) >= popCap(s, 0) && popCap(s, 0) < s.popMax) { if (!M.lleno) { play('lleno'); this.avisar('lleno', 'Población llena: levantá una Vivienda', 'info', undefined, 0.4); } M.lleno = true; } else M.lleno = false;
     const sede = s.ents.find((e) => e.owner === 0 && e.type === 'sede');
     if (sede && sede.hp < BUILDINGS.sede.hp * 0.35 && s.tick - M.peligro > 300) { M.peligro = s.tick; play('peligro'); this.avisar('ataque-sede', '¡La Sede está por caer!', 'peligro', centerOf(sede), 0.5); }
-    if (!M.visto && s.tick % 5 === 0) { const r = s.ents.find((e) => e.kind === 'unit' && e.owner === 1 && isTroop(e.type) && entityVisible(pl, e)); if (r) { M.visto = true; play('avistado'); this.avisar('avistado', 'Se ven tropas rivales', 'info', { x: r.x, y: r.y }, 0.4); } }
+    if (!M.visto && s.tick % 5 === 0) { const r = s.ents.find((e) => e.kind === 'unit' && e.owner === 1 && isTroop(e.type) && entityVisible(pl, e)); if (r) { M.visto = true; play('avistado'); this.avisar('avistado', 'Se ven tropas rivales', 'info', { x: r.x, y: r.y }, 0.4); this.picar('saluda'); } }
     // Gente parada un buen rato: se avisa de tanto en tanto.
     if (s.tick % 10 === 0) {
       const l = s.ents.filter((e) => e.kind === 'unit' && e.owner === 0 && e.type === 'trabajador' && e.order.t === 'idle'); M.quietos = l.length ? M.quietos + 1 : 0;
@@ -564,20 +576,21 @@ export class Partida {
       const o = s.players.findIndex((p) => p.idea?.falta != null);
       if (o >= 0 && !M.minuto && s.players[o].idea!.falta! <= 600) { M.minuto = true; decir(o ? 'minuto-rival' : 'minuto-mio'); }
     }
-    if (s.players[1].era > M.eraRival) { M.eraRival = s.players[1].era; play('rivalEra'); this.avisar(`era-rival-${M.eraRival}`, `El rival llegó a la era ${RULES.eras[M.eraRival - 1].nombre}`, 'info', undefined, 0.7); this.avisarEra(s, 1); }
+    if (s.players[1].era > M.eraRival) { M.eraRival = s.players[1].era; toque(s.players[1].civ, 'rival'); if (s.players[1].era > pl.era) this.picar('era'); this.avisar(`era-rival-${M.eraRival}`, `El rival llegó a la era ${RULES.eras[M.eraRival - 1].nombre}`, 'info', undefined, 0.7); this.avisarEra(s, 1); }
     if (!M.tiempo && s.tick >= 35 * 60 / DT) { M.tiempo = true; play('quedaPoco'); this.avisar('tiempo', 'Quedan 5 minutos', 'info', undefined, 0.5); }
   }
 
   private novedades(s: State) {
     if (this.mirando) return;
-    this.momentos(s);
+    this.momentos(s); this.comentarios(s);
     for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit' && !this.visto.units.has(e.id)) { this.visto.units.add(e.id); play('unidad'); if (s.tick > 20) this.habla(`${e.type}-nace`, 'fondo'); }
     for (const e of events) {
       if (e.t === 'lista' && e.owner === 0) { play('listo'); const b = s.ents.find((x) => x.kind === 'building' && x.owner === 0 && Math.abs(centerOf(x).x - e.x) + Math.abs(centerOf(x).y - e.y) < 1); if (b && b.type !== 'muralla' && b.type !== 'puerta') this.avisar(null, `Obra lista: ${BUILDINGS[(b as Building).type].nombre}`, 'bien', e); }
+      if (e.t === 'cae' && e.e.kind === 'building' && e.e.owner === 1 && e.e.type !== 'muralla' && e.e.type !== 'puerta') this.picar('pierde');
       if (e.t === 'cae' && e.e.kind === 'building' && e.e.owner === 0 && e.e.type !== 'muralla' && e.e.type !== 'sede') this.avisar('perdido', `Perdiste: ${BUILDINGS[e.e.type].nombre}`, 'peligro', centerOf(e.e));
     }
     const pl = s.players[0];
-    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); this.avisar(`era-${pl.era}`, `Empezó la era ${articulo(pl.era)}`, 'bien', undefined, 0.5); lema(pl.civ, 2.8); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
+    if (pl.era !== this.visto.era) { this.visto.era = pl.era; toque(pl.civ, 'era'); this.avisar(`era-${pl.era}`, `Empezó la era ${articulo(pl.era)}`, 'bien', undefined, 0.5); lema(pl.civ, 2.8); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
     if (pl.alert && s.tick - pl.alert.tick < 5) {
       const a = pl.alert, lejos = !this.enPantalla(a.x, a.y);
       // Qué están atacando: cada cosa tiene su aviso. Si la tropa ya pelea a la vista, no hace falta decirlo.
@@ -585,7 +598,8 @@ export class Partida {
       const [g, t] = !q ? ['ataque-aldea', '¡Te atacan!'] : q.type === 'sede' ? ['ataque-sede', '¡Atacan tu Sede!'] : q.type === 'caravana' ? ['ataque-caravana', '¡Asaltan una caravana!'] : q.kind === 'building' ? ['ataque-edificio', `Atacan: ${BUILDINGS[q.type].nombre}`] : q.type === 'trabajador' ? ['ataque-aldea', '¡Atacan a tus trabajadores!'] : ['ataque-ejercito', '¡Atacan a tu tropa!'];
       // Cada cosa lleva su cuenta: que peleen las tropas no tapa que ataquen la Sede.
       if (s.tick - (this.visto.alertas[g] ?? -999) < 150) return; this.visto.alertas[g] = s.tick;
-      if (lejos) play('alerta');
+      if (lejos) toque(pl.civ, 'alarma');
+      if (g !== 'ataque-ejercito' && g !== 'ataque-caravana') this.picar('ataca');
       if (g !== 'ataque-ejercito' || lejos) this.avisar(g, t, 'peligro', { x: a.x, y: a.y }, lejos ? 0.7 : 0.1);
     }
   }

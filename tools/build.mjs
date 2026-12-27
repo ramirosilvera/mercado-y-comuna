@@ -25,7 +25,9 @@ writeFileSync('dist/sonido.js', `window.SONIDO=${JSON.stringify({ indice, pistas
 const FRASES = JSON.parse(readFileSync('data/voces.json', 'utf8')).frases, HABLADAS = readdirSync('arte/voz').map((f) => f.slice(0, -4));
 const voz = (que, l) => writeFileSync(`dist/${que}.js`, `(window.VOCES=window.VOCES||{})[${JSON.stringify(que)}]=${JSON.stringify(Object.fromEntries(l.map((k) => [k, readFileSync(`arte/voz/${k}.mp3`).toString('base64')])))};`);
 voz('voz', HABLADAS.filter((k) => k in FRASES)); voz('voz-campana', HABLADAS.filter((k) => k.startsWith('c-')));
-for (const c of new Set(HABLADAS.filter((k) => k.includes('.')).map((k) => k.split('.')[0]))) voz(`voz-${c}`, HABLADAS.filter((k) => k.startsWith(`${c}.`)));
+const RIVAL = HABLADAS.filter((k) => k.includes('.rival-'));
+for (const c of new Set(RIVAL.map((k) => k.split('.')[0]))) voz(`voz-rival-${c}`, RIVAL.filter((k) => k.startsWith(`${c}.`)));
+for (const c of new Set(HABLADAS.filter((k) => k.includes('.')).map((k) => k.split('.')[0]))) voz(`voz-${c}`, HABLADAS.filter((k) => k.startsWith(`${c}.`) && !RIVAL.includes(k)));
 // El código para pasar de la computadora al teléfono se dibuja al compilar.
 const INSTALAR = 'https://ramirosilvera.github.io/mercado-y-comuna/instalar.html';
 const svg = await qr.toString(INSTALAR, { type: 'svg', margin: 0 });

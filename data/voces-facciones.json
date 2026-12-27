@@ -1,5 +1,5 @@
 {
- "nota": "Frases propias de cada facción. «coro»: la dicen varias voces a la vez. Las de «tambien» están en voces.json y se graban con la voz de cada facción.",
+ "nota": "«rival»: lo que comenta la facción cuando juega en contra, con la voz de su tropa. Frases propias de cada facción. «coro»: la dicen varias voces a la vez. Las de «tambien» están en voces.json y se graban con la voz de cada facción.",
  "hablantes": {
   "talleres": {
    "trabajador": {
@@ -356,5 +356,103 @@
   "granja",
   "repara",
   "nace"
- ]
+ ],
+ "rival": {
+  "talleres": {
+   "saluda-1": "Acá hay lugar para uno solo.",
+   "saluda-2": "Nada personal, es competencia.",
+   "ataca-1": "Vengo por tus clientes.",
+   "ataca-2": "Tu aldea está mal aprovechada.",
+   "era-1": "Mientras dudabas, producíamos.",
+   "era-2": "Cada uno en lo suyo, y mirá.",
+   "gana-1": "El mercado ya eligió.",
+   "gana-2": "Alcanzarnos te va a salir caro.",
+   "pierde-1": "Buena jugada, la voy a copiar.",
+   "pierde-2": "Perdimos una venta, nada más."
+  },
+  "liga": {
+   "saluda-1": "¿Comerciamos, o peleamos?",
+   "saluda-2": "Traigo ofertas, y soldados.",
+   "ataca-1": "Si no hay trato, hay guerra.",
+   "ataca-2": "Desde hoy, esta ruta es nuestra.",
+   "era-1": "Compramos lo que vos fabricás.",
+   "era-2": "Viajar enseña muchas cosas.",
+   "gana-1": "Tu gente ya nos compra todo.",
+   "gana-2": "Nosotros cambiamos, y ganamos.",
+   "pierde-1": "Esto no estaba en el contrato.",
+   "pierde-2": "Mal negocio, lo admito."
+  },
+  "propiedad": {
+   "saluda-1": "De ese árbol para acá, es mío.",
+   "saluda-2": "Buen día, y cuidado con la cerca.",
+   "ataca-1": "Vengo a correr el mojón.",
+   "ataca-2": "Esta tierra va a tener otro dueño.",
+   "era-1": "Lo que se cuida, crece.",
+   "era-2": "Todo esto está a mi nombre.",
+   "gana-1": "Ya casi todo tiene mi cerca.",
+   "gana-2": "Te puedo alquilar un rincón.",
+   "pierde-1": "Esto lo arreglamos con un juez.",
+   "pierde-2": "Me rompiste la puerta nueva."
+  },
+  "destruccion": {
+   "saluda-1": "Qué aldea tan antigua la tuya.",
+   "saluda-2": "Vengo a cambiarte la rutina.",
+   "ataca-1": "Tu aldea pasó de moda.",
+   "ataca-2": "Hay que romper para mejorar.",
+   "era-1": "¿Seguís con esa herramienta?",
+   "era-2": "Ya inventamos lo que viene.",
+   "gana-1": "El futuro no te esperó.",
+   "gana-2": "Siempre un paso adelante.",
+   "pierde-1": "Fallar también es aprender.",
+   "pierde-2": "Bueno, ese modelo no sirvió."
+  },
+  "comuna": {
+   "saluda-1": "Hola, tu gente nos cae bien.",
+   "saluda-2": "Acá nadie tiene patrón.",
+   "ataca-1": "Tus trabajadores ya nos conocen.",
+   "ataca-2": "Venimos a buscar a los nuestros.",
+   "era-1": "Entre todos llegamos antes.",
+   "era-2": "Avanzamos, y no dejamos a nadie.",
+   "gana-1": "Somos más, y se nota.",
+   "gana-2": "La cuenta es fácil: somos muchos.",
+   "pierde-1": "Perdimos un techo, no la fuerza.",
+   "pierde-2": "Esto lo charla la asamblea."
+  },
+  "vanguardia": {
+   "saluda-1": "La chispa ya cruzó el río.",
+   "saluda-2": "No vinimos a descansar.",
+   "ataca-1": "Hoy le toca a tu aldea.",
+   "ataca-2": "Ninguna frontera nos frena.",
+   "era-1": "Vos parás, nosotros seguimos.",
+   "era-2": "Esa etapa ya la pasamos.",
+   "gana-1": "Medio Valle está con nosotros.",
+   "gana-2": "Te avisamos: esto no se detiene.",
+   "pierde-1": "Se apagó una, quedan muchas.",
+   "pierde-2": "Retroceder también es moverse."
+  },
+  "planificacion": {
+   "saluda-1": "Tu aldea figura en el plan.",
+   "saluda-2": "Llegamos en la fecha prevista.",
+   "ataca-1": "Hoy toca visitar tu aldea.",
+   "ataca-2": "Este ataque estaba en la agenda.",
+   "era-1": "Era nueva, según el calendario.",
+   "era-2": "Vamos un mes adelantados.",
+   "gana-1": "Nuestras cuentas cierran bien.",
+   "gana-2": "Todo sale según lo previsto.",
+   "pierde-1": "Hay que corregir la planilla.",
+   "pierde-2": "Es un desvío, lo anotamos."
+  },
+  "hegemonia": {
+   "saluda-1": "¿Leíste lo que escribimos?",
+   "saluda-2": "Tu gente canta nuestras canciones.",
+   "ataca-1": "Primero la idea, ahora la puerta.",
+   "ataca-2": "Adentro ya nos están esperando.",
+   "era-1": "Cambió la época, y las palabras.",
+   "era-2": "Enseñamos, y el Valle aprendió.",
+   "gana-1": "Ya hablás como nosotros.",
+   "gana-2": "Esta charla la ganamos hace rato.",
+   "pierde-1": "Se cae una pared, no la idea.",
+   "pierde-2": "Buen argumento, seguí."
+  }
+ }
 }

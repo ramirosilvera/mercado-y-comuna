@@ -92,7 +92,7 @@ export const abre = (era: number, civ: CivId): { nombre: string; img?: string; i
   ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => d.era === era).map(([k, d]) => ({ nombre: d.nombre, ico: k as Icono })),
 ];
 
-export type Tono = 'peligro' | 'bien' | 'info';
+export type Tono = 'peligro' | 'bien' | 'info' | 'rival';
 
 export class Hud {
   root: HTMLElement;

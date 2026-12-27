@@ -15,7 +15,7 @@ import { emblema, icono, retrato, type Icono } from './iconos';
 import type { Calidad } from '../iso/gl';
 /** Cuánto explica el juego mientras se juega. */
 export type Explica = 'no' | 'breves' | 'completas';
-export interface Options { sonido: boolean; efectos: number; musica: number; voces: number; explicaciones: Explica; speed: number; escala: number; barras: boolean; bordes: boolean; calidad: Calidad }
+export interface Options { sonido: boolean; efectos: number; musica: number; voces: number; rival: boolean; explicaciones: Explica; speed: number; escala: number; barras: boolean; bordes: boolean; calidad: Calidad }
 export type Nivel = NonNullable<Player['bot']>;
 export interface Setup { mirar: boolean; civ: CivId; rival: CivId; nivelA: Nivel; level: Nivel; favorite: Res; favoriteB: Res; kind: MapKind; size: MapSize; semilla: string; reglas: NonNullable<State['reglas']> }
 
@@ -171,7 +171,7 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
     input.addEventListener('input', () => { set(Number(input.value)); out.textContent = fmt(Number(input.value)); change(); });
     return h('label', { class: 'grupo' }, h('span', {}, `${label}: `, out), input);
   };
-  const llave = (label: string, k: 'barras' | 'bordes' | 'sonido') => { const b = h('button', { class: 'llave', role: 'switch', onclick: () => { o[k] = !o[k]; pinta(); change(); } }); const pinta = () => { b.textContent = `${label}: ${o[k] ? 'sí' : 'no'}`; b.classList.toggle('elegido', o[k]); b.setAttribute('aria-checked', String(o[k])); }; pinta(); return b; };
+  const llave = (label: string, k: 'barras' | 'bordes' | 'sonido' | 'rival') => { const b = h('button', { class: 'llave', role: 'switch', onclick: () => { o[k] = !o[k]; pinta(); change(); } }); const pinta = () => { b.textContent = `${label}: ${o[k] ? 'sí' : 'no'}`; b.classList.toggle('elegido', o[k]); b.setAttribute('aria-checked', String(o[k])); }; pinta(); return b; };
   const calidad = h('div', { class: 'grupo' });
   const pintaCalidad = () => calidad.replaceChildren(h('span', {}, 'Calidad de imagen'), h('div', { class: 'juntos ancho' }, ...([['automatica', 'Automática'], ['nitida', 'Nítida'], ['fluida', 'Fluida']] as [Calidad, string][]).map(([v, t]) =>
     h('button', { class: v === o.calidad ? 'elegido' : '', 'aria-pressed': String(v === o.calidad), onclick: () => { o.calidad = v; pintaCalidad(); change(); } }, t))));
@@ -185,7 +185,7 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
     h('div', { class: 'dos' },
       slider('Efectos', 0, 1, 0.1, o.efectos, (v) => { o.efectos = v; }, pct), slider('Música', 0, 1, 0.1, o.musica, (v) => { o.musica = v; }, pct), slider('Voces', 0, 1, 0.1, o.voces, (v) => { o.voces = v; }, pct),
       slider('Velocidad del juego', 0.5, 2, 0.25, o.speed, (v) => { o.speed = v; }, (v) => `${String(v).replace('.', ',')}×`), slider('Tamaño de la interfaz', pc ? 0.8 : 1, 1.4, 0.1, o.escala, (v) => { o.escala = v; }, pct)),
-    h('div', { class: 'fila' }, llave('Sonido', 'sonido'), llave('Barras de vida siempre visibles', 'barras'), pc && llave('Mover la cámara con los bordes', 'bordes')),
+    h('div', { class: 'fila' }, llave('Sonido', 'sonido'), llave('El rival comenta', 'rival'), llave('Barras de vida siempre visibles', 'barras'), pc && llave('Mover la cámara con los bordes', 'bordes')),
     h('div', { class: 'dos' }, calidad, explica),
     pc && h('p', { class: 'nota' }, 'Clic izquierdo elige, derecho ordena. Flechas o botón del medio: cámara. Rueda: acercar. Q a B: botones del panel. Ctrl + 1 a 9: armar grupo. Punto: trabajador inactivo. Coma: ejército. H: Sede. M: sonido. Espacio: último aviso. Escape: cancelar o pausa.'),
     button('Volver', back, 'principal'));

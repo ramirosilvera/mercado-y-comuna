@@ -105,3 +105,4 @@ El juego se llama **Lucha de clases** (ver `MARKETING.md`). Se mantienen los ide
 - Las ocho facciones hablan con su voz: el trabajador siempre; Milicia, Lancero, Tirador y Jinete tres de cada cuatro veces (la otra conserva su oficio). La tropa propia, las máquinas, el Explorador, el Sanitario, el Maestro y la Caravana siguen como estaban. Mirando a los bots no habla ninguna facción.
 - `npm run build` arma un `voz-<facción>.js` por facción, que se pide al empezar la partida.
 - Un reconocedor de voz entendió casi todas las frases y se reescribieron las que no. Falta que las escuche una persona.
+- Toque propio por facción (`TOQUE` en `src/audio/audio.ts`) y rival que comenta (`Comentarios` en `src/audio/turnos.ts`, frases en `rival` de `data/voces-facciones.json`). Prueba de pantalla: `node tools/rival.mjs`.

@@ -26,7 +26,7 @@ El 27/12/2026 la campaña no aparecía en el menú del usuario. Se comprobó que
 
 Se comprueba con: la prueba de humo mira que el menú tenga *Campaña* y la versión publicada.
 
-### Fase 1. Reconocer a la facción con los ojos cerrados
+### Fase 1. Reconocer a la facción con los ojos cerrados (hecha)
 Hoy la voz depende del tipo de unidad: las ocho facciones suenan igual. Solo cambia el lema.
 
 | Detalle | Qué se hace | Costo |
@@ -40,7 +40,9 @@ Límite honesto: hay solo tres voces base en español. La diferencia va a estar 
 
 **Primero una muestra:** una facción de cada bando. Si convence, las otras seis.
 
-Voces hechas el 27/12/2026, después de aprobada la muestra: las ocho facciones, 24 frases propias cada una (`data/voces-facciones.json`), con voz de trabajador, trabajadora y tropa. La Comuna dice 7 a coro; el Mercado habla de a uno. Se carga solo la facción de quien juega (unos 400 KB). Una prueba automática cuida que haya la misma cantidad, largo parecido y ninguna repetida. De la fase 1 faltan el toque propio de cuerno o campana y el rival que comenta.
+Voces hechas el 27/12/2026, después de aprobada la muestra: las ocho facciones, 24 frases propias cada una (`data/voces-facciones.json`), con voz de trabajador, trabajadora y tropa. La Comuna dice 7 a coro; el Mercado habla de a uno. Se carga solo la facción de quien juega (unos 400 KB). Una prueba automática cuida que haya la misma cantidad, largo parecido y ninguna repetida.
+
+Fase 1 completa el 27/12/2026. **Toque propio:** el dibujo de notas es el mismo para las ocho, así se entiende qué pasa, y cambia el instrumento (campana y yunque, corno de barco, llamador, silbato de vapor, voces, clarín y caja, sirena, campanilla). Suena si te atacan fuera de la pantalla, al pasar de era y, más bajo, cuando pasa el rival. **El rival comenta:** diez frases por facción para cinco momentos (se cruzan, te ataca, pasa de era antes, va arriba, pierde un edificio); espera a que nadie hable, descansa dos minutos y no repite. Se apaga en Opciones; en el tutorial y la campaña no habla.
 
 ### Fase 2. El Valle vivo (solo adorno, no cambia las reglas)
 

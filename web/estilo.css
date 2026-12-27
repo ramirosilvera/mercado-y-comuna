@@ -173,7 +173,7 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 /* Mensajes de la partida y subtítulo de lo que dice la unidad */
 .registro { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: min(24rem, 44vw); }
 .msj { display: flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; min-height: 0; border: 0; border-radius: 4px; background: rgba(22, 14, 6, .74); box-shadow: none; color: #f6ead0; font-size: .78rem; font-weight: 600; line-height: 1.25; text-align: left; text-shadow: 0 1px 2px #000; transition: opacity .5s; }
-.msj > i { flex: none; width: 4px; align-self: stretch; border-radius: 2px; background: #d8b25a; } .msj.peligro > i { background: #ff5a3c; } .msj.bien > i { background: #7fce5c; } .msj .ico { width: 1.15em; height: 1.15em; opacity: .8; flex: none; }
+.msj > i { flex: none; width: 4px; align-self: stretch; border-radius: 2px; background: #d8b25a; } .msj.peligro > i { background: #ff5a3c; } .msj.bien > i { background: #7fce5c; } .msj.rival { font-style: italic; } .msj.rival > i { background: var(--rival, #c79bff); } .msj .ico { width: 1.15em; height: 1.15em; opacity: .8; flex: none; }
 .hud button.msj { position: relative; min-height: 26px; } .hud button.msj::after { content: ''; position: absolute; inset: -9px 0; }
 .msj.se-va { opacity: 0; }
 .dicho { padding: 1px 8px; border-radius: 4px; background: rgba(22, 14, 6, .6); color: #ffe9b8; font-style: italic; font-size: .8rem; text-shadow: 0 1px 2px #000; }

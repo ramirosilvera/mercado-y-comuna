@@ -1,10 +1,10 @@
 {
- "id": "2026-12-voces",
+ "id": "2026-12-rival",
  "titulo": "Qué hay de nuevo",
  "puntos": [
   ["Campaña", "Ocho capítulos cortos, uno por facción, para entender cada idea jugándola."],
   ["Voces propias", "Cada facción habla a su manera: el Mercado de a uno, la Comuna a coro. El volumen se cambia en Opciones."],
-  ["Avisos", "Tocá un mensaje y la cámara va al lugar."],
+  ["Toques y rival", "Cada facción avisa con su propio instrumento, y tu rival a veces comenta la partida. Se apaga en Opciones."],
   ["Cuatro eras", "Las tropas y los edificios cambian al avanzar, y cada facción tiene su propia tropa."]
  ]
 }

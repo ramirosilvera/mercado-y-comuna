@@ -102,11 +102,13 @@ function traerVoces(que = 'voz') {
 }
 let turnos = new Turnos(); let hablando: { s: AudioBufferSourceNode; g: GainNode; nivel: Nivel } | null = null;
 const reloj = () => performance.now() / 1000;
-/** Partida nueva: nadie dijo nada todavía. Trae las voces de tu facción y suelta las de la anterior. */
-export function nuevosTurnos(civ: string | null = null) {
+const archivoDe = (clave: string) => { if (clave.startsWith('c-')) return 'voz-campana'; const [c, k] = clave.split('.'); return !k ? 'voz' : k.startsWith('rival-') ? `voz-rival-${c}` : `voz-${c}`; };
+/** Partida nueva: nadie dijo nada todavía. Trae las voces de tu facción y los comentarios del rival, y suelta los de la anterior. */
+export function nuevosTurnos(civ: string | null = null, rival: string | null = null) {
+  const hacen = [civ && `voz-${civ}`, rival && `voz-rival-${rival}`].filter((x): x is string => !!x);
   silencio(); turnos = new Turnos(civ); const w = window as unknown as { VOCES?: Record<string, unknown> };
-  for (const k of Object.keys(voces_)) if (/^voz-/.test(k) && k !== 'voz-campana' && k !== `voz-${civ}`) { delete voces_[k]; delete w.VOCES?.[k]; }
-  if (civ) traerVoces(`voz-${civ}`).catch(() => { /* sin voz: queda el subtítulo */ });
+  for (const k of Object.keys(voces_)) if (/^voz-/.test(k) && k !== 'voz-campana' && !hacen.includes(k)) { delete voces_[k]; delete w.VOCES?.[k]; }
+  for (const k of hacen) traerVoces(k).catch(() => { /* sin voz: queda el subtítulo */ });
 }
 /** Hay voz grabada para esto y se va a oír. */
 const seOye = () => !!ctx && !mudo && voces > 0 && (ctx.state === 'running' || performance.now() - gesto < 400);
@@ -117,6 +119,8 @@ export function decir(grupo: string, nivel: Nivel = 'aviso', en = 0): string | n
   if (seOye()) { if (nivel === 'aviso' && (hablando?.nivel === 'unidad' || hablando?.nivel === 'consejo') || q.corta) { callar(); libre = 0; } void hablar(q.clave, nivel, en); }
   return FRASES[q.clave][1];
 }
+/** Nadie está hablando. */
+export const callados = () => turnos.callados(reloj());
 let pedido_ = 0;
 /** Dice una frase por su nombre exacto; si otra todavía suena, espera su turno. La música baja mientras tanto. */
 export async function hablar(clave: string, nivel: Nivel = 'aviso', en = 0) {
@@ -124,7 +128,7 @@ export async function hablar(clave: string, nivel: Nivel = 'aviso', en = 0) {
   try {
     let a = dichos.get(clave);
     if (!a) {
-      const t = (await traerVoces(clave.startsWith('c-') ? 'voz-campana' : clave.includes('.') ? `voz-${clave.split('.')[0]}` : 'voz'))[clave]; if (!t) return;
+      const t = (await traerVoces(archivoDe(clave)))[clave]; if (!t) return;
       const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
       a = await ctx!.decodeAudioData(u.buffer); dichos.set(clave, a); if (dichos.size > 60) dichos.delete(dichos.keys().next().value!);
       // Mientras se abría llegó otra cosa: una unidad no contesta tarde.
@@ -162,11 +166,12 @@ const vario = (n: number) => n * (0.92 + Math.random() * 0.16);
 
 /** Cuánto se refuerza cada sonido para que todos se oigan parejo, también en el parlante de un teléfono (medido con tools/sonidos.mjs). */
 const FUERZA: Record<string, number> = {
-  toque: 5, orden: 5, error: 4, moneda: 2.6, unidad: 1.8, alerta: 1.4, pierde: 1.5,
+  toque: 5, orden: 5, error: 4, moneda: 2.6, unidad: 1.8, pierde: 1.5,
   'mapa golpe': 7, 'mapa golpeEdificio': 3.6, 'mapa flecha': 4.5, 'mapa caida': 5.5, 'mapa tala': 4.5, 'mapa mina': 4, 'mapa obra': 5, 'mapa paso': 6, 'mapa rueda': 9, 'mapa cura': 1.8, 'mapa habla': 1.8, 'mapa impacto': 4, 'mapa derrumbe': 1.4,
   trabajador: 1.9, milicia: 2, lancero: 1.4, sanitario: 1.6, maestro: 1.9, jinete: 1.8, explorador: 1.4,
   'edificio deposito': 4, 'edificio muralla': 4, 'edificio puerta': 4, 'edificio granja': 1.8, 'edificio mercado': 2.4, 'edificio comunal': 2.4, 'edificio torre': 1.6, 'edificio puesto': 2.6, 'edificio cuartel': 0.7,
   'lema propiedad': 3.4, 'lema hegemonia': 2.8, 'lema planificacion': 0.7,
+  'toque talleres': 1.1, 'toque liga': 0.6, 'toque destruccion': 2.4, 'toque comuna': 1.2, 'toque vanguardia': 0.68, 'toque planificacion': 1.5, 'toque hegemonia': 1.4,
 };
 const nivelado = (nombre: string, a: AudioNode) => { const k = FUERZA[nombre] ?? 1; if (k === 1) return a; const g = ctx!.createGain(); g.gain.value = k; g.connect(a); return g; };
 
@@ -178,7 +183,6 @@ const SOUNDS = {
   obra: (a: AudioNode) => { for (const t of [0, 0.13]) { tono(vario(210), t, 0.09, 'triangle', 0.34, a, 130); soplo(t, 0.04, 0.2, 'bandpass', 1300, 1.2, a); } },
   listo: (a: AudioNode) => { campana(523, 0, a); campana(784, 0.13, a); },
   unidad: (a: AudioNode) => { tono(392, 0, 0.16, 'triangle', 0.18, a); tono(523, 0.08, 0.22, 'triangle', 0.18, a); },
-  alerta: (a: AudioNode) => { for (let i = 0; i < 3; i++) cuerno(294, i * 0.26, 0.24, a); },
   era: (a: AudioNode) => { [294, 370, 440, 587].forEach((f, i) => { cuerno(f, i * 0.17, i === 3 ? 0.9 : 0.24, a); campana(f * 2, i * 0.17, a); }); },
   victoria: (a: AudioNode) => { [294, 294, 370, 440, 587, 440, 587].forEach((f, i) => cuerno(f, [0, 0.16, 0.32, 0.5, 0.68, 0.95, 1.12][i], i === 6 ? 1.4 : 0.22, a)); [0, 0.5, 1.12].forEach((t) => tambor(t, 0.8, a)); },
   mejora: (a: AudioNode) => { yunque(0, a); yunque(0.16, a); [523, 659, 784, 1047].forEach((f, i) => campana(f, 0.3 + i * 0.08, a)); },
@@ -207,7 +211,6 @@ const SOUNDS = {
   meta: (a: AudioNode) => { papel(0, a); campana(523, 0.1, a, 0.7); campana(659, 0.22, a, 0.7); },
   // momentos
   llamado: (a: AudioNode) => { cuerno(196, 0, 0.18, a); cuerno(262, 0.2, 0.55, a); tambor(0, 0.9, a); tambor(0.2, 0.9, a); },
-  rivalEra: (a: AudioNode) => { cuerno(147, 0, 0.4, a, 0.55); cuerno(139, 0.42, 0.8, a, 0.55); },
   avistado: (a: AudioNode) => { cuerno(330, 0, 0.14, a, 0.8); cuerno(330, 0.18, 0.14, a, 0.8); cuerno(440, 0.36, 0.4, a, 0.8); },
   lleno: (a: AudioNode) => { campana(440, 0, a, 0.8); campana(330, 0.2, a, 0.8); },
   peligro: (a: AudioNode) => { for (const t of [0, 0.18, 0.75, 0.93]) tambor(t, 0.8, a); },
@@ -354,6 +357,37 @@ function lemaEn(civ: string, a: AudioNode, en: number) {
 /** Suena al empezar la partida, al cambiar de era y al ganar. */
 export const lema = (civ: string, en = 0) => { if (suena()) lemaEn(civ, nivelado(`lema ${civ}`, busE), en); };
 
+// ---------- el toque de cada facción ----------
+/** Un golpe del toque: nota, momento, cuánto dura y qué tan fuerte. Cada facción tiene su instrumento. */
+type Golpe = (f: number, en: number, dur: number, k: number, a: AudioNode) => void;
+const TOQUE: Record<string, Golpe> = {
+  // La campana del taller, con el yunque.
+  talleres: (f, en, _d, k, a) => { yunque(en, a); campana(f * 2, en, a, 1.1 * k); },
+  // El corno del barco, con su quinta.
+  liga: (f, en, d, k, a) => { cuerno(f / 2, en, d * 1.1, a, 0.9 * k); cuerno(f * 0.75, en, d * 1.1, a, 0.6 * k); },
+  // El llamador de la puerta y la campana de la tranquera.
+  propiedad: (f, en, _d, k, a) => { madera(en, a, 190); madera(en + 0.07, a, 150); campana(f, en + 0.04, a, 1.2 * k); },
+  // El silbato del vapor.
+  destruccion: (f, en, d, k, a) => { for (const m of [2, 2.52]) tono(f * m * 0.94, en, d, 'triangle', 0.13 * k, a, f * m); soplo(en, d, 0.16 * k, 'bandpass', 3200, 1.2, a, 4200); },
+  // La gente que llama, con el tambor.
+  comuna: (f, en, d, k, a) => { coro(f / 2, en, d * 1.2, 0.24 * k, a); tambor(en, 0.6 * k, a); },
+  // El clarín y la caja, apurados.
+  vanguardia: (f, en, d, k, a) => { cuerno(f, en, d * 0.7, a, k); for (const t of [0, 0.06, 0.12]) if (!real('caja', 1, en + t, 0.2, 0.4 * k, a)) soplo(en + t, 0.05, 0.2 * k, 'bandpass', 1800, 1, a); },
+  // La sirena del turno.
+  planificacion: (f, en, d, k, a) => { tono(f * 0.75, en, d, 'triangle', 0.26 * k, a, f); tono(f * 0.375, en, d, 'sawtooth', 0.07 * k, a, f / 2); tambor(en, 0.5 * k, a); },
+  // La campanilla de la escuela, y alguien que canta.
+  hegemonia: (f, en, d, k, a) => { for (const t of [0, 0.07]) campana(f * 3, en + t, a, 0.9 * k); vocal(f / 2, 'a', en, d, 0.2 * k, a, f / 2); },
+};
+/** El dibujo es el mismo para todas, así se entiende qué pasa; el instrumento dice de quién es. */
+const DIBUJO: Record<'alarma' | 'era' | 'rival', [f: number, en: number, dur: number, k: number][]> = {
+  alarma: [[330, 0, 0.2, 1], [330, 0.26, 0.2, 1], [440, 0.52, 0.42, 1]],
+  era: [[294, 0, 0.26, 0.9], [370, 0.26, 0.26, 0.95], [440, 0.52, 0.26, 1], [587, 0.78, 0.9, 1]],
+  rival: [[294, 0, 0.4, 0.6], [247, 0.42, 0.7, 0.6]],
+};
+const toqueEn = (civ: string, que: keyof typeof DIBUJO, a: AudioNode) => { for (const [f, en, d, k] of DIBUJO[que]) TOQUE[civ]?.(f, en, d, k, a); };
+/** El toque de una facción: te atacan (la tuya), pasás de era (la tuya) o pasó el rival (la del rival, más lejos). */
+export const toque = (civ: string, que: keyof typeof DIBUJO) => { if (suena()) toqueEn(civ, que, nivelado(`toque ${civ}`, busE)); };
+
 const previo: Record<string, number> = {}; let juntas = 0;
 /** Suena según la distancia y el costado de la pantalla en el que pasa. */
 export function eventoSonoro(tipo: string, vol: number, pan: number) {
@@ -458,11 +492,12 @@ export async function medirSonidos() {
   const todos: [string, (a: AudioNode) => void][] = [
     ...Object.entries(SOUNDS).map(([k, f]) => [k, f] as [string, (a: AudioNode) => void]), ...Object.entries(MAPA).map(([k, m]) => [`mapa ${k}`, m[1]] as [string, (a: AudioNode) => void]),
     ...Object.entries(OFICIO).flatMap(([k, f]) => [false, true].map((o) => [`${k} ${o ? 'ordena' : 'elige'}`, (a: AudioNode) => f(a, o)] as [string, (a: AudioNode) => void])),
-    ...Object.entries(EDIFICIO).map(([k, f]) => [`edificio ${k}`, f] as [string, (a: AudioNode) => void]), ...Object.keys(LEMA).map((k) => [`lema ${k}`, (a: AudioNode) => lemaEn(k, a, 0)] as [string, (a: AudioNode) => void])];
+    ...Object.entries(EDIFICIO).map(([k, f]) => [`edificio ${k}`, f] as [string, (a: AudioNode) => void]), ...Object.keys(LEMA).map((k) => [`lema ${k}`, (a: AudioNode) => lemaEn(k, a, 0)] as [string, (a: AudioNode) => void]),
+    ...Object.keys(TOQUE).flatMap((k) => (Object.keys(DIBUJO) as (keyof typeof DIBUJO)[]).map((q) => [`toque ${k} ${q}`, (a: AudioNode) => toqueEn(k, q, a)] as [string, (a: AudioNode) => void]))];
   for (const [nombre, hacer] of todos) {
     const c = new OfflineAudioContext(1, 22050 * 3.5, 22050);
     ctx = c as unknown as AudioContext; efectos = 1; musica = 1; mudo = false;
-    try { cadena(c); hacer(nivelado(nombre.replace(/ (elige|ordena)$/, ''), busE)); } finally { ({ ctx, busE, busM, ruidoB, eco, efectos, musica, mudo } = vivo); }
+    try { cadena(c); hacer(nivelado(nombre.replace(/ (elige|ordena|alarma|era|rival)$/, ''), busE)); } finally { ({ ctx, busE, busM, ruidoB, eco, efectos, musica, mudo } = vivo); }
     const d = (await c.startRendering()).getChannelData(0); let pico = 0, suma = 0, fin = 0;
     for (let i = 0; i < d.length; i++) { const x = Math.abs(d[i]); if (x > pico) pico = x; suma += x * x; if (x > 0.004) fin = i; }
     sale.push({ nombre, pico: +pico.toFixed(3), rms: +Math.sqrt(suma / Math.max(1, fin)).toFixed(4), dura: +(fin / 22050).toFixed(2) });

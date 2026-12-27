@@ -9,7 +9,8 @@ type Frases = Record<string, [quien: string, texto: string]>;
 /** `comuna.tropa-elige-1`: lo que dice cada facción, con su voz. Las del trabajador que no son propias usan el texto común. */
 export const PROPIAS = Object.fromEntries(Object.entries(facciones.frases as unknown as Record<string, Frases>).flatMap(([c, l]) => {
   const comunes = Object.entries(datos.frases as unknown as Frases).filter(([k]) => k.startsWith('trabajador-') && facciones.tambien.includes(k.split('-')[1]));
-  return [...Object.entries(l), ...comunes].map(([k, [q, t]]) => [`${c}.${k}`, [`${c}.${q}`, t]]);
+  const rival = Object.entries((facciones.rival as Record<string, Record<string, string>>)[c]).map(([k, t]) => [`rival-${k}`, ['tropa', t]] as const);
+  return [...Object.entries(l), ...comunes, ...rival].map(([k, [q, t]]) => [`${c}.${k}`, [`${c}.${q}`, t]]);
 })) as unknown as Frases;
 /** Los avisos y las unidades salen de voces.json; lo de cada facción, de voces-facciones.json; lo de los consejeros, de campana.json. */
 export const FRASES = { ...datos.frases, ...PROPIAS, ...Object.fromEntries(Object.entries(DICHOS).map(([k, [b, t]]) => [k, [b === 'mercado' ? 'elvira' : 'anselmo', t]])) } as unknown as Frases;
@@ -58,6 +59,26 @@ export class Turnos {
     this.ultima.set(grupo, clave); this.cuando.set(grupo, t); this.hasta = t + espera + dura(FRASES[clave][1]); if (nivel === 'aviso') { this.avisoHasta = this.hasta + 0.15; this.consejoHasta = 0; } if (nivel === 'consejo') this.consejoHasta = this.hasta;
     return { clave, corta, espera };
   }
+  /** Nadie habla ni está por hablar. */
+  callados(t: number) { return t >= Math.max(this.hasta, this.avisoHasta, this.consejoHasta) + 0.5; }
   /** Se cerró la tarjeta o la pantalla: el consejero deja de hablar y los demás pueden seguir. */
   calla() { if (this.consejoHasta) { this.hasta = this.avisoHasta; this.consejoHasta = 0; } }
+}
+
+export type Motivo = 'saluda' | 'ataca' | 'era' | 'gana' | 'pierde';
+/** Lo que comenta el rival: poco, nunca encima de otra voz y sin repetirse en toda la partida. Los tiempos son segundos de juego. */
+export class Comentarios {
+  static readonly CADA = 120; static readonly VALE = 12;
+  private dichas = new Set<string>(); private ultimo = -999; private quiere: { m: Motivo; hasta: number } | null = null;
+  constructor(private civ: string) {}
+  /** Pasó algo que da para comentar. Si está descansando, se pierde: un comentario tarde no se entiende. */
+  pasa(m: Motivo, t: number) { if (t - this.ultimo >= Comentarios.CADA) this.quiere = { m, hasta: t + Comentarios.VALE }; }
+  /** La frase que toca decir ahora, o null. `callados`: nadie más está hablando. */
+  toca(t: number, callados: boolean, azar = Math.random): string | null {
+    const q = this.quiere; if (!q) return null;
+    if (t > q.hasta) { this.quiere = null; return null; }
+    if (!callados) return null;
+    this.quiere = null; const l = (variantes.get(`${this.civ}.rival-${q.m}`) ?? []).filter((k) => !this.dichas.has(k)); if (!l.length) return null;
+    const k = l[Math.min(l.length - 1, Math.floor(azar() * l.length))]; this.dichas.add(k); this.ultimo = t; return k;
+  }
 }

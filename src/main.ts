@@ -36,7 +36,7 @@ const store = {
   leer(k: string): object { try { return JSON.parse(store.get(k) ?? '{}') as object; } catch { return {}; } },
 };
 const pc = !!window.escritorio || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, voces: 0.9, explicaciones: 'breves', speed: 1, escala: 1, barras: false, calidad: 'automatica', bordes: !!window.escritorio, ...store.leer(PREFS) };
+const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, voces: 0.9, rival: true, explicaciones: 'breves', speed: 1, escala: 1, barras: false, calidad: 'automatica', bordes: !!window.escritorio, ...store.leer(PREFS) };
 const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', reglas: 'ideas', ...store.leer(ARMADO) };
 
 const ui = document.getElementById('ui')!;
