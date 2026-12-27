@@ -122,6 +122,11 @@ final class Recorridos: XCTestCase {
         tocar("Trabajador inactivo", obligatorio: false)
         construir("Muralla")
         punto(0.55, 0.72).press(forDuration: 0.1, thenDragTo: punto(0.78, 0.58))
+        // El tutorial pide tres tramos: si el trazo cruzó edificios quedan menos, y se sigue arrastrando como haría cualquiera.
+        for (x1, y1, x2, y2) in [(0.30, 0.45, 0.44, 0.62), (0.66, 0.40, 0.54, 0.52), (0.62, 0.76, 0.46, 0.66)] {
+            if hay("9/9", 6) { break }
+            punto(x1, y1).press(forDuration: 0.1, thenDragTo: punto(x2, y2))
+        }
         ver(hay("9/9", 20), "la muralla se traza con el dedo")
         foto("tutorial-9")
         tocar("Listo", obligatorio: false)
