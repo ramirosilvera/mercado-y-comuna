@@ -1,7 +1,7 @@
 /** Íconos propios (SVG) y retratos recortados de los mismos dibujos del juego. */
 import type { Arte } from '../iso/arte';
-import { EQUIPO } from '../iso/escena';
-import { CIVS, rgbDe, type BuildingType, type CivId, type Res, type UnitType } from '../sim/data';
+import { aspecto, EQUIPO } from '../iso/escena';
+import { aCaballo, CIVS, rgbDe, UNITS, type BuildingType, type CivId, type Res, type UnitType } from '../sim/data';
 
 const T = 'stroke="#2a1c0c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"';
 const L = (d: string, c = '#f3e6c4', w = 2) => `<path d="${d}" fill="none" stroke="#2a1c0c" stroke-width="${w + 1.8}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -16,6 +16,7 @@ const DIBUJOS = {
   piedra: R('M3.500 18.500l2-8 6-4.500 6.500 2 2.500 6-2 4.500z', '#b9b4a8') + R('M5.500 10.500l6-4.500 2 6-6.500 2.500z', '#dcd8cc'),
   poblacion: persona(7.5, '#c9bd9d') + persona(15.5),
   reloj: `<circle cx="12" cy="12" r="8.500" fill="#f3e6c4" ${T}/>` + '<path d="M12 7v5l3.500 2" stroke="#2a1c0c" stroke-width="1.800" fill="none" stroke-linecap="round"/>',
+  ...Object.fromEntries([2, 3, 4].map((n) => [`tropa${n}`, R('M12 2.500l8 2.500V12c0 4.500-3.500 7.500-8 9.500C7.500 19.500 4 16.500 4 12V5z', n === 2 ? '#b98a4a' : n === 3 ? '#b9c2cb' : '#eabf4e') + Array.from({ length: n - 1 }, (_, i) => L(`M8 ${15.5 - i * 3.6}l4-2.600 4 2.600`, '#fff4d8', 1.8)).join('')])) as Record<'tropa2' | 'tropa3' | 'tropa4', string>,
   era: R('M5 21V9l7-5.500L19 9v12z', '#d9c59a') + R('M10 21v-5a2 2 0 0 1 4 0v5z', '#5b3b1c') + '<path d="M7.500 11.500h2M14.500 11.500h2" stroke="#5b3b1c" stroke-width="2"/>',
   ejercito: `<g transform="translate(24 0) scale(-1 1)">${espada}</g>${espada}`,
   atacar: espada, ocioso: L('M5 6h7l-7 8h7', '#ffd977') + L('M14 12h5l-5 6h5', '#ffd977'),
@@ -78,22 +79,23 @@ export const usarFacciones = (f: (p: number) => CivId) => { civDeEquipo = f; };
 const EDIF: Partial<Record<BuildingType, string>> = { muralla: 'muroC', puerta: 'puertaX' };
 
 /** Imagen de una unidad o edificio con el color de su bando, lista para usar en la interfaz. */
-export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 0, era = 2): string {
+export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 0, /** la era de un edificio o el escalón de una tropa */ nivel?: number): string {
   if (!arte) return '';
   const q = typeof equipo === 'string' ? rgbDe(equipo) : EQUIPO[equipo];
   let nombre = EDIF[tipo as BuildingType] ?? tipo;
-  if (tipo === 'sede') nombre = era === 1 ? 'sede1' : era === 3 ? 'sede3' : 'sede';
   if (tipo === 'obrafinal') nombre = `o_${typeof equipo === 'string' ? equipo : civDeEquipo(equipo)}`;
-  if (tipo === 'vivienda' && era > 1) nombre = 'vivienda2';
+  const unidad = UNITS[tipo as UnitType];
+  if (unidad) nombre = aspecto(tipo as UnitType, nivel ?? 1);
+  else { const e = nivel ?? 2, q2 = [e, e + 1, e + 2, e - 1].find((n) => arte!.foto(`${nombre}_${n}`)); if (q2) nombre = `${nombre}_${q2}`; }
   const k = `${nombre}.${q}`, ya = cache.get(k);
   if (ya) return ya;
-  const u = arte.unidades[tipo], F = arte.foto(u ? tipo : nombre); if (!F) return '';
+  const u = arte.unidades[nombre], F = arte.foto(nombre); if (!F) return '';
   const [x, y, w, h, ox, oy] = F.r, c = document.createElement('canvas'), n = c.width = c.height = 168;
   const g = c.getContext('2d', { willReadFrequently: true })!;
   g.imageSmoothingQuality = 'high';
   if (u) {
     // El punto (ox, oy) son los pies: se encuadra de ahí para arriba.
-    const E = arte.twU / 128, maquina = ['ariete', 'artilleria', 'caravana'].includes(tipo), jinete = ['jinete', 'explorador'].includes(tipo), lado = maquina ? 134 : jinete ? 112 : 62, alto = maquina ? 88 : jinete ? 118 : 86;
+    const E = arte.twU / 128, maquina = !!unidad.maquina, jinete = aCaballo(tipo as UnitType), lado = maquina ? 134 : jinete ? 112 : 62, alto = maquina ? 88 : jinete ? 118 : 86;
     const esc = n / (lado * E); g.drawImage(F.im, x, y, w, h, n / 2 - ox * esc, (alto * E - oy) * esc, w * esc, h * esc);
   } else {
     // Las sombras caen a la derecha: se centra por el pie y no por el recorte.

@@ -6,17 +6,17 @@ import type { Arte } from './iso/arte';
 import { Escena, type Vista } from './iso/escena';
 import type { RGB } from './iso/gl';
 import { command, resOfTile, wallLine, type Command, type Formation } from './sim/commands';
-import { BUILDINGS, CIVS, DT, entrena, isTroop, RULES, SIZE, UNITS, type BuildingType, type Upgrade } from './sim/data';
+import { BUILDINGS, CIVS, DT, entrena, isTroop, RULES, SIZE, UNITS, type BuildingType, type Upgrade, aCaballo, ESCALONES } from './sim/data';
 import { idx, inMap, WATER } from './sim/map';
-import { canPlace, centerOf, entityVisible, popCap, popUsed, sizeOf } from './sim/state';
+import { canPlace, centerOf, entityVisible, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
 import { events, step } from './sim/step';
 import type { Building, Entity, State, Unit } from './sim/types';
 import { porRecuadro } from './seleccion';
 import { IDEAS, puntos } from './sim/victoria';
-import { usarFacciones } from './ui/iconos';
+import { emblema, icono, usarFacciones } from './ui/iconos';
 import { STEPS } from './tutorial';
 import { h } from './ui/dom';
-import { Hud, type Mode } from './ui/hud';
+import { abre, Hud, type Mode } from './ui/hud';
 import { button, type Options } from './ui/screens';
 import { BAJA, SUBE } from './iso/camara';
 
@@ -101,7 +101,7 @@ export class Partida {
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
     if (this.tut) this.mostrarPaso();
   }
-  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); }
+  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); }
 
   toast(t: string) { this.toastBox.textContent = t; this.toastBox.classList.remove('oculto'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastBox.classList.add('oculto'), 2600); }
 
@@ -271,7 +271,7 @@ export class Partida {
     if (en?.owner === 0) {
       if (en.kind === 'unit') {
         const med = mias.filter((u) => UNITS[u.type].heal).map((u) => u.id);
-        if (med.length && med.length === mias.length && en.hp < UNITS[en.type].hp) { this.ordenar({ t: 'heal', ids: med, target: en.id }); this.marcar(en.x, en.y, VERDE); return true; }
+        if (med.length && med.length === mias.length && en.hp < vidaMax(this.state!, en)) { this.ordenar({ t: 'heal', ids: med, target: en.id }); this.marcar(en.x, en.y, VERDE); return true; }
         return false;
       }
       const d = BUILDINGS[en.type];
@@ -455,7 +455,7 @@ export class Partida {
       if (e.t === 'rasgo') { if (e.p === v.lado) { this.hud.flotar(e.res, e.n); if (!this.mirando) play('moneda'); } continue; }
       if (e.t === 'plan') { if (e.p === v.lado && !this.mirando) { this.toast(e.ok ? '¡Meta cumplida! Llegó el premio.' : 'No llegaste a la meta: rendís 10% menos por un minuto.'); play(e.ok ? 'era' : 'error'); } continue; }
       if (e.t === 'idea') { this.avisoIdea(s, e.p, e.que); continue; }
-      if (e.t === 'mejora') { if (e.p === v.lado && !this.mirando && e.id !== 'era') { play('mejora'); this.toast(`Mejora lista: ${RULES.upgrades[e.id as Upgrade].nombre}`); } continue; }
+      if (e.t === 'mejora') { if (e.p === v.lado && !this.mirando && e.id !== 'era') { play('mejora'); this.toast(ESCALONES.includes(e.id as Upgrade) ? `Tu tropa cambió de equipo: ${Object.values(RULES.tropa.nombres).map((l) => l[ESCALONES.indexOf(e.id as Upgrade) + 1]).filter((x, i, l) => l.indexOf(x) === i).join(', ')}` : `Mejora lista: ${RULES.upgrades[e.id as Upgrade].nombre}`); } continue; }
       if (e.t === 'suma' && !this.mirando) {
         // Cambió de bando: se avisa aunque pase fuera de la pantalla.
         if (e.p === v.lado) { this.visto.units.add(e.id); this.toast('¡Se sumó a tu bando!'); if (!this.enPantalla(e.x, e.y)) play('suma'); }
@@ -501,7 +501,7 @@ export class Partida {
     for (const e of s.ents) {
       if (e.kind !== 'unit' || !e.path?.length || (pl && !entityVisible(pl, e))) continue;
       const p = this.escena.aPantalla(v, e.x, e.y); if (p.x < 0 || p.y < 0 || p.x > this.escena.w || p.y > this.escena.h) continue;
-      const k = ['jinete', 'explorador'].includes(e.type) ? 'galope' : ['ariete', 'artilleria', 'caravana'].includes(e.type) ? 'rueda' : 'paso'; n[k]++; x[k] += (p.x / this.escena.w) * 2 - 1;
+      const k = aCaballo(e.type) ? 'galope' : UNITS[e.type].maquina ? 'rueda' : 'paso'; n[k]++; x[k] += (p.x / this.escena.w) * 2 - 1;
     }
     for (const k of ['paso', 'galope', 'rueda'] as const) if (n[k] > (k === 'paso' ? 2 : 0)) eventoSonoro(k, Math.min(0.75, 0.2 + n[k] * 0.05) * Math.min(1, v.tw / 45), x[k] / n[k]);
     if (s.tick % 12) return;
@@ -526,8 +526,19 @@ export class Partida {
     for (const e of s.ents) if (e.owner === 0 && e.kind === 'unit' && !this.visto.units.has(e.id)) { this.visto.units.add(e.id); play('unidad'); }
     for (const e of events) if (e.t === 'lista' && e.owner === 0) play('listo');
     const pl = s.players[0];
-    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); lema(pl.civ, 1.5); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.toast('¡Avanzaste de era!'); }
+    if (pl.era !== this.visto.era) { this.visto.era = pl.era; play('era'); lema(pl.civ, 1.5); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
     if (pl.alert && s.tick - pl.alert.tick < 5 && s.tick - this.visto.alert > 150) { if (!this.enPantalla(pl.alert.x, pl.alert.y)) play('alerta'); this.visto.alert = s.tick; }
+  }
+
+  /** Al pasar de era: cartel con lo que se abre y fiesta sobre la Sede. No frena la partida ni tapa los toques. */
+  private cartel: HTMLElement | null = null;
+  private ceremonia(s: State) {
+    const pl = s.players[0], sede = s.ents.find((e) => e.owner === 0 && e.type === 'sede');
+    if (sede) { const c = centerOf(sede); this.escena.festejar(c.x, c.y, 0); }
+    this.cartel?.remove();
+    const box = this.cartel = h('div', { class: 'ceremonia', role: 'status', style: `--c:${CIVS[pl.civ].color}` }, emblema(pl.civ, 'grande'), h('small', {}, `Era ${pl.era} de ${RULES.eras.length}`), h('b', {}, RULES.eras[pl.era - 1].nombre),
+      h('div', { class: 'abre' }, ...abre(pl.era, pl.civ).map((x) => h('span', {}, x.img ? h('img', { src: x.img, alt: '' }) : icono(x.ico!), x.nombre))));
+    this.ui.append(box); setTimeout(() => { box.classList.add('se-va'); setTimeout(() => box.remove(), 700); }, 6500);
   }
 
   // ---------- tutorial ----------

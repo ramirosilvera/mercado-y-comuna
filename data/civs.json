@@ -37,7 +37,8 @@
   },
   "victoria": "Las máquinas del Valle arrancaron todas juntas a la mañana siguiente. Nadie dio la orden.",
   "autor": "Adam Smith",
-  "idea": "Cada uno busca lo suyo y el conjunto se ordena solo."
+  "idea": "Cada uno busca lo suyo y el conjunto se ordena solo.",
+  "tropa": "mercenario"
  },
  "liga": {
   "nombre": "La Ventaja Comparativa",
@@ -75,7 +76,8 @@
   },
   "victoria": "El Valle amaneció con puerto, aduana y tarifa. El ancla ya estaba pintada.",
   "autor": "David Ricardo",
-  "idea": "Hacé lo que mejor te sale y comerciá por el resto."
+  "idea": "Hacé lo que mejor te sale y comerciá por el resto.",
+  "tropa": "escolta"
  },
  "propiedad": {
   "nombre": "La Propiedad Privada",
@@ -116,7 +118,8 @@
   },
   "victoria": "Midieron el Valle entero, piedra por piedra. A la tarde ya estaba todo escriturado.",
   "autor": "John Locke",
-  "idea": "Lo que trabajás con tus manos pasa a ser tuyo."
+  "idea": "Lo que trabajás con tus manos pasa a ser tuyo.",
+  "tropa": "guardian"
  },
  "destruccion": {
   "nombre": "La Destrucción Creativa",
@@ -155,18 +158,20 @@
   },
   "victoria": "Al día siguiente ya estaban desarmando el palacio para probar una idea mejor.",
   "autor": "Joseph Schumpeter",
-  "idea": "Lo nuevo barre con lo viejo, y así se avanza."
+  "idea": "Lo nuevo barre con lo viejo, y así se avanza.",
+  "viejaPrototipo": 0.3,
+  "tropa": "prototipo"
  },
  "comuna": {
   "nombre": "La Conciencia de Clase",
   "building": "comunal",
   "color": "#ff5a48",
   "base": "Inspirada en Karl Marx: la conciencia de clase.",
-  "plus": "Reparte los trabajadores sola según tus prioridades; desde la era 2 recolecta 18% más.",
-  "minus": "En la era 1 entrena 10% más lento.",
+  "plus": "Reparte los trabajadores sola según tus prioridades; desde la era Gremios recolecta 22% más.",
+  "minus": "En la era Aldea entrena 5% más lento.",
   "ficha": "Para la tradición de Marx, los trabajadores pesan en la historia cuando dejan de verse cada uno por su lado y reconocen un interés común: de ahí que lo que se usa para producir pase a ser de todos. Acá es una simplificación: el trabajo se reparte según prioridades compartidas, y organizarse lleva un tiempo.",
-  "gatherBonus": 0.18,
-  "slowEra1": 0.1,
+  "gatherBonus": 0.22,
+  "slowEra1": 0.05,
   "corto": "Conciencia de Clase",
   "bloque": "comuna",
   "rgb": [
@@ -178,10 +183,10 @@
   "lema": "Solos piden. Juntos deciden.",
   "historia": "Cosechaban la tierra de otro, cada uno convencido de que su mala suerte era solo suya. La noche en que murió el rey se juntaron, se contaron y descubrieron que eran muchos y querían lo mismo. Abrieron el granero y no lo volvieron a cerrar: la asamblea dice qué hace falta y cada uno va.",
   "truco": "No repartas trabajadores uno por uno: marcá las prioridades y se acomodan solos.",
-  "debil": "Arrancan lento: en la primera era entrenan 10% más despacio.",
+  "debil": "Arrancan lento: en la era Aldea entrenan 5% más despacio.",
   "pasos": [
    "Abrí Prioridades y decidí qué hace falta.",
-   "Aguantá la primera era: después recolectás 18% más.",
+   "Aguantá la primera era: después recolectás 22% más.",
    "Levantá Casas Comunales: +14 de población cada una."
   ],
   "medidas": {
@@ -192,7 +197,8 @@
   },
   "victoria": "Abrieron los graneros del Valle y sacaron las puertas, por las dudas.",
   "autor": "Karl Marx",
-  "idea": "Cuando los trabajadores ven que quieren lo mismo, cambian la historia."
+  "idea": "Cuando los trabajadores ven que quieren lo mismo, cambian la historia.",
+  "tropa": "piquete"
  },
  "vanguardia": {
   "nombre": "La Revolución Permanente",
@@ -234,7 +240,8 @@
   },
   "victoria": "No hubo fiesta. Al alba ya estaban cruzando la montaña, hacia el valle siguiente.",
   "autor": "León Trotsky",
-  "idea": "La revolución no se frena ni se encierra en un solo país."
+  "idea": "La revolución no se frena ni se encierra en un solo país.",
+  "tropa": "avanzada"
  },
  "planificacion": {
   "nombre": "La Planificación",
@@ -253,14 +260,16 @@
     "nombre": "Cosecha",
     "objetivo": [
      1000,
-     1900,
-     2400
+     1700,
+     2100,
+     2500
     ],
     "premio": "metal"
    },
    "obra": {
     "nombre": "Obra",
     "objetivo": [
+     5,
      5,
      5,
      5
@@ -271,7 +280,8 @@
     "nombre": "Tropa",
     "objetivo": [
      9,
-     15,
+     14,
+     17,
      20
     ],
     "premio": "comida"
@@ -279,7 +289,8 @@
   },
   "premio": [
    170,
-   260,
+   230,
+   290,
    350
   ],
   "corto": "Planificación",
@@ -307,7 +318,10 @@
   },
   "victoria": "La última línea del pizarrón decía «ganar el Valle». La tacharon y pidieron más tiza.",
   "autor": "Yevgueni Preobrazhenski",
-  "idea": "Decidí qué hace falta y poné a todos a lograrlo."
+  "idea": "Decidí qué hace falta y poné a todos a lograrlo.",
+  "brigadaMenos": 0.4,
+  "brigadaDura": 120,
+  "tropa": "brigada"
  },
  "hegemonia": {
   "nombre": "La Hegemonía",
@@ -346,6 +360,7 @@
   },
   "victoria": "Nadie recuerda la última batalla. Todos juran que siempre pensaron así.",
   "autor": "Antonio Gramsci",
-  "idea": "Para cambiar el mundo, primero hay que ganar las ideas."
+  "idea": "Para cambiar el mundo, primero hay que ganar las ideas.",
+  "tropa": "agitador"
  }
 }

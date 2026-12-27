@@ -1,7 +1,7 @@
 /** Dibuja la partida en isométrico: terreno, edificios, unidades, efectos, niebla y minimapa. */
-import { BUILDINGS, CIV_IDS, CIVS, rgbDe, RULES, SIZE, UNITS, type BuildingType, type CivId, type UnitType } from '../sim/data';
+import { BUILDINGS, CIV_IDS, ESCALONES, escalon, CIVS, rgbDe, RULES, SIZE, UNITS, type BuildingType, type CivId, type UnitType, type Upgrade } from '../sim/data';
 import { haceTerreno, radioTerreno, RASGOS } from '../sim/rasgos';
-import { centerOf, entityVisible, isTired, sizeOf } from '../sim/state';
+import { centerOf, entityVisible, isTired, sizeOf, vidaMax } from '../sim/state';
 import type { SimEvent } from '../sim/step';
 import type { Building, State, Unit } from '../sim/types';
 import { BAJA, RAZON, SUBE } from './camara';
@@ -29,19 +29,24 @@ const BLANCO: RGB = [255, 255, 255], VERDE: RGB = [110, 230, 100], ROJO: RGB = [
 const ORO: RGB = [255, 224, 120];
 const HUMO: RGB = [90, 84, 78], VAPOR: RGB = [208, 203, 194], FUEGO: RGB = [255, 132, 34], BRASA: RGB = [255, 214, 96], POLVO: RGB = [176, 152, 112];
 const TAM = 1.04; // las personas, algo más grandes que a escala: de lejos tienen que distinguirse
-const GRANDE: Partial<Record<UnitType, number>> = { jinete: 0.6, explorador: 0.6, ariete: 0.95, artilleria: 0.8, caravana: 0.95 };
-const ALTO: Partial<Record<UnitType, number>> = { jinete: 0.92, explorador: 0.92, ariete: 0.72, artilleria: 0.66, caravana: 0.72 };
-const PASO: Partial<Record<UnitType, number>> = { jinete: 1.5, explorador: 1.6, ariete: 0.24, artilleria: 0.33, caravana: 1.1 };
+/** El aspecto de cada tropa según su escalón. */
+const ASPECTO: Partial<Record<UnitType, string[]>> = { milicia: ['milicia', 'milicia2', 'milicia3', 'milicia4'], lancero: ['lancero', 'lancero2', 'lancero3', 'lancero4'], tirador: ['tirador1', 'tirador2', 'tirador', 'tirador4'], jinete: ['jinete', 'jinete', 'jinete3', 'jinete4'] };
+export const aspecto = (t: UnitType, nivel: number): string => ASPECTO[t]?.[nivel - 1] ?? t;
+/** El molde de un dibujo de edificio, sin su era: de ahí salen su altura y su chimenea. */
+const molde = (nom: string) => { const [, k, e] = /^(.+)_(\d)$/.exec(nom) ?? []; return !k ? nom : k === 'sede' ? ['sede1', 'sede', 'sede3', 'sede3'][+e - 1] : k === 'vivienda' && e > '1' ? 'vivienda2' : k; };
+const GRANDE: Partial<Record<UnitType, number>> = { jinete: 0.6, explorador: 0.6, ariete: 0.95, artilleria: 0.8, caravana: 0.95, escolta: 0.6, prototipo: 0.75 };
+const ALTO: Partial<Record<UnitType, number>> = { jinete: 0.92, explorador: 0.92, ariete: 0.72, artilleria: 0.66, caravana: 0.72, escolta: 0.92, prototipo: 0.8, agitador: 1.0 };
+const PASO: Partial<Record<UnitType, number>> = { jinete: 1.5, explorador: 1.6, ariete: 0.24, artilleria: 0.33, caravana: 1.1, escolta: 1.5, prototipo: 0.33 };
 /** Chimeneas: dónde sale humo de cada dibujo (x, altura, z respecto del centro). */
 const CHIMENEA: Record<string, [number, number, number]> = {
   vivienda: [-0.45, 1.5, -0.42], vivienda2: [-0.5, 1.85, -0.42], sede: [0.62, 2.0, -0.42], comunal: [0.75, 1.95, -1.05], registro: [-0.75, 1.75, -0.8],
-  manufactura: [-1.0, 2.85, -1.0], laboratorio: [-0.8, 2.5, -0.95], ateneo: [-0.75, 2.15, -0.85], taller: [-0.62, 2.25, -0.95], sede1: [0.42, 0.35, 1.02],
+  manufactura: [-1.0, 2.85, -1.0], laboratorio: [-0.8, 2.5, -0.95], ateneo: [-0.75, 2.15, -0.85], taller: [-0.62, 2.25, -0.95], sede1: [0.42, 0.35, 1.02], hospital: [-0.6, 2.0, -0.6], fundicion: [-0.75, 3.1, -0.75],
 };
 /** Altura visible de cada dibujo, para barras de vida y para saber si tapa a alguien. */
-const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, manufactura: 1.6, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, laboratorio: 2.4, ateneo: 2.0, puesto: 1.6, muralla: 0.9, puerta: 1.3, ...Object.fromEntries(CIV_IDS.map((c) => [`o_${c}`, 3.4])) };
+const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, hospital: 1.7, fundicion: 3.1, manufactura: 1.6, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, laboratorio: 2.4, ateneo: 2.0, puesto: 1.6, muralla: 0.9, puerta: 1.3, ...Object.fromEntries(CIV_IDS.map((c) => [`o_${c}`, 3.4])) };
 
 interface Pose { dir: number; fase: number; anim: string; x: number; y: number; t: number; /** está haciendo el segundo golpe */ otro?: boolean; cd?: number }
-interface Caido { tipo: UnitType; dir: number; x: number; y: number; eq: number; t: number; segunda: boolean }
+interface Caido { tipo: string; dir: number; x: number; y: number; eq: number; t: number; segunda: boolean }
 interface Ruina { n: number; x: number; y: number; t: number }
 interface Chispa { x: number; y: number; z: number; vx: number; vy: number; vz: number; g: number; t: number; d: number; r0: number; r1: number; c: RGB; a: number; luz: number }
 /** Cuánto quedan los cuerpos y las flechas clavadas. */
@@ -51,11 +56,18 @@ interface Cosa { k: number; x: number; y: number; q: number; i: number; esc: num
 
 const azar = (n: number) => { let h = Math.imul(n ^ (n >>> 15), 2246822519); h = Math.imul(h ^ (h >>> 13), 3266489917); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
-/** Las hojas de dibujos que necesita una partida: lo común y lo propio de las facciones que juegan. */
-const casa = (d: typeof UNITS[UnitType]) => BUILDINGS[d.at as BuildingType]?.civ as CivId | undefined;
+/** Las hojas de dibujos que hacen falta ahora: la era y el escalón de cada bando, y lo que está por llegar. */
 const hojasDe = (s: State, arte: Arte) => {
-  const juegan = new Set(s.players.map((p) => p.civ)), hay = new Set(s.ents.map((e) => e.type as string));
-  return Object.keys(arte.hojas).filter((k) => { const d = UNITS[k as UnitType]; return k.startsWith('fijos') || (d && (!casa(d) || juegan.has(casa(d)!) || hay.has(k))); });
+  const quiero = new Set(['fijos', 'trabajador', 'explorador', ...s.ents.flatMap((e) => (e.kind === 'unit' ? [aspecto(e.type, escalon(s.players[e.owner].upgrades))] : []))]);
+  s.players.forEach((pl, p) => {
+    const n = escalon(pl.upgrades); let era = pl.era, sube = n;
+    for (const e of s.ents) if (e.kind === 'building' && e.owner === p) for (const q of e.queue) { if (q.t === 'age') era++; if (ESCALONES.includes(q.id as Upgrade)) sube++; }
+    quiero.add(`civ_${pl.civ}`);
+    for (let e = pl.era; e <= era; e++) quiero.add(`era${e}`);
+    for (let e = n; e <= sube; e++) for (const t of ['milicia', 'lancero', 'tirador'] as const) quiero.add(aspecto(t, e));
+    for (const [t, d] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) if (t !== 'milicia' && t !== 'lancero' && t !== 'tirador' && d.era <= era && (!d.civ || d.civ === pl.civ) && (!BUILDINGS[d.at].civ || BUILDINGS[d.at].civ === pl.civ)) for (let e = n; e <= sube; e++) quiero.add(aspecto(t, e));
+  });
+  return Object.keys(arte.hojas).filter((k) => quiero.has(k) || quiero.has(k.replace(/_\d+$/, '')));
 };
 
 export class Escena {
@@ -146,7 +158,7 @@ export class Escena {
         const c = centerOf(e.e);
         if (!ve(c.x, c.y)) continue;
         if (e.e.kind === 'unit') {
-          this.caidos.push({ tipo: e.e.type, dir: this.poses.get(e.e.id)?.dir ?? 1, x: e.e.x, y: e.e.y, eq: e.e.owner, t: 0, segunda: azar(e.e.id) < 0.5 }); if (this.caidos.length > 90) this.caidos.shift();
+          this.caidos.push({ tipo: this.piel(s, e.e), dir: this.poses.get(e.e.id)?.dir ?? 1, x: e.e.x, y: e.e.y, eq: e.e.owner, t: 0, segunda: azar(e.e.id) < 0.5 }); if (this.caidos.length > 90) this.caidos.shift();
           this.nube(c.x, c.y, 0.15, 3, 0.22, POLVO);
           if (UNITS[e.e.type].pop > 2) this.nube(c.x, c.y, 0.2, 6, 0.5, HUMO);
         } else {
@@ -191,6 +203,11 @@ export class Escena {
       } else if (e.t === 'tala' || e.t === 'mina') { if (ve(e.x, e.y)) this.saltar(e.x, e.y, 0.35, 3, e.t === 'tala' ? [196, 150, 92] : [200, 196, 186], 0); }
     }
   }
+  /** Fuegos y papelitos sobre la Sede al pasar de era. */
+  festejar(x: number, y: number, p: number) {
+    for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, v = 0.4 + Math.random() * 1.3; this.chispas.push({ x, y, z: 2.4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 1.6 + Math.random() * 2, g: 2.2, t: -Math.random() * 0.9, d: 1.8, r0: 0.09, r1: 0.05, c: i % 3 ? EQUIPO[p] : ORO, a: 1, luz: 0.5 }); }
+    this.nube(x, y, 1.6, 26, 0.5, POLVO);
+  }
   private nube(x: number, y: number, radio: number, n: number, tam: number, c: RGB) {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * radio; this.chispas.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: Math.random() * 0.5, vx: Math.cos(a) * 0.35, vy: Math.sin(a) * 0.35, vz: 0.25 + Math.random() * 0.5, g: 0, t: -Math.random() * 0.25, d: 0.9 + Math.random() * 0.9, r0: tam * 0.5, r1: tam * 1.7, c, a: 0.55, luz: 0 }); }
   }
@@ -200,17 +217,27 @@ export class Escena {
 
   /** Nombre del dibujo de un edificio según su era y sus vecinos. */
   dibujo(s: State, type: BuildingType, owner: number, x: number, y: number): string {
-    const era = s.players[owner].era;
-    if (type === 'sede') return era === 1 ? 'sede1' : era === 2 ? 'sede' : 'sede3';
+    const deEra = (k: string) => this.deEra(s, k, owner);
     if (type === 'obrafinal') return `o_${s.players[owner].civ}`;
-    if (type === 'vivienda') return era === 1 ? 'vivienda' : 'vivienda2';
-    if (type !== 'muralla' && type !== 'puerta') return type;
+    if (type !== 'muralla' && type !== 'puerta') return deEra(type);
     const m = (dx: number, dy: number) => this.muros.has((y + dy) * SIZE + x + dx) ? 1 : 0;
     const h = m(1, 0) + m(-1, 0), w = m(0, 1) + m(0, -1);
-    if (type === 'puerta') return w > h ? 'puertaY' : 'puertaX';
-    return h === 2 && !w ? 'muroX' : w === 2 && !h ? 'muroY' : h + w === 1 ? (h ? 'muroX' : 'muroY') : 'muroC';
+    if (type === 'puerta') return deEra(w > h ? 'puertaY' : 'puertaX');
+    return deEra(h === 2 && !w ? 'muroX' : w === 2 && !h ? 'muroY' : h + w === 1 ? (h ? 'muroX' : 'muroY') : 'muroC');
   }
-  private muros = new Set<number>();
+  /** El dibujo de su era; si todavía se está cargando, el de la anterior. */
+  private deEra(s: State, k: string, owner: number) {
+    const era = s.players[owner].era; let hay = '';
+    for (const e of [era, era - 1, era - 2, era - 3, era + 1, era + 2]) { const n = `${k}_${e}`, i = this.F[n]; if (i === undefined) continue; if (this.Q[i][0] >= 0) return n; hay ||= n; }
+    return hay || k;
+  }
+  /** El dibujo de una unidad según el escalón de su bando. */
+  private piel(s: State, u: Unit): string {
+    if (!ASPECTO[u.type]) return u.type;
+    for (let n = escalon(s.players[u.owner].upgrades); n > 0; n--) { const k = aspecto(u.type, n); if (this.Q[this.U[k].quieto[0]][0] >= 0) return k; }
+    return aspecto(u.type, 1);
+  }
+  private muros = new Set<number>(); private revisa = 0;
 
   private posar(s: State, u: Unit, x: number, y: number, vel: number, alpha: number, dt: number): Pose {
     let p = this.poses.get(u.id);
@@ -244,8 +271,9 @@ export class Escena {
       else p.fase = (p.fase + dt * 0.45) % 1;
     }
     // Al empezar cada golpe elige uno de los dos ataques.
-    if (anim === 'atacar' && this.U[u.type].atacar2) { if (u.cd > (p.cd ?? 0) + 0.2) p.otro = azar(u.id * 31 + s.tick) < 0.5; p.cd = u.cd; if (p.otro) anim = 'atacar2'; }
-    p.x = x; p.y = y; p.anim = this.U[u.type][anim] ? anim : 'quieto';
+    const dib = this.U[this.piel(s, u)];
+    if (anim === 'atacar' && dib.atacar2) { if (u.cd > (p.cd ?? 0) + 0.2) p.otro = azar(u.id * 31 + s.tick) < 0.5; p.cd = u.cd; if (p.otro) anim = 'atacar2'; }
+    p.x = x; p.y = y; p.anim = dib[anim] ? anim : 'quieto';
     return p;
   }
 
@@ -259,6 +287,7 @@ export class Escena {
     const I = this.iso;
     if (I.perdido) return;
     dt = Math.min(0.1, dt); this.reloj += dt;
+    if (this.reloj > this.revisa) { this.revisa = this.reloj + 0.5; void I.sumar(hojasDe(s, I.arte)); }
     const { Q, F } = this, pl = vista.lado < 0 ? null : s.players[vista.lado];
     this.actualizarSuelo(s, vista);
     this.temblor = Math.max(0, this.temblor - dt * 9);
@@ -346,14 +375,14 @@ export class Escena {
           I.sprite(Q[F[`obra${n}`]], c.x, c.y, k, EQUIPO[b.owner], b.progress > 0.9 ? (1 - b.progress) * 10 : 1);
         }
         if (b.done) humos.push(b);
-        const alto = (ALTURA[nom] ?? 1) * SUBE * tw * (b.done ? 1 : b.progress);
+        const alto = (ALTURA[molde(nom)] ?? 1) * SUBE * tw * (b.done ? 1 : b.progress);
         if (n > 1 || b.type === 'puerta') tapan.push({ k: o.k, x0: c.x - n * tw * 0.4, x1: c.x + n * tw * 0.4, y0: c.y - alto, y1: c.y + n * tw * 0.12 });
       } else if (o.r) { const r = o.r; lugar(this.dibujo(s, r.type, r.owner, r.x, r.y), r.type, r.x, r.y, r.owner); if (r.type === 'sede') { const q = P(r.x + 3.05, r.y + 0.35); I.sprite(Q[F[`m_${s.players[r.owner].civ}`]], q.x, q.y, k * 0.9, EQUIPO[r.owner]); } }
       else if (o.f) { const p = P(o.f.x + 0.5, o.f.y + 0.5); if (enPant(p, tw * 4)) I.sprite(Q[F.feria], p.x, p.y, k, BLANCO); }
       else if (o.m) {
         const m = o.m, [ini, cant] = (m.segunda && this.U[m.tipo].morir2) || this.U[m.tipo].morir, p = P(m.x, m.y), dura = cant > 4 ? 9 : 5;
         if (enPant(p)) I.sprite(Q[ini + m.dir * cant + Math.min(cant - 1, Math.floor(m.t * dura))], p.x, p.y + Math.max(0, m.t - CUERPO + 8) * tw * 0.01, ku, EQUIPO[m.eq], Math.min(1, (CUERPO - m.t) / 5));
-      } else if (o.u) this.unidad(o.u, o.p!, pos.get(o.u.id)!, ku, tw);
+      } else if (o.u) this.unidad(o.u, o.p!, pos.get(o.u.id)!, ku, tw, this.piel(s, o.u));
     }
     natura(Infinity);
 
@@ -361,7 +390,7 @@ export class Escena {
     for (const o of orden) if (o.u) {
       const p = pos.get(o.u.id)!, y = p.y - tw * 0.25;
       if (tapan.some((t) => t.k > o.k && p.x > t.x0 && p.x < t.x1 && y > t.y0 && y < t.y1)) {
-        const [ini, cant] = this.U[o.u.type][o.p!.anim];
+        const [ini, cant] = this.U[this.piel(s, o.u)][o.p!.anim] ?? this.U[this.piel(s, o.u)].quieto;
         I.sprite(Q[ini + o.p!.dir * cant + (Math.floor(o.p!.fase * cant) % cant)], p.x, p.y, ku, EQUIPO[o.u.owner], 0.5, 1);
       }
     }
@@ -373,7 +402,7 @@ export class Escena {
     const vida = (x: number, y: number, w: number, f: number) => { if (this.sinBarras) return; const g = Math.max(2.5, tw * 0.05); I.linea(x - w / 2 - 1, y, x + w / 2 + 1, y, g + 2, NEGRO, 0.8); if (f > 0) I.linea(x - w / 2, y, x - w / 2 + w * f, y, g, f > 0.6 ? VERDE : f > 0.3 ? [238, 196, 60] : ROJO); };
     for (const o of orden) {
       if (o.u) {
-        const u = o.u, max = UNITS[u.type].hp, p = pos.get(u.id)!, y = p.y - tw * (ALTO[u.type] ?? 0.66) * 1.2;
+        const u = o.u, max = vidaMax(s, u), p = pos.get(u.id)!, y = p.y - tw * (ALTO[u.type] ?? 0.66) * 1.2;
         if (vista.selection.has(u.id) || u.hp < max || this.barras) vida(p.x, y, Math.max(20, tw * 0.4), u.hp / max);
         if (u.duda && s.tick - (u.dudaEn ?? 0) < 20 && !this.sinBarras) { const g = Math.max(3, tw * 0.055), w = tw * 0.44, yy = y - g * 2.2; I.linea(p.x - w / 2 - 1, yy, p.x + w / 2 + 1, yy, g + 2, NEGRO, 0.85); I.linea(p.x - w / 2, yy, p.x - w / 2 + w * Math.min(1, u.duda), yy, g, ORO); }
         if (isTired(s, u) && (u.owner === vista.lado || vista.lado < 0)) { const t = (this.reloj * 0.6 + azar(u.id)) % 1; I.marca('punto', p.x + tw * (0.12 + t * 0.12), y - tw * (0.06 + t * 0.2), tw * 0.07, tw * 0.07, [255, 220, 110], 1 - t); }
@@ -392,7 +421,7 @@ export class Escena {
       const celdas = g.cells ?? [{ x: g.x, y: g.y, ok: g.ok }], n = BUILDINGS[g.type].size;
       for (const c of celdas) {
         for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) losa(c.x + i, c.y + j, c.ok ? VERDE : ROJO, 0.45);
-        lugar(g.cells ? 'muroC' : this.dibujo(s, g.type, Math.max(0, vista.lado), c.x, c.y), g.type, c.x, c.y, Math.max(0, vista.lado), 0.7);
+        lugar(g.cells ? this.deEra(s, 'muroC', Math.max(0, vista.lado)) : this.dibujo(s, g.type, Math.max(0, vista.lado), c.x, c.y), g.type, c.x, c.y, Math.max(0, vista.lado), 0.7);
       }
       if (vista.lado >= 0 && g.type !== 'muralla' && g.type !== 'puerta') this.terreno(v, s, vista.lado, { x: g.x, y: g.y, n });
       if (g.type === 'puesto') this.circulo(v, g.x + 0.5, g.y + 0.5, CIVS.vanguardia.radius, BLANCO, 0.8);
@@ -406,8 +435,8 @@ export class Escena {
     if (this.poses.size > uni.length * 2 + 60) { const ids = new Set(s.ents.map((e) => e.id)); for (const id of this.poses.keys()) if (!ids.has(id)) this.poses.delete(id); }
   }
 
-  private unidad(u: Unit, p: Pose, en: { x: number; y: number }, ku: number, tw: number) {
-    const [ini, cant] = this.U[u.type][p.anim];
+  private unidad(u: Unit, p: Pose, en: { x: number; y: number }, ku: number, tw: number, piel: string) {
+    const [ini, cant] = this.U[piel][p.anim] ?? this.U[piel].quieto;
     const q = this.Q[ini + p.dir * cant + (Math.floor(p.fase * cant) % cant)], c = EQUIPO[u.owner];
     // De lejos, un filo del color del bando: si no, no se sabe de quién es cada una.
     if (tw < 72) { const g = 1.1, a = Math.min(0.9, (72 - tw) / 16); for (const [dx, dy] of [[-g, 0], [g, 0], [0, -g]]) this.iso.sprite(q, en.x + dx, en.y + dy, ku, c, a, 1); }
@@ -419,7 +448,7 @@ export class Escena {
   private barraEdificio(v: Vista, b: Building, sel: boolean, mio: boolean, vida: (x: number, y: number, w: number, f: number) => void, s: State) {
     if (this.sinBarras) return;
     const n = sizeOf(b), c = this.iso.aPantalla(v, b.x + n / 2, b.y + n / 2), max = BUILDINGS[b.type].hp, tw = v.tw, w = tw * (0.35 + n * 0.32);
-    const y = c.y - (ALTURA[this.dibujo(s, b.type, b.owner, b.x, b.y)] ?? 1) * SUBE * tw - tw * 0.16;
+    const y = c.y - (ALTURA[molde(this.dibujo(s, b.type, b.owner, b.x, b.y))] ?? 1) * SUBE * tw - tw * 0.16;
     if (!b.done) { const g = Math.max(3, tw * 0.055); this.iso.linea(c.x - w / 2 - 1, y, c.x + w / 2 + 1, y, g + 2, NEGRO, 0.8); this.iso.linea(c.x - w / 2, y, c.x - w / 2 + w * b.progress, y, g, [250, 236, 200]); return; }
     if (sel || b.hp < max || this.barras) vida(c.x, y, w, b.hp / max);
     if (mio && b.queue.length && b.queue[0].total > 0) { const f = 1 - b.queue[0].left / b.queue[0].total, y2 = y + Math.max(5, tw * 0.1); this.iso.linea(c.x - w / 2 - 1, y2, c.x + w / 2 + 1, y2, 5, NEGRO, 0.75); this.iso.linea(c.x - w / 2, y2, c.x - w / 2 + w * f, y2, 3, [150, 205, 255]); }
@@ -452,7 +481,7 @@ export class Escena {
   private humear(v: Vista, s: State, bs: Building[], _dt: number) {
     const I = this.iso, tw = v.tw, R = this.reloj;
     for (const b of bs) {
-      const n = sizeOf(b), cx = b.x + n / 2, cy = b.y + n / 2, nom = this.dibujo(s, b.type, b.owner, b.x, b.y), f = b.hp / BUILDINGS[b.type].hp, ch = CHIMENEA[nom];
+      const n = sizeOf(b), cx = b.x + n / 2, cy = b.y + n / 2, nom = molde(this.dibujo(s, b.type, b.owner, b.x, b.y)), f = b.hp / BUILDINGS[b.type].hp, ch = CHIMENEA[nom];
       const pluma = (x: number, z: number, y: number, cant: number, c: RGB, a: number, gordo: number, sem: number) => {
         const p = I.aPantalla(v, cx + x, cy + y);
         for (let i = 0; i < cant; i++) { const t = (R * 0.16 + i / cant + sem) % 1, r = tw * (0.1 + t * 0.4) * gordo; I.marca('suave', p.x + (t * t * 0.75 + Math.sin(t * 6 + i) * 0.05) * tw, p.y - (z * SUBE + t * 1.1) * tw, r, r, c, Math.sin(t * Math.PI) * a); }

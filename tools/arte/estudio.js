@@ -3,7 +3,7 @@
 // más chicas que el modelo (TAM en escena.ts): con menos píxeles quedan igual de nítidas.
 import * as THREE from 'three';
 import { ANGULO, BAJA } from '../../src/iso/camara';
-import { EDIFICIOS } from './edificios.js';
+import { EDIFICIOS, HOJA } from './edificios.js';
 import { UNIDADES } from './unidades.js';
 import { NATURALEZA } from './naturaleza.js';
 
@@ -155,33 +155,52 @@ window.modelo = (k, N1, N2) => {
 window.nombres = () => ({ edificios: Object.keys(EDIFICIOS), naturaleza: Object.keys(NATURALEZA), unidades: Object.keys(UNIDADES) });
 
 /** Arma las hojas finales: una por unidad y, aparte, las cosas fijas y un retrato de cada unidad para los botones. */
+/** En qué hoja va un dibujo fijo. */
+window.hojaDe = (k) => HOJA[k] ?? 'fijos';
+/**
+ * Se arma de a una hoja por llamada: todas juntas no entran en la memoria del navegador.
+ * El índice y los retratos se van juntando acá.
+ */
+const armado = { tw: TW_FIJOS, twU: TW_UNIDADES, hojas: {}, fijos: {}, unidades: {}, retratos: {} }, caras = [];
 window.juntar = async (modelos) => {
   const sueltos = async (m) => {
     const g = [];
     for (const p of m.paginas) { const i = await aImagen(p), c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); g.push(x); }
-    return m.cuadros.map(([p, x, y, w, h, ox, oy]) => ({ w, h, ox, oy, img: g[p].getImageData(x, y, w, h) }));
+    const l = m.cuadros.map(([p, x, y, w, h, ox, oy]) => ({ w, h, ox, oy, img: g[p].getImageData(x, y, w, h) }));
+    for (const x of g) x.canvas.width = x.canvas.height = 0; // se suelta ya: si no, el navegador se queda sin memoria
+    return l;
   };
-  const indice = { tw: TW_FIJOS, twU: TW_UNIDADES, hojas: {}, fijos: {}, unidades: {}, retratos: {} }, urls = {};
+  const indice = armado, urls = {};
   // El alto va de a 8 para que la versión liviana (a 5/8) caiga en píxeles enteros.
   const cerrar = (nombre, cuadros, ancho = 2048) => {
     const { paginas, usado } = empaquetar(cuadros, ancho, 4096);
     paginas.forEach((c, p) => {
       const h = Math.ceil((p === paginas.length - 1 ? usado + 3 : 4096) / 8) * 8, r = document.createElement('canvas'); r.width = ancho; r.height = h; r.getContext('2d').drawImage(c, 0, 0);
-      const id = p ? `${nombre}_${p}` : nombre; urls[id] = r.toDataURL('image/png'); indice.hojas[id] = { w: ancho, h, cuadros: [] };
+      const id = p ? `${nombre}_${p}` : nombre; urls[id] = r.toDataURL('image/png'); r.width = c.width = 0; indice.hojas[id] = { w: ancho, h, cuadros: [] };
     });
     return cuadros.map((f) => { const [p, ...resto] = f.r, id = p ? `${nombre}_${p}` : nombre; return [id, indice.hojas[id].cuadros.push(resto) - 1]; });
   };
-  const fijos = [], caras = [];
+  // Los retratos de los botones van achicados: el juego no necesita abrir las hojas grandes para la interfaz.
+  const mitad = (f) => { const a = document.createElement('canvas'); a.width = f.w; a.height = f.h; a.getContext('2d').putImageData(f.img, 0, 0); const w = Math.ceil(f.w / 2), h = Math.ceil(f.h / 2), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(a, 0, 0, w, h); return { w, h, ox: f.ox / 2, oy: f.oy / 2, img: g.getImageData(0, 0, w, h) }; };
+  const grupos = {};
   for (const [k, m] of modelos) {
     const cs = await sueltos(m);
-    if (!m.anims) { fijos.push([k, cs[0]]); continue; }
+    if (!m.anims) { (grupos[HOJA[k] ?? 'fijos'] ??= []).push([k, cs[0]]); if ((HOJA[k] || k === 'granja' || k === 'puesto') && !/^(muro[XY]|puertaY|m_)/.test(k)) caras.push([k, mitad(cs[0])]); continue; }
     cerrar(k, cs);
     indice.unidades[k] = m.anims;
     const [ini, n] = m.anims.quieto; caras.push([k, { ...cs[ini + n] }]);
   }
-  if (fijos.length) cerrar('fijos', fijos.map((x) => x[1])).forEach((r, i) => { indice.fijos[fijos[i][0]] = r; });
-  if (caras.length) { cerrar('retratos', caras.map((x) => x[1]), 1024); caras.forEach(([k, f]) => { indice.retratos[k] = f.r.slice(1); }); delete indice.hojas.retratos.cuadros; }
-  return { indice, urls };
+  for (const [h, l] of Object.entries(grupos)) cerrar(h, l.map((x) => x[1])).forEach((r, i) => { indice.fijos[l[i][0]] = r; });
+  return urls;
+};
+/** Al final: la hoja de retratos y el índice completo. */
+window.cerrar = () => {
+  const urls = {};
+  if (caras.length) {
+    const { paginas, usado } = empaquetar(caras.map((x) => x[1]), 2048, 4096), h = Math.ceil((usado + 3) / 8) * 8, c = document.createElement('canvas'); c.width = 2048; c.height = h; c.getContext('2d').drawImage(paginas[0], 0, 0);
+    urls.retratos = c.toDataURL('image/png'); armado.hojas.retratos = { w: 2048, h }; caras.forEach(([k, f]) => { armado.retratos[k] = f.r.slice(1); });
+  }
+  return { indice: armado, urls };
 };
 window.terreno = () => texturaTerreno();
 

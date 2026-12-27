@@ -3,12 +3,12 @@
  * una persona y solo mira lo que su niebla le muestra.
  */
 import levels from '../../data/bot.json';
-import { command, marketGain, unitCost, upgradeCost, whyNot, whyNotBuild } from './commands';
+import { command, marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNotBuild } from './commands';
 import { assignTo, nearestResource, workRes } from './civ';
-import { BUILDINGS, DT, investiga, isApoyo, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
+import { BUILDINGS, CIV_IDS, CIVS, contra, DT, ESCALONES, escalon, isApoyo, RESOURCES, RULES, SIZE, seInvestiga, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
 import { FREE, idx, inMap } from './map';
 import { rasgosDe } from './rasgos';
-import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf } from './state';
+import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf, vidaMax } from './state';
 import { avanceIdea, conIdeas, obraFinal } from './victoria';
 import type { Building, Entity, State, Unit } from './types';
 
@@ -26,7 +26,7 @@ export interface Memory {
   wall: boolean;
 }
 
-const MILITARY: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete', 'sanitario', 'maestro', 'ariete', 'artilleria'];
+const MILITARY: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete', 'sanitario', 'maestro', 'ariete', 'artilleria', ...CIV_IDS.map((c) => CIVS[c].tropa as UnitType)];
 const LINEA: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete'];
 
 export function botStep(s: State, p: number) {
@@ -89,8 +89,11 @@ export class Bot {
     const next = RULES.eras[this.pl.era];
     if (!next?.cost || this.pl.era >= this.cfg.maxEra || this.blds.some((b) => b.queue.some((j) => j.t === 'age'))) return {};
     const enough = this.workers.length >= this.cfg.era2Workers + (this.pl.era - 1) * 3;
-    return enough && (this.pl.era === 1 || this.army.length >= this.cfg.wave) ? next.cost : {};
+    return enough && !this.requisito().faltan && (this.pl.era === 1 || this.army.length >= this.cfg.wave) ? next.cost : {};
   }
+
+  private req?: ReturnType<typeof requisitoEra>;
+  private requisito() { return (this.req ??= requisitoEra(this.s, this.p)); }
 
   affordKeeping(cost: Partial<Record<Res, number>>, keep = this.saving()) {
     return RESOURCES.every((r) => !cost[r] || this.pl.res[r] - cost[r]! >= (keep[r] ?? 0));
@@ -125,9 +128,15 @@ export class Bot {
         command(s, p, { t: 'train', building: b.id, unit });
       }
     }
+    // La tropa primero: un escalón más vale por varias unidades.
+    const sube = ESCALONES[escalon(this.pl.upgrades) - 1];
+    if (sube && this.army.length >= (this.cfg.upgrades ? 4 : 7)) {
+      const t = this.blds.find((b) => seInvestiga(sube, b.type) && b.done && b.queue.length < 2);
+      if (t && !whyNot(s, p, t, 'upgrade', sube) && this.affordKeeping(upgradeCost(s, p, sube), this.army.length >= this.cfg.wave ? {} : save)) command(s, p, { t: 'upgrade', id: sube });
+    }
     if (this.cfg.upgrades && this.army.length >= (rasgosDe(s, p).adelanto ? 3 : 6)) {
       for (const id of ['armas', 'herramientas', 'punteria', 'carros', 'blindaje', 'herraduras', 'mamposteria'] as Upgrade[]) {
-        const t = this.blds.find((b) => investiga(b.type) && b.done && !b.queue.length);
+        const t = this.blds.find((b) => seInvestiga(id, b.type) && b.done && !b.queue.length);
         if (t && !whyNot(s, p, t, 'upgrade', id) && this.affordKeeping(upgradeCost(s, p, id))) command(s, p, { t: 'upgrade', id });
       }
     }
@@ -136,9 +145,9 @@ export class Bot {
   private pickUnit(b: Building): UnitType | null {
     if (b.type === 'taller') {
       if (this.total('ariete') < (this.pl.era === 2 ? 2 : 1) && this.army.length >= 6) return 'ariete';
-      return this.pl.era >= 3 && this.total('artilleria') < Math.max(2, this.army.length * 0.2) ? 'artilleria' : null;
+      return this.pl.era >= UNITS.artilleria.era && this.total('artilleria') < Math.max(2, this.army.length * 0.2) ? 'artilleria' : null;
     }
-    const options = LINEA.filter((t) => UNITS[t].era <= this.pl.era);
+    const options = [...LINEA, CIVS[this.pl.civ].tropa as UnitType].filter((t) => UNITS[t].era <= this.pl.era);
     if (this.pl.era >= 2 && this.cfg.counters > 0 && this.total('sanitario') < Math.floor(this.army.length / 9)) return 'sanitario';
     const enemy = Object.values(this.m.enemy);
     const mine = this.army.length + 1;
@@ -147,15 +156,15 @@ export class Bot {
       let counter = 0;
       if (enemy.length) {
         for (const e of enemy) {
-          if (UNITS[t].vs[e.type]) counter += 1;
-          if (UNITS[e.type].vs[t]) counter -= 1;
+          if (contra(t, e.type) > 1) counter += 1;
+          if (contra(e.type, t) > 1) counter -= 1;
         }
         counter /= enemy.length;
       }
       // Sin información se busca variedad; con información, la contraunidad.
       const share = this.total(t) / mine;
       const affordable = canAfford(this.pl, unitCost(this.s, this.p, t)) ? 0.6 : 0;
-      const score = counter * this.cfg.counters - share + affordable;
+      const score = counter * this.cfg.counters - share + affordable + (UNITS[t].civ ? 0.15 : 0);
       if (score > bestScore) { bestScore = score; best = t; }
     }
     return best;
@@ -175,6 +184,11 @@ export class Bot {
     if (w >= 8 && this.count('cuartel') < 1) want.push('cuartel');
     suma(r.edificio?.(this));
     if (this.pl.era >= 2 && this.count('taller') < 1) want.push('taller');
+    // Lo que falta para poder pasar de era.
+    if (this.pl.era < this.cfg.maxEra && w >= this.cfg.era2Workers - 2 + (this.pl.era - 1) * 3 && this.requisito().faltan) {
+      const orden: BuildingType[] = ['deposito', 'granja', 'taller', 'torre', 'mercado', 'fundicion', 'hospital'];
+      suma([...this.requisito().opciones].sort((a, b) => orden.indexOf(a) - orden.indexOf(b)).find((t) => !whyNotBuild(this.s, this.p, t)));
+    }
     if (this.cfg.market && this.pl.era >= 2 && w >= 16 && this.count('taller') && !this.count('mercado')) want.push('mercado');
     if (this.pl.era >= 2 && this.count('torre') < this.cfg.towers + (this.cfg.towers && r.torres || 0)) want.push('torre');
     suma(r.luego?.(this));
@@ -271,7 +285,7 @@ export class Bot {
   private weights(): Record<Res, number> {
     const w = this.pl.era === 1
       ? { comida: 0.5, materiales: 0.45, metal: 0.05, piedra: 0 }
-      : this.pl.era === 2 ? { comida: 0.43, materiales: 0.27, metal: 0.24, piedra: 0.06 } : { comida: 0.37, materiales: 0.26, metal: 0.34, piedra: 0.03 };
+      : this.pl.era <= 3 ? { comida: 0.43, materiales: 0.27, metal: 0.24, piedra: 0.06 } : { comida: 0.37, materiales: 0.26, metal: 0.34, piedra: 0.03 };
     if (this.pl.res.piedra > 150) w.piedra = 0;
     // Se corrige según lo que sobra o falta en el depósito.
     for (const r of RESOURCES) {
@@ -349,7 +363,7 @@ export class Bot {
   // ---------- combate ----------
 
   private strength(list: Unit[]) {
-    return list.reduce((n, u) => n + (u.hp / UNITS[u.type].hp) * UNITS[u.type].pop, 0);
+    return list.reduce((n, u) => n + (u.hp / vidaMax(this.s, u)) * UNITS[u.type].pop * RULES.tropa.hp[UNITS[u.type].linea ? escalon(this.s.players[u.owner].upgrades) - 1 : 0], 0);
   }
 
   private visibleEnemies() {

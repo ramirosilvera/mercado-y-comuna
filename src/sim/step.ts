@@ -1,20 +1,22 @@
 /** Avance de la partida en pasos fijos de 1/10 de segundo. */
-import { BUILDINGS, CIVS, DT, isRanged, isTroop, MAX_SIZE, RESOURCES, RULES, SIZE, UNITS, useSize, type Res, type Upgrade, type UnitType } from './data';
+import { aCaballo, BUILDINGS, CIVS, contra, DT, ESCALONES, escalon, isRanged, isTroop, MAX_SIZE, RESOURCES, RULES, SIZE, UNITS, useSize, type Res, type Upgrade, type UnitType } from './data';
 import { convencible, resOfTile, setOrder } from './commands';
 import { botStep } from './bot';
 import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
 import { FREE, idx } from './map';
+import { aguantePropio, desanimado, golpePropio, pasoPropio } from './propias';
 import { rasgosDe } from './rasgos';
 import { conIdeas, pasoIdeas, puntos, ventajaTiempo } from './victoria';
 import { findPath, inRect } from './path';
 import {
-  addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog,
+  addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog, vidaMax,
 } from './state';
 import type { Building, Entity, Proyectil, Rect, State, Unit } from './types';
 
 const PATHS_PER_TICK = 16;
 /** Unidades que entraron a un edificio en este paso. */
 const gone = new Set<number>();
+let hayAgitador = false;
 // Una grilla por bando: las puertas solo dejan pasar al dueño.
 const grids = [new Uint8Array(MAX_SIZE * MAX_SIZE), new Uint8Array(MAX_SIZE * MAX_SIZE)];
 /** Lo que pasó en el último paso, para dibujarlo y que suene. No es parte de la partida. */
@@ -60,6 +62,7 @@ export function step(s: State) {
   builders.clear();
   for (const e of s.ents) if (e.kind === 'unit' && e.order.t === 'build') builders.set(e.order.target, (builders.get(e.order.target) ?? 0) + 1);
   const counts = taskCounts(s);
+  hayAgitador = s.ents.some((e) => e.type === 'agitador');
   let budget = PATHS_PER_TICK;
 
   // La lista puede crecer mientras se recorre (unidades nuevas): se recorre una copia.
@@ -157,10 +160,13 @@ function avanzar(s: State, u: Unit) {
   if (Math.hypot(u.x - ox, u.y - oy) < v * 0.25 && d > v) u.stuck++;
 }
 
-export const rangeOf = (s: State, u: Unit) => UNITS[u.type].range + (u.type === 'tirador' && has(s, u.owner, 'punteria') ? 1 : 0);
+export const rangeOf = (s: State, u: Unit) => UNITS[u.type].range + (u.type === 'tirador' ? RULES.tropa.alcance[nivelDe(s, u) - 1] + (has(s, u.owner, 'punteria') ? 1 : 0) : 0);
+/** Escalón de la tropa: 1 si no es de las que mejoran. */
+const nivelDe = (s: State, u: { type: UnitType; owner: number }) => (UNITS[u.type].linea ? escalon(s.players[u.owner].upgrades) : 1);
 export function speedOf(s: State, u: Unit): number {
   let v = UNITS[u.type].speed;
-  if ((u.type === 'jinete' || u.type === 'explorador') && has(s, u.owner, 'herraduras')) v *= 1.12;
+  if (aCaballo(u.type) && has(s, u.owner, 'herraduras')) v *= 1.12;
+  if (u.type === 'avanzada') v *= pasoPropio(s, u);
   if (u.type === 'trabajador' && has(s, u.owner, 'carros')) v *= 1.1;
   return v;
 }
@@ -268,11 +274,11 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
     case 'convence': convencer(s, u, o); return;
     case 'heal': {
       const t = byId.get(o.target);
-      if (!t || t.kind !== 'unit' || t.owner !== u.owner || t.hp <= 0 || gone.has(t.id) || t.hp >= UNITS[t.type].hp) { if (o.then) setOrder(u, o.then); else { stop(u); u.order = { t: 'idle' }; } return; }
+      if (!t || t.kind !== 'unit' || t.owner !== u.owner || t.hp <= 0 || gone.has(t.id) || t.hp >= vidaMax(s, t)) { if (o.then) setOrder(u, o.then); else { stop(u); u.order = { t: 'idle' }; } return; }
       if (Math.hypot(t.x - u.x, t.y - u.y) <= def.range) {
         stop(u);
         u.retries = 0;
-        t.hp = Math.min(UNITS[t.type].hp, t.hp + def.heal! * DT);
+        t.hp = Math.min(vidaMax(s, t), t.hp + def.heal! * DT);
         if (u.cd <= 0) { u.cd = def.cd; events.push({ t: 'cura', x: t.x, y: t.y }); }
       } else {
         if ((s.tick + u.id) % 10 === 0) u.needPath = true;
@@ -336,7 +342,8 @@ function sumar(s: State, t: Unit, p: number) {
   s.players[t.owner].stats.lost++;
   s.players[p].stats.killed++;
   s.players[p].stats.sumadas = (s.players[p].stats.sumadas ?? 0) + 1;
-  t.owner = p;
+  const parte = t.hp / vidaMax(s, t);
+  t.owner = p; t.hp = parte * vidaMax(s, t);
   delete t.duda; delete t.dudaEn; delete t.vieja;
   setOrder(t, { t: 'idle' });
   t.carry = 0; t.carryRes = null; t.taskRes = null; t.taskTime = 0; t.pause = 0; t.cd = 0; t.stance = 'agresiva';
@@ -513,7 +520,7 @@ function acquire(s: State, u: Unit): Entity | null {
     if (e.kind === 'building') score += e.type === 'torre' ? 1 : e.type === 'muralla' || e.type === 'puerta' ? 14 : 8;
     else if (!isTroop(e.type)) score += 3;
     if (u.type === 'artilleria' && e.type !== 'muralla') score = d + (e.kind === 'building' ? 0 : 4);
-    else if (e.kind === 'unit' && def.vs[e.type]) score -= 2;
+    else if (e.kind === 'unit' && contra(u.type, e.type) > 1) score -= 2;
     if (score < bestScore) { bestScore = score; best = e; }
   }
   // Nadie abandona una marcha para picar una muralla: eso lo decide el que no encuentra paso.
@@ -523,10 +530,10 @@ function acquire(s: State, u: Unit): Entity | null {
 function wounded(s: State, u: Unit): Unit | null {
   let best: Unit | null = null, bestS = 0.97;
   for (const e of s.ents) {
-    if (e.kind !== 'unit' || e.owner !== u.owner || e === u || e.hp <= 0 || e.type === 'ariete' || e.type === 'artilleria') continue;
+    if (e.kind !== 'unit' || e.owner !== u.owner || e === u || e.hp <= 0 || UNITS[e.type].maquina) continue;
     const d = Math.hypot(e.x - u.x, e.y - u.y);
     if (d > UNITS[u.type].sight) continue;
-    const k = e.hp / UNITS[e.type].hp + d * 0.01;
+    const k = e.hp / vidaMax(s, e) + d * 0.01;
     if (k < bestS) { bestS = k; best = e; }
   }
   return best;
@@ -551,13 +558,13 @@ export const siegeMultiplier = (tick: number) =>
 
 function hit(s: State, u: Unit, t: Entity) {
   const def = UNITS[u.type];
-  const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1) * (isTroop(u.type) ? rasgosDe(s, u.owner).golpe ?? 1 : 1);
+  const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1) * (isTroop(u.type) ? rasgosDe(s, u.owner).golpe ?? 1 : 1) * RULES.tropa.dmg[nivelDe(s, u) - 1] * golpePropio(s, u) * (hayAgitador && desanimado(s, u) ? 0.85 : 1);
   const at = centerOf(t);
   if (def.range > 2) return disparar(s, u, u.x, u.y, t, power);
   const carga = !!def.carga && (u.corre ?? 0) > 3 && t.kind === 'unit', frenada = carga && t.type === 'lancero' && !t.path.length;
   events.push({ t: 'golpe', x: at.x, y: at.y, id: u.id, a: t.id, edificio: t.kind === 'building', ...(carga && { carga }), ...(frenada && { frenada }) });
   if (def.carga) u.corre = 0;
-  if (frenada) damage(s, t, u, UNITS.lancero.dmg);
+  if (frenada) damage(s, t, u, UNITS.lancero.dmg * RULES.tropa.dmg[nivelDe(s, t) - 1]);
   damage(s, u, t, power * (carga && !frenada ? def.carga! : 1));
 }
 
@@ -611,15 +618,16 @@ function damage(s: State, attacker: Unit | Building | Proyectil['de'], t: Entity
   if (gone.has(t.id)) return; // recién entró a un refugio
   const key = t.kind === 'building' ? 'edificio' : t.type;
   let amount = power;
-  if (attacker.kind === 'unit') amount *= UNITS[attacker.type as UnitType].vs[key] ?? 1;
+  if (attacker.kind === 'unit') amount *= t.kind === 'building' ? UNITS[attacker.type as UnitType].vs[key] ?? 1 : contra(attacker.type as UnitType, t.type);
   if (t.kind === 'building') amount *= RULES.buildingArmor * siegeMultiplier(s.tick) * (has(s, t.owner, 'mamposteria') ? 0.8 : 1) / (rasgosDe(s, t.owner).aguante ?? 1);
   else {
     if (has(s, t.owner, 'blindaje') && isTroop(t.type)) amount *= 0.85;
     const flecha = attacker.kind === 'building' || isRanged(attacker.type as UnitType) && attacker.type !== 'artilleria';
     if (flecha) amount *= UNITS[t.type].pierce ?? 1;
     // La armadura resta parejo: contra golpes chicos se nota más. Nunca frena más de dos tercios.
-    if (attacker.type !== 'artilleria') amount = Math.max(amount / 3, amount - (UNITS[t.type].armadura?.[flecha ? 1 : 0] ?? 0));
-    if (t.vieja) amount /= 1 - CIVS.destruccion.vieja;
+    if (attacker.type !== 'artilleria') amount = Math.max(amount / 3, amount - (UNITS[t.type].armadura?.[flecha ? 1 : 0] ?? 0) - RULES.tropa.armadura[nivelDe(s, t) - 1][flecha ? 1 : 0]);
+    if (t.vieja) amount /= 1 - (t.type === 'prototipo' ? CIVS.destruccion.viejaPrototipo : CIVS.destruccion.vieja);
+    amount *= aguantePropio(s, t);
   }
   const before = t.hp;
   t.hp -= amount;
@@ -643,13 +651,14 @@ function buildingTick(s: State, b: Building) {
   if (!b.done) return;
   const def = BUILDINGS[b.type];
   if (b.inside.length) {
-    for (const u of b.inside) u.hp = Math.min(UNITS[u.type].hp, u.hp + 1.5 * DT);
+    for (const u of b.inside) u.hp = Math.min(vidaMax(s, u), u.hp + 1.5 * DT);
     if (b.leaving) {
       // Salen de a uno, y los trabajadores vuelven a lo que hacían.
       if (s.tick % 2 === 0) release(s, b, b.inside.shift()!);
       if (!b.inside.length) b.leaving = false;
     }
   }
+  if (b.type === 'hospital' && s.tick % 10 === 0) for (const u of s.ents) if (u.kind === 'unit' && u.owner === b.owner && u.hp > 0 && !UNITS[u.type].maquina && distTo(u.x, u.y, b) <= 7) u.hp = Math.min(vidaMax(s, u), u.hp + 1.5);
   if (def.dmg) {
     if (b.cd > 0) b.cd -= DT;
     else {
@@ -682,11 +691,21 @@ function buildingTick(s: State, b: Building) {
     spawn(s, b, type);
     pl.stats.trained++;
   } else {
-    if (job.t === 'age') pl.era++; else pl.upgrades.push(job.id as Upgrade);
+    if (job.t === 'age') pl.era++;
+    else if (ESCALONES.includes(job.id as Upgrade)) subirTropa(s, b.owner, job.id as Upgrade);
+    else pl.upgrades.push(job.id as Upgrade);
     rasgosDe(s, b.owner).progresa?.(s, b.owner, job.t === 'age' ? 'era' : 'mejora');
     events.push({ t: 'mejora', p: b.owner, id: job.id });
   }
   b.queue.shift();
+}
+
+/** Toda la tropa del Cuartel cambia de equipo a la vez, y conserva la parte de vida que tenía. */
+function subirTropa(s: State, p: number, id: Upgrade) {
+  const mias = s.ents.flatMap((e) => (e.owner !== p ? [] : e.kind === 'unit' ? [e] : e.inside)).filter((u) => UNITS[u.type].linea);
+  const antes = mias.map((u) => vidaMax(s, u));
+  s.players[p].upgrades.push(id);
+  mias.forEach((u, i) => { u.hp *= vidaMax(s, u) / antes[i]; if (u.type !== 'prototipo') delete u.vieja; });
 }
 
 /** Nadie queda trabado: sin trabajadores y sin comida para pagar uno, la Sede lo entrena gratis. */

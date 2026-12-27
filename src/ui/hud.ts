@@ -1,10 +1,11 @@
 /** Interfaz de la partida: barra de recursos, órdenes, ficha de lo elegido, minimapa y mandos del espectador. */
 import { COLOR_CSS } from '../iso/escena';
 import { productionSpeed, taskCounts } from '../sim/civ';
-import { marketGain, unitCost, upgradeCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
-import { BUILDINGS, CIVS, DT, entrena, investiga, isTroop, METAS, RESOURCES, RULES, UNITS, ventajas, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
+import { marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
+import { BUILDINGS, CIVS, DT, entrena, escalon, ESCALONES, isTroop, METAS, RESOURCES, RULES, seInvestiga, nombreDe, UNITS, ventajas, type BuildingType, type CivId, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { avancePlan, bureaucracy, metaDe, premioCon, RASGOS } from '../sim/rasgos';
-import { isTired, popCap, popUsed } from '../sim/state';
+import { propiaActiva } from '../sim/propias';
+import { isTired, popCap, popUsed, vidaMax } from '../sim/state';
 import type { Building, Entity, Stance, State, Unit } from '../sim/types';
 import { h, poner, reloj } from './dom';
 import { emblema, icono, RES_ICONO, retrato, type Icono } from './iconos';
@@ -58,7 +59,7 @@ interface Btn { mas?: () => HTMLElement | string;
   premio?: boolean;
 }
 
-const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'laboratorio', 'ateneo', 'puesto', 'torre', 'taller', 'mercado', 'muralla', 'puerta'];
+const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'laboratorio', 'ateneo', 'puesto', 'torre', 'taller', 'mercado', 'hospital', 'fundicion', 'muralla', 'puerta'];
 const TECLAS = 'QWERTASDFGZXCVB';
 const ACTITUD: Record<Stance, [string, string, Stance]> = {
   agresiva: ['Agresiva', 'Persiguen a lo que ven.', 'defensiva'],
@@ -81,6 +82,13 @@ const contraQuien = (t: UnitType, eq: number) => {
   const v = ventajas(t), fila = (cls: string, l: UnitType[], titulo: string) => l.length > 0 && h('span', { class: cls, title: `${titulo}: ${l.map((k) => UNITS[k].nombre).join(', ')}` }, cls === 'gana' ? '▲' : '▼', ...l.map((k) => h('img', { src: retrato(k, eq), alt: UNITS[k].nombre })));
   return v.gana.length || v.pierde.length ? h('div', { class: 'contra-quien' }, fila('gana', v.gana, 'Fuerte contra'), fila('pierde', v.pierde, 'Débil contra')) : '';
 };
+
+/** Lo que se abre al llegar a una era: edificios, tropas y mejoras. */
+export const abre = (era: number, civ: CivId): { nombre: string; img?: string; ico?: Icono }[] => [
+  ...(Object.entries(BUILDINGS) as [BuildingType, typeof BUILDINGS[BuildingType]][]).filter(([k, d]) => d.era === era && k !== 'obrafinal' && (!d.civ || d.civ === civ)).map(([k, d]) => ({ nombre: d.nombre, img: retrato(k, civ, era) })),
+  ...(Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]).filter(([, d]) => d.era === era && (!d.civ || d.civ === civ) && (!BUILDINGS[d.at].civ || BUILDINGS[d.at].civ === civ)).map(([k, d]) => ({ nombre: d.nombre, img: retrato(k, civ, era) })),
+  ...(Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]).filter(([, d]) => d.era === era).map(([k, d]) => ({ nombre: d.nombre, ico: k as Icono })),
+];
 
 export class Hud {
   root: HTMLElement;
@@ -301,13 +309,13 @@ export class Hud {
     if (b) {
       const act = (label: string, t: 'unit' | 'age' | 'upgrade', id: string, cost: Cost, c: Command, extra: Partial<Btn>) => add(label, () => dar(c), { cost, off: whyNot(s, p, b, t, id) ?? undefined, ...extra });
       if (b.done) {
-        for (const [id, u] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) if (u.at === b.type) {
+        for (const [id, u] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) if (u.at === b.type && (!u.civ || u.civ === pl.civ)) {
           const n = b.queue.filter((j) => j.id === id).length;
-          act(u.nombre, 'unit', id, unitCost(s, p, id), { t: 'train', building: b.id, unit: id }, { img: retrato(id, p), desc: u.desc, mas: () => contraQuien(id, p), n: n ? String(n) : '' });
+          act(nombreDe(id, pl.upgrades), 'unit', id, unitCost(s, p, id), { t: 'train', building: b.id, unit: id }, { img: retrato(id, p, escalon(pl.upgrades)), cls: u.civ ? 'dorado' : '', desc: `${u.civ ? `Solo de ${CIVS[u.civ].corto}. ` : ''}${u.desc}`, mas: () => contraQuien(id, p), n: n ? String(n) : '' });
         }
         const sig = RULES.eras[pl.era];
-        if (b.type === 'sede' && sig) act(`Era ${sig.nombre}`, 'age', 'era', sig.cost!, { t: 'age' }, { icono: 'era', cls: 'dorado', desc: 'Abre edificios, tropas y mejoras nuevas.' });
-        if (investiga(b.type)) for (const [id, u] of Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]) if (!pl.upgrades.includes(id)) act(u.nombre, 'upgrade', id, upgradeCost(s, p, id), { t: 'upgrade', id }, { icono: id, desc: u.desc });
+        if (b.type === 'sede' && sig) act(`Era ${sig.nombre}`, 'age', 'era', sig.cost!, { t: 'age' }, { icono: 'era', cls: 'dorado', desc: `Abre: ${abre(pl.era + 1, pl.civ).map((x) => x.nombre).join(', ')}.${requisitoEra(s, p).faltan ? '' : ' Los edificios que pide ya están.'}` });
+        for (const [id, u] of Object.entries(RULES.upgrades) as [Upgrade, typeof RULES.upgrades[Upgrade]][]) if (seInvestiga(id, b.type) && !pl.upgrades.includes(id) && (!ESCALONES.includes(id) || ESCALONES.indexOf(id) === escalon(pl.upgrades) - 1)) act(u.nombre, 'upgrade', id, upgradeCost(s, p, id), { t: 'upgrade', id }, { icono: id, desc: u.desc });
         if (b.type === 'mercado') {
           const { lot } = RULES.market;
           for (const x of RESOURCES) add(RES_NAME[x], () => { this.vende = x; }, { icono: RES_ICONO[x], cls: x === this.vende ? 'elegido' : '', n: '−', desc: `Vender ${RES_NAME[x].toLowerCase()} de a ${lot}.` });
@@ -347,17 +355,17 @@ export class Hud {
     if (sel.length > 1) {
       const n = new Map<UnitType, Unit[]>();
       for (const u of sel) if (u.kind === 'unit') n.set(u.type, [...(n.get(u.type) ?? []), u]);
-      const hp = sel.reduce((a, u) => a + u.hp, 0), max = sel.reduce((a, u) => a + (u.kind === 'unit' ? UNITS[u.type].hp : 0), 0);
+      const hp = sel.reduce((a, u) => a + u.hp, 0), max = sel.reduce((a, u) => a + (u.kind === 'unit' ? vidaMax(s, u) : 0), 0);
       poner(this.ficha, `g|${[...n].map(([t, l]) => t + l.length).join()}|${Math.round((hp / max) * 40)}`, () => [
-        h('div', { class: 'varios' }, ...[...n].map(([t, l]) => h('button', { class: 'tipo', title: UNITS[t].nombre, 'aria-label': `Solo ${UNITS[t].nombre}`, onclick: () => this.host.select(l.map((u) => u.id)) }, h('img', { src: retrato(t, e.owner), alt: '' }), h('em', {}, l.length)))),
+        h('div', { class: 'varios' }, ...[...n].map(([t, l]) => h('button', { class: 'tipo', title: nombreDe(t, s.players[e.owner].upgrades), 'aria-label': `Solo ${nombreDe(t, s.players[e.owner].upgrades)}`, onclick: () => this.host.select(l.map((u) => u.id)) }, h('img', { src: retrato(t, e.owner, escalon(s.players[e.owner].upgrades)), alt: '' }), h('em', {}, l.length)))),
         barra(hp / max), h('small', {}, `${sel.length} unidades`)]);
       return;
     }
     if (e.kind === 'unit') {
-      const d = UNITS[e.type], cansa = isTired(s, e), duda = Math.round(Math.min(1, e.duda ?? 0) * 20) * 5, dudando = duda > 0 && s.tick - (e.dudaEn ?? 0) < 20, lleva = e.carry >= 1 && e.carryRes ? `Lleva ${Math.floor(e.carry)} de ${RES_NAME[e.carryRes].toLowerCase()}` : '';
-      poner(this.ficha, `u|${e.id}|${Math.ceil(e.hp)}|${cansa}|${lleva}|${e.vieja}|${dudando && duda}|${e.cd > 1.5 && d.convence ? Math.ceil(e.cd) : ''}`, () => [
-        h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner), alt: '' }), h('div', {}, h('b', {}, d.nombre), barra(e.hp / d.hp), h('small', {}, `${Math.ceil(e.hp)}/${d.hp}`))),
-        h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), d.dmg), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : '', d.armadura && h('span', { title: 'Armadura contra golpes / contra flechas' }, icono('defensiva'), d.armadura.join('/')), e.vieja && h('span', { class: 'falta' }, 'Vieja: aguanta menos')),
+      const suyas = s.players[e.owner].upgrades, d = UNITS[e.type], n = d.linea ? escalon(suyas) : 1, max = Math.round(vidaMax(s, e)), arm = [0, 1].map((i) => (d.armadura?.[i] ?? 0) + RULES.tropa.armadura[n - 1][i]), activa = !!d.civ && propiaActiva(s, e), cansa = isTired(s, e), duda = Math.round(Math.min(1, e.duda ?? 0) * 20) * 5, dudando = duda > 0 && s.tick - (e.dudaEn ?? 0) < 20, lleva = e.carry >= 1 && e.carryRes ? `Lleva ${Math.floor(e.carry)} de ${RES_NAME[e.carryRes].toLowerCase()}` : '';
+      poner(this.ficha, `u|${e.id}|${Math.ceil(e.hp)}|${n}|${activa}|${cansa}|${lleva}|${e.vieja}|${dudando && duda}|${e.cd > 1.5 && d.convence ? Math.ceil(e.cd) : ''}`, () => [
+        h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner, n), alt: '' }), h('div', {}, h('b', {}, nombreDe(e.type, suyas)), barra(e.hp / max), h('small', {}, `${Math.ceil(e.hp)}/${max}`))),
+        h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), Math.round(d.dmg * RULES.tropa.dmg[n - 1])), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : '', arm.some((x) => x > 0) && h('span', { title: 'Armadura contra golpes / contra flechas' }, icono('defensiva'), arm.join('/')), activa && h('span', { class: 'activa' }, '★ Ventaja activa'), e.vieja && h('span', { class: 'falta' }, 'Vieja: aguanta menos')),
         contraQuien(e.type, e.owner),
         h('small', { class: cansa || dudando ? 'falta' : 'desc' }, dudando ? `La están convenciendo: ${duda}%` : cansa ? 'Cansado: tocá Rotar' : d.convence && e.cd > 1.5 ? `Descansa ${Math.ceil(e.cd)} s antes de volver a hablar` : lleva || d.desc)]);
       return;
@@ -366,7 +374,7 @@ export class Hud {
     poner(this.ficha, `b|${e.id}|${Math.ceil(e.hp)}|${e.done || Math.floor(e.progress * 50)}|${e.queue.map((q) => q.id).join()}|${falta}|${e.inside.length}|${era}`, () => [
       h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner, era), alt: '' }), h('div', {}, h('b', {}, d.nombre), barra(e.hp / d.hp), h('small', {}, `${Math.ceil(e.hp)}/${d.hp}`))),
       !e.done ? h('div', {}, barra(e.progress, 'obra'), h('small', {}, `En obra: ${Math.floor(e.progress * 100)}%`))
-        : j ? h('div', {}, h('div', { class: 'cola' }, ...e.queue.map((q) => (UNITS[q.id as UnitType] ? h('img', { src: retrato(q.id as UnitType, e.owner), alt: q.id }) : icono(q.t === 'age' ? 'era' : (q.id as Upgrade), 'ico cola-i')))),
+        : j ? h('div', {}, h('div', { class: 'cola' }, ...e.queue.map((q) => (UNITS[q.id as UnitType] ? h('img', { src: retrato(q.id as UnitType, e.owner, escalon(s.players[e.owner].upgrades)), alt: q.id }) : icono(q.t === 'age' ? 'era' : (q.id as Upgrade), 'ico cola-i')))),
           barra(1 - j.left / j.total, 'obra'), h('small', { class: ritmo < 0.999 ? 'falta' : '' }, `${jobName(j.id)}: ${falta} s${ritmo < 0.999 ? ' (frenado)' : ''}`))
           : h('small', { class: 'desc' }, d.hold ? `${e.inside.length}/${d.hold} adentro. ${d.desc}` : d.desc)]);
   }

@@ -2,7 +2,7 @@
 import { bloqueDe, BUILDINGS, DT, RESOURCES, RULES, SIZE, type Res } from './data';
 import { idx } from './map';
 import { setOrder, resOfTile, unitCost } from './commands';
-import { RASGOS, rasgosDe } from './rasgos';
+import { listos, RASGOS, rasgosDe } from './rasgos';
 import type { Building, State, Unit } from './types';
 
 export const workRes = (u: Unit): Res | null => (u.order.t === 'gather' ? u.order.res : u.order.t === 'farm' ? 'comida' : null);
@@ -21,6 +21,7 @@ export function taskCounts(s: State): Record<Res, number>[] {
 export function gatherMultiplier(s: State, u: Unit, res: Res, counts: Record<Res, number>[]): number {
   const pl = s.players[u.owner];
   let m = pl.upgrades.includes('herramientas') ? 1.15 : 1;
+  if (res === 'metal' && listos(s, u.owner, 'fundicion')) m *= 1.2;
   return RASGOS[pl.civ].recolecta?.(s, u, res, counts, m) ?? m;
 }
 

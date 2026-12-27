@@ -23,7 +23,7 @@
  "propiedad": {
   "nombre": "El Valle escriturado",
   "obra": "Gran Escritura",
-  "meta": 46,
+  "meta": 48,
   "corto": "Terreno",
   "que": "Que tu terreno cubra {n}% del Valle.",
   "frena": "Derribá sus edificios de los bordes.",
@@ -32,9 +32,9 @@
  "destruccion": {
   "nombre": "El último invento",
   "obra": "Máquina Final",
-  "meta": 21,
+  "meta": 25,
   "corto": "Inventos",
-  "que": "Llegá a la última era, completá las siete mejoras y tené 12 tropas de la era nueva.",
+  "que": "Llegá a la última era, completá las diez mejoras y tené 12 tropas de la era nueva.",
   "frena": "Destruí su Laboratorio y su Taller.",
   "art": "la"
  },

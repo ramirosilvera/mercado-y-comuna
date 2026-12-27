@@ -253,7 +253,119 @@ function carreta() {
 }
 const sentado = (P) => { P.piernaI.rotation.z = P.piernaD.rotation.z = 1.35; P.rodillaI.rotation.z = P.rodillaD.rotation.z = -1.25; P.brazoI.rotation.z = P.brazoD.rotation.z = 0.8; P.codoI.rotation.z = P.codoD.rotation.z = 0.5; };
 
+// ---- ropa y armas de las tropas mejoradas y propias ----
+const oro = () => metal('#d2a23a'), acero = () => metal('#b4babf'), negro = () => liso('#26231f'), cuero = () => liso(CUERO);
+const tubo = (m, r0, r1, h, y, sx = 0.86, sz = 1.13) => { const o = malla(new THREE.CylinderGeometry(r0, r1, h, 16, 1, true), m, 0, y, 0); o.scale.set(sx, 1, sz); return o; };
+/** Coraza de metal sobre el pecho. */
+const coraza = (m = acero()) => { const o = malla(new THREE.CylinderGeometry(0.128, 0.112, 0.21, 16), m, 0.004, 0.155, 0); o.scale.set(0.9, 1, 1.12); return grupo(o, bola(m, 0.118, 0.006, 0.25, 0, 0.88, 0.4, 1.1), barra(oro(), [0.112, 0.06, 0], [0.112, 0.25, 0], 0.008)); };
+/** Casaca larga de color, con correas cruzadas blancas. */
+const casaca = (luz = 0.68) => grupo(tubo(equipo(luz), 0.126, 0.108, 0.22, 0.15), tubo(equipo(luz), 0.108, 0.17, 0.2, -0.07, 0.92, 1.07));
+const correas = (m = liso('#efe8d6')) => grupo(barra(m, [0.092, 0.03, 0.11], [0.08, 0.27, -0.1], 0.013), barra(m, [0.092, 0.03, -0.11], [0.08, 0.27, 0.1], 0.013));
+const mochila = (c = '#7a5a3a') => grupo(caja(liso(c), 0.1, 0.19, 0.19, -0.155, 0.08, 0), barra(liso('#b8a47c'), [-0.155, 0.31, -0.11], [-0.155, 0.31, 0.11], 0.04));
+const capa = (luz = 0.62, L = 0.36) => poli_(equipo(luz), [[-0.1, 0.27, -0.13], [-0.1, 0.27, 0.13], [-0.24, 0.27 - L, 0.18], [-0.24, 0.27 - L, -0.18]], 1);
+const pluma = (m, x, y, z, k = 1) => { const g = grupo(); for (let i = 0; i < 5; i++) g.add(bola(m, 0.03 * k, x - i * 0.03 * k, y + (0.07 - (i - 2) ** 2 * 0.013) * k, z, 1.3, 0.9, 0.8)); return g; };
+const morrion = (c) => c.add(cabelloG(), bola(acero(), 0.096, 0, 0.13, 0, 1, 0.95, 1), malla(new THREE.CylinderGeometry(0.1, 0.155, 0.03, 18), acero(), 0, 0.105, 0), caja(acero(), 0.17, 0.09, 0.02, 0, 0.18, 0), pluma(equipo(0.85), -0.05, 0.22, 0));
+const nasal = (c) => { casco(c); c.add(caja(equipo(0.8), 0.2, 0.03, 0.205, -0.005, 0.12, 0)); };
+const tricornio = (c) => c.add(cabelloG(), bola(liso('#e8e2d2'), 0.03, -0.1, 0.04, 0), malla(new THREE.CylinderGeometry(0.16, 0.155, 0.05, 3), negro(), 0, 0.155, 0), bola(negro(), 0.088, 0, 0.17, 0, 1, 0.7, 1), malla(new THREE.CylinderGeometry(0.163, 0.163, 0.012, 3), oro(), 0, 0.182, 0), bola(equipo(0.95), 0.026, 0.05, 0.17, 0.09));
+const pelo = (c) => c.add(malla(new THREE.CylinderGeometry(0.105, 0.1, 0.2, 16), negro(), 0, 0.2, 0), bola(negro(), 0.105, 0, 0.3, 0, 1, 0.55, 1), caja(oro(), 0.012, 0.09, 0.09, 0.1, 0.12, 0), pluma(equipo(0.95), 0.02, 0.3, 0.1, 0.9));
+const chaco = (c) => c.add(cabelloG(), malla(new THREE.CylinderGeometry(0.108, 0.092, 0.17, 16), negro(), 0, 0.195, 0), malla(new THREE.CylinderGeometry(0.11, 0.11, 0.018, 16), equipo(0.85), 0, 0.275, 0), caja(negro(), 0.08, 0.012, 0.13, 0.11, 0.105, 0), bola(oro(), 0.028, 0.1, 0.19, 0), cil(equipo(0.95), 0.022, 0.03, 0.11, 0.05, 0.27, 0));
+const mitra = (c) => c.add(cabelloG(), malla(new THREE.ConeGeometry(0.115, 0.3, 14), equipo(0.72), -0.01, 0.255, 0), malla(new THREE.CylinderGeometry(0.106, 0.103, 0.055, 16), oro(), 0, 0.125, 0), caja(oro(), 0.015, 0.09, 0.07, 0.075, 0.16, 0), bola(liso('#efe8d6'), 0.03, -0.01, 0.41, 0));
+const boina = (luz = 0.75) => (c) => c.add(cabelloG(), malla(new THREE.CylinderGeometry(0.128, 0.095, 0.05, 18), equipo(luz), -0.02, 0.16, 0.015), bola(equipo(luz), 0.1, -0.025, 0.175, 0.015, 1.15, 0.32, 1.15));
+const gorra = (c) => c.add(cabelloG(), bola(mat('tela', '#55504a', 3, 0.6), 0.112, -0.02, 0.15, 0, 1.05, 0.5, 1.08), caja(liso('#3a3632'), 0.09, 0.014, 0.13, 0.1, 0.125, 0));
+const aludo = (c) => c.add(cabelloG(), malla(new THREE.CylinderGeometry(0.185, 0.195, 0.018, 18), liso('#4a3222'), 0, 0.14, 0), malla(new THREE.CylinderGeometry(0.078, 0.095, 0.1, 14), liso('#4a3222'), 0, 0.19, 0), malla(new THREE.CylinderGeometry(0.098, 0.098, 0.022, 14), equipo(0.9), 0, 0.16, 0), pluma(liso('#efe8d6'), -0.05, 0.2, 0.09, 1.5));
+const yelmo = (c) => c.add(malla(new THREE.CylinderGeometry(0.1, 0.106, 0.17, 16), acero(), 0, 0.105, 0), bola(acero(), 0.1, 0, 0.185, 0, 1, 0.55, 1), caja(negro(), 0.02, 0.018, 0.15, 0.1, 0.115, 0), caja(oro(), 0.022, 0.14, 0.022, 0.1, 0.03, 0), pluma(equipo(0.95), 0.0, 0.24, 0, 1.3));
+const crestado = (c) => c.add(bola(oro(), 0.1, 0, 0.125, 0, 1, 1, 1), malla(new THREE.CylinderGeometry(0.104, 0.112, 0.022, 16), acero(), 0, 0.105, 0), caja(oro(), 0.18, 0.06, 0.022, 0, 0.2, 0), ...[0, 1, 2, 3, 4].map((i) => bola(equipo(0.95), 0.036, 0.05 - i * 0.05, 0.27 - i * i * 0.012, 0, 1.2, 1, 0.8)));
+const chapska = (c) => c.add(cabelloG(), cil(negro(), 0.09, 0.07, 0.1, 0, 0.12, 0), caja(equipo(0.82), 0.17, 0.05, 0.17, 0, 0.215, 0), caja(oro(), 0.175, 0.014, 0.175, 0, 0.212, 0), pluma(liso('#efe8d6'), 0.02, 0.25, 0.07));
+const capucha = (c) => c.add(bola(mat('tela', '#8f7a52', 3, 0.6), 0.105, -0.02, 0.105, 0, 1, 1.05, 1.05), malla(new THREE.ConeGeometry(0.06, 0.12, 10), mat('tela', '#8f7a52', 3, 0.6), -0.1, 0.16, 0));
+const fusil = (bayoneta = 0) => { const g = grupo(barra(cabo(), [-0.2, -0.035, 0], [-0.02, 0, 0], 0.028, 0.02), barra(cabo(), [-0.02, 0, 0], [0.3, 0.004, 0], 0.017), barra(metal('#7d858b'), [0, 0.018, 0], [0.44, 0.018, 0], 0.011)); if (bayoneta) g.add(barra(hoja(), [0.44, 0.012, 0], [0.44 + bayoneta, 0.012, 0], 0.012, 0.003)); return g; };
+const sable = (k = 1) => grupo(barra(cabo(), [0, 0.03, 0], [0, -0.05, 0], 0.014), malla(new THREE.TorusGeometry(0.045, 0.009, 6, 12), oro(), 0.02, -0.005, 0), barra(hoja(), [0, 0.045, 0], [0.012, 0.2 * k, 0], 0.017, 0.016), barra(hoja(), [0.012, 0.2 * k, 0], [-0.03, 0.4 * k, 0], 0.016, 0.004));
+const alabarda = () => grupo(barra(cabo(), [0, -0.42, 0], [0, 0.72, 0], 0.015), malla(new THREE.ConeGeometry(0.024, 0.2, 6), hoja(), 0, 0.82, 0), caja(hoja(), 0.15, 0.17, 0.016, 0.085, 0.54), caja(metal('#9aa0a5'), 0.09, 0.05, 0.016, -0.06, 0.6), bola(equipo(0.9), 0.035, 0, 0.5, 0, 1, 1.4, 1));
+const mandoble = () => grupo(barra(cabo(), [0, 0.02, 0], [0, -0.2, 0], 0.016), bola(oro(), 0.028, 0, -0.22, 0), caja(oro(), 0.03, 0.025, 0.22, 0, 0.03), caja(hoja(), 0.055, 0.62, 0.014, 0, 0.05), malla(new THREE.ConeGeometry(0.028, 0.08, 4), hoja(), 0, 0.7, 0));
+const maza = () => grupo(barra(cabo(), [0, -0.16, 0], [0, 0.36, 0], 0.017), caja(metal('#6d7378'), 0.2, 0.12, 0.12, 0, 0.32), caja(oro(), 0.03, 0.125, 0.125, 0, 0.318));
+const arco = () => { const g = grupo(), P = []; for (let i = 0; i <= 8; i++) { const a = -1 + i / 4; P.push([a * 0.27, -0.09 * (1 - a * a) - 0.0, 0]); } for (let i = 0; i < 8; i++) g.add(barra(cabo(), P[i], P[i + 1], 0.013)); g.add(barra(liso('#e8dcc0'), P[0], [0, 0.11, 0], 0.004), barra(liso('#e8dcc0'), P[8], [0, 0.11, 0], 0.004), barra(cabo(), [0, 0.12, 0], [0, -0.2, 0], 0.007), malla(new THREE.ConeGeometry(0.016, 0.05, 6), hoja(), 0, -0.22, 0).rotateX(PI)); return g; };
+const honda = () => grupo(barra(liso('#c9b48a'), [0, 0, 0], [0.03, 0.26, 0.02], 0.007), barra(liso('#c9b48a'), [0, 0, 0], [0.05, 0.26, -0.02], 0.007), bola(cuero(), 0.036, 0.04, 0.28, 0), bola(liso('#8b8272'), 0.03, 0.045, 0.3, 0));
+const paves = () => grupo(caja(equipo(0.75), 0.34, 0.52, 0.035, 0, -0.26), caja(acero(), 0.36, 0.035, 0.045, 0, 0.25), caja(acero(), 0.36, 0.035, 0.045, 0, -0.28), caja(acero(), 0.03, 0.55, 0.045, 0.17, -0.27), caja(acero(), 0.03, 0.55, 0.045, -0.17, -0.27), malla(new THREE.TorusGeometry(0.06, 0.018, 8, 16), oro(), 0, 0.06, 0.025), barra(oro(), [0, 0, 0.025], [0, -0.14, 0.025], 0.014));
+const cometa = () => grupo(caja(equipo(0.75), 0.25, 0.26, 0.03, 0, -0.08), poli_(equipo(0.75), [[-0.125, -0.08, 0.012], [0.125, -0.08, 0.012], [0.01, -0.3, 0.012], [-0.01, -0.3, 0.012]], -1), caja(acero(), 0.27, 0.022, 0.036, 0, 0.17), bola(acero(), 0.035, 0, 0.05, 0.02));
+const enMano = (J, o, giro) => { o.rotation.z = -PI / 2 + giro; J.manoD.add(o); return o; };
+const enCodo = (J, o, y = -0.06) => { o.rotation.set(0, PI, 0); o.position.set(0.01, y, -0.06); J.codoI.add(o); };
+const PASOS = { quieto: A_PIE.quieto, caminar: A_PIE.caminar, morir: A_PIE.morir };
+const A_LANZA = (golpe = estocada) => ({ quieto: [4, conLanza(pararse, () => 0.05)], caminar: [8, conLanza(caminar, () => -0.35)], atacar: [8, conLanza(golpe, golpe === estocada ? () => -PI / 2 + 0.12 : (t) => clave(t, [[0, -0.4], [0.35, 0.35], [0.55, -PI / 2 - 0.15], [1, -0.4]]))], morir: [6, conLanza(caer, (t) => -0.4 - t * 0.6)] });
+const A_CABALLO_LANZA = { quieto: [4, conLanza(montado.quieto[1], () => 0.05)], caminar: [8, conLanza(montado.caminar[1], () => -0.3)], atacar: [8, conLanza(montado.atacar[1], (t) => clave(t, [[0, -0.9], [0.38, -1.2], [0.58, -1.75], [1, -0.9]]))], morir: [6, conLanza(montado.morir[1], () => -0.8)] };
+function organo() {
+  const raiz = grupo(), J = { raiz, ruedas: [] }, br = metal('#c08a4a'), hierro_ = metal('#5e656b');
+  J.pieza = grupo(); raiz.add(J.pieza);
+  for (const z of [-0.26, 0.26]) { const r = rueda(0.2, 0.05, z); J.ruedas.push(r); J.pieza.add(r); }
+  // Caldera, tablero de caños en abanico, engranaje y chimenea que echa humo.
+  J.pieza.add(caja(hierro_, 0.62, 0.09, 0.4, -0.05, 0.2, 0), barra(br, [-0.32, 0.4, 0], [0.02, 0.4, 0], 0.125, 0.125, 18), bola(br, 0.125, -0.32, 0.4, 0), cil(hierro_, 0.045, 0.055, 0.32, -0.25, 0.48, 0), caja(equipo(0.75), 0.05, 0.26, 0.46, 0.08, 0.27, 0), caja(equipo(0.6), 0.36, 0.05, 0.44, -0.1, 0.245, 0));
+  for (let f = 0; f < 2; f++) for (let i = 0; i < 5; i++) J.pieza.add(barra(hierro_, [0.08, 0.34 + f * 0.1, -0.16 + i * 0.08], [0.46, 0.37 + f * 0.11, -0.19 + i * 0.095], 0.027, 0.024, 10));
+  const e = grupo(malla(new THREE.TorusGeometry(0.075, 0.02, 6, 16), oro())); for (let i = 0; i < 8; i++) { const a = i * PI / 4; e.add(bola(oro(), 0.018, cos(a) * 0.098, sin(a) * 0.098, 0)); } e.position.set(-0.15, 0.42, 0.14); J.pieza.add(e);
+  const P = persona({ tunica: mat('tela', '#e6dcc4', 3, 0.5), manga: mat('tela', '#e6dcc4', 3, 0.5), pantalon: liso('#4e4030'), barba: true, gorro: (c) => c.add(cabelloG(), bola(cuero(), 0.1, -0.01, 0.13, 0, 1, 0.75, 1), malla(new THREE.TorusGeometry(0.03, 0.012, 6, 12), oro(), 0.095, 0.15, 0.036).rotateY(PI / 2), malla(new THREE.TorusGeometry(0.03, 0.012, 6, 12), oro(), 0.095, 0.15, -0.036).rotateY(PI / 2)), extra: (K) => { K.torso.add(tubo(equipo(0.7), 0.126, 0.108, 0.2, 0.15)); } });
+  J.artillero = P.raiz; P.raiz.position.set(-0.6, 0, -0.1); raiz.add(P.raiz); J.P = P; return J;
+}
+
+/** Sin el segundo golpe ni la segunda caída: ocupa bastante menos lugar. */
+const solo = ({ atacar2, morir2, ...a }) => a;
 export const UNIDADES = {
+  // ---- escalones: cada mejora del Cuartel cambia de tropa ----
+  milicia2: { anims: A_PIE, armar: () => persona({
+    tunica: equipo(0.62), manga: malla_(), pantalon: liso('#4c4a48'), gorro: nasal, hombrera: acero(), extra: (J) => { enMano(J, espada(), 0.25).scale.setScalar(1.2); enCodo(J, cometa()); },
+  }) },
+  milicia3: { anims: A_PIE, armar: () => persona({
+    tunica: equipo(0.68), pantalon: liso('#e4dcc6'), bota: negro(), gorro: tricornio, extra: (J) => { J.torso.add(casaca(), correas()); enMano(J, sable(1.05), 0.25); },
+  }) },
+  milicia4: { anims: A_PIE, armar: () => persona({
+    tunica: equipo(0.68), pantalon: liso('#e4dcc6'), bota: negro(), gorro: pelo, hombrera: oro(), guante: liso('#efe8d6'), extra: (J) => { J.torso.add(casaca(), coraza()); enMano(J, sable(1.25), 0.25); },
+  }) },
+  lancero2: { lado: 400, radio: 1.7, anims: A_LANZA(), armar: () => persona({
+    tunica: equipo(0.62), manga: equipo(0.5), pantalon: liso('#5c4b34'), gorro: morrion, hombrera: acero(), extra: (J) => { J.lanza = lanza(1.55); J.manoD.add(J.lanza); J.torso.add(coraza()); },
+  }) },
+  lancero3: { lado: 330, radio: 1.5, anims: A_LANZA(golpear), armar: () => persona({
+    tunica: equipo(0.7), manga: liso('#e2b64a'), pantalon: equipo(0.55), gorro: (c) => { boina(0.8)(c); c.add(pluma(liso('#efe8d6'), -0.04, 0.2, -0.08, 1.4)); }, extra: (J) => { J.lanza = alabarda(); J.manoD.add(J.lanza); J.torso.add(coraza()); for (let i = 0; i < 6; i++) { const a = i * PI / 3 + 0.3; J.torso.add(barra(liso('#e2b64a'), [cos(a) * 0.098, 0.0, sin(a) * 0.11], [cos(a) * 0.135, -0.12, sin(a) * 0.152], 0.014)); } },
+  }) },
+  lancero4: { lado: 330, radio: 1.5, anims: A_LANZA(), armar: () => persona({
+    tunica: equipo(0.66), pantalon: liso('#e4dcc6'), bota: negro(), gorro: mitra, hombrera: oro(), extra: (J) => { J.torso.add(casaca(0.62), correas(), mochila()); const f = fusil(0.3); f.rotation.z = PI / 2; f.position.y = 0.12; J.lanza = grupo(f); J.lanza.scale.setScalar(1.25); J.manoD.add(J.lanza); },
+  }) },
+  tirador1: { anims: PASOS_HONDA(), armar: () => persona({
+    tunica: mat('tela', '#a88f5e', 3, 0.7), manga: liso(PIEL), pantalon: liso(PIEL), gorro: capucha, extra: (J) => { enMano(J, honda(), 0.1); J.torso.add(barra(equipo(0.8), [0.09, 0.03, 0.1], [0.07, 0.27, -0.1], 0.022), caja(cuero(), 0.1, 0.11, 0.07, 0, -0.05, 0.14), tubo(equipo(0.7), 0.106, 0.112, 0.05, 0.02)); },
+  }) },
+  tirador2: { anims: { ...PASOS, atacar: [8, disparar] }, armar: () => persona({
+    tunica: equipo(0.6), manga: mat('tela', '#6d5a3c', 3, 0.8), pantalon: liso('#4e4030'), gorro: (c) => c.add(cabelloG(), malla(new THREE.ConeGeometry(0.105, 0.16, 12), mat('tela', '#4d6b3a', 3, 0.6), -0.02, 0.19, 0), pluma(liso('#efe8d6'), -0.02, 0.2, 0.09)), extra: (J) => { const a = arco(); a.position.y = -0.02; J.manoI.add(a); const c = barra(cuero(), [-0.12, 0.02, 0.07], [-0.14, 0.27, -0.07], 0.04, 0.045); J.torso.add(c); for (let i = 0; i < 4; i++) J.torso.add(barra(liso('#efe8d6'), [-0.14, 0.25, -0.05 - i * 0.012], [-0.15, 0.36, -0.08 - i * 0.014], 0.008)); },
+  }) },
+  tirador4: { lado: 270, radio: 1.25, anims: { ...PASOS, atacar: [8, disparar] }, armar: (anim) => persona({
+    tunica: equipo(0.66), pantalon: liso('#d9d0b8'), bota: negro(), gorro: chaco, extra: (J) => { J.torso.add(casaca(0.66), correas(), mochila('#5a4632')); enMano(J, fusil(0.14), anim === 'atacar' ? 0.1 : 2.2); },
+  }) },
+  jinete3: { montado: true, lado: 420, radio: 1.6, anims: A_CABALLO_LANZA, armar: () => { const J = persona({
+    tunica: equipo(0.68), pantalon: liso('#e4dcc6'), bota: negro(), gorro: chapska, hombrera: oro(), extra: (K) => { K.torso.add(correas()); K.lanza = grupo(lanza(1.45), poli_(equipo(0.92), [[0, 0.85, 0], [-0.24, 0.8, 0.02], [-0.24, 0.73, 0.02], [0, 0.66, 0]], 1)); K.manoD.add(K.lanza); },
+  }); caballo(J, '#8d5a34'); return J; } },
+  jinete4: { montado: true, lado: 350, radio: 1.35, anims: montado, armar: () => { const J = persona({
+    tunica: equipo(0.6), pantalon: liso('#e4dcc6'), bota: negro(), gorro: crestado, hombrera: oro(), extra: (K) => { K.torso.add(coraza()); const e = sable(1.4); e.rotation.z = -PI / 2 + 0.5; K.manoD.add(e); },
+  }); caballo(J, '#33271f'); J.caballo.add(malla(new THREE.CylinderGeometry(0.15, 0.13, 0.05, 16), acero(), 0.26, 0.06, 0)); return J; } },
+  // ---- la tropa propia de cada facción ----
+  mercenario: { lado: 250, anims: { ...PASOS, atacar: [8, hachar] }, armar: (anim) => persona({
+    tunica: mat('tela', '#5b2f3a', 3, 0.6), manga: liso('#e2b64a'), pantalon: equipo(0.55), bota: cuero(), gorro: aludo, hombrera: oro(), barba: true, extra: (J) => { J.torso.add(coraza(metal('#8d8472')), capa(0.62, 0.3), bola(oro(), 0.045, 0.02, -0.06, 0.14)); enMano(J, mandoble(), anim === 'atacar' ? -0.2 : 0.9); },
+  }) },
+  escolta: { montado: true, lado: 350, radio: 1.35, anims: montado, armar: () => { const J = persona({
+    tunica: mat('tela', '#efe4c8', 3, 0.5), manga: mat('tela', '#efe4c8', 3, 0.5), pantalon: liso('#6a5136'), gorro: (c) => c.add(bola(equipo(0.75), 0.108, -0.01, 0.135, 0, 1, 0.8, 1.02), malla(new THREE.TorusGeometry(0.09, 0.03, 8, 16), liso('#efe4c8'), 0, 0.12, 0).rotateX(PI / 2), poli_(equipo(0.7), [[-0.09, 0.14, -0.05], [-0.09, 0.14, 0.05], [-0.2, -0.05, 0.07], [-0.2, -0.05, -0.07]], 1)), extra: (K) => { K.torso.add(capa(0.7, 0.42)); const e = sable(1.3); e.rotation.z = -PI / 2 + 0.5; K.manoD.add(e); const r = rodela(0.16); r.rotation.set(-PI / 2, 0, 0); r.position.set(0.01, -0.03, -0.05); K.codoI.add(r); },
+  }); caballo(J, '#d8cbb2'); return J; } },
+  guardian: { lado: 240, anims: A_PIE, armar: () => persona({
+    tunica: malla_(), manga: acero(), pantalon: metal('#8c9196'), bota: metal('#6f7378'), guante: acero(), gorro: yelmo, hombrera: acero(), extra: (J) => { J.torso.add(coraza(), tubo(equipo(0.75), 0.108, 0.16, 0.2, -0.08, 0.92, 1.07)); enMano(J, maza(), 0.25).scale.setScalar(0.85); enCodo(J, paves(), -0.04); },
+  }) },
+  prototipo: { lado: 340, radio: 1.6, anims: {
+    quieto: [1, (J) => { pararse(J.P, 0.2); J.P.brazoD.rotation.z = 0.9; }], caminar: [4, (J, t) => { rodar(J, t); caminar(J.P, t); J.P.brazoD.rotation.z = J.P.brazoI.rotation.z = 1.1; }],
+    atacar: [6, (J, t) => { J.pieza.position.x = -clave(t, [[0, 0], [0.2, 0.05], [0.35, 0], [0.5, 0.06], [0.65, 0], [0.8, 0.05], [1, 0]]); pararse(J.P, t); J.P.brazoD.rotation.z = 1.2 + sin(t * 4 * PI) * 0.3; J.P.torso.rotation.z = -0.2; }], morir: [3, desarmar] }, armar: organo },
+  piquete: { lado: 290, radio: 1.3, anims: A_LANZA(golpear), armar: () => persona({
+    tunica: mat('tela', '#5f7284', 3, 0.6), manga: mat('tela', '#5f7284', 3, 0.6), pantalon: liso('#3f3a34'), gorro: gorra, barba: true, extra: (J) => { J.torso.add(tubo(mat('tela', '#8a6a44', 3, 0.5), 0.13, 0.112, 0.15, 0.1), tubo(equipo(0.95), 0.07, 0.1, 0.05, 0.285, 1, 1)); J.lanza = grupo(barra(cabo(), [0, -0.3, 0], [0, 0.62, 0], 0.016), caja(liso('#efe4c8'), 0.02, 0.24, 0.36, 0.01, 0.5), caja(equipo(0.95), 0.026, 0.07, 0.3, 0.012, 0.62), caja(equipo(0.95), 0.026, 0.035, 0.22, 0.012, 0.54)); J.manoD.add(J.lanza); },
+  }) },
+  avanzada: { anims: A_PIE, armar: () => persona({
+    tunica: mat('tela', '#77784a', 3, 0.7), manga: mat('tela', '#77784a', 3, 0.7), pantalon: liso('#55563a'), bota: negro(), gorro: boina(0.85), barba: true, extra: (J) => { J.torso.add(mochila('#5c5a3a'), correas(cuero()), tubo(equipo(0.95), 0.07, 0.105, 0.06, 0.285, 1, 1)); const f = fusil(); f.rotation.set(0, 0.35, 1.1); f.position.set(-0.17, 0.2, 0.05); J.torso.add(f); enMano(J, sable(0.95), 0.25); },
+  }) },
+  brigada: { lado: 250, anims: { ...PASOS, atacar: [8, hachar] }, armar: (anim) => persona({
+    tunica: mat('tela', '#e2d9c2', 3, 0.5), pantalon: equipo(0.55), bota: cuero(), guante: cuero(), gorro: (c) => c.add(cabelloG(), bola(liso('#e8b53a', 0.5), 0.105, -0.005, 0.13, 0, 1, 0.78, 1), malla(new THREE.CylinderGeometry(0.12, 0.128, 0.016, 18), liso('#e8b53a', 0.5), 0.015, 0.115, 0)), extra: (J) => { J.torso.add(tubo(equipo(0.68), 0.124, 0.108, 0.13, 0.07), caja(equipo(0.68), 0.02, 0.14, 0.15, 0.105, 0.12, 0), barra(equipo(0.68), [0.09, 0.24, 0.07], [-0.09, 0.26, 0.07], 0.016), barra(equipo(0.68), [0.09, 0.24, -0.07], [-0.09, 0.26, -0.07], 0.016)); enMano(J, maza(), anim === 'atacar' ? -0.2 : 0.8); },
+  }) },
+  agitador: { lado: 290, radio: 1.3, anims: { quieto: [4, conMegafono(pararse)], caminar: [8, conMegafono(caminar)], atacar: [8, conMegafono((J, t) => { golpear(J, t); J.torso.rotation.y *= 0.5; })], morir: A_PIE.morir }, armar: () => persona({
+    tunica: mat('tela', '#3f3b46', 3, 0.6), pantalon: liso('#2f2b30'), bota: negro(), gorro: (c) => c.add(bola(liso('#5a3a22'), 0.1, -0.015, 0.12, 0, 1.05, 1, 1.12), bola(liso('#5a3a22'), 0.05, 0.05, 0.03, 0)), extra: (J) => { J.torso.add(tubo(mat('tela', '#3f3b46', 3, 0.6), 0.108, 0.18, 0.28, -0.11, 0.95, 1.05), tubo(equipo(0.95), 0.075, 0.105, 0.06, 0.285, 1, 1), barra(cabo(), [-0.13, -0.1, 0], [-0.16, 0.85, 0], 0.013), poli_(equipo(0.92), [[-0.16, 0.84, 0], [-0.52, 0.78, 0.06], [-0.52, 0.56, 0.06], [-0.155, 0.6, 0]], 1)); const m = malla(new THREE.CylinderGeometry(0.03, 0.1, 0.24, 16, 1, true), oro(), 0, -0.12, 0); J.manoI.add(m, barra(cabo(), [0, 0, 0], [0, -0.04, 0], 0.03)); enMano(J, grupo(barra(cabo(), [0, -0.05, 0], [0, 0.32, 0], 0.016), bola(oro(), 0.03, 0, 0.33, 0)), 0.3); },
+  }) },
+
   trabajador: { lado: 224, anims: { quieto: A_PIE.quieto, caminar: A_PIE.caminar, acarrear: [8, acarrear], talar: [8, hachar], minar: [8, hachar], construir: [8, martillar], cosechar: [8, carpir], morir: A_PIE.morir }, armar: (anim) => persona({
     tunica: mat('tela', '#cdb78a', 3, 0.5), pantalon: liso('#6a5136'), gorro: sombrero, barba: true,
     extra: (J) => {
@@ -308,7 +420,7 @@ export const UNIDADES = {
       l.position.set(0.03, -0.02, 0); l.rotation.z = -1.35; J.manoI.add(l);
     },
   }) },
-  explorador: { montado: true, lado: 384, radio: 1.5, anims: { ...montado, quieto: [4, conLanza(montado.quieto[1], () => 0.05)], caminar: [8, conLanza(montado.caminar[1], () => -0.3)], atacar: [8, conLanza(montado.atacar[1], (t) => clave(t, [[0, -0.6], [0.38, -1.0], [0.58, -1.9], [1, -0.6]]))], morir: [6, conLanza(montado.morir[1], () => -0.8)] }, armar: () => { const J = persona({
+  explorador: { montado: true, lado: 384, radio: 1.5, anims: { ...solo(montado), quieto: [4, conLanza(montado.quieto[1], () => 0.05)], caminar: [8, conLanza(montado.caminar[1], () => -0.3)], atacar: [8, conLanza(montado.atacar[1], (t) => clave(t, [[0, -0.6], [0.38, -1.0], [0.58, -1.9], [1, -0.6]]))], morir: [6, conLanza(montado.morir[1], () => -0.8)] }, armar: () => { const J = persona({
     tunica: mat('tela', '#7a5a3a', 3, 0.7), manga: equipo(0.62), pantalon: liso('#4c4030'),
     gorro: (c) => c.add(cabelloG(), bola(equipo(0.6), 0.096, -0.02, 0.125, 0, 1.05, 0.8, 1), barra(liso('#efe8d6'), [-0.05, 0.17, 0.05], [-0.2, 0.27, 0.07], 0.012, 0.022)),
     extra: (K) => { K.lanza = grupo(lanza(1.2), poli_(equipo(0.8), [[0, 0.72, 0], [-0.26, 0.67, 0.02], [-0.26, 0.62, 0.02], [0, 0.56, 0]], 1)); K.manoD.add(K.lanza); K.torso.add(caja(liso(CUERO), 0.09, 0.1, 0.05, -0.08, -0.02, 0.13)); },
@@ -324,3 +436,7 @@ export const UNIDADES = {
 
 /** La mano izquierda sostiene el libro. */
 function conLibro(f) { return (J, t) => { f(J, t); J.brazoI.rotation.z = 0.75; J.brazoI.rotation.x = 0; J.codoI.rotation.z = 0.75; }; }
+/** El brazo izquierdo lleva el megáfono a la boca. */
+function conMegafono(f) { return (J, t) => { f(J, t); J.brazoI.rotation.z = 1.55; J.brazoI.rotation.x = 0.35; J.codoI.rotation.z = 0.75; }; }
+/** Hondero: revolea y suelta. */
+function PASOS_HONDA() { return { ...{ quieto: [4, pararse], caminar: [8, caminar], morir: [6, caer] }, atacar: [8, (J, t) => { golpear(J, t); J.brazoI.rotation.z = 1.2; J.codoI.rotation.z = 0.1; }] }; }

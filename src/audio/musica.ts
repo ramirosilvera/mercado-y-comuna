@@ -123,7 +123,7 @@ function golpe(g: Golpe, en: number, v: number, a: AudioNode) {
 /** La forma del tema: cuatro compases por parte; vuelve a empezar al terminar. */
 export const FORMA = ['intro', 'A', 'A2', 'B', 'A', 'puente', 'B2', 'A2'] as const;
 
-export interface Capas { /** 1 a 3: cuántos instrumentos suenan. */ era: number; batalla: boolean }
+export interface Capas { /** 1 a 4: cuántos instrumentos suenan. */ era: number; batalla: boolean }
 
 /** Agenda un compás del tema a `en` segundos de ahora y devuelve cuánto dura. */
 export function tocarCompas(T: Tema, n: number, c: Capas, en: number, a: AudioNode): number {
@@ -136,7 +136,7 @@ export function tocarCompas(T: Tema, n: number, c: Capas, en: number, a: AudioNo
     const quien = c.batalla ? 'cuerno' : parte === 'A2' || parte === 'B2' ? T.responde : T.canta;
     for (const [e, g, d] of leer(frase)) if (g !== null) {
       tocarNota(quien, hz(T, g), en + e * corchea, d * corchea, 1, a);
-      if (c.era >= 3 && (parte === 'B' || parte === 'B2')) tocarNota(T.canta, hz(T, g - 2), en + e * corchea, d * corchea, 0.45, a);
+      if (c.era >= 4 && (parte === 'B' || parte === 'B2')) tocarNota(T.canta, hz(T, g - 2), en + e * corchea, d * corchea, 0.45, a);
     }
   }
 
@@ -146,7 +146,7 @@ export function tocarCompas(T: Tema, n: number, c: Capas, en: number, a: AudioNo
   if (flojo) for (const d of [0, 2, 4]) tocarNota('cuerdas', hz(T, acorde + d), en, largo, 0.9, a);
   else paso.forEach((d, i) => { if (!calma || i % 2 === 0) tocarNota(T.acompaña, hz(T, acorde + d), en + i * corchea, corchea * 1.6, 0.55, a); });
 
-  // Desde la segunda era, bajo y percusión; en la tercera, cuerdas por detrás.
+  // Desde la segunda era, bajo y percusión; en la tercera, cuerdas por detrás; en la cuarta, la melodía va doblada.
   if (c.era >= 2 || c.batalla) {
     for (const [e, g] of T.compas === 6 ? [[0, 0]] : [[0, 0], [4, 4]]) { const f = hz(T, acorde + g - 7); tono(f, en + e * corchea, corchea * 3.4, 'triangle', 0.14, a, f, 0.02); }
     if (!calma) for (const [g, cuando] of T.ritmo) for (const e of cuando) golpe(g, en + e * corchea, 0.8, a);

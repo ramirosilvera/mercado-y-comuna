@@ -214,6 +214,8 @@ test('La Destrucción Creativa: mejoras más baratas y una era antes, en el Labo
 test('La Destrucción Creativa: al cambiar de era quedan viejas las tropas, no los trabajadores ni las nuevas', () => {
   const s = game('destruccion', 'talleres'), a = addUnit(s, 0, 'milicia', 30, 30), b = addUnit(s, 1, 'tirador', 33, 30);
   s.players[0].res.comida = s.players[0].res.materiales = 1000; s.players[0].explored.fill(1);
+  assert.ok(!command(s, 0, { t: 'age' }), 'sin edificios no se avanza');
+  addBuilding(s, 0, 'cuartel', 4, 16, true); addBuilding(s, 0, 'deposito', 16, 4, true);
   assert.ok(command(s, 0, { t: 'age' }));
   a.stance = b.stance = 'quieta'; s.players[1].res.comida = 0; b.x = 60; b.y = 60;
   run(s, RULES.eras[1].time! + 1);

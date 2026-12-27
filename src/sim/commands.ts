@@ -1,5 +1,6 @@
 /** Órdenes: la única forma de influir en la partida. La usan igual el jugador y el bot. */
-import { BUILDINGS, CIVS, investiga, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from './data';
+import { ESCALONES, seInvestiga, BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from './data';
+import { costoPropio } from './propias';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
 import { elegirMeta, rasgosDe } from './rasgos';
 import { addBuilding, blockedGrid, canAfford, canPlace, pay, popCap, popUsed } from './state';
@@ -104,13 +105,23 @@ export function wallLine(x0: number, y0: number, x1: number, y1: number): { x: n
 
 /** Lo que paga este jugador por una unidad. */
 export function unitCost(s: State, p: number, type: UnitType): Cost {
-  return parte(UNITS[type].cost, rasgosDe(s, p).costo?.(type) ?? 1);
+  return parte(UNITS[type].cost, (rasgosDe(s, p).costo?.(type) ?? 1) * costoPropio(s, p, type));
 }
 
 const parte = (cost: Cost, k: number): Cost => (k === 1 ? cost : Object.fromEntries(Object.entries(cost).map(([r, n]) => [r, Math.round(n * k)])));
 /** Lo que paga este jugador por una mejora, y en qué era se le abre. */
 export const upgradeCost = (s: State, p: number, id: Upgrade) => parte(RULES.upgrades[id].cost, rasgosDe(s, p).mejora ?? 1);
-export const upgradeEra = (s: State, p: number, id: Upgrade) => Math.max(1, RULES.upgrades[id].era - (rasgosDe(s, p).adelanto ?? 0));
+export const upgradeEra = (s: State, p: number, id: Upgrade) => Math.max(1, RULES.upgrades[id].era - (RULES.upgrades[id].at ? 0 : rasgosDe(s, p).adelanto ?? 0));
+
+/** Edificios que no cuentan para pasar de era: los tiene cualquiera o se repiten. */
+const NO_CUENTAN: BuildingType[] = ['sede', 'vivienda', 'muralla', 'puerta', 'puesto', 'obrafinal'];
+/** Para pasar de era hacen falta dos edificios distintos de la era en la que estás. */
+export function requisitoEra(s: State, p: number): { hay: BuildingType[]; faltan: number; opciones: BuildingType[] } {
+  const pl = s.players[p], sirven = (Object.keys(BUILDINGS) as BuildingType[]).filter((t) => BUILDINGS[t].era === pl.era && !NO_CUENTAN.includes(t) && (!BUILDINGS[t].civ || BUILDINGS[t].civ === pl.civ));
+  const hay = sirven.filter((t) => s.ents.some((e) => e.kind === 'building' && e.owner === p && e.done && e.type === t));
+  return { hay, faltan: Math.max(0, Math.min(sirven.length, RULES.edificiosPorEra) - hay.length), opciones: sirven.filter((t) => !hay.includes(t)) };
+}
+const lista = (n: string[]) => (n.length > 1 ? `${n.slice(0, -1).join(', ')} o ${n[n.length - 1]}` : n[0] ?? '');
 
 export function jobCost(s: State, p: number, job: Pick<Job, 't' | 'id'>): Cost {
   if (job.t === 'unit') return unitCost(s, p, job.id as UnitType);
@@ -129,15 +140,20 @@ export function whyNot(s: State, p: number, b: Building, t: Job['t'], id: string
   if (t === 'unit') {
     const def = UNITS[id as UnitType];
     if (def.at !== b.type) return 'Acá no se entrena';
+    if (def.civ && def.civ !== pl.civ) return 'Es de otra facción';
     if (def.era > pl.era) return `Necesita la era ${RULES.eras[def.era - 1].nombre}`;
     if (popUsed(s, p) + def.pop > popCap(s, p)) return popCap(s, p) >= s.popMax ? 'Llegaste al máximo de población' : 'Falta población: construí una Vivienda';
   } else if (t === 'age') {
     if (b.type !== 'sede') return 'Se avanza desde la Sede';
     if (pl.era >= RULES.eras.length) return 'Ya estás en la última era';
     if (queuedAnywhere(s, p, 'age')) return 'Ya estás avanzando';
+    const r = requisitoEra(s, p);
+    if (r.faltan) return `Falta${r.faltan > 1 ? 'n 2 edificios' : ' 1 edificio'} de esta era: ${lista(r.opciones.map((t) => BUILDINGS[t].nombre))}`;
   } else {
     const era = upgradeEra(s, p, id as Upgrade);
-    if (!investiga(b.type)) return 'Se investiga en el Taller';
+    const sube = ESCALONES.indexOf(id as Upgrade);
+    if (!seInvestiga(id as Upgrade, b.type)) return sube >= 0 ? 'Se pide en el Cuartel' : 'Se investiga en el Taller';
+    if (sube > 0 && !pl.upgrades.includes(ESCALONES[sube - 1])) return `Primero: ${RULES.upgrades[ESCALONES[sube - 1]].nombre}`;
     if (era > pl.era) return `Necesita la era ${RULES.eras[era - 1].nombre}`;
     if (pl.upgrades.includes(id as Upgrade) || queuedAnywhere(s, p, 'upgrade', id)) return 'Ya la tenés';
   }
@@ -167,8 +183,8 @@ function queue(s: State, p: number, b: Building, t: Job['t'], id: string): boole
 }
 
 /** A quién le puede hablar un Maestro: gente, no máquinas ni otros Maestros. */
-export const convencible = (e: Entity): e is Unit => e.kind === 'unit' && !['ariete', 'artilleria', 'caravana', 'maestro'].includes(e.type);
-const canGarrison = (u: Unit) => u.type !== 'caravana' && u.type !== 'ariete' && u.type !== 'artilleria';
+export const convencible = (e: Entity): e is Unit => e.kind === 'unit' && !UNITS[e.type].maquina && e.type !== 'maestro';
+const canGarrison = (u: Unit) => !UNITS[u.type].maquina;
 const workOrder = (u: Unit): Order | null => (['gather', 'farm', 'build'].includes(u.order.t) ? u.order : u.resume);
 
 /** Cuánto se recibe por vender un lote en el mercado. */
@@ -329,7 +345,7 @@ export function command(s: State, p: number, c: Command): boolean {
       return !!b && queue(s, p, b, 'age', 'era');
     }
     case 'upgrade': {
-      const b = s.ents.find((e): e is Building => e.kind === 'building' && e.owner === p && investiga(e.type) && e.done && e.queue.length < 5 && !whyNot(s, p, e, 'upgrade', c.id));
+      const b = s.ents.find((e): e is Building => e.kind === 'building' && e.owner === p && seInvestiga(c.id, e.type) && e.done && e.queue.length < 5 && !whyNot(s, p, e, 'upgrade', c.id));
       return !!b && queue(s, p, b, 'upgrade', c.id);
     }
     case 'cancel': {

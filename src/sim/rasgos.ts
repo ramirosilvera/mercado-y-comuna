@@ -69,7 +69,7 @@ export const postsOf = (s: State, p: number) =>
 /** Los puestos funcionan solo si se puede pagar el mantenimiento. */
 export const postsActive = (s: State, p: number) => s.players[p].res.materiales > 0;
 
-const listos = (s: State, p: number, type: BuildingType) => s.ents.filter((e) => e.kind === 'building' && e.owner === p && e.type === type && e.done).length;
+export const listos = (s: State, p: number, type: BuildingType) => s.ents.filter((e) => e.kind === 'building' && e.owner === p && e.type === type && e.done).length;
 
 export function bureaucracy(s: State, p: number): number {
   if (s.players[p].civ !== 'vanguardia') return 0;
@@ -152,7 +152,7 @@ export const RASGOS: Record<CivId, Rasgos> = {
       const pl = s.players[p], q = pl.plan;
       if (!q) return;
       if (!q.cumplida && avancePlan(pl) >= q.objetivo) {
-        q.cumplida = true; pl.stats.metas = (pl.stats.metas ?? 0) + 1;
+        q.cumplida = true; pl.brigada = s.tick + CIVS.planificacion.brigadaDura / DT; pl.stats.metas = (pl.stats.metas ?? 0) + 1;
         const res = CIVS.planificacion.metas[q.meta].premio as Res, n = premioCon(s, p, q.premio);
         pl.res[res] += n; avisar(p, res, n); aviso(p, true);
       }

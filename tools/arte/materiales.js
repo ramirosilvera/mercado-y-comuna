@@ -159,8 +159,22 @@ const TEX = {
 };
 
 const cache = new Map();
+/**
+ * De qué se construye en cada era: madera y paja, piedra y teja, ladrillo y pizarra, hierro y cobre.
+ * El mismo modelo cambia de aspecto sin volver a dibujarlo.
+ */
+let tema = 0;
+export const ponerTema = (e) => { tema = e; };
+const oscuro = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) + ((n >> 8) & 255) + (n & 255) < 330; };
+const TEMAS = {
+  1: { piedra: (c) => (oscuro(c) ? ['piedra', c] : ['tablas', '#94703f']), ladrillo: () => ['tablas', '#8a6238'], revoque: () => ['tablas', '#ab8855'], tejas: () => ['paja', '#b8924c'] },
+  2: { ladrillo: () => ['piedra', '#b3a88f'], paja: () => ['tejas', '#a5502f'], tejas: () => ['tejas', '#a5502f'] },
+  3: { piedra: (c) => (oscuro(c) ? ['piedra', c] : ['ladrillo', '#a5583c']), ladrillo: () => ['ladrillo', '#a5583c'], revoque: () => ['revoque', '#eadfc4'], tejas: () => ['tejas', '#4d5c66'], paja: () => ['tejas', '#4d5c66'] },
+  4: { piedra: (c) => (oscuro(c) ? ['piedra', '#5c6064'] : ['ladrillo', '#6b5550']), ladrillo: () => ['ladrillo', '#6b4a42'], revoque: () => ['revoque', '#bfc6c8'], tejas: () => ['tejas', '#4f9384'], paja: () => ['tejas', '#4f9384'], tablas: (c) => ['tablas', oscuro(c) ? '#3a4046' : '#666f76'] },
+};
 /** Material con textura. `esc`: repeticiones por casilla. */
 export function mat(tipo, color, esc = 1, bump = 1.2) {
+  const cambio = TEMAS[tema]?.[tipo]; if (cambio) [tipo, color] = cambio(color);
   const k = `${tipo}|${color}|${esc}`;
   if (!cache.has(k)) {
     reseed([...k].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7));

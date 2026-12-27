@@ -4,7 +4,7 @@
  * final, a la vista de todos, y corre una cuenta: el rival la frena derribándola.
  */
 import ideas from '../../data/ideas.json';
-import { BUILDINGS, DT, isTroop, UNITS, type CivId } from './data';
+import { BUILDINGS, DT, isTroop, RULES, UNITS, type CivId } from './data';
 import { idx } from './map';
 import { enTerreno, postsActive, postsOf } from './rasgos';
 import { addBuilding, canPlace, centerOf, distTo, popUsed } from './state';
@@ -15,6 +15,8 @@ export const IDEAS = ideas as unknown as Record<CivId, Idea> & { cuenta: number;
 export const textoIdea = (c: CivId) => IDEAS[c].que.replace('{n}', IDEAS[c].meta.toLocaleString('es-AR')).replace('{m}', String(IDEAS[c].meta / 60));
 export const conIdeas = (s: State) => s.reglas === 'ideas';
 
+/** Todo lo que se puede avanzar: las eras y las mejoras. */
+export const TECNICA = RULES.eras.length - 1 + Object.keys(RULES.upgrades).length;
 /** Cuánto lleva hecho, en la unidad de su objetivo. */
 export function llevaHecho(s: State, p: number): number {
   const pl = s.players[p], st = pl.stats;
@@ -22,7 +24,7 @@ export function llevaHecho(s: State, p: number): number {
     case 'talleres': return st.gathered;
     case 'liga': return st.viajes ?? 0;
     case 'propiedad': return pl.idea?.terreno ?? 0;
-    case 'destruccion': return pl.era - 1 + pl.upgrades.length + (pl.era < 3 ? 0 : Math.min(IDEAS.destruccion.meta - 9, s.ents.filter((e) => e.kind === 'unit' && e.owner === p && isTroop(e.type) && !e.vieja).length));
+    case 'destruccion': return pl.era - 1 + pl.upgrades.length + (pl.era < RULES.eras.length ? 0 : Math.min(IDEAS.destruccion.meta - TECNICA, s.ents.filter((e) => e.kind === 'unit' && e.owner === p && isTroop(e.type) && !e.vieja).length));
     case 'comuna': return popUsed(s, p) - s.ents.filter((e) => e.kind === 'unit' && e.owner === p && e.type === 'trabajador' && e.order.t === 'idle').length;
     case 'vanguardia': return (st.frente ?? 0) * DT;
     case 'planificacion': return st.metas ?? 0;
@@ -101,7 +103,7 @@ export function puntos(s: State, p: number): Puntos {
   const r = {
     economia: Math.round(st.gathered / 10),
     ejercito: Math.round(tropa * 15 + st.killed * 12 + st.razed * 50),
-    tecnologia: (pl.era - 1) * 150 + pl.upgrades.length * 60,
+    tecnologia: (pl.era - 1) * 110 + pl.upgrades.length * 50,
     pueblo: popUsed(s, p) * 8 + obras * 15,
   };
   return { ...r, total: r.economia + r.ejercito + r.tecnologia + r.pueblo };

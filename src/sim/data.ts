@@ -7,20 +7,21 @@ import historia from '../../data/historia.json';
 export type Res = 'comida' | 'materiales' | 'metal' | 'piedra';
 export const RESOURCES: Res[] = ['comida', 'materiales', 'metal', 'piedra'];
 export type Cost = Partial<Record<Res, number>>;
-export type UnitType = 'trabajador' | 'milicia' | 'lancero' | 'explorador' | 'tirador' | 'jinete' | 'sanitario' | 'ariete' | 'artilleria' | 'caravana' | 'maestro';
-export type BuildingType = 'sede' | 'vivienda' | 'deposito' | 'granja' | 'cuartel' | 'taller' | 'torre' | 'mercado' | 'muralla' | 'puerta'
+export type UnitType = 'trabajador' | 'milicia' | 'lancero' | 'explorador' | 'tirador' | 'jinete' | 'sanitario' | 'ariete' | 'artilleria' | 'caravana' | 'maestro'
+  | 'mercenario' | 'escolta' | 'guardian' | 'prototipo' | 'piquete' | 'avanzada' | 'brigada' | 'agitador';
+export type BuildingType = 'sede' | 'vivienda' | 'deposito' | 'granja' | 'cuartel' | 'taller' | 'torre' | 'mercado' | 'hospital' | 'fundicion' | 'muralla' | 'puerta'
   | 'manufactura' | 'lonja' | 'comunal' | 'consejo' | 'puesto' | 'registro' | 'oficina' | 'laboratorio' | 'ateneo' | 'obrafinal';
 export type CivId = 'talleres' | 'liga' | 'propiedad' | 'destruccion' | 'comuna' | 'vanguardia' | 'planificacion' | 'hegemonia';
 /** Metas de La Planificación. */
 export type MetaId = 'cosecha' | 'obra' | 'tropa';
-export type Upgrade = 'herramientas' | 'carros' | 'armas' | 'punteria' | 'mamposteria' | 'blindaje' | 'herraduras';
+export type Upgrade = 'herramientas' | 'carros' | 'armas' | 'punteria' | 'mamposteria' | 'blindaje' | 'herraduras' | 'tropa2' | 'tropa3' | 'tropa4';
 export type MapKind = 'llanura' | 'rios' | 'bosque';
 export type MapSize = 'chico' | 'grande';
 
 export interface UnitDef {
   nombre: string; hp: number; dmg: number; cd: number; range: number; speed: number; sight: number;
   cost: Cost; time: number; pop: number; era: number; at: BuildingType; vs: Record<string, number>;
-  splash?: number; pierce?: number; /** lo que se le resta a cada golpe y a cada flecha */ armadura?: [golpe: number, flecha: number]; /** cuánto ocupa */ radio?: number; /** cuánto multiplica el primer golpe si llega corriendo */ carga?: number; solo?: boolean; heal?: number; /** no pega: suma unidades rivales */ convence?: boolean; desc: string;
+  splash?: number; pierce?: number; /** lo que se le resta a cada golpe y a cada flecha */ armadura?: [golpe: number, flecha: number]; /** cuánto ocupa */ radio?: number; /** cuánto multiplica el primer golpe si llega corriendo */ carga?: number; solo?: boolean; heal?: number; /** no pega: suma unidades rivales */ convence?: boolean; /** sube de escalón con las mejoras del Cuartel */ linea?: boolean; maquina?: boolean; /** la tropa propia de una facción */ civ?: CivId; /** a qué tropa se parece para saber quién le gana */ como?: UnitType; desc: string;
 }
 export interface BuildingDef {
   nombre: string; size: number; hp: number; cost: Cost; time: number; era: number; desc: string;
@@ -29,11 +30,18 @@ export interface BuildingDef {
 
 export const UNITS = units as unknown as Record<UnitType, UnitDef>;
 export const BUILDINGS = buildings as unknown as Record<BuildingType, BuildingDef>;
-export const RULES = rules as unknown as Omit<typeof rules, 'upgrades'> & { upgrades: Record<Upgrade, { nombre: string; era: number; cost: Cost; time: number; desc: string }> };
+export const RULES = rules as unknown as Omit<typeof rules, 'upgrades'> & { upgrades: Record<Upgrade, { nombre: string; era: number; at?: BuildingType; cost: Cost; time: number; desc: string }> };
+/** Cuánto más pega `t` contra esta unidad: las tropas propias cuentan como la tropa a la que se parecen. */
+export const contra = (t: UnitType, blanco: UnitType) => UNITS[t].vs[blanco] ?? UNITS[t].vs[UNITS[blanco].como ?? blanco] ?? 1;
+/** Mejoras que hacen subir de escalón a la tropa del Cuartel, en orden. */
+export const ESCALONES: Upgrade[] = ['tropa2', 'tropa3', 'tropa4'];
+export const escalon = (upgrades: readonly Upgrade[]) => 1 + ESCALONES.filter((k) => upgrades.includes(k)).length;
+/** Cómo se llama una tropa según su escalón. */
+export const nombreDe = (t: UnitType, upgrades: readonly Upgrade[]) => (RULES.tropa.nombres as Partial<Record<UnitType, string[]>>)[t]?.[escalon(upgrades) - 1] ?? UNITS[t].nombre;
 /** Contra quién conviene mandar a esta unidad y de quién hay que cuidarla. Sale de los números, no de un texto aparte. */
 export function ventajas(t: UnitType): { gana: UnitType[]; pierde: UnitType[] } {
-  const pelean = (Object.keys(UNITS) as UnitType[]).filter((k) => UNITS[k].dmg > 0 && k !== 'trabajador' && k !== 'explorador');
-  return { gana: pelean.filter((k) => (UNITS[t].vs[k] ?? 1) >= 1.3), pierde: pelean.filter((k) => (UNITS[k].vs[t] ?? 1) >= 1.3) };
+  const pelean = (Object.keys(UNITS) as UnitType[]).filter((k) => UNITS[k].dmg > 0 && k !== 'trabajador' && k !== 'explorador' && !UNITS[k].civ);
+  return { gana: pelean.filter((k) => contra(t, k) >= 1.3), pierde: pelean.filter((k) => contra(k, t) >= 1.3) };
 }
 export const CIVS = civs;
 export const METAS = Object.keys(civs.planificacion.metas) as MetaId[];
@@ -56,3 +64,6 @@ export const isApoyo = (t: UnitType) => !!UNITS[t].heal || !!UNITS[t].convence;
 export const entrena = (t: BuildingType) => Object.values(UNITS).some((u) => u.at === t);
 /** Edificios donde se investigan mejoras. */
 export const investiga = (t: BuildingType) => t === 'taller' || t === 'laboratorio';
+/** Si esta mejora se pide en este edificio. */
+export const seInvestiga = (id: Upgrade, t: BuildingType) => (RULES.upgrades[id].at ? RULES.upgrades[id].at === t : investiga(t));
+export const aCaballo = (t: UnitType) => t === 'explorador' || (UNITS[t].como ?? t) === 'jinete';

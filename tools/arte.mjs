@@ -46,15 +46,21 @@ await Promise.all(Array.from({ length: Math.min(4, faltan.length) }, async () =>
   }
   await b.close();
 }));
-const r = await p0.evaluate((m) => window.juntar(m), lista.map(([k, f]) => [k, JSON.parse(readFileSync(f))]));
-if (!solo) for (const f of readdirSync(out)) if (/^(hoja-|atlas).*\.webp$/.test(f)) rmSync(`${out}/${f}`);
-let total = 0;
-await Promise.all(Object.entries(r.urls).map(async ([k, d]) => {
+// Cada unidad es una hoja; los dibujos fijos, una por era, por facción y la común.
+const grupos = new Map();
+for (const [k, f, t] of lista) { const g = t === 'unidades' ? k : await p0.evaluate((k) => window.hojaDe(k), k); grupos.set(g, [...(grupos.get(g) ?? []), [k, f]]); }
+let total = 0, hojas = 0;
+const guardar = (urls) => Promise.all(Object.entries(urls).map(async ([k, d]) => {
   // Casi sin pérdida: no toca los bordes de color de equipo y pesa un tercio menos.
   const b = await sharp(Buffer.from(d.split(',')[1], 'base64')).webp({ nearLossless: true, quality: 60, effort: 5 }).toBuffer();
-  writeFileSync(`${out}/hoja-${k}.webp`, b); total += b.length;
+  writeFileSync(`${out}/hoja-${k}.webp`, b); total += b.length; hojas++;
 }));
+for (const g of grupos.values()) await guardar(await p0.evaluate((m) => window.juntar(m), g.map(([k, f]) => [k, JSON.parse(readFileSync(f))])));
+const r = await p0.evaluate(() => window.cerrar());
+await guardar(r.urls);
+// Recién ahora se sacan las hojas que ya no se usan: si algo falla antes, no se pierde nada.
+if (!solo) for (const f of readdirSync(out)) if (/^(hoja-|atlas).*\.webp$/.test(f) && !r.indice.hojas[f.slice(5, -5)]) rmSync(`${out}/${f}`);
 writeFileSync(`${out}/atlas.json`, JSON.stringify(r.indice));
-console.log(Object.keys(r.urls).length, 'hojas,', (total / 1e6).toFixed(1), 'MB,', (Object.values(r.indice.hojas).reduce((a, h) => a + h.w * h.h, 0) / 4096 ** 2).toFixed(2), 'páginas de 4096');
+console.log(hojas, 'hojas,', (total / 1e6).toFixed(1), 'MB,', (Object.values(r.indice.hojas).reduce((a, h) => a + h.w * h.h, 0) / 4096 ** 2).toFixed(2), 'páginas de 4096');
 writeFileSync(`${out}/terreno.webp`, Buffer.from((await p0.evaluate(() => window.terreno())).split(',')[1], 'base64'));
 await b0.close();

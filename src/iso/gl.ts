@@ -3,7 +3,7 @@
  * lotes, ordenado de atrás hacia adelante; el terreno es un solo rectángulo.
  */
 import { SIZE } from '../sim/data';
-import { imagen, type Arte, type Cuadro } from './arte';
+import type { Arte, Cuadro } from './arte';
 import { BAJA, RAZON } from './camara';
 import { POR_CASILLA } from './terreno';
 
@@ -54,9 +54,11 @@ void main(){
 }`;
 const VS_SPR = 'attribute vec2 p; attribute vec2 uv; attribute vec4 col; attribute vec4 ext; uniform vec2 pant; varying vec2 u; varying vec4 c; varying vec4 e; void main(){ u = uv; c = col; e = ext; gl_Position = vec4(p.x / pant.x * 2.0 - 1.0, 1.0 - p.y / pant.y * 2.0, 0.0, 1.0); }';
 // Lo que en el atlas es magenta se tiñe con el color del bando.
-const FS_SPR = 'precision mediump float; varying vec2 u; varying vec4 c; varying vec4 e; uniform sampler2D t0, t1, t2, t3, t4; void main(){ float k = e.x * 255.0; vec4 s; if (k < 0.5) s = texture2D(t0, u, -0.45); else if (k < 1.5) s = texture2D(t1, u, -0.45); else if (k < 2.5) s = texture2D(t2, u, -0.45); else if (k < 3.5) s = texture2D(t3, u, -0.45); else s = texture2D(t4, u, -0.45); float m = max(0.0, min(s.r, s.b) - s.g); s.rgb = vec3(s.r - m, s.g, s.b - m) + m * c.rgb * 1.25; if (e.z > 0.99) { s.a *= smoothstep(0.6, 0.95, s.a); s.rgb = c.rgb * s.a; } else s.rgb = mix(s.rgb, vec3(s.a), e.z); s *= e.y; s.a *= 1.0 - e.w; gl_FragColor = s; }';
+const FS_SPR = 'precision mediump float; varying vec2 u; varying vec4 c; varying vec4 e; uniform sampler2D t0, t1, t2, t3, t4, t5; void main(){ float k = e.x * 255.0; vec4 s; if (k < 0.5) s = texture2D(t0, u, -0.45); else if (k < 1.5) s = texture2D(t1, u, -0.45); else if (k < 2.5) s = texture2D(t2, u, -0.45); else if (k < 3.5) s = texture2D(t3, u, -0.45); else if (k < 4.5) s = texture2D(t4, u, -0.45); else s = texture2D(t5, u, -0.45); float m = max(0.0, min(s.r, s.b) - s.g); s.rgb = vec3(s.r - m, s.g, s.b - m) + m * c.rgb * 1.25; if (e.z > 0.99) { s.a *= smoothstep(0.6, 0.95, s.a); s.rgb = c.rgb * s.a; } else s.rgb = mix(s.rgb, vec3(s.a), e.z); s *= e.y; s.a *= 1.0 - e.w; gl_FragColor = s; }';
 
 const MAX = 4096, PASO = 24;
+/** Hasta cinco páginas de dibujos; la sexta textura es la de las marcas. */
+const MARCA = 5;
 /** Lado de una página de dibujos, y a cuánto se achican en aparatos con poca memoria. */
 const PAG = 4096, LIVIANA = 5 / 8;
 /** Si la vez pasada el juego se cerró mientras cargaba los dibujos, fue por memoria: esta vez van livianos. */
@@ -108,7 +110,7 @@ export class Iso {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
     this.hueco = this.textura(this.nada(), false); this.marcasT = this.textura(this.marcas(), false);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
-    this.paginas = []; const quiero = this.pedidas; this.pedidas = []; if (quiero.length) void this.usar(quiero);
+    this.paginas = []; this.puestas.clear(); this.lista = false; if (this.pedidas.length) void this.usar(this.pedidas);
     this.det = this.textura(this.arte.terreno, true);
     this.pes = gl.createTexture()!; this.nie = gl.createTexture()!;
     if (this.pesosData) this.terreno(this.pesosData);
@@ -128,40 +130,108 @@ export class Iso {
   }
 
   private nada() { const c = document.createElement('canvas'); c.width = c.height = 1; return c; }
-  /** Hojas de dibujos: cada partida sube a la placa de video solo las suyas, en páginas de 4096. */
+  /**
+   * Hojas de dibujos en la placa de video, en páginas de 4096 con dos columnas: las hojas miden media página de ancho.
+   * Al abrir una partida se ordena todo; si después aparece una era o una tropa nueva, su hoja se suma sin tocar lo que se ve.
+   */
   private paginas: { t: WebGLTexture; alto: number }[] = []; private pedidas: string[] = []; private tanda = 0;
+  private puestas = new Map<string, { p: number; x: number; y: number }>(); private sumando = false; private fallo = 0;
   private hueco!: WebGLTexture; private marcasT!: WebGLTexture;
   lista = false;
   /** Memoria de video de los dibujos, en megas (con sus reducciones). */
   get megas() { const k = pocaMemoria(this.calidad) ? LIVIANA : 1; return Math.round(this.paginas.reduce((a, p) => a + PAG * p.alto * 4, 0) * k * k * 4 / 3 / 1e6); }
+  /** Todas las hojas de una partida, acomodadas de cero. */
   async usar(nombres: string[]) {
-    if (nombres.length === this.pedidas.length && nombres.every((n) => this.pedidas.includes(n))) return;
-    this.pedidas = nombres; this.lista = false; const yo = ++this.tanda, gl = this.gl, { hojas, cuadros } = this.arte;
+    this.pedidas = nombres;
+    if (this.lista && nombres.every((n) => this.puestas.has(n))) return;
+    this.lista = false; const yo = ++this.tanda, gl = this.gl, { hojas, cuadros } = this.arte;
     for (const c of cuadros) c[0] = -1;
-    for (const p of this.paginas) gl.deleteTexture(p.t); this.paginas = [];
-    // Dos columnas por página: las hojas miden media página de ancho. De la más alta a la más baja.
+    for (const p of this.paginas) gl.deleteTexture(p.t); this.paginas = []; this.puestas.clear();
+    // De la más alta a la más baja.
     const col: number[] = [], lugar = new Map<string, [p: number, x: number, y: number]>();
     for (const n of [...nombres].sort((a, b) => hojas[b].h - hojas[a].h)) {
       const H = hojas[n].h; let i = col.findIndex((u) => u + H <= PAG); if (i < 0) i = col.push(0) - 1;
       lugar.set(n, [i >> 1, (i & 1) * (PAG / 2), col[i]]); col[i] += H;
     }
-    const chico = pocaMemoria(this.calidad), k = chico ? LIVIANA : 1;
-    for (let p = 0; p * 2 < col.length; p++) {
-      const usado = Math.max(col[p * 2], col[p * 2 + 1] ?? 0), alto = Math.min(PAG, Math.ceil(usado / 512) * 512), t = gl.createTexture()!;
-      gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, PAG * k, alto * k, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      for (const [a, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, v);
-      this.paginas.push({ t, alto });
-    }
+    for (let p = 0; p * 2 < col.length; p++) this.pagina(Math.max(col[p * 2], col[p * 2 + 1] ?? 0));
     // De a una, para no tener dos hojas descomprimidas a la vez.
     for (const [n, [p, x, y]] of lugar) {
-      const H = hojas[n]; let im: HTMLImageElement | HTMLCanvasElement = await imagen(H.url); if (yo !== this.tanda) return;
-      if (chico) { const c = document.createElement('canvas'); c.width = H.w * k; c.height = H.h * k; const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); im = c; }
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1); gl.bindTexture(gl.TEXTURE_2D, this.paginas[p].t);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, x * k, y * k, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
-      H.recortes.forEach((r, i) => { const c = cuadros[H.base + i]; c[0] = p; c[1] = x + r[0]; c[2] = y + r[1]; });
+      const im = await this.arte.hojas[n].abrir().catch(() => null); if (yo !== this.tanda) return;
+      if (im) { this.subir(n, im, p, x, y); this.mostrar(n); }
     }
-    for (const p of this.paginas) { gl.bindTexture(gl.TEXTURE_2D, p.t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); }
+    this.paginas.forEach((_, p) => this.reducir(p));
     this.lista = true;
+  }
+  /** Lo que hace falta de acá en más: suma las hojas que falten y usa el lugar de las que ya no sirven. */
+  async sumar(nombres: string[]) {
+    if (!this.lista || this.sumando || performance.now() < this.fallo) return;
+    this.pedidas = nombres;
+    const { hojas } = this.arte, faltan = nombres.filter((n) => !this.puestas.has(n)).sort((a, b) => hojas[b].h - hojas[a].h);
+    if (!faltan.length) return;
+    this.sumando = true; const yo = this.tanda, tocadas = new Map<number, string[]>(), quedan: string[] = [];
+    try {
+      for (const n of faltan) {
+        const im = await hojas[n].abrir(); if (yo !== this.tanda) return;
+        let q = this.lugar(hojas[n].h);
+        for (const [v] of [...this.puestas]) { if (q) break; if (!nombres.includes(v)) { this.sacar(v); q = this.lugar(hojas[n].h); } }
+        if (!q) { quedan.push(n); continue; }
+        this.subir(n, im, q.p, q.x, q.y); tocadas.set(q.p, [...(tocadas.get(q.p) ?? []), n]);
+      }
+      for (const [p, l] of tocadas) { this.reducir(p); l.forEach((n) => this.mostrar(n)); }
+      if (quedan.length && !(await this.rehacer(quedan, yo))) this.fallo = performance.now() + 10000;
+    } catch { this.fallo = performance.now() + 10000; } finally { this.sumando = false; }
+  }
+  /** Entran por alto, pero no hay un hueco seguido: rearma la página más vacía con lo suyo y lo nuevo, o suma otra. */
+  private async rehacer(nuevas: string[], yo: number) {
+    const { hojas } = this.arte, gl = this.gl;
+    const acomodar = (ya: string[]) => {
+      const col = [0, 0], van: [string, number, number][] = [];
+      for (const l of [ya, nuevas]) for (const n of [...l].sort((a, b) => hojas[b].h - hojas[a].h)) {
+        const c = [0, 1].sort((a, b) => col[a] - col[b]).find((k) => col[k] + hojas[n].h <= PAG); if (c === undefined) { if (l === ya) return null; continue; }
+        van.push([n, c * (PAG / 2), col[c]]); col[c] += hojas[n].h;
+      }
+      return { van, alto: Math.max(...col), entran: van.length - ya.length };
+    };
+    const ops = this.paginas.map((_, p) => ({ p, r: acomodar([...this.puestas].filter(([, q]) => q.p === p).map(([n]) => n)) })).filter((o) => o.r && o.r.entran);
+    if (this.paginas.length < MARCA) ops.push({ p: -1, r: acomodar([]) });
+    const mejor = ops.sort((a, b) => b.r!.entran - a.r!.entran || b.p - a.p)[0]; if (!mejor) return false;
+    // Se arma aparte y se cambia de una vez: mientras tanto se sigue viendo la anterior.
+    const ims: HTMLImageElement[] = []; for (const [n] of mejor.r!.van) ims.push(await hojas[n].abrir());
+    if (yo !== this.tanda) return false;
+    const p = this.pagina(mejor.r!.alto) - 1, final = mejor.p < 0 ? p : mejor.p;
+    mejor.r!.van.forEach(([n, x, y], i) => this.subir(n, ims[i], p, x, y)); this.reducir(p);
+    if (final !== p) { gl.deleteTexture(this.paginas[final].t); this.paginas[final] = this.paginas.pop()!; }
+    for (const [n] of mejor.r!.van) { this.puestas.get(n)!.p = final; this.mostrar(n); }
+    return true;
+  }
+  private pagina(usado: number) {
+    const gl = this.gl, k = pocaMemoria(this.calidad) ? LIVIANA : 1, alto = Math.min(PAG, Math.ceil(usado / 512) * 512), t = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, PAG * k, alto * k, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    for (const [a, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, v);
+    return this.paginas.push({ t, alto });
+  }
+  private subir(n: string, im: HTMLImageElement | HTMLCanvasElement, p: number, x: number, y: number) {
+    const H = this.arte.hojas[n], gl = this.gl, chico = pocaMemoria(this.calidad), k = chico ? LIVIANA : 1;
+    if (chico) { const c = document.createElement('canvas'); c.width = H.w * k; c.height = H.h * k; const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); im = c; }
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1); gl.bindTexture(gl.TEXTURE_2D, this.paginas[p].t);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x * k, y * k, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+    this.puestas.set(n, { p, x, y });
+  }
+  private mostrar(n: string) {
+    const { p, x, y } = this.puestas.get(n)!, H = this.arte.hojas[n];
+    H.recortes.forEach((r, i) => { const c = this.arte.cuadros[H.base + i]; c[0] = p; c[1] = x + r[0]; c[2] = y + r[1]; });
+  }
+  private sacar(n: string) { const H = this.arte.hojas[n]; for (let i = 0; i < H.recortes.length; i++) this.arte.cuadros[H.base + i][0] = -1; this.puestas.delete(n); }
+  /** Las versiones reducidas que se usan al alejar. */
+  private reducir(p: number) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, this.paginas[p].t); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_NEAREST); }
+  /** El hueco más justo donde entra una hoja de ese alto. */
+  private lugar(alto: number) {
+    let mejor: { p: number; x: number; y: number } | null = null, sobra = Infinity;
+    this.paginas.forEach((pg, p) => { for (const x of [0, PAG / 2]) {
+      const usados = [...this.puestas].filter(([, q]) => q.p === p && q.x === x).map(([n, q]) => [q.y, q.y + this.arte.hojas[n].h]).sort((a, b) => a[0] - b[0]);
+      let y = 0; for (const [a, b] of [...usados, [pg.alto, pg.alto]]) { const libre = a - y - alto; if (libre >= 0 && libre < sobra) { sobra = libre; mejor = { p, x, y }; } y = b; }
+    } });
+    return mejor as { p: number; x: number; y: number } | null;
   }
 
   private textura(src: TexImageSource, repetir: boolean) {
@@ -279,11 +349,11 @@ export class Iso {
   marca(m: Marca, x: number, y: number, w: number, h: number, color: RGB, alfa = 1, /** 1: suma luz, como el fuego */ luz = 0) {
     if (x + w < 0 || y + h < 0 || x - w > this.w || y - h > this.h) return;
     const [a, b, c, d] = MARCAS[m];
-    this.cuatro(x - w / 2, y - h / 2, x + w / 2, y - h / 2, x - w / 2, y + h / 2, x + w / 2, y + h / 2, a / 256, b / 128, (a + c) / 256, (b + d) / 128, 4, color, alfa, 0, luz);
+    this.cuatro(x - w / 2, y - h / 2, x + w / 2, y - h / 2, x - w / 2, y + h / 2, x + w / 2, y + h / 2, a / 256, b / 128, (a + c) / 256, (b + d) / 128, MARCA, color, alfa, 0, luz);
   }
   linea(x0: number, y0: number, x1: number, y1: number, g: number, color: RGB, alfa = 1) {
     const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / l) * g / 2, ny = ((x1 - x0) / l) * g / 2, [a, b, c, d] = MARCAS.lleno;
-    this.cuatro(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x0 - nx, y0 - ny, x1 - nx, y1 - ny, a / 256, b / 128, (a + c) / 256, (b + d) / 128, 4, color, alfa, 0);
+    this.cuatro(x0 + nx, y0 + ny, x1 + nx, y1 + ny, x0 - nx, y0 - ny, x1 - nx, y1 - ny, a / 256, b / 128, (a + c) / 256, (b + d) / 128, MARCA, color, alfa, 0);
   }
 
   private cuatro(ax: number, ay: number, bx: number, by: number, cx: number, cy: number, dx: number, dy: number, u0: number, v0: number, u1: number, v1: number, tex: number, col: RGB, alfa: number, brillo: number, luz = 0) {
@@ -308,7 +378,7 @@ export class Iso {
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, PASO, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, PASO, 8);
     gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, PASO, 16); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, true, PASO, 20);
     gl.uniform2f(this.uni(p, 'pant'), this.w, this.h);
-    [0, 1, 2, 3, 4].map((i) => (i === 4 ? this.marcasT : this.paginas[i]?.t ?? this.hueco)).forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(this.uni(p, 't' + i), i); });
+    [0, 1, 2, 3, 4, 5].map((i) => (i === MARCA ? this.marcasT : this.paginas[i]?.t ?? this.hueco)).forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(this.uni(p, 't' + i), i); });
     gl.drawElements(gl.TRIANGLES, this.n * 6, gl.UNSIGNED_SHORT, 0);
     this.lotes++; this.n = 0;
   }

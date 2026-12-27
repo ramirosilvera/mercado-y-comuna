@@ -1,6 +1,6 @@
 // Edificios. Frente visible: caras +z (izquierda, al sol) y +x (derecha, en sombra).
 import * as THREE from 'three';
-import { equipo, liso, mat, metal, reseed, rnd } from './materiales.js';
+import { equipo, liso, mat, metal, ponerTema, reseed, rnd } from './materiales.js';
 import { bandera, barra, bola, caja, cil, en, grupo, hastial, malla, poli, techo, techoPiramide } from './formas.js';
 
 const M = {
@@ -526,6 +526,45 @@ export const EDIFICIOS = {
     return g;
   } },
 
+  hospital: { n: 3, alto: 2.4, armar() {
+    reseed(91);
+    const g = grupo(), b = () => mat('revoque', '#efe8d6', 0.8, 0.4), blanco = liso('#f6f1e2', 0.9), rojo = equipo(0.95);
+    const corazon = (x, y, z, ry, k = 1) => en(grupo(malla(new THREE.CylinderGeometry(0.2 * k, 0.2 * k, 0.03, 24), blanco).rotateX(R), bola(rojo, 0.07 * k, -0.052 * k, 0.03 * k, 0.02, 1, 1, 0.45), bola(rojo, 0.07 * k, 0.052 * k, 0.03 * k, 0.02, 1, 1, 0.45), poli(rojo, [[-0.118 * k, 0.012 * k, 0.045], [0.118 * k, 0.012 * k, 0.045], [0, -0.13 * k, 0.045]], [[0, 2, 1]])), x, y, z, ry);
+    // Pabellón largo con ventanales, y cuerpo central con frontón.
+    g.add(caja(M.piedraOsc(), 2.6, 0.12, 1.7, 0, 0, -0.5), caja(b(), 2.35, 0.8, 1.25, 0, 0.12, -0.6), caja(M.piedra(), 2.43, 0.08, 1.33, 0, 0.92, -0.6));
+    g.add(techo(M.tejas(), 2.35, 1.25, 0.55, { x: 0, y: 1.02, z: -0.6, alero: 0.1, hundido: 0.01 }), hastial(b(), 1.25, 0.53, 1.165, 1.0, -0.6));
+    g.add(caja(b(), 0.85, 1.05, 0.5, -0.15, 0.12, 0.05), techo(M.tejas(), 0.6, 0.85, 0.38, { x: -0.15, y: 1.17, z: 0.05, ry: R, alero: 0.08 }), hastial(b(), 0.85, 0.37, -0.15, 1.16, 0.305, -R));
+    g.add(puerta(0.38, 0.56, -0.15, 0.12, 0.305), corazon(-0.15, 0.98, 0.32, 0, 1.05), corazon(1.185, 1.2, -0.6, R, 0.75), caja(M.piedra(), 0.7, 0.07, 0.3, -0.15, 0, 0.55));
+    for (const x of [-0.95, 0.5, 0.92]) g.add(ventana(x, 0.36, 0.03, 0, 0.2, 0.36, false)); for (const z of [-0.95, -0.55, -0.15]) g.add(ventana(1.18, 0.36, z, R, 0.18, 0.36, false));
+    // Camillas, ropa tendida y huerta de remedios.
+    for (const x of [0.55, 1.0]) { g.add(caja(blanco, 0.3, 0.06, 0.6, x, 0.2, 0.75), caja(liso('#d8cfb8'), 0.24, 0.05, 0.13, x, 0.26, 0.53), caja(equipo(0.75), 0.31, 0.03, 0.26, x, 0.245, 0.88)); for (const a of [-1, 1]) for (const c of [-1, 1]) g.add(barra(M.viga(), [x + a * 0.13, 0, 0.75 + c * 0.26], [x + a * 0.13, 0.22, 0.75 + c * 0.26], 0.018)); }
+    g.add(barra(M.viga(), [-1.2, 0, 1.2], [-1.2, 0.6, 1.2], 0.022), barra(M.viga(), [-0.3, 0, 1.2], [-0.3, 0.6, 1.2], 0.022), barra(liso('#d9cda8'), [-1.2, 0.57, 1.2], [-0.3, 0.57, 1.2], 0.007));
+    for (let i = 0; i < 3; i++) g.add(poli(blanco, [[-1.12 + i * 0.27, 0.57, 1.21], [-0.9 + i * 0.27, 0.57, 1.21], [-0.9 + i * 0.27, 0.2, 1.23], [-1.12 + i * 0.27, 0.18, 1.23]], [[0, 3, 2, 1]]));
+    for (let i = 0; i < 10; i++) g.add(bola(liso(['#5a8433', '#7ea33c', '#8f6bb0'][i % 3]), 0.055, -1.15 + (i % 5) * 0.14, 0.05, 0.5 + (i > 4 ? 0.16 : 0)));
+    g.add(bandera(M.viga(), equipo(0.9), 0.95, 1.35, -0.6, 0.85, 0.6, 0.34), chimenea(-0.85, 1.1, -0.9, 0.6, 0.18));
+    return g;
+  } },
+
+  fundicion: { n: 3, alto: 3.1, armar() {
+    reseed(92);
+    const g = grupo(), fuego = liso('#ff8a2a', 0.5), brasa = new THREE.MeshStandardMaterial({ color: '#ffb347', emissive: '#ff7a1a', emissiveIntensity: 0.9 });
+    // Alto horno con rampa, nave de colada y canal de metal al rojo.
+    g.add(caja(M.piedraOsc(), 2.65, 0.1, 2.3, 0, 0, -0.2), cil(M.piedra(), 0.62, 0.42, 1.55, -0.7, 0.1, -0.65, 20), cil(M.piedraOsc(), 0.5, 0.5, 0.12, -0.7, 1.6, -0.65, 20), cil(M.piedra(), 0.34, 0.26, 1.0, -0.7, 1.7, -0.65, 18), cil(M.hierro(), 0.3, 0.3, 0.07, -0.7, 2.68, -0.65, 18), cil(brasa, 0.2, 0.2, 0.02, -0.7, 2.74, -0.65, 16));
+    for (const y of [0.5, 0.95, 1.35]) g.add(cil(M.hierro(), 0.645 - y * 0.12, 0.645 - y * 0.12, 0.05, -0.7, y, -0.65, 20));
+    g.add(caja(M.oscuro(), 0.42, 0.42, 0.1, -0.7, 0.12, -0.06), caja(fuego, 0.32, 0.3, 0.12, -0.7, 0.14, -0.06));
+    g.add(caja(M.piedra(), 1.45, 0.85, 1.2, 0.5, 0.1, -0.7), techo(M.tejas(), 1.45, 1.2, 0.5, { x: 0.5, y: 1.0, z: -0.7, alero: 0.1 }), hastial(M.piedra(), 1.2, 0.48, 1.215, 0.96, -0.7));
+    g.add(caja(M.oscuro(), 0.62, 0.62, 0.06, 0.5, 0.1, -0.1), caja(equipo(0.8), 0.8, 0.14, 0.05, 0.5, 0.76, -0.08), ventana(1.235, 0.36, -0.95, R, 0.2, 0.3, false), ventana(1.235, 0.36, -0.45, R, 0.2, 0.3, false));
+    for (const x of [0.35, 0.5, 0.65]) g.add(caja(brasa, 0.07, 0.06, 0.4, x, 0.1, 0.1));
+    g.add(caja(M.piedraOsc(), 0.3, 0.09, 0.95, -0.7, 0.08, 0.45), caja(brasa, 0.14, 0.03, 0.92, -0.7, 0.155, 0.45));
+    // Lingotes, carbón, crisol colgado y caño.
+    for (let i = 0; i < 9; i++) g.add(caja(i > 6 ? brasa : metal('#7d858b'), 0.2, 0.08, 0.1, 0.25 + (i % 3) * 0.24 + (i > 5 ? 0.12 : 0), ((i / 3) | 0) * 0.08 + 0.02, 0.78));
+    for (let i = 0; i < 28; i++) g.add(bola(liso('#25211e', 0.7), rnd(0.05, 0.09), 1.05 + rnd(-0.18, 0.18), rnd(0.03, 0.14), 0.95 + rnd(-0.2, 0.2)));
+    for (const s of [-1, 1]) g.add(barra(M.viga(), [-0.05 + s * 0.35, 0, 1.0], [-0.05, 0.95, 1.0], 0.032));
+    g.add(barra(M.hierro(), [-0.05, 0.93, 1.0], [-0.05, 0.6, 1.0], 0.012), cil(M.hierro(), 0.1, 0.14, 0.2, -0.05, 0.4, 1.0, 16), cil(brasa, 0.11, 0.11, 0.015, -0.05, 0.595, 1.0, 16));
+    g.add(barra(M.hierro(), [-0.32, 1.25, -0.6], [0.3, 1.42, -0.7], 0.075), bandera(M.viga(), equipo(0.9), 1.1, 1.05, -0.2, 0.95, 0.6, 0.34), escudo(0.5, 1.18, -0.06, 0, 0.12), barril(-1.15, 0.9), barril(-1.15, 0.68));
+    return g;
+  } },
+
   puesto: { n: 1, alto: 2.0, armar() {
     reseed(79);
     const g = grupo();
@@ -690,3 +729,28 @@ function monumento(k) {
   g.add(e);
   return g;
 }
+
+// ---- aspecto de cada era ----
+/** Lo que se agrega en la última era: farol encendido, caño y remaches de hierro. */
+function moderno(g, n) {
+  const r = n / 2 - 0.12, luz = new THREE.MeshStandardMaterial({ color: '#fff0b8', emissive: '#ffd76a', emissiveIntensity: 0.9 });
+  for (const [x, z] of n > 2 ? [[r, r], [-r, r]] : [[r, r]]) g.add(cil(M.hierro(), 0.04, 0.025, 0.12, x, 0, z, 10), barra(M.hierro(), [x, 0, z], [x, 0.78, z], 0.018), bola(luz, 0.062, x, 0.84, z), malla(new THREE.ConeGeometry(0.085, 0.07, 12), M.hierro(), x, 0.93, z));
+  if (n > 1) g.add(cil(M.hierro(), 0.07, 0.06, n > 2 ? 1.9 : 1.45, r - 0.02, 0, -r + 0.02, 14), cil(M.hierro(), 0.095, 0.095, 0.06, r - 0.02, n > 2 ? 1.9 : 1.45, -r + 0.02, 14));
+  return g;
+}
+const conEra = (d, e) => ({ n: d.n, alto: d.alto, armar() { ponerTema(e); try { const g = d.armar(); return e === 4 && !d.liso ? moderno(g, d.n) : g; } finally { ponerTema(0); } } });
+const deEras = { cuartel: [1, 2, 3, 4], deposito: [1, 2, 3, 4], torre: [2, 3, 4], taller: [2, 3, 4], mercado: [2, 3, 4], hospital: [3, 4], fundicion: [3, 4], muroX: [1, 2, 3, 4], muroY: [1, 2, 3, 4], muroC: [1, 2, 3, 4], puertaX: [1, 2, 3, 4], puertaY: [1, 2, 3, 4] };
+const deFaccion = { manufactura: 'talleres', lonja: 'liga', registro: 'propiedad', laboratorio: 'destruccion', comunal: 'comuna', consejo: 'vanguardia', oficina: 'planificacion', ateneo: 'hegemonia' };
+/** En qué hoja va cada dibujo fijo: común, de una era o de una facción. */
+export const HOJA = {};
+const sumar = (k, d, hoja) => { EDIFICIOS[k] = d; HOJA[k] = hoja; };
+for (const k of ['muroX', 'muroY', 'muroC', 'puertaX', 'puertaY']) EDIFICIOS[k].liso = true;
+for (const [k, es] of Object.entries(deEras)) { const d = EDIFICIOS[k]; delete EDIFICIOS[k]; for (const e of es) sumar(`${k}_${e}`, conEra(d, e), `era${e}`); }
+for (const [k, c] of Object.entries(deFaccion)) { const d = EDIFICIOS[k]; delete EDIFICIOS[k]; for (const e of k === 'consejo' ? [2, 3, 4] : [1, 2, 3, 4]) sumar(`${k}_${e}`, conEra(d, e), `civ_${c}`); }
+{
+  const { sede, sede1, sede3, vivienda, vivienda2 } = EDIFICIOS;
+  for (const k of ['sede', 'sede1', 'sede3', 'vivienda', 'vivienda2']) delete EDIFICIOS[k];
+  [[sede1, 0], [sede, 0], [sede3, 3], [sede3, 4]].forEach(([d, t], i) => sumar(`sede_${i + 1}`, conEra(d, t), `era${i + 1}`));
+  [[vivienda, 0], [vivienda2, 2], [vivienda2, 3], [vivienda2, 4]].forEach(([d, t], i) => sumar(`vivienda_${i + 1}`, conEra(d, t), `era${i + 1}`));
+}
+for (const c of new Set(Object.values(deFaccion))) for (const k of [`m_${c}`, `o_${c}`]) HOJA[k] = `civ_${c}`;

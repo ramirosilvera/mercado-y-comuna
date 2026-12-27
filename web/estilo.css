@@ -45,7 +45,7 @@ input[type=text] { width: 100%; height: 48px; border-radius: 6px; border: 1px so
 .pie { position: sticky; bottom: -10px; background: #2f200f; padding: 6px 0; margin: 6px 0 0; z-index: 1; }
 .nueva { width: min(56rem, 100%); } .fin { width: min(58rem, 100%); } .arbol { width: min(66rem, 100%); }
 .ficha { border: 1px solid; border-left-width: 5px; border-radius: 6px; padding: 4px 10px; background: rgba(20, 13, 5, .4); text-align: left; font-size: .85rem; } .ficha p { margin: 3px 0; }
-.eras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.eras { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 .era-col { background: rgba(20, 13, 5, .4); border: 1px solid var(--borde); border-radius: 6px; padding: 6px; }
 .piezas { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.7rem, 1fr)); gap: 4px; margin-top: 4px; }
 .pieza { display: flex; flex-direction: column; align-items: center; padding: 3px 2px; font-size: .68rem; line-height: 1.1; min-width: 0; } .pieza img, .ico.grande { width: 2.9rem; height: 2.9rem; } .pieza.propia { box-shadow: inset 0 0 0 2px var(--oro); }
@@ -149,3 +149,16 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 @media (max-height: 480px) { .barra { height: 2rem; min-height: 32px; } .rec .ico { width: 1.35em; height: 1.35em; } .rec b { font-size: .92rem; } .tablero { top: calc(3.05rem + var(--t)); padding: 3px 7px; background: rgba(42, 28, 13, .78); } .tablero .riel { display: none; } .renglon { grid-template-columns: .9rem 2.4rem 2.6rem 2rem; } .mirando .renglon { grid-template-columns: .9rem 6.2rem 2.6rem 2rem; } }
 .contra-quien { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 2px 0; } .contra-quien span { display: inline-flex; align-items: center; gap: 1px; font-size: .7rem; } .contra-quien img { width: 1.7rem; height: 1.7rem; } .contra-quien .gana { color: #9be37f; } .contra-quien .pierde { color: #ff9a80; }
 .telon { position: fixed; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #1b1208; font-size: 1.1rem; } .telon.oculto { display: none; }
+
+/* Al pasar de era: no tapa los toques. */
+.ceremonia { position: absolute; left: 50%; top: calc(48px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 6; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 18px 8px; max-width: min(56vw, 560px); color: #fff3d6; background: linear-gradient(#4a3018f2, #2a1a0cf2); border: 2px solid var(--c); border-radius: 12px; box-shadow: 0 6px 30px #000a, 0 0 40px color-mix(in srgb, var(--c) 45%, transparent); animation: llega .6s cubic-bezier(.2, 1.5, .4, 1); transition: opacity .6s; text-align: center; }
+.ceremonia.se-va { opacity: 0; }
+.ceremonia > small { opacity: .8; }
+.ceremonia > b { font-size: 22px; letter-spacing: .5px; line-height: 1.1; }
+.ceremonia .abre { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; margin-top: 6px; }
+.ceremonia .abre span { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.ceremonia .abre img, .ceremonia .abre svg { width: 26px; height: 26px; object-fit: contain; }
+.ceremonia .emblema { position: absolute; left: -17px; top: -12px; width: 34px; height: 34px; }
+@keyframes llega { from { transform: translateX(-50%) translateY(-30px) scale(.8); opacity: 0; } }
+.datos .activa { color: #ffd977; font-weight: 700; }
+.era-col .pide { display: block; opacity: .75; }

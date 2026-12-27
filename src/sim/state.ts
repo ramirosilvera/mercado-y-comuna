@@ -1,4 +1,4 @@
-import { BUILDINGS, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type CivId, type MapKind, type MapSize, type Res, type UnitType } from './data';
+import { BUILDINGS, escalon, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type CivId, type MapKind, type MapSize, type Res, type UnitType } from './data';
 import { FREE, generateMap, idx, inMap } from './map';
 import { RASGOS, rasgosDe } from './rasgos';
 import type { Building, Entity, Player, Rect, State, Unit } from './types';
@@ -13,7 +13,7 @@ export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: 
   const kind = m.kind ?? 'llanura';
   const map = generateMap(seed, kind);
   const s: State = {
-    version: 2, reglas: m.reglas ?? 'ideas', puntaje: [], size, kind, popMax: pop, market: { comida: 1, materiales: 1, metal: 1, piedra: 1 }, history: [], seed, rng: (seed ^ 0x5f3759df) | 0, tick: 0, nextId: 1,
+    version: 2, eras: 4, reglas: m.reglas ?? 'ideas', puntaje: [], size, kind, popMax: pop, market: { comida: 1, materiales: 1, metal: 1, piedra: 1 }, history: [], seed, rng: (seed ^ 0x5f3759df) | 0, tick: 0, nextId: 1,
     ...map,
     players: setups.map((p) => newPlayer(p)),
     ents: [], winner: null, endReason: null, bots: [null, null],
@@ -43,9 +43,12 @@ function newPlayer(p: PlayerSetup): Player {
   };
 }
 
+/** Vida completa de una unidad, con el escalón de la tropa de su dueño. */
+export const vidaMax = (s: State, u: { type: UnitType; owner: number }) => UNITS[u.type].hp * (UNITS[u.type].linea ? RULES.tropa.hp[escalon(s.players[u.owner].upgrades) - 1] : 1);
+
 export function addUnit(s: State, owner: number, type: UnitType, x: number, y: number): Unit {
   const u: Unit = {
-    id: s.nextId++, kind: 'unit', type, owner, x, y, hp: UNITS[type].hp, order: { t: 'idle' },
+    id: s.nextId++, kind: 'unit', type, owner, x, y, hp: vidaMax(s, { type, owner }), order: { t: 'idle' },
     path: [], needPath: false, stuck: 0, retries: 0, cd: 0,
     carry: 0, carryRes: null, returning: false, taskRes: null, taskTime: 0, pause: 0,
     stance: 'agresiva', resume: null,
@@ -162,6 +165,12 @@ export function deserialize(text: string): State {
   // Partidas guardadas antes de las facciones nuevas.
   for (const p of s.players) { p.plan ??= null; p.castigo ??= 0; p.impulso ??= 0; p.stats.obras ??= p.stats.built; }
   s.reglas ??= 'conquista'; s.puntaje ??= [];
+  // Antes había tres eras: la segunda es Gremios y la última, Máquinas.
+  if (!s.eras) {
+    for (const p of s.players) { if (p.era === 3) { p.era = 4; for (const k of ['tropa2', 'tropa3'] as const) if (!p.upgrades.includes(k)) p.upgrades.push(k); } if (p.plan) p.plan.hasta = Math.max(p.plan.hasta, s.tick + 1); }
+    s.eras = 4;
+    for (const e of s.ents) for (const u of e.kind === 'unit' ? [e] : e.inside) u.hp *= vidaMax(s, u) / UNITS[u.type].hp;
+  }
   useSize(s.size);
   return s;
 }

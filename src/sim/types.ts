@@ -69,6 +69,8 @@ export interface Player {
   castigo: number;
   /** La Destrucción Creativa: paso hasta el que entrena más rápido por una mejora. */
   impulso: number;
+  /** La Planificación: paso hasta el que la Brigada sale más barata. */
+  brigada?: number;
   explored: number[];
   visible: number[];
   seen: Record<string, { type: BuildingType; x: number; y: number; owner: number }>;
@@ -82,6 +84,8 @@ export interface Player {
 
 export interface State {
   version: 2;
+  /** Cuántas eras hay. Las partidas de antes tenían tres. */
+  eras?: number;
   size: number;
   kind: MapKind;
   popMax: number;
