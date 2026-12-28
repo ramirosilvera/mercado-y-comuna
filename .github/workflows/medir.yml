@@ -21,4 +21,4 @@ jobs:
           node -e 'const fs=require("fs");for(const c of (process.env.CAMBIOS||"").split(" ").filter(Boolean)){const [k,v]=c.split("="),[a,...r]=k.split("."),f=`data/${a}.json`,d=JSON.parse(fs.readFileSync(f,"utf8"));let o=d;for(const x of r.slice(0,-1))o=o[x];console.log(k,o[r.at(-1)],"->",v);o[r.at(-1)]=JSON.parse(v);fs.writeFileSync(f,JSON.stringify(d));}'
         env: { CAMBIOS: '${{ matrix.caso.cambios }}' }
       - run: node tools/sim.mjs bandos "$N" "$SEMILLA" normal "$MAPA"
-        env: { N: '${{ matrix.caso.n }}', SEMILLA: '${{ matrix.caso.semilla }}', MAPA: '${{ matrix.caso.mapa }}', SOLO: '${{ matrix.caso.solo }}' }
+        env: { N: '${{ matrix.caso.n }}', SEMILLA: '${{ matrix.caso.semilla }}', MAPA: '${{ matrix.caso.mapa }}', SOLO: '${{ matrix.caso.solo }}', SACAR: '${{ matrix.caso.sacar }}' }

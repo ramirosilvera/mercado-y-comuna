@@ -260,7 +260,7 @@ const MAPA: Record<string, [cada: number, hacer: (a: AudioNode) => void]> = {
   galope: [0.3, (a) => { for (const t of [0, 0.08, 0.16]) casco(t, a); }],
   rueda: [0.5, (a) => { tono(vario(95), 0, 0.3, 'sawtooth', 0.05, a, 120); soplo(0, 0.3, 0.1, 'bandpass', 700, 3, a); }],
   bocina: [0.5, (a) => { for (const [t, d] of [[0, 0.16], [0.24, 0.55]]) for (const f of [349, 440, 523]) { tono(f, t, d, 'sawtooth', 0.09, a, f * 0.99, 0.015); tono(f * 0.5, t, d, 'square', 0.03, a); } }],
-  motor: [0.45, (a) => { for (let i = 0; i < 6; i++) { soplo(i * 0.075, 0.06, 0.16, 'lowpass', 260, 1.2, a); tono(vario(58), i * 0.075, 0.07, 'sawtooth', 0.12, a, 46); } }],
+  motor: [0.45, (a) => { for (let i = 0; i < 6; i++) { soplo(i * 0.075, 0.06, 0.22, 'lowpass', 260, 1.2, a); tono(vario(58), i * 0.075, 0.07, 'sawtooth', 0.17, a, 46); } }],
   cura: [0.4, (a) => { campana(vario(988), 0, a); }],
 };
 

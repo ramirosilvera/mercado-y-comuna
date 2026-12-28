@@ -90,7 +90,7 @@ export function menu(o: { canContinue: boolean; marcador?: { mercado: number; co
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     TITULO(),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
-    h('p', { class: 'sub' }, '¿Mercado o Comuna? Murió el rey y el Valle no tiene dueño: cinco facciones capitalistas contra cinco comunistas.'),
+    h('p', { class: 'sub' }, 'Cinco facciones capitalistas contra cinco comunistas.', h('span', { class: 'de-mas' }, ' Murió el rey y el Valle no tiene dueño.')),
     o.marcador && o.marcador.mercado + o.marcador.comuna > 0 && h('p', { class: 'marca-discusion' }, 'La discusión va: ', h('b', { class: 'mercado' }, `Mercado ${o.marcador.mercado}`), ' · ', h('b', { class: 'comuna' }, `Comuna ${o.marcador.comuna}`)),
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
