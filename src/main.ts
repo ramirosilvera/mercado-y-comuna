@@ -43,7 +43,9 @@ const store = {
   leer(k: string): object { try { return JSON.parse(store.get(k) ?? '{}') as object; } catch { return {}; } },
 };
 const pc = !!window.escritorio || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, voces: 0.9, rival: true, explicaciones: 'breves', speed: 1, escala: 1, barras: false, calidad: 'automatica', bordes: !!window.escritorio, ...store.leer(PREFS) };
+const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, voces: 0.9, rival: true, explicaciones: 'breves', speed: 1, escala: 1, barras: false, calidad: 'automatica', bordes: pc, camara: 1, ...store.leer(PREFS) };
+// Antes los bordes venían apagados en el navegador: a quien ya tenía opciones guardadas se le encienden una vez.
+if (!('camara' in store.leer(PREFS))) options.bordes = pc;
 const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', reglas: 'ideas', sucesos: true, ...store.leer(ARMADO) };
 
 const ui = document.getElementById('ui')!;
@@ -197,6 +199,13 @@ function empezar(s: Setup) {
 function guardarOpciones() { aplicar(); store.set(PREFS, JSON.stringify(options)); play('toque'); }
 function resume() { partida!.pausada = false; show(null); awake(true); const s = enJuego(); if (s) ambientar({ tema: s.players[0].civ, era: s.players[0].era, momento: partida!.momento() }); }
 
+/** En el navegador hace falta para que el puntero no se escape de la ventana al ir contra el borde. */
+function pantallaCompleta() {
+  if (window.escritorio) return window.escritorio.pantallaCompleta();
+  if (document.fullscreenElement) return void document.exitFullscreen();
+  // Donde se puede, Escape sigue siendo del juego; para salir se lo deja apretado.
+  document.documentElement.requestFullscreen().then(() => (navigator as { keyboard?: { lock?(k: string[]): Promise<void> } }).keyboard?.lock?.(['Escape'])).catch(() => {});
+}
 function showPause() {
   const s = enJuego(), p = partida!;
   if (!s || s.winner !== null) return;
@@ -213,7 +222,7 @@ function showPause() {
       button('Árbol de mejoras', () => { play('pantalla'); show(civsScreen(showPause, s.players[0].civ), showPause); }),
       button('Opciones', () => show(optionsScreen(options, pc, guardarOpciones, showPause), showPause)),
       botonSonido(),
-      window.escritorio ? button('Pantalla completa', () => window.escritorio!.pantallaCompleta()) : null,
+      window.escritorio || (pc && document.fullscreenEnabled) ? button('Pantalla completa', pantallaCompleta) : null,
       juega ? button('Rendirme', () => show(screen(h('h2', {}, '¿Te rendís?'), h('div', { class: 'fila' }, button('No', showPause, 'principal'), button('Sí, me rindo', () => { play('cancelar'); command(s, 0, { t: 'surrender' }); finish(s); }, 'no'))), showPause)) : null,
       button(p.papel === 'tutorial' ? 'Salir del tutorial' : juega ? 'Guardar y salir' : 'Salir', () => { save(); showMenu(); })),
     h('p', { class: 'nota' }, `Mapa número ${s.seed}`)), resume);

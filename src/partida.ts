@@ -7,10 +7,10 @@ import type { Arte } from './iso/arte';
 import { Escena, type Vista } from './iso/escena';
 import type { RGB } from './iso/gl';
 import { bureaucracy, RASGOS } from './sim/rasgos';
-import { command, resOfTile, wallLine, type Command, type Formation } from './sim/commands';
+import { canGarrison, command, resOfTile, wallLine, type Command, type Formation } from './sim/commands';
 import { bloqueDe, BUILDINGS, CIVS, DT, entrena, isTroop, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade, aCaballo, escalon, ESCALONES, type CivId } from './sim/data';
 import { idx, inMap, WATER, WOOD } from './sim/map';
-import { canPlace, centerOf, entityVisible, isTired, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
+import { canPlace, centerOf, entityVisible, isTired, labrador, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
 import { events, step } from './sim/step';
 import type { Building, Entity, GolpeId, State, Suceso, SucesoId, Unit } from './sim/types';
 import { SUCESOS, type FaseValle } from './sim/sucesos';
@@ -118,7 +118,7 @@ export class Partida {
     this.mensajes = []; const habla = papel === 'demo' || this.mirando ? null : s.players[1].civ, comenta = habla && papel === 'juega' && !s.campana ? habla : null;
     nuevosTurnos(habla && s.players[0].civ, this.op.rival ? comenta : null); this.rival = comenta ? new Comentarios(comenta) : null; this.hud.root.style.setProperty('--rival', CIVS[s.players[1].civ].color);
     this.toastBox.classList.add('oculto'); this.tutBox.classList.add('oculto');
-    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.hud.root, this.toastBox, this.tutBox); this.hud.pila.append(this.barraEra, this.cajaValle); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
+    if (papel !== 'demo') { this.hud.reiniciar(); this.ui.append(this.telon, this.quePasa, this.hud.root, this.toastBox, this.tutBox); this.hud.pila.append(this.barraEra, this.cajaValle); this.telon.classList.toggle('oculto', this.escena.lista); this.hud.update(); }
     this.tut = papel === 'tutorial' ? { i: 0, panned: 0, dichos: 0 } : null;
     if (this.tut) this.mostrarPaso();
     this.explica = { dichas: new Set(), desde: 0, sale: 0, espera: 0 }; this.cajaMision.classList.toggle('oculto', !s.campana); this.quitarTarjeta(); if (papel !== 'demo') this.hud.pila.append(this.cajaMision, this.cajaTarjeta); if (s.campana) this.pintarMision(s);
@@ -131,7 +131,7 @@ export class Partida {
   /** Devuelve si la escena terminó. */
   private pasoDeEscena(): boolean { const a = this.actuando; if (!a) return false; const q = a.f.paso(); if (q === 'toma') a.toma(); if (q !== 'fin') return false; this.actuando = null; this.pausada = true; a.fin(); return true; }
   private filmar() { const a = this.actuando!, c = a.f.camara(Math.min(1, this.acc / DT)); this.enfocar(c.x, c.y); this.vista.tw = c.zoom * Math.min(window.innerHeight / 5.2, window.innerWidth / 10); a.cuadro(); }
-  cerrar() { this.actuando = null; this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); this.cajaValle.classList.add('oculto'); }
+  cerrar() { this.actuando = null; this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.quePasa.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); this.cajaValle.classList.add('oculto'); }
   private sinAvisar() { return { lleno: false, peligro: -999, visto: false, eraRival: 1, tiempo: false, minuto: false, quietos: 0, ocio: -999, cansados: false, burocracia: false, oveja: false, sello: false, pensador: 0 }; }
 
   toast(t: string) { this.toastBox.textContent = t; this.toastBox.classList.remove('oculto'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastBox.classList.add('oculto'), 2600); }
@@ -276,7 +276,7 @@ export class Partida {
   private marcar(x: number, y: number, color: RGB) { this.vista.marker = { x, y, color, t: performance.now() }; }
 
   /** Lo que se tocó, decidido al apoyar el dedo: si la unidad camina, sigue siendo la que se quiso tocar. */
-  private tocado: { x: number; y: number; en: Entity | null; casilla: number } | null = null;
+  private tocado: { x: number; y: number; en: Entity | null; casilla: number; casa?: ReturnType<Partida['enCasa']> } | null = null;
   private ultima = { id: -1, t: 0 };
   /** El edificio dibujado bajo un punto, el de más adelante. */
   private casaEn(sx: number, sy: number): Building | null {
@@ -381,6 +381,27 @@ export class Partida {
     this.marcar(w.x, w.y, m.t === 'garrison' ? VERDE : BLANCO); this.modo({ t: 'normal' });
     return true;
   }
+  /**
+   * Lo que le pide a un edificio propio la gente elegida; nada, si lo que corresponde es elegirlo.
+   * Con el dedo no hay clic derecho: por eso solo se refugian si hay un rival cerca, y si ya están en eso el toque elige el edificio.
+   */
+  private enCasa(b: Building, mias: Unit[], derecho: boolean): 'construir' | 'granja' | 'entrega' | 'refugio' | null {
+    const d = BUILDINGS[b.type], obreros = mias.filter((u) => u.type === 'trabajador'), cadena = this.conMayus || this.host.cadena, nuevo = (l: Unit[], t: string) => derecho || cadena || l.some((u) => !(u.order.t === t && 'target' in u.order && u.order.target === b.id));
+    const caben = mias.filter(canGarrison), entran = b.done && caben.length > 0 && b.inside.length < (d.hold ?? 0) && nuevo(caben, 'garrison');
+    // Con el dedo y un rival encima, primero la gente a salvo; un segundo toque repara y el siguiente elige.
+    const reparando = obreros.length > 0 && !nuevo(obreros, 'build');
+    if (!derecho && entran && !reparando && this.hayPeligro(b)) return 'refugio';
+    if (obreros.length && (!b.done || b.hp < d.hp) && !reparando) return 'construir';
+    if (obreros.length && d.farm && b.done && (derecho || !labrador(this.state!.ents, b))) return 'granja';
+    // Con algo cargado, primero lo deja; ya sin carga, se refugia.
+    if (d.drop && b.done && obreros.some((u) => u.carry > 0 && u.carryRes && !(u.returning && !cadena))) return 'entrega';
+    return derecho && entran ? 'refugio' : null;
+  }
+  /** Un rival armado a la vista, cerca del edificio. */
+  private hayPeligro(b: Building) {
+    const s = this.state!, c = centerOf(b);
+    return s.ents.some((e) => e.kind === 'unit' && e.owner !== 0 && isTroop(e.type) && Math.hypot(e.x - c.x, e.y - c.y) < 10 && entityVisible(s.players[0], e));
+  }
   /** Orden según lo que hay en el lugar. Devuelve si hizo algo. */
   private ordenEn(x: number, y: number, derecho: boolean): boolean {
     const s = this.state!, w = this.escena.aMundo(this.vista, x, y), en = this.bajo(x, y), f = this.host.formacion;
@@ -392,12 +413,10 @@ export class Partida {
         if (med.length && med.length === mias.length && en.hp < vidaMax(this.state!, en)) { this.ordenar({ t: 'heal', ids: med, target: en.id }); this.marcar(en.x, en.y, VERDE); return true; }
         return false;
       }
-      const d = BUILDINGS[en.type];
-      if (obreros.length && (!en.done || en.hp < d.hp || (d.farm && (derecho || obreros.length === 1))) && this.ordenar({ t: 'work', ids: obreros, target: en.id })) { this.marcar(w.x, w.y, VERDE); return true; }
-      // Con algo cargado, primero lo deja; ya sin carga, se refugia.
-      if (derecho && d.drop && en.done && mias.some((u) => u.carry > 0) && this.ordenar({ t: 'entrega', ids: obreros })) { this.marcar(w.x, w.y, ORO); return true; }
-      if (derecho && ids.length && d.hold && this.ordenar({ t: 'garrison', ids, target: en.id })) { this.marcar(w.x, w.y, VERDE); return true; }
-      return false;
+      // Con el dedo vale lo que decía el cartelito al apoyar, aunque en el medio haya cambiado algo.
+      const T = this.tocado, q = !derecho && T && T.x === x && T.y === y && T.casa !== undefined ? T.casa : this.enCasa(en, mias, derecho); if (!q) return false;
+      const ok = this.ordenar(q === 'entrega' ? { t: 'entrega', ids: obreros } : q === 'refugio' ? { t: 'garrison', ids, target: en.id } : { t: 'work', ids: obreros, target: en.id });
+      if (ok) this.marcar(w.x, w.y, q === 'entrega' ? ORO : VERDE); return ok;
     }
     if (en && ids.length) { this.ordenar({ t: 'attack', ids, target: en.id }); this.marcar(w.x, w.y, ROJO); return true; }
     if (!ids.length) return false;
@@ -416,25 +435,29 @@ export class Partida {
   private lienzo: HTMLCanvasElement; private puntoT = 0; private punteroDe = '';
   private apuntar(x: number, y: number) {
     const ya = performance.now(); if (ya - this.puntoT < 60) return; this.puntoT = ya;
-    const n = this.queHaria(x, y); if (n === this.punteroDe) return;
+    const n = this.queHaria(x, y, true)?.i ?? ''; if (n === this.punteroDe) return;
     this.punteroDe = n; const [hx, hy] = n === 'atacar' ? [20, 4] : n === 'reunion' ? [6, 21] : [12, 12];
     this.lienzo.style.cursor = n ? puntero(n as Icono, hx, hy) : '';
   }
-  private queHaria(x: number, y: number): Icono | '' {
-    if (!this.listo || this.mirando || (this.mode.t !== 'normal' && this.mode.t !== 'buildMenu') || !this.vista.selection.size) return '';
+  private queHaria(x: number, y: number, derecho: boolean): { i: Icono; t: string } | null {
+    if (!this.listo || this.mirando || (this.mode.t !== 'normal' && this.mode.t !== 'buildMenu') || !this.vista.selection.size) return null;
     const s = this.state!, suyos = s.ents.filter((e) => e.owner === 0 && this.vista.selection.has(e.id)), mias = suyos.filter((e): e is Unit => e.kind === 'unit');
-    if (!mias.length) return suyos.some((e) => e.kind === 'building' && e.done && entrena(e.type)) ? 'reunion' : '';
+    if (!mias.length) return derecho && suyos.some((e) => e.kind === 'building' && e.done && entrena(e.type)) ? { i: 'reunion', t: 'Reunión' } : null;
     const en = this.bajo(x, y), obrero = mias.some((u) => u.type === 'trabajador');
-    if (en && en.owner !== 0) return 'atacar';
-    if (en?.kind === 'unit') return mias.every((u) => UNITS[u.type].heal) && en.hp < vidaMax(s, en) ? 'defensiva' : '';
+    if (en && en.owner !== 0) return { i: 'atacar', t: 'Atacar' };
+    if (en?.kind === 'unit') return mias.every((u) => UNITS[u.type].heal) && en.hp < vidaMax(s, en) ? { i: 'defensiva', t: 'Curar' } : null;
     if (en?.kind === 'building') {
-      const d = BUILDINGS[en.type];
-      if (obrero && (!en.done || en.hp < d.hp)) return 'construir'; if (obrero && d.farm) return 'comida';
-      if (d.drop && en.done && mias.some((u) => u.carry > 0)) return 'carros';
-      return d.hold ? 'guarnecer' : '';
+      const q = this.enCasa(en, mias, derecho); if (!derecho && this.tocado) this.tocado.casa = q;
+      switch (q) {
+        case 'construir': return { i: 'construir', t: en.done ? 'Reparar' : 'Construir' };
+        case 'granja': return { i: 'comida', t: 'Trabajar' };
+        case 'entrega': return { i: 'carros', t: 'Dejar la carga' };
+        case 'refugio': return { i: 'guarnecer', t: 'Refugiarse' };
+        default: return null;
+      }
     }
-    const i = obrero ? this.casillaEn(x, y) : -1; if (i < 0) return '';
-    const r = resOfTile(s.tiles[i]); return r ? RES_ICONO[r] : '';
+    const i = obrero ? this.casillaEn(x, y) : -1; if (i < 0) return null;
+    const r = resOfTile(s.tiles[i]); return r ? { i: RES_ICONO[r], t: 'Juntar' } : null;
   }
   private elegirEn(x: number, y: number, doble: boolean, mas: boolean) {
     const en = this.bajo(x, y), propio = en && (this.mirando || en.owner === 0); this.ultima = { id: en?.id ?? -1, t: performance.now() };
@@ -442,6 +465,12 @@ export class Partida {
     if (en && mas && propio && en.kind === 'unit') { const n = new Set(this.vista.selection); if (!n.delete(en.id)) n.add(en.id); this.elegir([...n]); }
     else if (en) this.elegir([en.id]); else if (!mas) this.elegir([]);
     if (en) this.presentarse();
+  }
+  /** Con el dedo no hay puntero: un cartelito arriba dice qué va a pasar si se suelta. */
+  private quePasa = h('div', { class: 'que-pasa', 'aria-hidden': 'true' });
+  private anunciar(x: number, y: number) {
+    const q = this.queHaria(x, y, false), E = this.quePasa; if (!q) return E.classList.remove('se-ve');
+    E.replaceChildren(icono(q.i), q.t); E.style.left = `${Math.max(60, Math.min(innerWidth - 60, x))}px`; E.style.top = `${y < 110 ? y + 64 : y - 64}px`; E.classList.add('se-ve');
   }
   private get listo() { return !!this.state && !this.tapada; }
 
@@ -453,9 +482,9 @@ export class Partida {
         if (!this.listo || this.mode.t === 'place') return;
         const en = this.bajo(x, y), casilla = this.recursoEn(x, y)?.i ?? -1; this.tocado = { x, y, en, casilla };
         const obrero = !this.mirando && this.state!.ents.some((e) => e.type === 'trabajador' && e.owner === 0 && v().selection.has(e.id));
-        v().toca = en ? { id: en.id } : casilla >= 0 && obrero ? { casilla } : null;
+        v().toca = en ? { id: en.id } : casilla >= 0 && obrero ? { casilla } : null; this.anunciar(x, y);
       },
-      suelta: () => { this.tocado = null; v().toca = null; },
+      suelta: () => { this.tocado = null; v().toca = null; this.quePasa.classList.remove('se-ve'); },
       tap: (x, y, doble) => {
         this.mouse.en = false;
         if (!this.listo) return;
@@ -524,7 +553,7 @@ export class Partida {
     this.hud.minimap.addEventListener('pointerdown', mini); this.hud.minimap.addEventListener('pointermove', mini); this.hud.minimap.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keydown', (e) => this.tecla(e)); window.addEventListener('keyup', (e) => this.teclas.delete(e.key));
     window.addEventListener('blur', () => { this.teclas.clear(); this.mouse.en = false; }); document.addEventListener('pointerleave', () => { this.mouse.en = false; });
-    window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.en = true; } });
+    window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.en = true; this.sobrePanel = e.target !== lienzo; this.arrastra = (e.buttons & 4) > 0; } });
   }
   /** Alcanza con que el recuadro agarre parte del cuerpo. */
   private enCaja(e: Unit, b: Caja) { const d = this.escena.dondeSeVe(e), p = this.escena.aPantalla(this.vista, d.x, d.y), m = this.vista.tw * 0.12; return p.x + m >= b.x0 && p.x - m <= b.x1 && p.y >= b.y0 && p.y - this.vista.tw * 0.5 <= b.y1; }
@@ -585,10 +614,13 @@ export class Partida {
       this.ritmo = { n: 0, desde: ahora, cpu: 0 };
     }
   }
+  private sobrePanel = false; private arrastra = false;
   private moverCamara(dt: number) {
-    const k = this.teclas, m = this.mouse, W = this.escena.w, H = this.escena.h, b = this.op.bordes && m.en && document.hasFocus();
-    const dx = +(k.has('ArrowLeft') || (b && m.x <= 3)) - +(k.has('ArrowRight') || (b && m.x >= W - 4)), dy = +(k.has('ArrowUp') || (b && m.y <= 3)) - +(k.has('ArrowDown') || (b && m.y >= H - 4));
-    if (dx || dy) this.correr(dx * dt * 1000, dy * dt * 800);
+    const k = this.teclas, m = this.mouse, W = this.escena.w, H = this.escena.h, b = this.op.bordes && m.en && !this.arrastra && !this.vista.box && document.hasFocus();
+    // Arranca despacio y va a fondo contra el borde. Sobre un botón la franja es finita, para no correr el mapa sin querer.
+    const F = this.sobrePanel ? 4 : 18, borde = (d: number) => (!b || d >= F ? 0 : d <= 3 ? 1 : 0.25 + 0.75 * (1 - (d - 3) / (F - 3))), tecla = (t: string) => +k.has(t);
+    const dx = Math.max(tecla('ArrowLeft'), borde(m.x)) - Math.max(tecla('ArrowRight'), borde(W - 1 - m.x)), dy = Math.max(tecla('ArrowUp'), borde(m.y)) - Math.max(tecla('ArrowDown'), borde(H - 1 - m.y));
+    if (dx || dy) this.correr(dx * dt * 1000 * this.op.camara, dy * dt * 800 * this.op.camara);
   }
 
   // ---------- espectador: seguir la acción ----------

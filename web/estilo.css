@@ -152,6 +152,8 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 /* En el teléfono, menos cosas encima del mapa. La barrita repite el porcentaje, así que se va. */
 @media (max-height: 480px) { .barra { height: 2rem; min-height: 32px; } .rec .ico { width: 1.35em; height: 1.35em; } .rec b { font-size: .92rem; } .tablero { top: calc(3.05rem + var(--t)); padding: 3px 7px; background: rgba(42, 28, 13, .78); } .tablero .riel { display: none; } .renglon { grid-template-columns: .9rem 2.4rem 2.6rem 2rem; } .mirando .renglon { grid-template-columns: .9rem 6.2rem 2.6rem 2rem; } }
 .contra-quien { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 2px 0; } .contra-quien span { display: inline-flex; align-items: center; gap: 1px; font-size: .7rem; } .contra-quien img { width: 1.7rem; height: 1.7rem; } .contra-quien .gana { color: #9be37f; } .contra-quien .pierde { color: #ff9a80; }
+.que-pasa { position: fixed; z-index: 13; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 5px; padding: 4px 10px; border: 1px solid var(--oro); border-radius: 6px; background: rgba(26, 17, 7, .92); font-size: .85rem; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .45s ease-in .25s; }
+.que-pasa.se-ve { opacity: 1; transition: none; } .que-pasa svg { width: 18px; height: 18px; }
 .telon { position: fixed; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #1b1208; font-size: 1.1rem; } .telon.oculto { display: none; }
 
 /* Al pasar de era: no tapa los toques. */

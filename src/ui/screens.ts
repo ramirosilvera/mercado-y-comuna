@@ -20,7 +20,7 @@ import { emblema, icono, retrato, type Icono } from './iconos';
 import type { Calidad } from '../iso/gl';
 /** Cuánto explica el juego mientras se juega. */
 export type Explica = 'no' | 'breves' | 'completas';
-export interface Options { sonido: boolean; efectos: number; musica: number; voces: number; rival: boolean; explicaciones: Explica; speed: number; escala: number; barras: boolean; bordes: boolean; calidad: Calidad }
+export interface Options { sonido: boolean; efectos: number; musica: number; voces: number; rival: boolean; explicaciones: Explica; speed: number; escala: number; barras: boolean; bordes: boolean; /** velocidad con que se corre el mapa */ camara: number; calidad: Calidad }
 export type Nivel = NonNullable<Player['bot']>;
 export interface Setup { mirar: boolean; civ: CivId; rival: CivId; nivelA: Nivel; level: Nivel; favorite: Res; favoriteB: Res; kind: MapKind; size: MapSize; semilla: string; reglas: NonNullable<State['reglas']>; sucesos: boolean }
 
@@ -243,10 +243,10 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
   return screen(h('h2', {}, 'Opciones'),
     h('div', { class: 'dos' },
       slider('Efectos', 0, 1, 0.1, o.efectos, (v) => { o.efectos = v; }, pct), slider('Música', 0, 1, 0.1, o.musica, (v) => { o.musica = v; }, pct), slider('Voces', 0, 1, 0.1, o.voces, (v) => { o.voces = v; }, pct),
-      slider('Velocidad del juego', 0.5, 2, 0.25, o.speed, (v) => { o.speed = v; }, (v) => `${String(v).replace('.', ',')}×`), slider('Tamaño de la interfaz', pc ? 0.8 : 1, 1.4, 0.1, o.escala, (v) => { o.escala = v; }, pct)),
+      slider('Velocidad del juego', 0.5, 2, 0.25, o.speed, (v) => { o.speed = v; }, (v) => `${String(v).replace('.', ',')}×`), slider('Tamaño de la interfaz', pc ? 0.8 : 1, 1.4, 0.1, o.escala, (v) => { o.escala = v; }, pct), pc && slider('Velocidad del mapa', 0.5, 2, 0.25, o.camara, (v) => { o.camara = v; }, (v) => `${String(v).replace('.', ',')}×`)),
     h('div', { class: 'fila' }, llave('Sonido', 'sonido'), llave('El rival comenta', 'rival'), llave('Barras de vida siempre visibles', 'barras'), pc && llave('Mover la cámara con los bordes', 'bordes')),
     h('div', { class: 'dos' }, calidad, explica),
-    pc && h('p', { class: 'nota' }, 'Clic izquierdo elige, derecho ordena. Flechas o botón del medio: cámara. Rueda: acercar. Q a B: botones del panel. Ctrl + 1 a 9: armar grupo. Punto: trabajador inactivo. Coma: ejército. H: Sede. M: sonido. P: pausa. Espacio: último aviso. Mayúsculas + clic derecho: suma la orden a la cadena; con un edificio en la mano, ubica varios; sobre una tropa, entrena cinco. Suprimir dos veces: demoler o despedir. Escape: cancelar o pausa.'),
+    pc && h('p', { class: 'nota' }, 'Clic izquierdo elige, derecho ordena. Puntero contra el borde, flechas o botón del medio: cámara. Rueda: acercar. Q a B: botones del panel. Ctrl + 1 a 9: armar grupo. Punto: trabajador inactivo. Coma: ejército. H: Sede. M: sonido. P: pausa. Espacio: último aviso. Mayúsculas + clic derecho: suma la orden a la cadena; con un edificio en la mano, ubica varios; sobre una tropa, entrena cinco. Suprimir dos veces: demoler o despedir. Escape: cancelar o pausa.'),
     button('Volver', back, 'principal'));
 }
 

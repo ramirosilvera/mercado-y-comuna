@@ -9,13 +9,13 @@ trabajador inactivo, todo el ejército, ir a la Sede, ir al último aviso, minim
 
 ## Lo que falta (visto en el código, sin probar todavía en un aparato)
 
-### Fase 1. Moverse con el mouse (PC y navegador)
+### Fase 1. Moverse con el mouse (PC y navegador) (hecha en la 2.0.49)
 - Desplazamiento por los bordes: hoy viene apagado fuera de la app de escritorio. Encenderlo siempre que haya mouse.
 - Ensanchar la franja (hoy 3 puntos), acelerar según cuánto se acerque al borde y no cortarlo sobre los paneles.
 - Botón de pantalla completa también en el navegador (sin él el puntero se escapa de la ventana).
 - Ajuste de velocidad en Opciones. Arrastrar con el botón del medio ya funciona y queda.
 
-### Fase 2. El toque hace lo obvio (celular)
+### Fase 2. El toque hace lo obvio (celular) (hecha en la 2.0.49)
 Hoy, con gente elegida, tocar un edificio propio solo lo elige: entregar la carga y refugiar existen nada más que con clic derecho.
 
 | Elegís | Tocás | Pasa |
@@ -26,7 +26,8 @@ Hoy, con gente elegida, tocar un edificio propio solo lo elige: entregar la carg
 | Trabajador o tropa | Sede o Torre, con rival cerca | Se refugia |
 | Trabajador o tropa | Sede o Torre, sin peligro | Elige el edificio, como hoy |
 
-- Segundo toque sobre el mismo edificio: siempre lo elige.
+- Segundo toque sobre el mismo edificio: lo elige. Si está dañado y con el rival encima: refugiarse, después reparar, después elegirlo.
+- Vale lo que decía el cartelito al apoyar el dedo, aunque cambie algo antes de soltar.
 - Debajo del dedo, un ícono dice qué va a pasar antes de soltar (lo que en PC muestra el puntero).
 
 ### Fase 3. Mandar unidades a unidades
@@ -40,6 +41,7 @@ Hoy, con gente elegida, tocar un edificio propio solo lo elige: entregar la carg
 - Una pantalla «Controles» en Opciones con todo esto, para PC y para celular.
 
 ## Cómo se comprueba
+- `node tools/controles.mjs`: la tabla de la fase 2 con dedo en dos teléfonos, y los bordes con mouse.
 - Pruebas del motor para la orden nueva y para que las partidas guardadas sigan cargando.
 - En navegador, con mouse de verdad: bordes, clic derecho y atajos; con dedo simulado: la tabla de la fase 2, fila por fila, y que no haya refugios sin querer.
 - Recorridos en Android e iPhone simulados. Equilibrio entre bandos sin cambios fuera del margen.

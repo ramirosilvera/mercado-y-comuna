@@ -214,7 +214,7 @@ function queue(s: State, p: number, b: Building, t: Job['t'], id: string): boole
 
 /** A quién le puede hablar un Maestro: gente, no máquinas ni otros Maestros. */
 export const convencible = (e: Entity): e is Unit => e.kind === 'unit' && !UNITS[e.type].maquina && e.type !== 'maestro';
-const canGarrison = (u: Unit) => !UNITS[u.type].maquina;
+export const canGarrison = (u: Unit) => !UNITS[u.type].maquina;
 const workOrder = (u: Unit): Order | null => (['gather', 'farm', 'build'].includes(u.order.t) ? u.order : u.resume);
 
 /** Cuánto se recibe por vender un lote en el mercado. */
