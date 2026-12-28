@@ -244,7 +244,10 @@ async function ideas() {
 async function campana() {
   anotar('R14 campaña');
   await boton('Campaña'); await dormir(1); ver((await texto()).includes('La hora del Mercado'), 'se abren las dos campañas'); await foto('campana');
-  await boton('Jugar'); await dormir(1); ver((await texto()).includes('Elvira'), 'la consejera presenta el capítulo'); await foto('campana-intro');
+  await boton('Jugar'); ver(await esperar(`!!document.querySelector('.cine')`, 60), 'la primera vez se ve el prólogo'); await dormir(3); await foto('prologo'); await boton('Seguir'); await dormir(1);
+  ver(await js(`window.juego.partida.actuando?.f.toma === 1`), '«Seguir» pasa a la toma siguiente'); await boton('Saltar'); await dormir(2);
+  ver(await js(`window.juego.partida.actuando?.f.pieza === 'propiedad'`), 'después, la apertura del capítulo'); await foto('apertura'); await boton('Saltar'); await dormir(1);
+  ver((await texto()).includes('Elvira'), 'la consejera presenta el capítulo'); await foto('campana-intro');
   await boton('Empezar'); await cargada(); await dormir(2); ver(await js(`!!document.querySelector('.mision:not(.oculto)')`), 'la misión queda a la vista');
   // El primer objetivo se cumple jugado por el bot; la decisión la toma el dedo.
   await js(`(() => { const j = window.juego, s = j.state; s.players[0].bot = 'normal'; for (let i = 0; i < 6000 && s.campana.paso < 1 && !document.querySelector(".opciones-d"); i++) { j.step(s); if (i % 50 === 0 && s.ents.filter((e) => e.owner === 0 && e.type === "deposito" && e.done).length > 1) break; } })()`);
@@ -253,6 +256,7 @@ async function campana() {
   ver(await esperar(`!!document.querySelector('.tarjeta-c')`, 90), 'aparece una explicación'); await foto('explicacion');
   await boton('Saber más'); await dormir(1); ver((await texto()).includes('En la teoría'), '«Saber más» abre el cuaderno'); await foto('cuaderno'); await boton('Volver'); await dormir(1);
   await js(`(() => { const s = window.juego.state; s.campana.eligio = [0, 1]; s.campana.paso = 3; (s.players[0].idea ??= {}).terreno = 30; })()`);
+  ver(await esperar(`window.juego.partida.actuando?.f.momento === 'cierre'`, 60), 'al ganar se ve el cierre'); await dormir(3); await foto('cierre'); await boton('Saltar');
   ver(await esperar(`document.body.innerText.toLowerCase().includes('capítulo terminado')`, 60), 'llega al informe'); await foto('informe');
   await boton('Capítulos'); await dormir(1); ver((await texto()).includes('1 de 6'), 'queda anotado'); await boton('Volver'); await dormir(1);
 }

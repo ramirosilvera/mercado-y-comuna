@@ -575,7 +575,10 @@ function eject(s: State, u: Unit) {
   }
 }
 
+/** Con una espera así de larga, una tropa ni busca pelea: lo usan las escenas de la campaña. */
+export const EN_PAZ = 99;
 function acquire(s: State, u: Unit): Entity | null {
+  if (u.cd > 90) return null;
   const def = UNITS[u.type], range = rangeOf(s, u);
   const sight = u.stance === 'quieta' ? range : u.stance === 'defensiva' ? Math.min(def.sight, range + 3) : def.sight;
   const pl = s.players[u.owner];

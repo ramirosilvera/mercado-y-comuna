@@ -38,8 +38,11 @@ await Promise.all([[852, 393], [667, 375]].map(async ([w, h]) => {
   await hasta(/^ataque-sede/, 'distingue que atacan la Sede');
   await page.screenshot({ path: `.tmp/voz-${w}.png` });
   const m = await mirar(() => window.juego.partida.mensajes.map((x) => x.texto)); dice(m.some((t) => /Sede/.test(t)), 'queda en el registro');
-  const boton = page.locator('button.msj').last(); await mirar(() => window.juego.partida.enfocar(40, 40)); await espera(700);
-  if (await boton.count()) { await boton.tap(); await espera(300); dice(await mirar(() => window.juego.partida.vista.x < 25), 'tocar el mensaje lleva la cámara'); } else dice(false, 'no hay mensaje para tocar');
+  const boton = page.locator('button.msj').filter({ hasText: 'Sede' }).last(); await mirar(() => window.juego.partida.enfocar(40, 40)); await espera(700);
+  // Con el dedo, en el medio del aviso, y aunque enseguida llegue otro mensaje.
+  await mirar(() => window.juego.partida.hud.anotar('Obra lista: Granja', 'bien', { x: 40, y: 40 })); await espera(200);
+  const caja = await boton.boundingBox();
+  if (caja) { await page.touchscreen.tap(caja.x + caja.width / 2, caja.y + caja.height / 2); await espera(500); dice(await mirar(() => window.juego.partida.vista.x < 25), 'tocar el mensaje lleva la cámara'); } else dice(false, 'no hay mensaje para tocar');
   dice(!errores.length, `sin errores de consola ${errores.join(';')}`);
 }));
 await b.close(); process.exit(mal ? 1 : 0);

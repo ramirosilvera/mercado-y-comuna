@@ -1,4 +1,5 @@
 /** Pantallas de la campaña: capítulos, tarjetas que explican, dilemas, cuaderno e informe final. */
+import type { Pieza } from '../escenas';
 import { avance, BANDOS, CAMPANA, capituloDe, capituloDeCampana, hayMesa, hayRevancha, mide, otroBando, PARADAS, quienDice, siguiente, type Dilema, type Efecto, type Mision, type Opcion, type Parada, type Progreso, type TarjetaId } from '../campana';
 import { bloqueDe, CIV_IDS, CIVS, MAPAS, RULES, UNITS, type BloqueId, type CivId, type Res } from '../sim/data';
 import type { State } from '../sim/types';
@@ -57,11 +58,11 @@ const aliados = (l: CivId[]) => h('p', { class: 'aliados' }, l.length ? 'Te mand
 const detalleFinal = (p: Progreso, b: BloqueId) => { const k = CAMPANA.campanas[b].final; return [h('div', { class: 'titulo-f' }, h('div', {}, h('small', {}, k.fecha), h('h3', {}, k.titulo))), h('p', { class: 'sub' }, `Elegís con cuál de los cinco pueblos vas. Enfrente, ${CIVS[k.rival].nombre}, en ${MAPAS[k.mapa!].nombre}.`), aliados(vienen(p, b))]; };
 
 /** La batalla final: con qué pueblo vas y quiénes vienen. */
-export function finalScreen(p: Progreso, b: BloqueId, empezar: (c: CivId) => void, back: () => void) {
+export function finalScreen(p: Progreso, b: BloqueId, empezar: (c: CivId) => void, back: () => void, escena?: () => void) {
   const k = CAMPANA.campanas[b].final, van = h('div', {}); let con = [...vienen(p, b)].pop() ?? k.civ;
   const caja = h('div', { class: 'caja intro-c' }), elige = h('div', { class: 'juntos elige-c' }, ...CAMPANA.campanas[b].capitulos.map((q) => h('button', { 'data-c': q.civ, 'aria-label': CIVS[q.civ].nombre, onclick: () => pinta(q.civ) }, emblema(q.civ, 'mini-e'), h('span', {}, CIVS[q.civ].corto))));
   const pinta = (c: CivId) => { con = c; caja.style.setProperty('--c', CIVS[c].color); for (const q of elige.querySelectorAll('button')) { q.classList.toggle('elegido', q.dataset.c === c); q.setAttribute('aria-pressed', String(q.dataset.c === c)); } van.replaceChildren(aliados(vienen(p, b, c))); };
-  caja.append(h('div', { class: 'titulo-f' }, h('div', {}, h('small', {}, `${CAMPANA.campanas[b].titulo} · Final`), h('h2', {}, k.titulo))), dice(b, k.intro), elige, van, h('ol', { class: 'misiones' }, ...k.mision.map((m) => h('li', {}, m.texto))), h('div', { class: 'fila pie' }, button('Volver', back), button('Empezar', () => empezar(con), 'principal')));
+  caja.append(h('div', { class: 'titulo-f' }, h('div', {}, h('small', {}, `${CAMPANA.campanas[b].titulo} · Final`), h('h2', {}, k.titulo))), dice(b, k.intro), elige, van, h('ol', { class: 'misiones' }, ...k.mision.map((m) => h('li', {}, m.texto))), h('div', { class: 'fila pie' }, button('Volver', back), escena ? button('Ver la escena', escena) : null, button('Empezar', () => empezar(con), 'principal')));
   pinta(con); return h('div', { class: 'pantalla' }, caja);
 }
 /** La última escena, con las dos campañas terminadas. */
@@ -125,7 +126,9 @@ export function dilemaScreen(c: CivId, d: Dilema, elegir: (i: number) => Opcion 
 }
 
 // ---------- cuaderno ----------
-export function cuadernoScreen(p: Progreso, back: () => void, en: CivId = 'talleres', escena?: (c: CivId, m: 'apertura' | 'cierre') => void) {
+/** Las escenas que no son de un capítulo. */
+const DE_CAMPANA = (b: BloqueId): [Pieza, 'apertura' | 'cierre', string][] => [[`campana_${b}`, 'apertura', 'El comienzo'], [`final_${b}`, 'apertura', 'La víspera'], [`final_${b}`, 'cierre', 'El último día'], [`campana_${b}`, 'cierre', 'El epílogo']];
+export function cuadernoScreen(p: Progreso, back: () => void, en: CivId = 'talleres', escena?: (c: Pieza, m: 'apertura' | 'cierre', civ: CivId) => void) {
   const root = h('div', { class: 'pantalla' });
   const ver = (c: CivId) => {
     const F = CAMPANA.fichas[c], vio = (t: TarjetaId) => p.hechos.includes(c) || p.vistas.includes(`${c}-${t}`), b = bloqueDe(c);
@@ -138,7 +141,8 @@ export function cuadernoScreen(p: Progreso, back: () => void, en: CivId = 'talle
       h('p', { class: 'simplifica' }, h('b', {}, 'Lo que este juego simplifica. '), F.simplifica),
       h('div', { class: 'pensar' }, h('b', {}, 'Para pensar'), h('ul', {}, ...F.preguntas.map((q) => h('li', {}, q)))),
       h('p', { class: 'nota' }, h('b', {}, 'De dónde sale: '), F.obra),
-      h('div', { class: 'fila pie' }, ...(['apertura', 'cierre'] as const).map((m) => (escena && p.vistas.includes(`${c}-${m}`) ? button(m === 'apertura' ? 'Ver la apertura' : 'Ver el cierre', () => escena(c, m)) : null)), button('Volver', back, 'principal'))));
+      (() => { const l = DE_CAMPANA(b).filter(([q, m]) => escena && p.vistas.includes(`${q}-${m}`)); return l.length ? h('div', { class: 'juntos escenas-c' }, h('b', {}, `Escenas de «${CAMPANA.campanas[b].titulo}»`), ...l.map(([q, m, t]) => button(t, () => escena!(q, m, c)))) : null; })(),
+      h('div', { class: 'fila pie' }, ...(['apertura', 'cierre'] as const).map((m) => (escena && p.vistas.includes(`${c}-${m}`) ? button(m === 'apertura' ? 'Ver la apertura' : 'Ver el cierre', () => escena(c, m, c)) : null)), button('Volver', back, 'principal'))));
   };
   ver(en);
   return root;

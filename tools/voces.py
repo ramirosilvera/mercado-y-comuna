@@ -39,6 +39,8 @@ def fonemas(t):
     s = ''.join(''.join(f) for f in F.phonemize('es-419', t))
     # Rioplatense: «ll» e «y» suenan «sh».
     s = s.replace('ɟʝ', 'ʃ').replace('ʝ', 'ʃ').replace('ʎ', 'ʃ').replace('jj', 'ʃ')
+    # «había» no es «avilla»: sin la i que espeak mete en el medio.
+    s = s.replace('ʲ', '')
     return re.sub(r'\s+', ' ', s).strip()
 
 def decir(quien, t):

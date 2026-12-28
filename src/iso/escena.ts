@@ -71,6 +71,8 @@ const hojasDe = (s: State, arte: Arte) => {
     const n = escalon(pl.upgrades); let era = pl.era, sube = n;
     for (const e of s.ents) if (e.kind === 'building' && e.owner === p) for (const q of e.queue) { if (q.t === 'age') era++; if (ESCALONES.includes(q.id as Upgrade)) sube++; }
     quiero.add(`civ_${pl.civ}`);
+    // En las escenas de la campaña aparecen pueblos de otras facciones.
+    for (const e of s.ents) if (e.kind === 'building' && e.owner === p && BUILDINGS[e.type].civ) quiero.add(`civ_${BUILDINGS[e.type].civ}`);
     for (let e = pl.era; e <= era; e++) quiero.add(`era${e}`);
     for (let e = n; e <= sube; e++) for (const t of ['milicia', 'lancero', 'tirador'] as const) quiero.add(aspecto(t, e));
     for (const [t, d] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) if (t !== 'milicia' && t !== 'lancero' && t !== 'tirador' && d.era <= era && (!d.civ || d.civ === pl.civ) && (!BUILDINGS[d.at].civ || BUILDINGS[d.at].civ === pl.civ)) for (let e = n; e <= sube; e++) quiero.add(aspecto(t, e));
@@ -384,7 +386,7 @@ export class Escena {
       lugar(deSuBando(e.type, s.players[e.owner].civ), e.type, e.x, e.y, e.owner, e.done ? 1 : 0.3 + e.progress * 0.5);
     }
     for (const r of this.ruinas) { const p = P(r.x, r.y); if (enPant(p)) I.sprite(Q[F[`ruina${r.n}`]], p.x, p.y, k, BLANCO, Math.min(1, (45 - r.t) / 6)); }
-    for (const e of edif) if (e.type === 'puesto' && e.done) this.circulo(v, e.x + 0.5, e.y + 0.5, CIVS.vanguardia.radius, EQUIPO[e.owner], 0.4);
+    if (!this.sinAros) for (const e of edif) if (e.type === 'puesto' && e.done) this.circulo(v, e.x + 0.5, e.y + 0.5, CIVS.vanguardia.radius, EQUIPO[e.owner], 0.4);
 
     for (const f of this.clavadas) {
       const p = P(f.x, f.y), q = P(f.x - f.dx * 0.16, f.y - f.dy * 0.16), a = Math.min(1, (CLAVADA - f.t) / 2);
@@ -629,7 +631,7 @@ export class Escena {
       else I.linea(p.x, p.y - alto(f), q.x, q.y - alto(g), Math.max(1.3, tw * 0.018), [112, 82, 48]);
     }
     this.tiros = this.tiros.filter((b) => b.t < b.d);
-    for (const m of this.caidos) m.t += dt; this.caidos = this.caidos.filter((m) => m.t < CUERPO);
+    for (const m of this.caidos) m.t += this.sinAros ? dt * 6 : dt; this.caidos = this.caidos.filter((m) => m.t < CUERPO);
     for (const f of this.clavadas) f.t += dt; this.clavadas = this.clavadas.filter((f) => f.t < CLAVADA);
     for (const [id, t] of this.golpeados) if (this.reloj - t > 0.2) this.golpeados.delete(id);
     for (const r of this.ruinas) r.t += dt; this.ruinas = this.ruinas.filter((r) => r.t < 45);

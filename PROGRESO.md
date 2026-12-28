@@ -202,9 +202,10 @@ La 2.0.43 (adornos como imágenes) todavía se caía. La prueba que lo muestra e
 - Avisos en el teléfono: el último que lleva a un lugar se puede tocar aunque después haya llegado otro sin lugar.
 - Sin comprobar: cómo suenan al oído.
 
-## Escenas de la campaña, muestra (28/12/2026)
+## Escenas de la campaña (28/12/2026)
 - `data/escenas.json` es el guion; `src/escenas.ts` lo actúa con el motor (`Funcion`), `src/ui/cine.ts` pone subtítulo, rótulo, rueda y botones, y `Partida.actuar` lleva la cámara.
-- La apertura va la primera vez antes de la misión; el cierre, al ganar y antes del informe. Se vuelven a ver desde la misión y el cuaderno. Las facciones sin guion siguen como antes.
-- La rueda y la deuda que se ven son las del motor, no dibujos.
+- La apertura va la primera vez antes de la misión; el cierre, al ganar y antes del informe. Se vuelven a ver desde la misión y el cuaderno. La primera vez que se entra a una campaña va antes el prólogo; al ganar la batalla final se ofrece el epílogo.
+- El número que se ve en cada escena sale del motor (`medidorDe`), no es un dibujo. Donde no hay batalla nadie pega (`EN_PAZ`).
+- Las voces de las escenas van aparte, en `voz-escenas.js` (unos 2,8 MB).
 - Voces: `python tools/voces.py <kokoro> c-esc-<facción>`. Pruebas: `tests/escenas.test.ts` y `node tools/escenas.mjs [ancho]`.
-- Sin publicar en los instaladores hasta que se apruebe la muestra.
+- Las pruebas controlan que los dos bandos tengan las mismas escenas, tiempo y texto parecidos (hasta 5% de diferencia), y que el capítulo lo cierre el otro bando.

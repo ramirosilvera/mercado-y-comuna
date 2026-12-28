@@ -182,7 +182,9 @@ export class Hud {
   /** Suma un mensaje al registro. Con lugar, tocarlo lleva la cámara. Se va solo. */
   anotar(texto: string, tipo: Tono, donde?: { x: number; y: number }) {
     const el = h(donde ? 'button' : 'div', { class: `msj ${tipo}`, onclick: () => { if (donde) this.host.mirar(donde.x, donde.y); } }, h('i', {}), texto, donde ? icono('ojo') : '');
-    this.registro.append(el); while (this.registro.childElementCount > 4) this.registro.firstElementChild!.remove();
+    // En el teléfono solo el último se toca: un peligro no pierde ese lugar por un «Obra lista».
+    const urge = tipo === 'peligro' ? null : this.registro.querySelector('button.msj.peligro:not(.se-va)');
+    this.registro.insertBefore(el, urge); while (this.registro.childElementCount > 4) this.registro.firstElementChild!.remove();
     setTimeout(() => { el.classList.add('se-va'); setTimeout(() => el.remove(), 500); }, tipo === 'peligro' ? 11000 : 8000);
   }
   /** Subtítulo de lo que contesta la unidad. */

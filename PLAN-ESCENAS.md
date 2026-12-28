@@ -1,6 +1,6 @@
 # Plan: escenas de apertura y de cierre en las campañas
 
-Estado: fase 0 hecha (28/12/2026): el motor de escenas y la apertura y el cierre de «El año flaco». Falta la aprobación para seguir con las fases 1 a 3.
+Estado: hecho (28/12/2026). Las 28 escenas (120 tomas) están en el juego: dos prólogos, 12 aperturas, 12 cierres y dos epílogos. Los prólogos y epílogos duran unos 50 segundos, no 60. Falta que una persona las vea y las escuche en un teléfono real.
 
 ## Qué se busca
 

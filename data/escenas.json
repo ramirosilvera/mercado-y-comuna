@@ -1,8 +1,205 @@
 {
- "nota": "Escenas que el juego actúa solo. Lugares en casillas desde el centro del mapa. Cada toma dura `seg`; la voz es c-esc-<facción>-<momento>-<n>. Reglas en src/escenas.ts.",
+ "nota": "Escenas que el juego actúa solo. Lugares en casillas desde el centro del mapa. Cada toma dura `seg`; la voz es c-esc-<pieza>-<momento>-<n>. Reglas en src/escenas.ts.",
+ "campana_mercado": {
+  "apertura": {
+   "titulo": "El Valle, el año que murió el rey",
+   "semilla": 71,
+   "mapa": "llanura",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 0, "piedra": 0},
+   "civ": "talleres",
+   "rival": "comuna",
+   "suelo": [[-6, 10, 2, "materiales"]],
+   "edificios": [["sede", -1, -1], ["deposito", 3, 3], ["vivienda", -5, -3], ["vivienda", -2, -6], ["vivienda", 5, -4], ["vivienda", -5, 3], ["granja", 1, 7], ["granja", 7, 0], ["vivienda", -9, 1]],
+   "gente": {"guardias": ["lancero", 6, 0.4, 2.6], "campo": ["trabajador", 4, 2, 5.6], "mina": ["trabajador", 4, -3, 6.4], "plaza": ["trabajador", 5, -3.4, 0.4], "otros": ["trabajador", 5, 8.6, -3, 1]},
+   "antes": [["trabaja", "campo", "granja"], ["junta", "mina", -5, 9], 30],
+   "tomas": [
+    {"seg": 7.5, "dice": "mercado", "texto": "El rey del Valle murió un martes, sin hijos y debiendo tres cosechas.", "tinte": 0, "de": [1, 0.5, 0.72], "a": [0, 0, 0.95], "hace": []},
+    {"seg": 8, "dice": "mercado", "texto": "Los guardias se miraron, dejaron el puesto y se fueron cada uno a su casa.", "tinte": 0.05, "de": [0.8, 2.2, 1.25], "a": [3.6, 5, 1], "hace": [[24, "va", "guardias", 5, 8]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Quedaron los campos, los talleres y una pregunta: ¿ahora quién manda?", "tinte": 0.1, "de": [-4, 5.6, 1.05], "a": [-1, 3, 0.85], "hace": [[5, "para", "mina"], [25, "para", "campo"]]},
+    {"seg": 8.5, "dice": "mercado", "texto": "Yo digo que nadie. Que cada uno trabaje, compre y venda, y el Valle se acomoda.", "tinte": 0, "de": [-1, 1.6, 1.1], "a": [-1.4, 1.4, 1.2], "hace": [[0, "va", "mina", -2.4, 2.6], [6, "va", "campo", 0.4, 3]]},
+    {"seg": 8.5, "dice": "mercado", "texto": "Anselmo dice que así ganan siempre los mismos. Abrió un diario para contarlo.", "tinte": 0.05, "de": [6.4, -2, 1], "a": [3.6, -1, 1.1], "hace": [[6, "va", "otros", 3.4, -1]]},
+    {"seg": 9, "dice": "mercado", "texto": "Este es mi libro de cuentas: cinco pueblos y una batalla. Leelo, y después discutimos.", "tinte": 0, "de": [1, 0, 0.95], "a": [0, 0, 0.7], "rotulo": "La hora del Mercado", "hace": []}
+   ]
+  },
+  "cierre": {
+   "titulo": "El Valle, muchos años después",
+   "semilla": 73,
+   "mapa": "llanura",
+   "era": 3,
+   "musica": "prospera",
+   "res": {"comida": 400, "materiales": 400, "metal": 100, "piedra": 0},
+   "civ": "talleres",
+   "rival": "comuna",
+   "edificios": [["sede", -1, -1], ["registro", -9, 2], ["manufactura", -3, 7], ["lonja", 4, 3], ["laboratorio", 4, -6], ["tesoro", -5, -6], ["vivienda", -10, 6], ["vivienda", -6, 9], ["vivienda", 8, 3], ["vivienda", 8, -5], ["vivienda", -8, -5], ["deposito", 1, -4], ["granja", 1, 7], ["granja", 7, 0], ["vivienda", -1, -9]],
+   "gente": {"plaza": ["trabajador", 6, -0.6, 3], "campo": ["trabajador", 2, 2.6, 9.4], "obra": ["trabajador", 4, -4, 2.4], "afuera": ["trabajador", 4, 6, -8.6, 1]},
+   "antes": [["trabaja", "campo", "granja"], 10],
+   "tomas": [
+    {"seg": 8, "dice": "mercado", "texto": "El Valle tiene cercas, talleres, ferias, inventos y deudas. Nunca hubo tanto de todo.", "tinte": 0, "de": [-1, 1, 0.68], "a": [0, 0, 0.85], "hace": []},
+    {"seg": 8, "dice": "mercado", "texto": "Hay pan en la vidriera, y luz en la ventana del que está inventando algo.", "tinte": 0, "de": [-6, 3, 1.05], "a": [0, 6, 0.95], "hace": [[0, "obra", "obra", "vivienda", -6, -1]]},
+    {"seg": 8.5, "dice": "mercado", "texto": "También hay gente que mira la vidriera desde afuera. Lo anoté, aunque me dolió.", "tinte": 0.08, "de": [5.4, -5, 0.95], "a": [5.8, -7, 1.2], "hace": []},
+    {"seg": 6.5, "dice": "comuna", "texto": "Yo la vi anotarlo. Otra hubiera arrancado la hoja.", "tinte": 0.05, "de": [6, -7, 1.2], "a": [3.6, -3, 0.95], "hace": [[0, "va", "afuera", 2.6, 1.6]]},
+    {"seg": 9, "dice": "comuna", "texto": "Pero un número en un libro no da de comer. A esos había que preguntarles qué querían.", "tinte": 0, "de": [3, 1.6, 1.05], "a": [1.6, 2.4, 1.25], "hace": []},
+    {"seg": 9, "dice": "mercado", "texto": "Puede ser. Mi libro termina acá. El diario de Anselmo empieza en la plaza.", "tinte": 0, "de": [1, 2, 1], "a": [0, 0, 0.66], "rotulo": "¿Y si lo decidieran entre todos?", "hace": []}
+   ]
+  }
+ },
+ "propiedad": {
+  "apertura": {
+   "titulo": "Año 1, otoño",
+   "semilla": 31,
+   "mapa": "quintas",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 0, "piedra": 0},
+   "suelo": [[-6, 7, 2, "materiales"]],
+   "edificios": [["sede", -1, -1], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1]],
+   "gente": {"abuelo": ["trabajador", 1, -3.4, 5], "otros": ["trabajador", 5, 11, -6, 1], "calle": ["trabajador", 4, 1.5, 2.6]},
+   "antes": [["trabaja", "calle", "granja"], 30],
+   "tomas": [
+    {"seg": 7.0, "dice": "mercado", "texto": "Murió el rey, y a la mañana siguiente el Valle no era de nadie.", "tinte": 0.1, "de": [2, 1, 0.75], "a": [1, 0, 0.9], "hace": [[15, "va", "calle", 1, 3]]},
+    {"seg": 8, "dice": "mercado", "texto": "Mi abuelo eligió un pedazo de monte y lo limpió él mismo, árbol por árbol.", "tinte": 0, "de": [-4.6, 5.4, 1.35], "a": [-3.6, 4.8, 1.1], "hace": [[0, "junta", "abuelo", -5, 6]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Sembró, esperó y cosechó. Y con la cosecha llegaron los que venían a servirse.", "tinte": 0, "de": [8, -3, 1], "a": [6.5, 0.2, 1.1], "hace": [[0, "va", "otros", 6, -2.5]]},
+    {"seg": 8.5, "dice": "mercado", "texto": "Él lo había trabajado. ¿Alcanza con eso para decir que es suyo?", "tinte": 0.05, "de": [5, 0, 1.05], "a": [3, 1, 0.85], "rotulo": "¿Cuándo algo pasa a ser tuyo?", "hace": [[10, "va", "calle", 5, 0.8]]}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 2, primavera",
+   "semilla": 31,
+   "mapa": "quintas",
+   "era": 1,
+   "musica": "prospera",
+   "res": {"comida": 200, "materiales": 300, "metal": 0, "piedra": 200},
+   "edificios": [["sede", -1, -1], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2], ["granja", 4, 5]],
+   "gente": {"obra": ["trabajador", 5, 2.5, -1.5], "campo": ["trabajador", 3, 6, 1], "cerco": ["trabajador", 4, 9.5, -2], "otros": ["trabajador", 5, 12, -7, 1]},
+   "antes": [["obra", "obra", "registro", 3, -4], 30],
+   "tomas": [
+    {"seg": 8, "dice": "mercado", "texto": "Entonces clavó estacas alrededor, y en el medio levantó el Registro.", "tinte": 0, "de": [5, -3, 1.15], "a": [6.5, -1.5, 0.95], "hace": [[5, "cerca", "cerco", 10, -4, 10, 4]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Lo que uno plantaba, quedaba. Valía la pena sembrar para el año siguiente.", "tinte": 0, "de": [7, 1, 1.15], "a": [6, 2, 1], "hace": [[0, "trabaja", "campo", "granja"]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Con la cosecha a salvo, cada uno cuidó lo suyo, y el pueblo creció.", "tinte": 0, "de": [3, 1, 0.75], "a": [1, 0, 0.85], "dato": true, "hace": [[0, "obra", "obra", "vivienda", 1, 4], [5, "entrena", 2], [10, "va", "otros", 12, -2]]},
+    {"seg": 9.5, "dice": "comuna", "texto": "Rinde más, es verdad. Pero yo llegué un día tarde, y ya no quedaba tierra sin dueño.", "tinte": 0.08, "de": [9, -1, 1], "a": [10.5, -1, 1.2], "dato": true, "rotulo": "¿Y el que llegó después?", "hace": []}
+   ]
+  }
+ },
+ "talleres": {
+  "apertura": {
+   "titulo": "Año 1, primavera",
+   "semilla": 7,
+   "mapa": "cuenca",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 0, "piedra": 0},
+   "suelo": [[-8, 8, 2, "materiales"], [9, 0, 2, "metal"]],
+   "edificios": [["sede", -1, -1], ["manufactura", -4, 3], ["deposito", 2, 4], ["vivienda", -3, -5], ["vivienda", -5, -2], ["vivienda", -8, 0], ["vivienda", -1, -8], ["granja", -1, 7], ["granja", 2, 7]],
+   "gente": {"uno": ["trabajador", 2, -3, 7], "dos": ["trabajador", 2, 5, 0], "tres": ["trabajador", 2, 1.5, 6.2], "cuatro": ["trabajador", 3, 0.5, 2.6]},
+   "antes": [["junta", "uno", -7, 7], ["junta", "dos", 8, 0], ["trabaja", "tres", "granja"], 40],
+   "tomas": [
+    {"seg": 7.5, "dice": "mercado", "texto": "Cada familia hacía de todo: juntaba leña, sembraba y forjaba su propio hierro.", "tinte": 0, "de": [0, 3, 0.75], "a": [-2, 4, 0.9], "hace": []},
+    {"seg": 7, "dice": "mercado", "texto": "Y todo le salía regular. Un día entero para terminar un alfiler.", "tinte": 0, "de": [6, 0, 1.2], "a": [5, 1, 1.05], "hace": []},
+    {"seg": 7.5, "dice": "mercado", "texto": "Diez vecinos, diez veces el mismo trabajo, y ninguno volvía temprano.", "tinte": 0, "de": [-5, 6, 1.1], "a": [-3, 5, 0.95], "hace": [[20, "va", "uno", -0.5, 3.4]]},
+    {"seg": 8.5, "dice": "mercado", "texto": "Hasta que alguien preguntó: ¿y si cada uno hace una sola parte?", "tinte": 0, "de": [-1, 3, 0.95], "a": [-1, 3.4, 1.15], "dato": true, "rotulo": "¿Por qué diez juntos hacen más?", "hace": [[0, "va", "dos", 1.6, 3], [0, "va", "tres", 0.6, 5.2]]}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 1, verano",
+   "semilla": 7,
+   "mapa": "cuenca",
+   "era": 1,
+   "musica": "prospera",
+   "res": {"comida": 260, "materiales": 200, "metal": 0, "piedra": 0},
+   "suelo": [[8, -1, 2, "metal"]],
+   "edificios": [["sede", -1, -1], ["manufactura", -4, 3], ["deposito", 2, 4], ["vivienda", -3, -5], ["vivienda", -5, -2], ["vivienda", -8, 0], ["vivienda", -1, -8], ["granja", -1, 7], ["granja", 2, 7]],
+   "gente": {"grupo": ["trabajador", 8, 4, -1], "obra": ["trabajador", 4, 0, 3.4]},
+   "antes": [["junta", "grupo", 7, -1], 1830],
+   "tomas": [
+    {"seg": 7.5, "dice": "mercado", "texto": "Uno estiraba el alambre, otro lo cortaba, otro le sacaba la punta.", "tinte": 0, "de": [6.5, -0.5, 1.3], "a": [5.5, 0, 1.1], "hace": []},
+    {"seg": 8, "dice": "mercado", "texto": "Nadie daba la orden. Cada cual buscaba su ganancia, y al taller le sobraban alfileres.", "tinte": 0, "de": [4.5, 0.5, 1], "a": [2, 1.5, 0.85], "dato": true, "hace": []},
+    {"seg": 7.5, "dice": "mercado", "texto": "Con lo que sobraba levantaron casas, y llegaron vecinos nuevos.", "tinte": 0, "de": [0, 3, 0.85], "a": [-1.5, 4.5, 1], "hace": [[0, "obra", "obra", "vivienda", -3, 7], [10, "entrena", 3]]},
+    {"seg": 9.5, "dice": "comuna", "texto": "Mirales la cara. Hace meses que sacan la misma punta, y ninguno hizo jamás un alfiler entero.", "tinte": 0.08, "de": [5.5, 0, 1.05], "a": [6.3, -0.5, 1.35], "dato": true, "rotulo": "¿Quién cuida al que se cansa?", "hace": []}
+   ]
+  }
+ },
+ "liga": {
+  "apertura": {
+   "titulo": "Año 3, verano",
+   "semilla": 19,
+   "mapa": "camino",
+   "era": 2,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 0, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1]],
+   "gente": {"gente": ["trabajador", 6, -3, 5.4], "campo": ["trabajador", 2, -1, 5.4], "ellos": ["trabajador", 5, 5, -1, 1]},
+   "antes": [["trabaja", "campo", "granja"], ["trabaja", "ellos", "granja"], 20],
+   "tomas": [
+    {"seg": 6.5, "dice": "mercado", "texto": "Nos sobraban alfileres y nos faltaba sal.", "tinte": 0, "de": [-5, 5, 1.1], "a": [-3.5, 5, 0.95], "hace": [[10, "va", "gente", -2.5, 5.6]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Probamos hacer de todo acá mismo. Salía caro, y además salía mal.", "tinte": 0.05, "de": [-2, 5, 1.1], "a": [-1, 5, 1.2], "hace": []},
+    {"seg": 8, "dice": "mercado", "texto": "Del otro lado del Valle pasaba al revés: mucha sal y ningún alfiler.", "tinte": 0, "de": [2, -2, 0.95], "a": [5, -5, 1.05], "hace": []},
+    {"seg": 8.5, "dice": "mercado", "texto": "Entre los dos pueblos quedaba un camino largo, y nadie lo cruzaba.", "tinte": 0, "de": [3, -3, 0.9], "a": [0, 0.5, 0.68], "dato": true, "rotulo": "Si sos mejor en todo, ¿para qué comerciar?", "hace": []}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 3, otoño",
+   "semilla": 19,
+   "mapa": "camino",
+   "era": 2,
+   "musica": "prospera",
+   "res": {"comida": 200, "materiales": 300, "metal": 40, "piedra": 0},
+   "feria": [6, 0],
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["lonja", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1]],
+   "gente": {"gente": ["trabajador", 5, -2.5, 10], "campo": ["trabajador", 2, -1, 5.4], "mulas": ["caravana", 2, -0.6, 9.6], "ellos": ["trabajador", 4, 5, -1, 1], "bandidos": ["jinete", 3, 11, -2.4, 1]},
+   "antes": [["trabaja", "campo", "granja"], ["trabaja", "ellos", "granja"], 260],
+   "tomas": [
+    {"seg": 7.5, "dice": "mercado", "texto": "Cargamos las mulas y salimos. Volvimos con lo que nunca supimos hacer.", "tinte": 0, "de": [-1, 8, 1.2], "a": [1, 4, 1], "hace": []},
+    {"seg": 8, "dice": "mercado", "texto": "Ellos hicieron sal, nosotros alfileres, y a los dos pueblos les alcanzó.", "tinte": 0, "de": [4, -3, 1], "a": [1.5, 0, 0.8], "dato": true, "hace": []},
+    {"seg": 7.5, "dice": "mercado", "texto": "El camino se llenó de huellas, y donde había huellas pusimos un mercado.", "tinte": 0, "de": [-3, 8, 0.95], "a": [-3.5, 8.4, 1.1], "hace": [[0, "obra", "gente", "mercado", 0, 9]]},
+    {"seg": 9.5, "dice": "comuna", "texto": "Hasta que una mañana cortaron la ruta. Y en este pueblo ya nadie sabía hacer pan.", "tinte": 0.1, "de": [1, 1.5, 0.85], "a": [3, -0.6, 1.05], "dato": true, "rotulo": "¿Y el día que la feria no abre?", "hace": [[0, "pelea", "bandidos", 2, 1]]}
+   ]
+  }
+ },
+ "destruccion": {
+  "apertura": {
+   "titulo": "Año 6, invierno",
+   "semilla": 41,
+   "mapa": "veta",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 60, "piedra": 0},
+   "edificios": [["sede", -1, -1], ["laboratorio", 3, -4], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2], ["cuartel", -7, 2]],
+   "gente": {"campo": ["trabajador", 2, 6, 1], "taller": ["trabajador", 4, 1, 3], "viejos": ["milicia", 6, -3.4, 2.6]},
+   "antes": [["trabaja", "campo", "granja"], 30],
+   "tomas": [
+    {"seg": 7.5, "dice": "mercado", "texto": "En este pueblo todo funcionaba. El arado era bueno, y nadie lo discutía.", "tinte": 0, "de": [6, 1, 1.05], "a": [4, 1, 0.9], "hace": []},
+    {"seg": 7.5, "dice": "mercado", "texto": "Una caravana trajo otro mejor, y al viejo lo tiraron al río.", "tinte": 0, "de": [2.5, 2, 1], "a": [3.5, -0.5, 1.1], "hace": [[5, "va", "taller", 4.5, -0.4]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "A la semana ya inventaban el siguiente. De noche, el taller no se apagaba.", "tinte": 0.12, "de": [4, -2.5, 1.15], "a": [4, -2.6, 1.4], "hace": []},
+    {"seg": 8.5, "dice": "mercado", "texto": "Los que hacían el arado viejo miraban desde la puerta.", "tinte": 0.08, "de": [0, 0, 0.9], "a": [-2.5, 2.6, 1.2], "dato": true, "rotulo": "¿Se puede avanzar sin que alguien pierda?", "hace": []}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 6, primavera",
+   "semilla": 41,
+   "mapa": "veta",
+   "era": 1,
+   "musica": "prospera",
+   "res": {"comida": 700, "materiales": 500, "metal": 200, "piedra": 0},
+   "edificios": [["sede", -1, -1], ["laboratorio", 3, -4], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2], ["cuartel", -7, 2]],
+   "gente": {"campo": ["trabajador", 2, 6, 1], "taller": ["trabajador", 5, 1, 3], "viejos": ["milicia", 6, -3.4, 2.6]},
+   "antes": [["trabaja", "campo", "granja"], ["era"], ["mejora", "herramientas"], 230],
+   "tomas": [
+    {"seg": 6, "dice": "mercado", "texto": "Cada invento abría la puerta de otro.", "tinte": 0, "de": [4, -2.5, 1.3], "a": [3.5, -1.5, 1.1], "dato": true, "hace": [[5, "va", "taller", 4.5, -0.4]]},
+    {"seg": 8, "dice": "mercado", "texto": "Lo que ayer llevaba un día, hoy salía en una hora. Y sobraban manos para lo nuevo.", "tinte": 0, "de": [3, 1, 1], "a": [1, 0, 0.9], "hace": [[0, "entrena", 3], [5, "obra", "taller", "vivienda", -3, 7]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "El pueblo cambió de cara tan rápido que costaba reconocerlo.", "tinte": 0, "de": [-1, -2, 0.9], "a": [0, -1, 0.72], "hace": []},
+    {"seg": 9.5, "dice": "comuna", "texto": "Esos de ahí eran los mejores. Nadie los echó: un día, simplemente, no los llamaron más.", "tinte": 0.1, "de": [-1, 1.5, 1], "a": [-2.6, 3, 1.35], "dato": true, "rotulo": "¿Y los que quedaron atrás?", "hace": []}
+   ]
+  }
+ },
  "demanda": {
   "apertura": {
-   "titulo": "Año 9, verano", "semilla": 47, "mapa": "seca", "era": 2, "musica": "calma",
+   "titulo": "Año 9, verano",
+   "semilla": 47,
+   "mapa": "seca",
+   "era": 2,
+   "musica": "calma",
    "res": {"comida": 60, "materiales": 40, "metal": 20, "piedra": 0},
    "edificios": [["sede", -1, -1], ["tesoro", 3, -4], ["taller", -5, 1], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2], ["granja", 4, 5]],
    "gente": {"campo": ["trabajador", 3, 6.4, 1], "taller": ["trabajador", 5, -4, 4.6], "calle": ["trabajador", 6, 2, 3]},
@@ -11,20 +208,326 @@
     {"seg": 7, "dice": "mercado", "texto": "Ese verano no llovió. Primero se secó la huerta, y después llegó el miedo.", "tinte": 0.2, "de": [7, 2.2, 1.1], "a": [5.5, 1.6, 0.9], "hace": [[22, "va", "campo", 3, 1.6]]},
     {"seg": 7.5, "dice": "mercado", "texto": "Cada familia guardó lo poco que tenía. Parecía lo más sensato.", "tinte": 0.27, "de": [2.5, 2.5, 1.15], "a": [-1.5, -1.5, 0.95], "hace": [[4, "va", "calle", -3.2, -1.2]]},
     {"seg": 9, "dice": "mercado", "texto": "Pero nadie compraba. Cerró el herrero, y como el herrero no cobraba, cerró el panadero.", "tinte": 0.33, "de": [-3.6, 3.2, 1.2], "a": [-1.5, 2.6, 1], "hace": [[18, "va", "taller", 0.4, 3.8]]},
-    {"seg": 9, "dice": "mercado", "texto": "Había manos, había hornos, y nadie hacía nada. Alguien tenía que gastar primero.", "tinte": 0.36, "de": [0.5, 1.6, 0.82], "a": [3.2, -0.8, 1.1], "rueda": true, "rotulo": "Si nadie gasta, ¿quién trabaja?", "hace": []}
+    {"seg": 9, "dice": "mercado", "texto": "Había manos, había hornos, y nadie hacía nada. Alguien tenía que gastar primero.", "tinte": 0.36, "de": [0.5, 1.6, 0.82], "a": [3.2, -0.8, 1.1], "rotulo": "Si nadie gasta, ¿quién trabaja?", "hace": [], "dato": true}
    ]
   },
   "cierre": {
-   "titulo": "Año 9, después de la sequía", "semilla": 47, "mapa": "seca", "era": 2, "musica": "prospera",
+   "titulo": "Año 9, después de la sequía",
+   "semilla": 47,
+   "mapa": "seca",
+   "era": 2,
+   "musica": "prospera",
    "res": {"comida": 160, "materiales": 130, "metal": 20, "piedra": 0},
    "edificios": [["sede", -1, -1], ["tesoro", 3, -4], ["taller", -5, 1], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2], ["granja", 4, 5]],
    "gente": {"campo": ["trabajador", 3, 3, 1], "taller": ["trabajador", 5, 0, 3], "calle": ["trabajador", 6, 3.4, -0.4]},
    "antes": [10],
    "tomas": [
-    {"seg": 7.5, "dice": "mercado", "texto": "Entonces el pueblo pidió prestado, y contrató a todos.", "tinte": 0.33, "de": [4.4, -1.8, 1.15], "a": [3, 0.4, 0.92], "rueda": true, "hace": [[20, "credito"], [30, "obra", "calle", "vivienda", 1, 5], [40, "trabaja", "campo", "granja"], [48, "entrena", 2]]},
-    {"seg": 8.5, "dice": "mercado", "texto": "El albañil cobró y compró pan. El panadero cobró y compró herramientas.", "tinte": 0.18, "de": [1, 4.4, 1.1], "a": [-0.5, 4.2, 0.95], "rueda": true, "hace": [[0, "obra", "taller", "mercado", -3, 6], [40, "entrena", 1]]},
-    {"seg": 7.5, "dice": "mercado", "texto": "Lo que uno gastaba, otro lo cobraba. Y la rueda volvió a girar.", "tinte": 0, "de": [0.5, 3.4, 0.85], "a": [2.6, 2.4, 0.78], "rueda": true, "hace": [[0, "obra", "calle", "granja", 1, 8], [10, "entrena", 1]]},
-    {"seg": 9.5, "dice": "comuna", "texto": "Funcionó, no lo niego. Pero la deuda quedó anotada, y la van a pagar también los que no la pidieron.", "tinte": 0.05, "de": [4, 0.6, 0.95], "a": [4.4, -1.6, 1.2], "rueda": true, "rotulo": "¿Y si el año que viene tampoco llueve?", "hace": []}
+    {"seg": 7.5, "dice": "mercado", "texto": "Entonces el pueblo pidió prestado, y contrató a todos.", "tinte": 0.33, "de": [4.4, -1.8, 1.15], "a": [3, 0.4, 0.92], "hace": [[20, "credito"], [30, "obra", "calle", "vivienda", 1, 5], [40, "trabaja", "campo", "granja"], [48, "entrena", 2]], "dato": true},
+    {"seg": 8.5, "dice": "mercado", "texto": "El albañil cobró y compró pan. El panadero cobró y compró herramientas.", "tinte": 0.18, "de": [1, 4.4, 1.1], "a": [-0.5, 4.2, 0.95], "hace": [[0, "obra", "taller", "mercado", -3, 6], [40, "entrena", 1]], "dato": true},
+    {"seg": 7.5, "dice": "mercado", "texto": "Lo que uno gastaba, otro lo cobraba. Y la rueda volvió a girar.", "tinte": 0, "de": [0.5, 3.4, 0.85], "a": [2.6, 2.4, 0.78], "hace": [[0, "obra", "calle", "granja", 1, 8], [10, "entrena", 1]], "dato": true},
+    {"seg": 9.5, "dice": "comuna", "texto": "Funcionó, no lo niego. Pero la deuda quedó anotada, y la van a pagar también los que no la pidieron.", "tinte": 0.05, "de": [4, 0.6, 0.95], "a": [4.4, -1.6, 1.2], "rotulo": "¿Y si el año que viene tampoco llueve?", "hace": [], "dato": true}
+   ]
+  }
+ },
+ "final_mercado": {
+  "apertura": {
+   "titulo": "Año 10, la víspera",
+   "semilla": 61,
+   "mapa": "rios",
+   "era": 2,
+   "musica": "acecho",
+   "res": {"comida": 100, "materiales": 100, "metal": 100, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["manufactura", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["comunal", 8, -2, 1]],
+   "gente": {"gente": ["trabajador", 5, -3, 5.4], "t0": ["mercenario", 3, -9, 11], "t1": ["escolta", 3, -6, 11], "t2": ["guardian", 3, -12, 7.6], "t3": ["lancero", 3, -11, 1], "t4": ["tirador", 3, -3, 11.6], "r0": ["piquete", 2, 8, -11, 1], "r1": ["avanzada", 2, 11, -8, 1], "r2": ["brigada", 2, 2, -11, 1], "r3": ["agitador", 2, 11.4, 0.6, 1], "r4": ["abanderada", 2, 8.4, 2, 1]},
+   "antes": [20],
+   "tomas": [
+    {"seg": 8, "dice": "mercado", "texto": "Cinco pueblos, cinco maneras de hacer negocio. Y una mañana, un mensaje de la Comuna.", "tinte": 0, "de": [-5, 5, 0.95], "a": [-4, 5, 0.85], "hace": [[10, "va", "t0", -4.4, 1.4], [10, "va", "t1", -3, 1.4], [5, "va", "t2", -5.4, -0.6]]},
+    {"seg": 7.0, "dice": "mercado", "texto": "Decía que el Valle es de todos, y que venían a repartirlo.", "tinte": 0.08, "de": [5, -4, 0.9], "a": [3, -1.4, 1], "hace": [[0, "va", "r0", 1.4, -2.4], [0, "va", "r1", 3.4, -0.6], [0, "va", "r2", 0.8, -4.4], [0, "va", "r3", 4.4, 1], [0, "va", "r4", 2.2, 1.8]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Esa noche nadie discutió precios. De cada pueblo llegó alguien.", "tinte": 0, "de": [-6, 3, 1], "a": [-4, 1.6, 1.05], "hace": [[0, "va", "t3", -4.2, -0.8], [0, "va", "t4", -3.4, 0.8]]},
+    {"seg": 9, "dice": "mercado", "texto": "Anselmo está del otro lado. Todavía me debe dos kilos de harina.", "tinte": 0.08, "de": [-2.5, 1.4, 0.95], "a": [1, -0.6, 0.72], "rotulo": "¿Quién decide cómo se vive en el Valle?", "hace": []}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 10, el último día",
+   "semilla": 61,
+   "mapa": "rios",
+   "era": 2,
+   "musica": "batalla",
+   "res": {"comida": 200, "materiales": 200, "metal": 100, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["manufactura", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["comunal", 8, -2, 1]],
+   "gente": {"gente": ["trabajador", 6, -3, 5.4], "t0": ["mercenario", 4, -3.8, 0.6], "t1": ["escolta", 4, -1, 1.2], "t2": ["guardian", 4, -3.8, -1.8], "t3": ["lancero", 4, -0.8, 3.2], "t4": ["tirador", 4, -3.8, -4.4], "r0": ["piquete", 2, 1.2, -1.2, 1], "r1": ["avanzada", 2, 3, 0.6, 1], "r2": ["brigada", 2, 1, -3, 1], "r3": ["agitador", 2, 3.4, -1.2, 1], "r4": ["abanderada", 2, 0, -4.4, 1], "reserva": ["piquete", 4, 8, 1.2, 1]},
+   "antes": [["trabaja", "gente", "granja"], ["pelea", "t0", 2, -1], ["pelea", "t1", 2, -1], ["pelea", "t2", 2, -1], ["pelea", "t3", 2, -1], ["pelea", "t4", 2, -1], ["pelea", "r0", -2.4, 1], ["pelea", "r1", -2.4, 1], ["pelea", "r2", -2.4, 1], ["pelea", "r3", -2.4, 1], ["pelea", "r4", -2.4, 1], 6],
+   "tomas": [
+    {"seg": 7.5, "dice": "mercado", "texto": "Se peleó desde el amanecer, y cada uno cuidó lo que era suyo.", "tinte": 0.05, "de": [0, 0, 1.15], "a": [0.5, -0.5, 1], "hace": []},
+    {"seg": 8, "dice": "mercado", "texto": "Al atardecer, la Comuna guardó las banderas. Habíamos ganado, y nadie festejó.", "tinte": 0.08, "de": [1.5, -1, 0.95], "a": [4, -2, 0.85], "hace": [[0, "calma"], [5, "va", "reserva", 11, -9], [12, "va", "t0", -0.4, 0.4], [12, "va", "t1", 1, 1.6], [12, "va", "t2", -0.6, -1.4], [12, "va", "t3", 0.4, 3], [12, "va", "t4", -2, 1.8]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Después alguien abrió el almacén, otro cargó una mula, y volvió el ruido.", "tinte": 0, "de": [-2, 4.4, 0.85], "a": [-4, 5.4, 0.95], "hace": [[0, "obra", "gente", "vivienda", -10, 8], [5, "entrena", 2]]},
+    {"seg": 9.5, "dice": "comuna", "texto": "Producir, saben, y lo digo en serio. Ahora falta que alguien pregunte para quién.", "tinte": 0.05, "de": [0, 1.4, 0.9], "a": [1.6, 0.4, 1.1], "rotulo": "¿Alcanza con ganar?", "hace": []}
+   ]
+  }
+ },
+ "campana_comuna": {
+  "apertura": {
+   "titulo": "El Valle, el año que murió el rey",
+   "semilla": 71,
+   "mapa": "llanura",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 0, "piedra": 0},
+   "civ": "comuna",
+   "rival": "talleres",
+   "suelo": [[-6, 10, 2, "materiales"]],
+   "edificios": [["sede", -1, -1], ["deposito", 3, 3], ["vivienda", -5, -3], ["vivienda", -2, -6], ["vivienda", 5, -4], ["vivienda", -5, 3], ["granja", 1, 7], ["granja", 7, 0], ["vivienda", -9, 1]],
+   "gente": {"guardias": ["lancero", 6, 0.4, 2.6], "campo": ["trabajador", 4, 2, 5.6], "mina": ["trabajador", 4, -3, 6.4], "plaza": ["trabajador", 5, -3.4, 0.4], "otros": ["trabajador", 5, 8.6, -3, 1]},
+   "antes": [["trabaja", "campo", "granja"], ["junta", "mina", -5, 9], 30],
+   "tomas": [
+    {"seg": 8, "dice": "comuna", "texto": "El rey del Valle murió un martes. El miércoles, los peones fueron a trabajar igual.", "tinte": 0, "de": [1, 0.5, 0.72], "a": [0, 0, 0.95], "hace": []},
+    {"seg": 7.0, "dice": "comuna", "texto": "Nadie les había avisado que ya no quedaba a quién obedecer.", "tinte": 0.05, "de": [0.8, 2.2, 1.25], "a": [3.6, 5, 1], "hace": [[24, "va", "guardias", 5, 8]]},
+    {"seg": 8, "dice": "comuna", "texto": "Dejaron las herramientas y se hicieron una pregunta: ¿de quién es todo esto?", "tinte": 0.1, "de": [-4, 5.6, 1.05], "a": [-1, 3, 0.85], "hace": [[5, "para", "mina"], [25, "para", "campo"]]},
+    {"seg": 7.0, "dice": "comuna", "texto": "Yo digo que de todos. Que el que trabaja también decida.", "tinte": 0, "de": [-1, 1.6, 1.1], "a": [-1.4, 1.4, 1.2], "hace": [[0, "va", "mina", -2.4, 2.6], [6, "va", "campo", 0.4, 3]]},
+    {"seg": 8.5, "dice": "comuna", "texto": "Elvira dice que lo que es de todos no lo cuida nadie. Abrió un almacén para probarlo.", "tinte": 0.05, "de": [6.4, -2, 1], "a": [3.6, -1, 1.1], "hace": [[6, "va", "otros", 3.4, -1]]},
+    {"seg": 9, "dice": "comuna", "texto": "Estos son los diarios de la plaza: cinco pueblos y una batalla. Leelos, y después discutimos.", "tinte": 0, "de": [1, 0, 0.95], "a": [0, 0, 0.7], "rotulo": "La hora de la Comuna", "hace": []}
+   ]
+  },
+  "cierre": {
+   "titulo": "El Valle, muchos años después",
+   "semilla": 73,
+   "mapa": "llanura",
+   "era": 3,
+   "musica": "prospera",
+   "res": {"comida": 400, "materiales": 400, "metal": 100, "piedra": 0},
+   "civ": "comuna",
+   "rival": "talleres",
+   "edificios": [["sede", -1, -1], ["comunal", -9, 2], ["sindicato", -3, 7], ["consejo", 4, 3], ["oficina", 4, -6], ["ateneo", -5, -6], ["vivienda", -10, 6], ["vivienda", -6, 9], ["vivienda", 8, 3], ["vivienda", 8, -5], ["vivienda", -8, -5], ["deposito", 1, -4], ["granja", 1, 7], ["granja", 7, 0], ["vivienda", -1, -9]],
+   "gente": {"plaza": ["trabajador", 6, -0.6, 3], "campo": ["trabajador", 2, 2.6, 9.4], "obra": ["trabajador", 4, -4, 2.4], "afuera": ["trabajador", 4, 6, -8.6, 1]},
+   "antes": [["trabaja", "campo", "granja"], 10],
+   "tomas": [
+    {"seg": 8, "dice": "comuna", "texto": "El Valle tiene asambleas, escuelas, metas y graneros sin candado. Nadie come solo.", "tinte": 0, "de": [-1, 1, 0.68], "a": [0, 0, 0.85], "hace": []},
+    {"seg": 7.5, "dice": "comuna", "texto": "Lo que hace falta se vota, y después se levanta entre todos.", "tinte": 0, "de": [-6, 3, 1.05], "a": [0, 6, 0.95], "hace": [[0, "obra", "obra", "vivienda", -6, -1]]},
+    {"seg": 8.5, "dice": "comuna", "texto": "También hubo uno que pidió la palabra y no se la dieron. Está en el diario, aunque me dolió.", "tinte": 0.08, "de": [5.4, -5, 0.95], "a": [5.8, -7, 1.2], "hace": []},
+    {"seg": 6.5, "dice": "mercado", "texto": "Yo lo leí ahí. Otro lo hubiera dejado afuera.", "tinte": 0.05, "de": [6, -7, 1.2], "a": [3.6, -3, 0.95], "hace": [[0, "va", "afuera", 2.6, 1.6]]},
+    {"seg": 9, "dice": "mercado", "texto": "Pero una línea en el diario no devuelve la palabra. Y a mí nadie me preguntó si quería vender.", "tinte": 0, "de": [3, 1.6, 1.05], "a": [1.6, 2.4, 1.25], "hace": []},
+    {"seg": 9, "dice": "comuna", "texto": "Puede ser. Mis diarios terminan acá. El libro de Elvira está en el almacén.", "tinte": 0, "de": [1, 2, 1], "a": [0, 0, 0.66], "rotulo": "¿Y si cada uno decidiera por su cuenta?", "hace": []}
+   ]
+  }
+ },
+ "comuna": {
+  "apertura": {
+   "titulo": "Año 1, otoño",
+   "semilla": 11,
+   "mapa": "mosaico",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 0, "piedra": 0},
+   "suelo": [[-7, 7, 2, "materiales"], [8, -2, 2, "comida"]],
+   "edificios": [["sede", -1, -1], ["deposito", 2, 4], ["vivienda", -3, -5], ["vivienda", -5, -2], ["vivienda", -8, 0], ["vivienda", -1, -8], ["granja", -1, 7], ["granja", 2, 7], ["granja", 5, 4]],
+   "gente": {"a": ["trabajador", 3, 1.5, 6.2], "b": ["trabajador", 3, -4, 5.4], "c": ["trabajador", 3, 5, -1]},
+   "antes": [["trabaja", "a", "granja"], ["junta", "b", -6, 6], ["junta", "c", 7, -2], 40],
+   "tomas": [
+    {"seg": 6.5, "dice": "comuna", "texto": "El granero estaba lleno, y tenía candado.", "tinte": 0, "de": [2.5, 3.5, 1.35], "a": [1.8, 4, 1.1], "hace": []},
+    {"seg": 8, "dice": "comuna", "texto": "Cada peón cosechaba su fila, cobraba poco y volvía solo a su casa.", "tinte": 0, "de": [1.5, 7, 1.15], "a": [0, 5, 0.95], "hace": [[30, "va", "a", -6, 2]]},
+    {"seg": 7.5, "dice": "comuna", "texto": "Cada uno creía que la mala suerte era suya, y de nadie más.", "tinte": 0.1, "de": [-5, 3.5, 1.1], "a": [-3, 1.5, 0.9], "hace": [[20, "va", "b", -3.6, 2.4], [20, "va", "c", 2.6, 1]]},
+    {"seg": 8.5, "dice": "comuna", "texto": "Una noche coincidieron en la puerta, y alguien se puso a contar cuántos eran.", "tinte": 0.16, "de": [1, 2, 0.85], "a": [1, 3.2, 1.2], "dato": true, "rotulo": "¿Cuándo un montón de gente se vuelve un grupo?", "hace": [[0, "va", "a", 0.2, 3.4], [0, "va", "b", 1.3, 3], [0, "va", "c", 2.6, 3]]}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 1, invierno",
+   "semilla": 11,
+   "mapa": "mosaico",
+   "era": 1,
+   "musica": "prospera",
+   "res": {"comida": 260, "materiales": 300, "metal": 0, "piedra": 0},
+   "suelo": [[-7, 8, 2, "materiales"], [8, -2, 2, "comida"]],
+   "edificios": [["sede", -1, -1], ["deposito", 2, 4], ["vivienda", -3, -5], ["vivienda", -5, -2], ["vivienda", -8, 0], ["vivienda", -1, -8], ["granja", -1, 7], ["granja", 2, 7], ["granja", 5, 4]],
+   "gente": {"todos": ["trabajador", 9, -0.1, 3.2], "obra": ["trabajador", 5, -3, 4.6], "uno": ["trabajador", 1, 6.6, 1.4, 1]},
+   "antes": [10],
+   "tomas": [
+    {"seg": 7.5, "dice": "comuna", "texto": "Abrieron el granero entre todos, y la asamblea preguntó qué hacía falta.", "tinte": 0, "de": [1.2, 3.6, 1.3], "a": [1, 3.4, 1.05], "hace": []},
+    {"seg": 7.5, "dice": "comuna", "texto": "Unos a la huerta, otros al monte, otros a la obra. Nadie sobraba.", "tinte": 0, "de": [1, 4, 0.9], "a": [-1, 4.5, 0.8], "dato": true, "hace": [[4, "asamblea"], [8, "obra", "obra", "comunal", -6, 3]]},
+    {"seg": 7.0, "dice": "comuna", "texto": "Hicieron una casa grande, y en la mesa entraron todos.", "tinte": 0, "de": [-4, 4.5, 1.05], "a": [-4.2, 4.2, 1.2], "hace": [[20, "entrena", 2]]},
+    {"seg": 9.5, "dice": "mercado", "texto": "Comían todos, es cierto. Pero al que votó en contra dejaron de pasarle la palabra.", "tinte": 0.08, "de": [3, 2.5, 0.95], "a": [6, 1.5, 1.35], "dato": true, "rotulo": "¿Y el que piensa distinto?", "hace": []}
+   ]
+  }
+ },
+ "huelga": {
+  "apertura": {
+   "titulo": "Año 2, invierno",
+   "semilla": 53,
+   "mapa": "cordon",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 60, "piedra": 0},
+   "suelo": [[-6, 5, 2, "metal"]],
+   "edificios": [["sede", -1, -1], ["sindicato", 3, -4], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2]],
+   "gente": {"galpon": ["trabajador", 8, -4, 3], "campo": ["trabajador", 2, 6, 1]},
+   "antes": [["junta", "galpon", -5, 4], ["trabaja", "campo", "granja"], 40],
+   "tomas": [
+    {"seg": 7.0, "dice": "comuna", "texto": "En el galpón faltaba el aire, y la única ventana no abría.", "tinte": 0.1, "de": [-3, 3, 1], "a": [-4.5, 3.5, 1.25], "hace": []},
+    {"seg": 7.5, "dice": "comuna", "texto": "Pidieron que la arreglaran. Les contestaron que trabajaran más rápido.", "tinte": 0.1, "de": [-4.5, 3.6, 1.35], "a": [-3.5, 3, 1.15], "hace": []},
+    {"seg": 8.5, "dice": "comuna", "texto": "Al mediodía una mujer dejó la herramienta en el piso. El de al lado la miró, y también.", "tinte": 0.1, "de": [-4.6, 3.4, 1.45], "a": [-4, 3, 1.2], "hace": [[35, "para", "galpon"]]},
+    {"seg": 8.5, "dice": "comuna", "texto": "No los mandaba nadie. Era el silencio, que pasaba de un galpón al otro.", "tinte": 0.08, "de": [-3, 2.4, 1], "a": [1.5, 1.5, 0.78], "rotulo": "¿Qué pasa si todos paran a la vez?", "hace": [[10, "para", "campo"]]}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 2, primavera",
+   "semilla": 53,
+   "mapa": "cordon",
+   "era": 1,
+   "musica": "prospera",
+   "res": {"comida": 200, "materiales": 200, "metal": 60, "piedra": 0},
+   "suelo": [[-2, -2, 2, "metal"], [9, -13, 1, "materiales"]],
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["sindicato", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["tesoro", 8, -2, 1]],
+   "gente": {"galpon": ["trabajador", 8, -1.6, 1], "campo": ["trabajador", 2, -1, 5.4], "ellos": ["trabajador", 5, 3, -2, 1]},
+   "antes": [["junta", "galpon", -1, -1], ["trabaja", "campo", "granja"], ["junta", "ellos", 9, -12], 40, ["huelga"], 40],
+   "tomas": [
+    {"seg": 6.5, "dice": "comuna", "texto": "Paró el galpón, paró la mina y pararon los carros.", "tinte": 0.08, "de": [-2, 3, 0.95], "a": [-1.5, 1.5, 1.1], "dato": true, "hace": []},
+    {"seg": 8, "dice": "comuna", "texto": "Esa noche, en la casa del dueño, se oyeron los grillos por primera vez.", "tinte": 0.2, "de": [3, -3, 1], "a": [6, -6, 1.1], "dato": true, "hace": []},
+    {"seg": 8.5, "dice": "comuna", "texto": "Al final abrieron la ventana. Parece poco, pero volvieron sabiendo cuántos eran.", "tinte": 0, "de": [-1.5, 1, 1.1], "a": [-2.5, 3, 0.95], "dato": true, "hace": [[8, "entrena", 2]]},
+    {"seg": 9, "dice": "mercado", "texto": "Ganaron, y me alegro. Mi vecina vivía al día: esa semana no comió.", "tinte": 0.08, "de": [-4, 3, 1], "a": [-6.5, 2, 1.3], "rotulo": "¿Quién paga los días parados?", "hace": []}
+   ]
+  }
+ },
+ "vanguardia": {
+  "apertura": {
+   "titulo": "Año 4, primavera",
+   "semilla": 37,
+   "mapa": "pasos",
+   "era": 2,
+   "musica": "acecho",
+   "res": {"comida": 60, "materiales": 60, "metal": 60, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["lonja", 8, -2, 1], ["cuartel", 1, -1, 1]],
+   "gente": {"gente": ["trabajador", 6, -3, 5.4], "campo": ["trabajador", 2, -1, 5.4], "ellos": ["trabajador", 4, 5, -1, 1], "guardia": ["milicia", 5, 0.4, 2.4, 1]},
+   "antes": [["trabaja", "campo", "granja"], ["trabaja", "ellos", "granja"], 20],
+   "tomas": [
+    {"seg": 7.5, "dice": "comuna", "texto": "Habíamos cambiado nuestro pueblo, y creímos que con eso alcanzaba.", "tinte": 0, "de": [-5, 5, 1.1], "a": [-4, 5, 0.95], "hace": []},
+    {"seg": 7.0, "dice": "comuna", "texto": "Del otro lado de la montaña todo seguía igual. Y nos miraban.", "tinte": 0, "de": [4, -4, 0.95], "a": [5.5, -5.5, 1.1], "hace": []},
+    {"seg": 8, "dice": "comuna", "texto": "Nos cerraron el camino y nos dejaron de vender. Solos no íbamos a durar.", "tinte": 0.08, "de": [1.5, 0.5, 1.2], "a": [1, 1.4, 1.05], "hace": []},
+    {"seg": 8.5, "dice": "comuna", "texto": "Era fácil de entender: o cruzábamos nosotros, o cruzaban ellos.", "tinte": 0.08, "de": [-1, 3, 0.95], "a": [0, 1.5, 0.75], "dato": true, "rotulo": "¿Alcanza con cambiar un solo pueblo?", "hace": [[5, "va", "gente", -2.4, 2]]}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 4, verano",
+   "semilla": 37,
+   "mapa": "pasos",
+   "era": 2,
+   "musica": "prospera",
+   "res": {"comida": 100, "materiales": 200, "metal": 80, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["consejo", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["lonja", 8, -2, 1]],
+   "gente": {"marcha": ["avanzada", 5, -1, 1], "obra": ["trabajador", 4, 0, 2.4], "ellos": ["trabajador", 4, 5, -1, 1]},
+   "antes": [["trabaja", "ellos", "granja"], ["va", "marcha", 1.4, -0.6], ["va", "obra", 0.6, 0.6], 8],
+   "tomas": [
+    {"seg": 7.5, "dice": "comuna", "texto": "Cruzamos de noche y sin cargar casi nada: una bandera y dos martillos.", "tinte": 0.2, "de": [-1, 1.4, 1.2], "a": [1, 0, 1.05], "hace": []},
+    {"seg": 8, "dice": "comuna", "texto": "Plantamos un puesto en la puerta del pueblo, y se acercaron a escuchar.", "tinte": 0, "de": [2, -1, 1.15], "a": [2.5, -1.6, 1.05], "dato": true, "hace": [[0, "obra", "obra", "puesto", 2, -2], [25, "va", "ellos", 3, -0.6]]},
+    {"seg": 8, "dice": "comuna", "texto": "Al mes había otro más allá, y en cada pueblo alguien que nos esperaba.", "tinte": 0, "de": [3, -2, 0.9], "a": [5.5, -3.4, 0.85], "dato": true, "hace": [[0, "obra", "obra", "puesto", 7, -3], [0, "va", "marcha", 6.4, -2]]},
+    {"seg": 9, "dice": "mercado", "texto": "¿Que los esperaba? Yo vivía ahí, y a mí nadie me preguntó.", "tinte": 0.08, "de": [6, -4, 1], "a": [5, -5, 1.2], "dato": true, "rotulo": "¿Y si el otro pueblo no quiere?", "hace": []}
+   ]
+  }
+ },
+ "planificacion": {
+  "apertura": {
+   "titulo": "Año 7, verano",
+   "semilla": 23,
+   "mapa": "llano",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 0, "piedra": 0},
+   "suelo": [[-7, 5, 2, "materiales"]],
+   "edificios": [["sede", -1, -1], ["oficina", 3, -4], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2]],
+   "gente": {"a": ["trabajador", 5, 1.4, 2.8], "b": ["trabajador", 4, -5, 1.4], "campo": ["trabajador", 2, 6, 1]},
+   "antes": [["trabaja", "campo", "granja"], ["junta", "b", -6, 4], 30],
+   "tomas": [
+    {"seg": 7.5, "dice": "comuna", "texto": "Teníamos medio Valle de nuestro lado, y no sabíamos cómo darle de comer.", "tinte": 0, "de": [2, 1, 0.75], "a": [1, 1, 0.9], "hace": []},
+    {"seg": 7.5, "dice": "comuna", "texto": "Acá sobraba leña y allá faltaba techo. Nadie llevaba la cuenta.", "tinte": 0, "de": [-6, 3.4, 1.15], "a": [-5, 1.6, 1], "hace": []},
+    {"seg": 7.5, "dice": "comuna", "texto": "Algunos decían que esperáramos, que solo se iba a acomodar. El invierno no espera.", "tinte": 0.08, "de": [1, 2.6, 1.2], "a": [1.6, 2.2, 1.05], "hace": []},
+    {"seg": 8.5, "dice": "comuna", "texto": "Entonces colgamos un pizarrón en la plaza, y nadie se animaba a escribir.", "tinte": 0, "de": [3, -1, 1], "a": [4, -2.4, 1.3], "dato": true, "rotulo": "¿Quién decide qué hay que producir?", "hace": [[5, "va", "a", 4, -0.4]]}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 7, otoño",
+   "semilla": 23,
+   "mapa": "llano",
+   "era": 1,
+   "musica": "prospera",
+   "res": {"comida": 200, "materiales": 700, "metal": 0, "piedra": 0},
+   "edificios": [["sede", -1, -1], ["oficina", 3, -4], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2]],
+   "gente": {"a": ["trabajador", 6, 1, 4], "b": ["trabajador", 6, -5, 1.4], "c": ["trabajador", 5, 1, -5.2]},
+   "antes": [["meta", "obra"], ["obra", "a", "vivienda", 1, 6], ["obra", "b", "vivienda", -8, 3], 45],
+   "tomas": [
+    {"seg": 7.5, "dice": "comuna", "texto": "Cuatro casas antes del frío. Estaba escrito, y todos lo leían al pasar.", "tinte": 0, "de": [3.5, -2.4, 1.2], "a": [2.5, -1, 1], "dato": true, "hace": []},
+    {"seg": 7.5, "dice": "comuna", "texto": "Faltaban dos, y vinieron a ayudar hasta los que nunca venían.", "tinte": 0, "de": [-5.4, 4.6, 0.85], "a": [-5, 5.4, 0.95], "dato": true, "hace": [[0, "obra", "a", "vivienda", -2, 8], [5, "obra", "b", "vivienda", -5, 4]]},
+    {"seg": 8, "dice": "comuna", "texto": "La última se terminó de noche. Ese invierno nadie durmió bajo la lluvia.", "tinte": 0.14, "de": [-4.6, 5.4, 1.05], "a": [-1.6, 2.6, 0.78], "dato": true, "hace": []},
+    {"seg": 9, "dice": "mercado", "texto": "Cumplieron, y los aplaudo. Yo necesitaba un puente, pero nadie lo escribió.", "tinte": 0.05, "de": [2.4, 0, 0.95], "a": [4, -2.2, 1.25], "dato": true, "rotulo": "¿Y lo que no estaba en el pizarrón?", "hace": [[0, "va", "c", 4, -0.4]]}
+   ]
+  }
+ },
+ "hegemonia": {
+  "apertura": {
+   "titulo": "Año 9, invierno",
+   "semilla": 43,
+   "mapa": "plaza",
+   "era": 1,
+   "musica": "calma",
+   "res": {"comida": 60, "materiales": 60, "metal": 0, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["ateneo", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["laboratorio", 8, -2, 1]],
+   "gente": {"gente": ["trabajador", 6, -2.6, 5.4], "maestros": ["maestro", 3, -4.4, 10.4], "guardia": ["lancero", 5, 0, 0, 1, 1.7], "ellos": ["trabajador", 3, 5, -1, 1]},
+   "antes": [["trabaja", "ellos", "granja"], 20],
+   "tomas": [
+    {"seg": 6.5, "dice": "comuna", "texto": "Las metas se cumplían, y la gente bostezaba.", "tinte": 0, "de": [-3, 5.4, 1.25], "a": [-3, 5.6, 1.05], "hace": []},
+    {"seg": 8, "dice": "comuna", "texto": "Ellos tenían lanzas. Nosotros, una biblioteca y tres maestros.", "tinte": 0, "de": [-3, 8.6, 1.3], "a": [-3.4, 9, 1.1], "hace": []},
+    {"seg": 8, "dice": "comuna", "texto": "Esos guardias cuidaban una puerta ajena, y nunca se habían preguntado por qué.", "tinte": 0, "de": [1.6, 0.2, 1.2], "a": [2.4, -0.6, 1], "hace": []},
+    {"seg": 8.5, "dice": "comuna", "texto": "Nadie los obligaba. Obedecían porque siempre había sido así.", "tinte": 0.06, "de": [1.6, 0.4, 1], "a": [1.6, 0.6, 1.3], "dato": true, "rotulo": "¿Por qué obedecemos aunque nadie nos obligue?", "hace": []}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 9, primavera",
+   "semilla": 43,
+   "mapa": "plaza",
+   "era": 1,
+   "musica": "prospera",
+   "res": {"comida": 200, "materiales": 200, "metal": 0, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["ateneo", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["laboratorio", 8, -2, 1]],
+   "gente": {"gente": ["trabajador", 6, -2.6, 5.4], "maestros": ["maestro", 3, -2.8, 0.6], "guardia": ["lancero", 5, 0, 0, 1, 1.7], "ellos": ["trabajador", 3, 5, -1, 1]},
+   "antes": [["trabaja", "ellos", "granja"], 10],
+   "tomas": [
+    {"seg": 7, "dice": "comuna", "texto": "Los maestros cruzaron la plaza y se pusieron a conversar.", "tinte": 0, "de": [-1.4, 2.4, 1.15], "a": [0.6, 1, 1.1], "dato": true, "hace": [[4, "ataca", "maestros", "guardia"]]},
+    {"seg": 7.0, "dice": "comuna", "texto": "Primero uno bajó la lanza. Después, el que estaba al lado.", "tinte": 0, "de": [1, 0.8, 1.3], "a": [1.6, 0.4, 1.15], "dato": true, "hace": []},
+    {"seg": 8.5, "dice": "comuna", "texto": "Cuando quisieron darse cuenta, el Valle pensaba distinto, y no se había roto un vidrio.", "tinte": 0, "de": [1.6, 0.4, 1], "a": [-0.5, 2, 0.8], "dato": true, "hace": [[0, "va", "gente", -1.6, 1.4]]},
+    {"seg": 9, "dice": "mercado", "texto": "Muy lindo. Pero de tanto aprender, ya nadie les discutía a los maestros.", "tinte": 0.08, "de": [-1, 4, 1], "a": [-3.4, 8.4, 1.2], "rotulo": "¿Enseñar o convencer?", "hace": [[0, "va", "maestros", -3, 10.6]]}
+   ]
+  }
+ },
+ "final_comuna": {
+  "apertura": {
+   "titulo": "Año 10, la víspera",
+   "semilla": 61,
+   "mapa": "rios",
+   "era": 2,
+   "musica": "acecho",
+   "res": {"comida": 100, "materiales": 100, "metal": 100, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["comunal", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["manufactura", 8, -2, 1]],
+   "gente": {"gente": ["trabajador", 5, -3, 5.4], "t0": ["piquete", 3, -9, 11], "t1": ["avanzada", 3, -6, 11], "t2": ["brigada", 3, -12, 7.6], "t3": ["agitador", 3, -11, 1], "t4": ["abanderada", 3, -3, 11.6], "r0": ["mercenario", 2, 8, -11, 1], "r1": ["escolta", 2, 11, -8, 1], "r2": ["guardian", 2, 2, -11, 1], "r3": ["lancero", 2, 11.4, 0.6, 1], "r4": ["tirador", 2, 8.4, 2, 1]},
+   "antes": [20],
+   "tomas": [
+    {"seg": 8, "dice": "comuna", "texto": "Cinco pueblos que aprendieron a juntarse. Y una mañana, un mensaje del Mercado.", "tinte": 0, "de": [-5, 5, 0.95], "a": [-4, 5, 0.85], "hace": [[10, "va", "t0", -4.4, 1.4], [10, "va", "t1", -3, 1.4], [5, "va", "t2", -5.4, -0.6]]},
+    {"seg": 7.5, "dice": "comuna", "texto": "Decía que en el Valle todo tiene dueño, y que venían a cobrarlo.", "tinte": 0.08, "de": [5, -4, 0.9], "a": [3, -1.4, 1], "hace": [[0, "va", "r0", 1.4, -2.4], [0, "va", "r1", 3.4, -0.6], [0, "va", "r2", 0.8, -4.4], [0, "va", "r3", 4.4, 1], [0, "va", "r4", 2.2, 1.8]]},
+    {"seg": 7.5, "dice": "comuna", "texto": "La noticia corrió de plaza en plaza. De cada pueblo llegó alguien.", "tinte": 0, "de": [-6, 3, 1], "a": [-4, 1.6, 1.05], "hace": [[0, "va", "t3", -4.2, -0.8], [0, "va", "t4", -3.4, 0.8]]},
+    {"seg": 9, "dice": "comuna", "texto": "Elvira está del otro lado. Todavía le debo dos kilos de harina.", "tinte": 0.08, "de": [-2.5, 1.4, 0.95], "a": [1, -0.6, 0.72], "rotulo": "¿Quién decide cómo se vive en el Valle?", "hace": []}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 10, el último día",
+   "semilla": 61,
+   "mapa": "rios",
+   "era": 2,
+   "musica": "batalla",
+   "res": {"comida": 200, "materiales": 200, "metal": 100, "piedra": 0},
+   "edificios": [["sede", -7, 4], ["deposito", -4, 3], ["vivienda", -10, 4], ["vivienda", -9, 1], ["vivienda", -6, 1], ["vivienda", -7, 8], ["granja", -1, 3], ["granja", 0, 6], ["comunal", -4, 7], ["sede", 5, -7, 1], ["deposito", 2, -5, 1], ["vivienda", 2, -8, 1], ["vivienda", 9, -5, 1], ["vivienda", 9, -9, 1], ["vivienda", 5, -10, 1], ["granja", 4, -3, 1], ["manufactura", 8, -2, 1]],
+   "gente": {"gente": ["trabajador", 6, -3, 5.4], "t0": ["piquete", 4, -3.8, 0.6], "t1": ["avanzada", 4, -1, 1.2], "t2": ["brigada", 4, -3.8, -1.8], "t3": ["agitador", 4, -0.8, 3.2], "t4": ["abanderada", 4, -3.8, -4.4], "r0": ["mercenario", 2, 1.2, -1.2, 1], "r1": ["escolta", 2, 3, 0.6, 1], "r2": ["guardian", 2, 1, -3, 1], "r3": ["lancero", 2, 3.4, -1.2, 1], "r4": ["tirador", 2, 0, -4.4, 1], "reserva": ["mercenario", 4, 8, 1.2, 1]},
+   "antes": [["trabaja", "gente", "granja"], ["pelea", "t0", 2, -1], ["pelea", "t1", 2, -1], ["pelea", "t2", 2, -1], ["pelea", "t3", 2, -1], ["pelea", "t4", 2, -1], ["pelea", "r0", -2.4, 1], ["pelea", "r1", -2.4, 1], ["pelea", "r2", -2.4, 1], ["pelea", "r3", -2.4, 1], ["pelea", "r4", -2.4, 1], 6],
+   "tomas": [
+    {"seg": 7.5, "dice": "comuna", "texto": "Se peleó desde el amanecer, y nadie soltó la mano del de al lado.", "tinte": 0.05, "de": [0, 0, 1.15], "a": [0.5, -0.5, 1], "hace": []},
+    {"seg": 8, "dice": "comuna", "texto": "Al atardecer, el Mercado bajó las persianas. Habíamos ganado, y nadie festejó.", "tinte": 0.08, "de": [1.5, -1, 0.95], "a": [4, -2, 0.85], "hace": [[0, "calma"], [5, "va", "reserva", 11, -9], [12, "va", "t0", -0.4, 0.4], [12, "va", "t1", 1, 1.6], [12, "va", "t2", -0.6, -1.4], [12, "va", "t3", 0.4, 3], [12, "va", "t4", -2, 1.8]]},
+    {"seg": 7.5, "dice": "comuna", "texto": "Después alguien abrió el granero, otro prendió el horno, y hubo pan.", "tinte": 0, "de": [-2, 4.4, 0.85], "a": [-4, 5.4, 0.95], "hace": [[0, "obra", "gente", "vivienda", -10, 8], [5, "entrena", 2]]},
+    {"seg": 9.5, "dice": "mercado", "texto": "Organizarse, saben, y lo digo en serio. Ahora quiero abrir mi almacén y protestar en la puerta.", "tinte": 0.05, "de": [0, 1.4, 0.9], "a": [1.6, 0.4, 1.1], "rotulo": "¿Alcanza con ganar?", "hace": []}
    ]
   }
  }

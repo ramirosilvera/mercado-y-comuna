@@ -1,7 +1,8 @@
 {
- "id": "2027-01-voces",
- "titulo": "Ahora es Age of Ideology",
+ "id": "2027-01-escenas",
+ "titulo": "Las campañas ahora se ven",
  "puntos": [
+  ["Escenas en las campañas", "Cada capítulo abre y cierra con una escena que actúa el juego, contada por Elvira y Anselmo. También hay prólogo y epílogo. Se pueden saltar y volver a ver desde el Cuaderno."],
   ["Cada tropa con su voz", "Milicia, Lancero, Tirador y Jinete contestan distinto en las diez facciones. Si atacan seis o más, grita la facción entera."],
   ["El dedo acierta", "Una marca muestra qué vas a tocar apenas apoyás. Alcanza con tocar cualquier parte del árbol o de la unidad, y los botones responden aunque el dedo se corra."],
   ["Los sellos del rey", "Tres coronas viejas en el mapa. Dejá tropa al lado, tomalas y te dan metal mientras las cuides."],

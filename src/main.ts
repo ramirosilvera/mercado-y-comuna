@@ -7,8 +7,8 @@ import { createGame, deserialize, serialize } from './sim/state';
 import { step } from './sim/step';
 import type { State } from './sim/types';
 import { createTutorial } from './tutorial';
-import { avance, BANDOS, CAMPANA, capituloDe, capituloDeCampana, crearCapitulo, crearFinal, crearRevancha, dichoDe, elegir, hayMesa, otroBando, PARADAS, progresoVacio, siguiente, type Parada, type Progreso } from './campana';
-import { Funcion, guionDe, vozDe, type Momento as MomentoEscena } from './escenas';
+import { avance, BANDOS, CAMPANA, capituloDe, capituloDeCampana, crearCapitulo, crearFinal, crearRevancha, elegir, hayMesa, otroBando, PARADAS, progresoVacio, siguiente, type Parada, type Progreso } from './campana';
+import { elenco, Funcion, guionDe, vozDe, type Momento as MomentoEscena, type Pieza } from './escenas';
 import { cine } from './ui/cine';
 import { campanaScreen, cuadernoScreen, dilemaScreen, finalScreen, informeScreen, introScreen, mesaScreen, misionTexto, perdisteScreen, revanchaScreen, rotulo } from './ui/campana';
 import { h, reloj } from './ui/dom';
@@ -288,27 +288,28 @@ function abrirCampana(cual?: BloqueId) {
     cuaderno: () => { play('pantalla'); verCuaderno(CAMPANA.campanas[b].capitulos[0].civ); }, back: showMenu,
   }), showMenu);
 }
-/** Una escena de la campaña y, al terminar o saltarla, lo que sigue. Si esa facción todavía no tiene, sigue directo. */
-function verEscena(c: CivId, m: MomentoEscena, despues: () => void) {
+/** Una escena de la campaña y, al terminar o saltarla, lo que sigue. */
+function verEscena(c: Pieza, m: MomentoEscena, despues: () => void) {
   const g = guionDe(c, m); if (!g) return despues();
   callaConsejo(); anotarVista(c, m); awake(true);
   const f = new Funcion(c, m, g), p = partida!;
   const fin = () => { p.actuando = null; p.pausada = true; callaConsejo(); awake(false); show(null); despues(); }, voz = () => { callaConsejo(); void hablar(vozDe(c, m, f.toma), 'consejo', 0.3); };
   const k = cine(f, () => p.siguienteToma(), fin);
   p.actuar({ f, toma: () => { k.toma(); voz(); }, cuadro: k.cuadro, fin }); show(k.el, fin);
-  ambientar({ tema: c, era: 2, momento: g.musica, suave: 0.7 }); voz();
+  ambientar({ tema: c.startsWith('campana_') ? 'historia' : elenco(c, g)[0], era: 2, momento: g.musica, suave: 0.7 }); voz();
 }
-const yaVioEscena = (c: CivId, m: MomentoEscena) => progreso().vistas.includes(`${c}-${m}`);
-/** Desde el mapa de capítulos: la primera vez, antes de la misión va la escena. */
+const yaVioEscena = (c: Pieza, m: MomentoEscena) => progreso().vistas.includes(`${c}-${m}`);
+const piezaDe = (b: BloqueId, c: Parada): Pieza => (c === 'final' ? `final_${b}` : c);
 /** El cuaderno desde la campaña: acá no hay partida en curso, así que también se vuelven a ver las escenas. */
-function verCuaderno(c: CivId) { show(cuadernoScreen(progreso(), showCampana, c, (q, m) => verEscena(q, m, () => verCuaderno(q))), showCampana); }
+function verCuaderno(c: CivId) { show(cuadernoScreen(progreso(), showCampana, c, (q, m, civ) => verEscena(q, m, () => verCuaderno(civ))), showCampana); }
+/** Desde el mapa de capítulos: la primera vez va el prólogo de la campaña, después la apertura y recién ahí la misión. */
 function presentar(b: BloqueId, c: Parada) {
-  if (c === 'final' || !guionDe(c, 'apertura') || yaVioEscena(c, 'apertura')) return misionDe(b, c);
-  verEscena(c, 'apertura', () => misionDe(b, c, true));
+  const q = piezaDe(b, c), abre = () => (yaVioEscena(q, 'apertura') ? misionDe(b, c) : verEscena(q, 'apertura', () => misionDe(b, c, true)));
+  if (yaVioEscena(`campana_${b}`, 'apertura')) abre(); else verEscena(`campana_${b}`, 'apertura', abre);
 }
 function misionDe(b: BloqueId, c: Parada, contada = false) {
-  const back = () => { callaConsejo(); abrirCampana(b); }; bandoVisto = b;
-  show(c === 'final' ? finalScreen(progreso(), b, (con) => { callaConsejo(); apartar(CAPITULO); begin(crearFinal(b, con, progreso().hechos)); save(); }, back) : introScreen(c, () => { callaConsejo(); apartar(CAPITULO); begin(crearCapitulo(c)); save(); }, back, guionDe(c, 'apertura') && (() => verEscena(c, 'apertura', () => misionDe(b, c, true)))), back);
+  const back = () => { callaConsejo(); abrirCampana(b); }, otraVez = () => verEscena(piezaDe(b, c), 'apertura', () => misionDe(b, c, true)); bandoVisto = b;
+  show(c === 'final' ? finalScreen(progreso(), b, (con) => { callaConsejo(); apartar(CAPITULO); begin(crearFinal(b, con, progreso().hechos)); save(); }, back, otraVez) : introScreen(c, () => { callaConsejo(); apartar(CAPITULO); begin(crearCapitulo(c)); save(); }, back, otraVez), back);
   if (!contada) decir(c === 'final' ? `c-final_${b}-intro` : `c-${c}-intro`, 'consejo', 0.5);
 }
 /** La última escena: hablan por turno, y se corta al salir. */
@@ -339,13 +340,14 @@ function capituloHecho(s: State) {
   if (k.final) P.finales = [...new Set([...(P.finales ?? []), k.final])]; else if (!P.hechos.includes(c)) P.hechos.push(c);
   store.set(CAMP, JSON.stringify(P)); bandoVisto = b; if ((P.finales ?? []).length >= 2) premiar(['campanas']);
   ambientar({ tema: c, era: 2, cierre: 'victoria' }); if (!estadoAudio().orquesta) play('victoria');
-  const actua = !k.final && !!guionDe(c, 'cierre'); if (!actua) decir(dichoDe(k, 'cierre'), 'consejo', 1.6);
   const otro = siguiente(P, b), del = otroBando(b), fuera = () => { callaConsejo(); abrirCampana(b); };
   // Al terminar una campaña el juego invita a la otra; con las dos, a la mesa.
-  const sigue: [string, () => void] = otro ? [otro === 'final' ? 'La batalla final' : 'Capítulo siguiente', () => { callaConsejo(); demo(); presentar(b, otro); }] : hayMesa(P) ? [CAMPANA.mesa.titulo, () => { callaConsejo(); demo(); showMesa(); }] : [CAMPANA.campanas[del].titulo, () => { callaConsejo(); abrirCampana(del); }];
+  const luego: [string, () => void] = otro ? [otro === 'final' ? 'La batalla final' : 'Capítulo siguiente', () => { callaConsejo(); demo(); presentar(b, otro); }] : hayMesa(P) ? [CAMPANA.mesa.titulo, () => { callaConsejo(); demo(); showMesa(); }] : [CAMPANA.campanas[del].titulo, () => { callaConsejo(); abrirCampana(del); }];
+  // Terminada la campaña, primero va su epílogo.
+  const sigue: [string, () => void] = !otro && !yaVioEscena(`campana_${b}`, 'cierre') ? ['El epílogo', () => { demo(); verEscena(`campana_${b}`, 'cierre', luego[1]); }] : luego;
   const informe = () => show(informeScreen(s, { titulo: k.final ? `Campaña terminada: ${CAMPANA.campanas[b].titulo}` : `Capítulo terminado: ${capituloDe(c).titulo}`, back: ['Capítulos', fuera], seguir: sigue,
     cuaderno: () => { callaConsejo(); show(cuadernoScreen(progreso(), informe, c), informe); } }), fuera);
-  if (actua) verEscena(c, 'cierre', () => { ambientar({ tema: c, era: 2, momento: 'prospera' }); informe(); }); else informe();
+  verEscena(k.final ? `final_${k.final}` : c, 'cierre', () => { ambientar({ tema: c, era: 2, momento: 'prospera' }); informe(); });
 }
 function capituloPerdido(s: State) {
   const k = s.campana!, c = k.cap; partida!.pausada = true; awake(false); ambientar({ tema: c, era: 2, cierre: 'derrota' }); if (!estadoAudio().orquesta) play('derrota'); decir('pierde', 'aviso', 1.2);

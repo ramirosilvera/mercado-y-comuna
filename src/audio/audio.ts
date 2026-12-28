@@ -104,12 +104,12 @@ function traerVoces(que = 'voz') {
 }
 let turnos = new Turnos(); let hablando: { s: AudioBufferSourceNode; g: GainNode; nivel: Nivel } | null = null;
 const reloj = () => performance.now() / 1000;
-const archivoDe = (clave: string) => { if (clave.startsWith('c-')) return 'voz-campana'; if (/^(dicho|replica)-/.test(clave)) return 'voz-charla'; const [c, k] = clave.split('.'); return !k ? 'voz' : k.startsWith('rival-') ? `voz-rival-${c}` : `voz-${c}`; };
+const archivoDe = (clave: string) => { if (clave.startsWith('c-')) return clave.startsWith('c-esc-') ? 'voz-escenas' : 'voz-campana'; if (/^(dicho|replica)-/.test(clave)) return 'voz-charla'; const [c, k] = clave.split('.'); return !k ? 'voz' : k.startsWith('rival-') ? `voz-rival-${c}` : `voz-${c}`; };
 /** Partida nueva: nadie dijo nada todavía. Trae las voces de tu facción y los comentarios del rival, y suelta los de la anterior. */
 export function nuevosTurnos(civ: string | null = null, rival: string | null = null) {
   const hacen = [civ && `voz-${civ}`, rival && `voz-rival-${rival}`].filter((x): x is string => !!x);
   silencio(); turnos = new Turnos(civ); const w = window as unknown as { VOCES?: Record<string, unknown> };
-  for (const k of Object.keys(voces_)) if (/^voz-/.test(k) && k !== 'voz-campana' && k !== 'voz-charla' && !hacen.includes(k)) { delete voces_[k]; delete w.VOCES?.[k]; }
+  for (const k of Object.keys(voces_)) if (/^voz-/.test(k) && k !== 'voz-campana' && k !== 'voz-escenas' && k !== 'voz-charla' && !hacen.includes(k)) { delete voces_[k]; delete w.VOCES?.[k]; }
   for (const k of hacen) traerVoces(k).catch(() => { /* sin voz: queda el subtítulo */ });
 }
 /** Hay voz grabada para esto y se va a oír. */
