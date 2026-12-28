@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ${{ fromJSON(inputs.versiones) }}
-        vez: [1, 2, 3, 4]
+        vez: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
         with: { path: guion }

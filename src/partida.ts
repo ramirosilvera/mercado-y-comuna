@@ -543,7 +543,7 @@ export class Partida {
     requestAnimationFrame((t) => this.cuadro(t));
     const dt = Math.min(0.25, (ahora - this.last) / 1000 || 0); this.last = ahora;
     const s = this.state; if (!s || document.hidden) return;
-    const t0 = performance.now(), v = this.vista;
+    const t0 = performance.now(), v = this.vista; this.escena.iso.alDia();
     this.prepararRetratos();
     if (!this.pausada && this.escena.lista) {
       this.acc += dt * (this.mirando ? this.velocidad : this.op.speed);

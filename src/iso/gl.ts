@@ -297,8 +297,12 @@ export class Iso {
     return true;
   }
 
+  /** Pide medir de nuevo. Se hace al empezar el próximo cuadro: cambiar el lienzo ya dibujado deja un cuadro vacío. */
+  remedir() { this.sucio = true; }
+  alDia() { if (this.sucio) this.medir(); }
+  private sucio = false;
   medir() {
-    this.w = this.canvas.clientWidth || window.innerWidth; this.h = this.canvas.clientHeight || window.innerHeight;
+    this.sucio = false; this.w = this.canvas.clientWidth || window.innerWidth; this.h = this.canvas.clientHeight || window.innerHeight;
     this.escala = Math.min(this.tope, this.maximo);
     const w = Math.round(this.w * this.escala), h = Math.round(this.h * this.escala);
     if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }

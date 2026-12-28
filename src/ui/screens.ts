@@ -83,9 +83,9 @@ export function presentacion(s: State, mirando: boolean) {
 
 /** El nombre del juego, como se ve en la portada. */
 export const TITULO = () => h('div', { class: 'friso' },
-  h('span', { class: 'dios mercado', 'aria-hidden': 'true' }, icono('talleres')),
+  h('span', { class: 'dios mercado', 'aria-hidden': 'true' }),
   h('h1', { 'aria-label': 'Age of Ideology: Lucha de clases' }, 'Age of Ideology', h('small', {}, 'Lucha de clases')),
-  h('span', { class: 'dios comuna', 'aria-hidden': 'true' }, icono('comuna')));
+  h('span', { class: 'dios comuna', 'aria-hidden': 'true' }));
 export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; guardadas: number; verGuardadas(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node; logros(): void; tieneLogros: number }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     TITULO(),

@@ -344,7 +344,7 @@ setInterval(() => { if (enJuego() && !overlay) save(); }, 30000);
 // Todo botón de los menús suena; los de la partida tienen cada uno lo suyo.
 document.addEventListener('click', (e) => { const b = (e.target as Element).closest?.('.pantalla button'); if (b) play(/^(Volver|Menú|No|Seguir)$/.test(b.textContent ?? '') ? 'volver' : 'toque'); }, true);
 // El iPhone avisa que giró antes de acomodar la página: se mide cuando el lienzo cambia de verdad, o el dedo y el dibujo quedan corridos.
-const medir = () => partida?.escena.iso.medir();
+const medir = () => partida?.escena.iso.remedir();
 window.addEventListener('resize', medir); window.addEventListener('orientationchange', () => { for (const t of [60, 300, 900]) setTimeout(medir, t); });
 new ResizeObserver(medir).observe(document.getElementById('mundo')!);
 // Con el dedo, apoyar no cuenta como gesto para el audio: recién al levantar. Por eso se escuchan todos.
