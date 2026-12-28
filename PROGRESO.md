@@ -184,4 +184,14 @@ La 2.0.42 no se publicó: el emulador se cayó en 3 de 13 corridas. Se cambió e
 - El lienzo solo cambia de tamaño al empezar un cuadro (`remedir` / `alDia`), nunca desde el `ResizeObserver`.
 - La guarda y los medallones de la portada son dibujos de línea y colores simples: con imágenes, `mask`, `filter` o `background-clip` el emulador de Android se caía al ir y volver del menú (4 de 6).
 
-Con los dos cambios, 8 de 8 corridas completas (contra 7 de 8 de la 2.0.42 en la misma tanda). La diferencia es chica: la causa es probable, no segura.
+La 2.0.43 (adornos como imágenes) todavía se caía. La prueba que lo muestra es `aguante-android.yml` con `prueba=vaiven`: 14 idas y vueltas entre el menú y una partida.
+
+| Portada | Corridas cortadas |
+|---|---|
+| 2.0.39, sin adornos | 0 de 6 |
+| 2.0.43, adornos como imágenes | 4 de 6 |
+| Imágenes, y además las páginas de dibujos se reutilizan | 7 de 8 |
+| 2.0.44, adornos de línea y páginas reutilizadas | 0 de 8 |
+
+- Las páginas de dibujos (`Iso.usar`) ya no se borran y crean en cada partida: se reutilizan. No era la causa, pero evita pedir el doble de memoria de video.
+- Solo se vio en el emulador. Antes de tocar la portada, correr esa prueba.
