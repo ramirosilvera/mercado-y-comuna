@@ -74,9 +74,9 @@ if __name__ == '__main__':
             D['hablantes'].update({f'{c}.{q}': h for q, h in FAC[c].items()}); D['hablantes'][f'{c}.coro'] = {'tono': 1}; m, b = TR['matiz'], FAC[c]['tropa']
             for u, h in TR['hablantes'].items():
                 mz = {n: p * (1 - m) for n, p in h['mezcla'].items()}
-                for n, p in (FAC[c]['trabajadora'] if u == 'tiradora' else b)['mezcla'].items(): mz[n] = mz.get(n, 0) + p * m
+                for n, p in (FAC[c]['trabajadora'] if u == 'tirador' else b)['mezcla'].items(): mz[n] = mz.get(n, 0) + p * m
                 D['hablantes'][f'{c}.{u}'] = {'mezcla': mz, 'ritmo': h['ritmo'] * (1 + (b['ritmo'] - 1.06) * 0.6), 'tono': h['tono'] * (1 + (b['tono'] - 0.96) * 0.4)}
-                for k, t in us.get(u, us['tirador']).items(): todas[f'{c}.{u}-{k}'] = [f'{c}.{"coro" if t[0] == "*" else u}', t.lstrip('*')]
+                for k, t in us[u].items(): todas[f'{c}.{u}-{k}'] = [f'{c}.{"coro" if t[0] == "*" else u}', t.lstrip('*')]
     os.makedirs(OUT, exist_ok=True); total = 0
     for k, (quien, t) in todas.items():
         if not (k in solo.split(',') if ',' in solo else k.startswith(solo)): continue

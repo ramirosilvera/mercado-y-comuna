@@ -195,3 +195,9 @@ La 2.0.43 (adornos como imágenes) todavía se caía. La prueba que lo muestra e
 
 - Las páginas de dibujos (`Iso.usar`) ya no se borran y crean en cada partida: se reutilizan. No era la causa, pero evita pedir el doble de memoria de video.
 - Solo se vio en el emulador. Antes de tocar la portada, correr esa prueba.
+
+## Voces por tropa (2.0.45, 28/12/2026)
+- Milicia, Lancero, Tirador y Jinete tienen sus propias frases y timbre en cada facción (`data/voces-tropas.json`, `tools/voces.py <kokoro> tropas arte/voz [prefijo]`).
+- `Partida.grito`: con seis unidades o más, dos de cada tres ataques los grita la facción entera.
+- Avisos en el teléfono: el último que lleva a un lugar se puede tocar aunque después haya llegado otro sin lugar.
+- Sin comprobar: cómo suenan al oído.

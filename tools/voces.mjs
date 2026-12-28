@@ -17,6 +17,21 @@ await Promise.all([[852, 393], [667, 375]].map(async ([w, h]) => {
   await hasta(/^comuna\.trabajador-elige/, 'el trabajador contesta al elegirlo, con la voz de su facción'); dice(sub > 0, 'con subtítulo'); await espera(1000);
   await mirar(() => { const p = window.juego.partida, s = p.state, u = s.ents.find((e) => e.owner === 0 && e.type === 'trabajador'), i = s.tiles.findIndex((t, k) => t === 4 && s.players[0].explored[k]); p.ordenar({ t: 'gather', ids: [u.id], x: i % s.size, y: (i / s.size) | 0 }); });
   await hasta(/^comuna\.trabajador-(madera|junta)/, 'y dice a qué va'); await espera(1500);
+  // Las cuatro tropas básicas: cada una con lo suyo al elegirla y, si ataca un grupo grande, grita la facción.
+  for (const t of ['milicia', 'lancero', 'tirador', 'jinete']) {
+    const re = new RegExp(`^comuna\\.${t}-elige`); let hablo = false;
+    for (let i = 0; i < 14 && !hablo; i++) {
+      await page.evaluate((t) => { const p = window.juego.partida, s = p.state; let u = s.ents.find((e) => e.owner === 0 && e.type === t); if (!u) { const w = s.ents.find((e) => e.owner === 0 && e.type === 'trabajador'); u = { ...structuredClone(w), id: s.nextId++, type: t, task: { t: 'idle' } }; s.ents.push(u); } p.elegir([u.id]); p.presentarse(); }, t);
+      await espera(700); hablo = (await frases()).some((k) => re.test(k));
+    }
+    dice(hablo, `${t} contesta con lo suyo`); await espera(600);
+  }
+  let grito = false;
+  for (let i = 0; i < 14 && !grito; i++) {
+    await mirar(() => { const p = window.juego.partida, s = p.state, l = s.ents.filter((e) => e.owner === 0 && e.type === 'milicia'); while (l.length < 7) { const u = { ...structuredClone(l[0]), id: s.nextId++ }; s.ents.push(u); l.push(u); } p.sonidoDe({ t: 'attack', ids: l.map((u) => u.id), target: 0 }); });
+    await espera(1300); grito = (await frases()).some((k) => /^comuna\.tropa-ataca/.test(k));
+  }
+  dice(grito, 'un grupo grande grita como facción'); await espera(1500);
   await mirar(() => { const p = window.juego.partida, s = p.state; s.players[0].res.metal = 0; s.players[0].res.comida = 900; p.negar('No alcanzan los recursos', { comida: 50, metal: 40 }); });
   await hasta(/^falta-metal/, 'avisa qué recurso falta'); await espera(1500);
   await mirar(() => { const p = window.juego.partida, s = p.state, e = s.ents.find((x) => x.owner === 0 && x.type === 'sede'); s.players[0].alert = { x: e.x + 2, y: e.y + 2, tick: s.tick + 1 }; });

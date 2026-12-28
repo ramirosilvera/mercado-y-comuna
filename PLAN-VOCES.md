@@ -1,10 +1,13 @@
 # Plan: voces por unidad
 
-Estado: muestra de la fase 0 hecha (28/12/2026), a la espera de que el usuario la escuche. El juego no cambió.
+Estado: fases 0, 1, 2 y 4 hechas en la 2.0.45 (28/12/2026). Queda la 3, que es opcional.
 
-Muestra: `data/voces-tropas.json`, generada con `tools/voces.py <kokoro> tropas <salida>`. El reconocedor entendió las 70 grabaciones (56 frases, más el Tirador repetido con voz de mujer). Tono medido por tropa: Lancero 113–120 Hz, Milicia 128–132, Jinete 148–150, Tirador 155–157 (hombre) o 186–188 (mujer). Recomendación: Tirador con voz de mujer, porque con voz de hombre queda pegado al Jinete.
+- `data/voces-tropas.json`: 320 frases (4 tropas × 10 facciones × 8: 3 al elegir, 2 al mover, 2 al atacar, 1 al nacer). El Tirador habla con voz de mujer.
+- Las tropas básicas ya no usan las frases comunes, que nombraban la lanza o el caballo: se sacaron. De las de facción quedan los tres gritos de ataque, para cuando atacan seis unidades o más.
+- Tono medido en las diez facciones: Lancero 102–123 Hz, Milicia 119–141, Jinete 142–171, Tirador 179–192. El orden se mantiene en todas.
+- El reconocedor de voz se pasó sobre todas; las que se entendían mal se reescribieron. Nadie las escuchó de oído.
 
-## Cómo está hoy
+## Cómo estaba
 
 - Las 21 unidades tienen frases comunes y un timbre propio por oficio.
 - En una partida, el Trabajador habla con la voz de su facción.

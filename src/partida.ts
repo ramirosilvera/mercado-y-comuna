@@ -225,7 +225,7 @@ export class Partida {
     const quien = 'ids' in c && c.ids ? this.vocero(c.ids) : '';
     switch (c.t) {
       case 'gather': { const r = resOfTile(this.state!.tiles[idx(c.x, c.y)]) ?? 'comida', p = this.habla(`trabajador-${NOMBRE_RES[r]}`); conVoz(() => play(`juntar-${r}`), p); return; }
-      case 'attack': { const p = this.habla(`${quien}-ataca`); conVoz(() => play(UNITS[quien as UnitType]?.convence ? 'orden' : 'ataque'), p); return; }
+      case 'attack': { const p = this.habla(this.grito(quien, c.ids) ? 'tropa-ataca' : `${quien}-ataca`); conVoz(() => play(UNITS[quien as UnitType]?.convence ? 'orden' : 'ataque'), p); return; }
       case 'heal': { const p = this.habla('sanitario-cura'); voz('sanitario', true, p); return; }
       case 'train': play('fila'); return;
       case 'upgrade': play('investiga'); return;
@@ -246,6 +246,8 @@ export class Partida {
     }
     if (quien) voz(quien, true, this.habla(`${quien}-va`)); else play('orden');
   }
+  /** Cuando ataca un grupo grande, dos de cada tres veces grita la facción entera. */
+  private grito(quien: string, ids: number[]) { return ids.length >= 6 && quien !== 'trabajador' && !UNITS[quien as UnitType]?.maquina && !UNITS[quien as UnitType]?.convence && Math.random() < 0.67; }
   /** De un grupo contesta el tipo que más hay. */
   private vocero(ids: number[]) {
     const n: Record<string, number> = {}; let m = '';

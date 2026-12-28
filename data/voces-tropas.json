@@ -20,14 +20,6 @@
   },
   "tirador": {
    "mezcla": {
-    "em_alex": 0.5,
-    "am_puck": 0.5
-   },
-   "ritmo": 1.02,
-   "tono": 1.15
-  },
-  "tiradora": {
-   "mezcla": {
     "ef_dora": 0.8,
     "bf_emma": 0.2
    },
@@ -52,7 +44,8 @@
     "va-1": "Arreglado, salgo.",
     "va-2": "Camino corto, más ganancia.",
     "ataca-1": "¡Que hablen los resultados!",
-    "ataca-2": "¡Se cerró el trato!"
+    "ataca-2": "¡Se cerró el trato!",
+    "nace-1": "Firmé, y acá estoy."
    },
    "lancero": {
     "elige-1": "Firme, mientras rinda.",
@@ -61,7 +54,8 @@
     "va-1": "Planto el negocio allá.",
     "va-2": "Despacio, pero cumplo.",
     "ataca-1": "¡De acá no me corren!",
-    "ataca-2": "¡Pasar cuesta caro!"
+    "ataca-2": "¡Pasar cuesta caro!",
+    "nace-1": "Negocié un buen sueldo."
    },
    "tirador": {
     "elige-1": "Un tiro, un resultado.",
@@ -70,7 +64,8 @@
     "va-1": "Busco mejor ubicación.",
     "va-2": "De lejos se ve el negocio.",
     "ataca-1": "¡Precio exacto!",
-    "ataca-2": "¡Ese va por mi cuenta!"
+    "ataca-2": "¡Ese va por mi cuenta!",
+    "nace-1": "Me pagan por acertar."
    },
    "jinete": {
     "elige-1": "El que llega primero, cobra.",
@@ -79,7 +74,176 @@
     "va-1": "¡Llego antes que todos!",
     "va-2": "Por el atajo gano tiempo.",
     "ataca-1": "¡Se acabó tu ventaja!",
-    "ataca-2": "¡Abran paso, hay apuro!"
+    "ataca-2": "¡Abran paso, hay apuro!",
+    "nace-1": "Vi una oportunidad."
+   }
+  },
+  "liga": {
+   "milicia": {
+    "elige-1": "¿A qué puerto vamos?",
+    "elige-2": "Guardia de aduana, diga.",
+    "elige-3": "Escolto lo que haga falta.",
+    "va-1": "Por la ruta más corta.",
+    "va-2": "Cargo poco, camino ligero.",
+    "ataca-1": "¡Acá se paga peaje!",
+    "ataca-2": "¡Devuelvan la mercadería!",
+    "nace-1": "Vengo de lejos."
+   },
+   "lancero": {
+    "elige-1": "Cuido el camino.",
+    "elige-2": "Por esta ruta paso yo.",
+    "elige-3": "Lo mío es aguantar.",
+    "va-1": "Despejo la ruta.",
+    "va-2": "Ya salimos de viaje.",
+    "ataca-1": "¡El puente está cerrado!",
+    "ataca-2": "¡Por acá no hay paso!",
+    "nace-1": "Cambié el arado por las armas."
+   },
+   "tirador": {
+    "elige-1": "Todo tiene su precio.",
+    "elige-2": "Mido bien la distancia.",
+    "elige-3": "Para esto nadie me gana.",
+    "va-1": "Donde haya mercado, vamos.",
+    "va-2": "Busco mejor vista del puerto.",
+    "ataca-1": "¡Entrega a domicilio!",
+    "ataca-2": "¡Esa encomienda es tuya!",
+    "nace-1": "Aprendí mirando el mar."
+   },
+   "jinete": {
+    "elige-1": "¿Qué hay para cambiar?",
+    "elige-2": "Llevo el correo del puerto.",
+    "elige-3": "Conozco todos los caminos.",
+    "va-1": "¡Antes de que cierre la feria!",
+    "va-2": "Voy sin carga, llego ya.",
+    "ataca-1": "¡Les corto la ruta!",
+    "ataca-2": "¡Que no llegue su carreta!",
+    "nace-1": "Me crié entre carretas."
+   }
+  },
+  "propiedad": {
+   "milicia": {
+    "elige-1": "Nadie cruza sin permiso.",
+    "elige-2": "Vecino de toda la vida.",
+    "elige-3": "¿Falta algo en el galpón?",
+    "va-1": "Reviso la cerca.",
+    "va-2": "Doy la vuelta al campo.",
+    "ataca-1": "¡Fuera de mi terreno!",
+    "ataca-2": "¡Acá hay dueño!",
+    "nace-1": "Tengo algo que perder."
+   },
+   "lancero": {
+    "elige-1": "Firme en mi lugar.",
+    "elige-2": "Soy el poste de esta cerca.",
+    "elige-3": "De este lado, todo en orden.",
+    "va-1": "Hasta el último mojón.",
+    "va-2": "Corro la guardia, no la cerca.",
+    "ataca-1": "¡De la tranquera no pasan!",
+    "ataca-2": "¡Esta línea no se pisa!",
+    "nace-1": "Defiendo lo que es mío."
+   },
+   "tirador": {
+    "elige-1": "¿Quién golpea la puerta?",
+    "elige-2": "Veo hasta el alambrado.",
+    "elige-3": "Desde acá cuido la casa.",
+    "va-1": "Me subo a mirar el campo.",
+    "va-2": "Busco dónde apoyarme.",
+    "ataca-1": "¡Te lo avisé una vez!",
+    "ataca-2": "¡Ahí termina tu paseo!",
+    "nace-1": "Nací mirando este campo."
+   },
+   "jinete": {
+    "elige-1": "Cuido lo nuestro.",
+    "elige-2": "Recorro el campo entero.",
+    "elige-3": "Conozco cada tranquera.",
+    "va-1": "Vuelvo antes de la noche.",
+    "va-2": "Voy hasta el límite y vuelvo.",
+    "ataca-1": "¡Los corro hasta la ruta!",
+    "ataca-2": "¡Afuera los intrusos!",
+    "nace-1": "Heredé el oficio y la montura."
+   }
+  },
+  "destruccion": {
+   "milicia": {
+    "elige-1": "¿Qué estrenamos hoy?",
+    "elige-2": "Lo de ayer no sirve.",
+    "elige-3": "Uniforme nuevo, ideas nuevas.",
+    "va-1": "No miro para atrás.",
+    "va-2": "Pruebo otro camino.",
+    "ataca-1": "¡Hora de renovar!",
+    "ataca-2": "¡Eso ya no se fabrica!",
+    "nace-1": "Vengo a cambiar las cosas."
+   },
+   "lancero": {
+    "elige-1": "Tengo un plan mejor.",
+    "elige-2": "Mejorado y reforzado.",
+    "elige-3": "Aguanto más que el anterior.",
+    "va-1": "Abriendo camino.",
+    "va-2": "Avanzo, y ajusto en marcha.",
+    "ataca-1": "¡Su truco ya no funciona!",
+    "ataca-2": "¡Contra esto no hay receta!",
+    "nace-1": "Me terminaron hoy."
+   },
+   "tirador": {
+    "elige-1": "Última versión, a la orden.",
+    "elige-2": "Calibro, y listo.",
+    "elige-3": "Ahora sí, no fallo.",
+    "va-1": "Pruebo desde otro ángulo.",
+    "va-2": "Allá se mide mejor.",
+    "ataca-1": "¡Prueba número uno!",
+    "ataca-2": "¡Esto todavía no tiene nombre!",
+    "nace-1": "Vengo del banco de pruebas."
+   },
+   "jinete": {
+    "elige-1": "El primero se queda con todo.",
+    "elige-2": "¿Más rápido? Siempre.",
+    "elige-3": "Yo ya estoy en mañana.",
+    "va-1": "¡Rompo mi propia marca!",
+    "va-2": "¡Llego antes que la noticia!",
+    "ataca-1": "¡Los dejo en el pasado!",
+    "ataca-2": "¡Ni me vieron venir!",
+    "nace-1": "Me aburrí de ir despacio."
+   }
+  },
+  "demanda": {
+   "milicia": {
+    "elige-1": "Sueldo al día, señor.",
+    "elige-2": "Acá hay empleo para todos.",
+    "elige-3": "¿Hay horas extra?",
+    "va-1": "Movemos la rueda.",
+    "va-2": "Salgo, que pagan el viaje.",
+    "ataca-1": "¡Este turno es doble!",
+    "ataca-2": "¡A ganarse el sueldo!",
+    "nace-1": "Me tomaron esta mañana."
+   },
+   "lancero": {
+    "elige-1": "Peor es quedarse parado.",
+    "elige-2": "Obra pública, no se toca.",
+    "elige-3": "Sostengo lo que se cae.",
+    "va-1": "Paso firme y sin apuro.",
+    "va-2": "Voy a apuntalar aquello.",
+    "ataca-1": "¡Acá se sostiene todo!",
+    "ataca-2": "¡Este muro tiene presupuesto!",
+    "nace-1": "Ayer no tenía trabajo."
+   },
+   "tirador": {
+    "elige-1": "¿Quién paga esta campaña?",
+    "elige-2": "Gasto uno, rinden tres.",
+    "elige-3": "Cuento cada moneda.",
+    "va-1": "Lo anoto en la cuenta.",
+    "va-2": "Invierto en mejor lugar.",
+    "ataca-1": "¡Ahí va el adelanto!",
+    "ataca-2": "¡Gasto necesario!",
+    "nace-1": "Vi el aviso en la plaza."
+   },
+   "jinete": {
+    "elige-1": "¿Dónde falta una mano?",
+    "elige-2": "Reparto, y sigo viaje.",
+    "elige-3": "La plata quieta no galopa.",
+    "va-1": "¡Abran, que llega el pago!",
+    "va-2": "Llego antes que la crisis.",
+    "ataca-1": "¡Se les terminó el crédito!",
+    "ataca-2": "¡Cobranza inmediata!",
+    "nace-1": "Pagaban bien, y vine."
    }
   },
   "comuna": {
@@ -90,7 +254,8 @@
     "va-1": "Vamos en grupo.",
     "va-2": "Si va uno, van todos.",
     "ataca-1": "*¡Todos a una!",
-    "ataca-2": "¡Por mis compañeros!"
+    "ataca-2": "¡Por mis compañeros!",
+    "nace-1": "Me llamaron los míos."
    },
    "lancero": {
     "elige-1": "Acá, pegaditos.",
@@ -99,7 +264,8 @@
     "va-1": "Avanza la fila entera.",
     "va-2": "Sin romper la fila.",
     "ataca-1": "*¡No pasa ninguno!",
-    "ataca-2": "¡Cierren la fila!"
+    "ataca-2": "¡Cierren la fila!",
+    "nace-1": "Uno más en la fila."
    },
    "tirador": {
     "elige-1": "Miro por los que no ven.",
@@ -108,16 +274,186 @@
     "va-1": "Voy atrás, cubriendo.",
     "va-2": "Desde ahí cubro a todos.",
     "ataca-1": "*¡Todos al mismo blanco!",
-    "ataca-2": "¡Nadie toca a los míos!"
+    "ataca-2": "¡Nadie toca a los míos!",
+    "nace-1": "Aprendí para cuidar al resto."
    },
    "jinete": {
     "elige-1": "El caballo es del pueblo.",
-    "elige-2": "¿A quién hay que ayudar?",
+    "elige-2": "¿Quién necesita ayuda?",
     "elige-3": "Llevo noticias, si hacen falta.",
     "va-1": "¡Aviso y vuelvo!",
     "va-2": "Llego primero para avisar.",
     "ataca-1": "*¡Vamos, compañeros!",
-    "ataca-2": "¡Abran camino, que llegamos!"
+    "ataca-2": "¡Abran camino, que llegamos!",
+    "nace-1": "Traje el caballo de todos."
+   }
+  },
+  "vanguardia": {
+   "milicia": {
+    "elige-1": "¿Cuál es el próximo pueblo?",
+    "elige-2": "La chispa está prendida.",
+    "elige-3": "Todavía no terminamos.",
+    "va-1": "Sin parar, compañeros.",
+    "va-2": "Hoy un pueblo, mañana dos.",
+    "ataca-1": "*¡Que prenda en todos lados!",
+    "ataca-2": "¡Ahora o nunca!",
+    "nace-1": "Yo también me levanté."
+   },
+   "lancero": {
+    "elige-1": "Aguanto, pero no me quedo.",
+    "elige-2": "Acá es solo una parada.",
+    "elige-3": "Esto recién empieza.",
+    "va-1": "Hasta la otra frontera.",
+    "va-2": "Empujo la frontera.",
+    "ataca-1": "*¡No nos detiene nadie!",
+    "ataca-2": "¡Corran la línea!",
+    "nace-1": "Dejé todo y vine."
+   },
+   "tirador": {
+    "elige-1": "Nadie nos espera, vamos.",
+    "elige-2": "Veo humo del otro lado.",
+    "elige-3": "¿Se ve el próximo fuego?",
+    "va-1": "Me adelanto y les cuento.",
+    "va-2": "Cruzo primero, cubran.",
+    "ataca-1": "*¡Apunten, compañeros!",
+    "ataca-2": "¡Esa luz la apago yo!",
+    "nace-1": "Vengo del otro pueblo."
+   },
+   "jinete": {
+    "elige-1": "Llevo la mecha encendida.",
+    "elige-2": "¿Ya salimos? Ya salimos.",
+    "elige-3": "Si me quedo, me apago.",
+    "va-1": "¡La noticia va conmigo!",
+    "va-2": "¡Cruzo la noche entera!",
+    "ataca-1": "*¡La frontera es nuestra!",
+    "ataca-2": "¡No les den respiro!",
+    "nace-1": "Escuché el ruido y salí."
+   }
+  },
+  "planificacion": {
+   "milicia": {
+    "elige-1": "Brigada formada.",
+    "elige-2": "¿Cuál es el objetivo?",
+    "elige-3": "Turno uno, completo.",
+    "va-1": "Por la ruta marcada.",
+    "va-2": "Salimos a la hora exacta.",
+    "ataca-1": "*¡Vamos por la meta!",
+    "ataca-2": "¡Segunda fase, avanzar!",
+    "nace-1": "Me tocó esta tarea."
+   },
+   "lancero": {
+    "elige-1": "Espero instrucciones.",
+    "elige-2": "Posición asignada.",
+    "elige-3": "Punto cuatro del plano.",
+    "va-1": "Primer paso, avanzar.",
+    "va-2": "Cubro el sector que falta.",
+    "ataca-1": "*¡Sector cerrado!",
+    "ataca-2": "¡Ese paso no estaba previsto!",
+    "nace-1": "Figuro en la lista."
+   },
+   "tirador": {
+    "elige-1": "Distancia calculada.",
+    "elige-2": "Un tiro por objetivo.",
+    "elige-3": "Todo medido, falta la orden.",
+    "va-1": "Al punto que marca el mapa.",
+    "va-2": "Corrijo dos pasos.",
+    "ataca-1": "*¡Al blanco previsto!",
+    "ataca-2": "¡El primero de la lista!",
+    "nace-1": "Me eligieron por la vista."
+   },
+   "jinete": {
+    "elige-1": "Llegué dos minutos antes.",
+    "elige-2": "¿Qué informe llevo?",
+    "elige-3": "Recorrido y horario, listos.",
+    "va-1": "¡Llego según el horario!",
+    "va-2": "Ida y vuelta, con reloj.",
+    "ataca-1": "*¡Cumplimos la meta!",
+    "ataca-2": "¡Adelantamos la entrega!",
+    "nace-1": "Faltaba uno en la planilla."
+   }
+  },
+  "hegemonia": {
+   "milicia": {
+    "elige-1": "Primero, convencer.",
+    "elige-2": "¿A quién le hablamos?",
+    "elige-3": "Traigo volantes y paciencia.",
+    "va-1": "Voy de casa en casa.",
+    "va-2": "Vamos, que hay asamblea.",
+    "ataca-1": "*¡Que lo sepan todos!",
+    "ataca-2": "¡Se acabó el silencio!",
+    "nace-1": "Me convencieron."
+   },
+   "lancero": {
+    "elige-1": "La palabra también pelea.",
+    "elige-2": "Sostengo lo que digo.",
+    "elige-3": "De esta idea no me bajo.",
+    "va-1": "Avanzo con argumentos.",
+    "va-2": "Paso a paso, casa por casa.",
+    "ataca-1": "*¡Nadie nos hace callar!",
+    "ataca-2": "¡A ver qué contestás!",
+    "nace-1": "Leí, y me sumé."
+   },
+   "tirador": {
+    "elige-1": "Elijo bien las palabras.",
+    "elige-2": "Un buen título alcanza.",
+    "elige-3": "Miro quién escucha.",
+    "va-1": "Pregunto, y sigo.",
+    "va-2": "Desde ahí se oye mejor.",
+    "ataca-1": "*¡Que quede escrito!",
+    "ataca-2": "¡Punto y aparte!",
+    "nace-1": "Antes escribía en el diario."
+   },
+   "jinete": {
+    "elige-1": "Llevo el diario de hoy.",
+    "elige-2": "¿Quién quiere leer esto?",
+    "elige-3": "Traigo noticias de la plaza.",
+    "va-1": "¡Edición urgente!",
+    "va-2": "Lo reparto por el camino.",
+    "ataca-1": "*¡Lo sabe todo el mundo!",
+    "ataca-2": "¡Primera plana!",
+    "nace-1": "Repartía diarios, ahora esto."
+   }
+  },
+  "huelga": {
+   "milicia": {
+    "elige-1": "La fábrica está con nosotros.",
+    "elige-2": "Aprendimos en la calle.",
+    "elige-3": "Hoy nadie marca tarjeta.",
+    "va-1": "Marchamos por el medio.",
+    "va-2": "Vamos, y sumamos gente.",
+    "ataca-1": "*¡Se para todo!",
+    "ataca-2": "¡No somos repuestos!",
+    "nace-1": "Salí del turno y vine."
+   },
+   "lancero": {
+    "elige-1": "De este portón no me muevo.",
+    "elige-2": "Brazos cruzados, ojos abiertos.",
+    "elige-3": "Acá aguantamos el frío.",
+    "va-1": "Sin correr, y sin parar.",
+    "va-2": "Hago guardia en el portón.",
+    "ataca-1": "*¡El portón no se abre!",
+    "ataca-2": "¡Hoy no entra nadie!",
+    "nace-1": "Apagué la máquina y vine."
+   },
+   "tirador": {
+    "elige-1": "Nadie nos mandó, vinimos solas.",
+    "elige-2": "Puntería de tejedora.",
+    "elige-3": "Desde acá veo todo.",
+    "va-1": "Me subo al techo del taller.",
+    "va-2": "Cambio de ventana.",
+    "ataca-1": "*¡Que suene la sirena!",
+    "ataca-2": "¡Esto va por las horas!",
+    "nace-1": "Me trajo mi hermana."
+   },
+   "jinete": {
+    "elige-1": "Aviso fábrica por fábrica.",
+    "elige-2": "¿Quién falta parar?",
+    "elige-3": "El paro viaja conmigo.",
+    "va-1": "¡Corro la voz del paro!",
+    "va-2": "Voy a avisar al otro turno.",
+    "ataca-1": "*¡Nadie se queda adentro!",
+    "ataca-2": "¡Abran los portones!",
+    "nace-1": "Repartía pan, hoy reparto avisos."
    }
   }
  }
