@@ -125,7 +125,7 @@ El juego se llama **Age of Ideology**. Los guiños toman la costumbre, nunca el 
 | Portada con friso y música de relato antiguo | Guarda de meandros, las dos ideas en sus nichos y pandero grande en el tema del menú |
 
 ### Errores de la saga que revisamos en este juego
-Se leyeron notas de versiones y foros de la saga (enlaces abajo) y se buscó lo mismo acá. Aparecieron y se corrigieron: caminos que atravesaban murallas, unidades encerradas al construir, ganancia comprando y vendiendo, trabajador de emergencia que regalaba comida, carga que se perdía, refugio lleno y órdenes con datos inválidos. Pruebas en `tests/saga.test.ts`.
+Se buscaron notas de versiones y foros de la saga (enlaces abajo; solo se vieron los resúmenes del buscador, no las páginas enteras) y se buscó lo mismo acá. Aparecieron y se corrigieron: caminos que atravesaban murallas, unidades encerradas al construir, ganancia comprando y vendiendo, trabajador de emergencia que regalaba comida, carga que se perdía, refugio lleno y órdenes con datos inválidos. Pruebas en `tests/saga.test.ts`.
 
 Fuentes: [caminos y formaciones](https://www.ageofempires.com/news/age-of-empires-ii-definitive-edition-update-188329/), [órdenes](https://www.ageofempires.com/news/age-of-empires-ii-definitive-edition-update-158041/), [granjas y refugio](https://ageofempires.fandom.com/wiki/Update_93001), [guardado](https://ageofempires.fandom.com/wiki/Update_125283), [trampas](https://forums.ageofempires.com/t/list-of-obvious-game-exploits/131351), [avisos que tapan](https://www.ageofempires.com/news/age-of-mythology-retold-update-18-40371/).
 
