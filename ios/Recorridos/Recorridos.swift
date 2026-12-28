@@ -265,7 +265,9 @@ final class Recorridos: XCTestCase {
         abrir()
         anotar("R14 campaña")
         tocar("Campaña", espera: 60)
-        ver(hay("La hora del Mercado"), "se abren las dos campañas")
+        // El título va dentro de un botón: ahí no figura como texto suelto.
+        let campanas = ["La hora del Mercado", "La hora de la Comuna"].map { app.webViews.buttons.matching(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch }
+        ver(campanas.allSatisfy { $0.waitForExistence(timeout: 20) }, "se abren las dos campañas")
         foto("campana")
         tocar("Jugar")
         ver(hay("¿Cuándo algo pasa a ser tuyo?"), "se presenta el capítulo")
