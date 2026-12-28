@@ -60,3 +60,32 @@ Menú, pausa al salir, continuar partida, derrota y espectador pasaron. Fallas e
 - Corregido: al construir, el juego podía ofrecer un lugar tapado por otro edificio, que después no se podía tocar.
 - Equilibrio: 1.120 partidas, cada facción entre 44% y 55%. Difícil le gana a Fácil el 96% (48 partidas).
 - Sin probar: ningún teléfono real; nadie escuchó todavía el sonido.
+
+## Versión 2.0.46 y arreglos de la siguiente: revisión integral (28/12/2026)
+Sigue la segunda versión de `PLAN-PRUEBAS.md`.
+
+### Problemas encontrados
+| Grav. | Problema | Cómo se encontró | Estado |
+|---|---|---|---|
+| 1 | «La cerca», primer capítulo del Mercado: quien jugaba despacio o en nivel fácil lo perdía siempre (0 de 4) | Jugador simulado que da órdenes un tercio del tiempo | Corregido: el rival ataca de a poco, más en cada capítulo. Los diez se ganan 4 de 4 con ese ritmo, y también dando órdenes el 15% del tiempo |
+| 1 | En la batalla final del Mercado el rival ganaba por su idea a los 10 minutos, con el jugador en el segundo objetivo | Lo mismo | Corregido: en la campaña el rival no gana por su idea antes del minuto 25 (35 en la final) |
+| 2 | En teléfonos, «¡Te atacan!» tapaba la cruz de la explicación: al cerrarla, la cámara se iba a la batalla | `tools/pantallas.mjs` | Corregido |
+| 3 | Una tropa que rodeaba a un rival junto al borde podía salir del mapa | 130 partidas revisando cada segundo | Corregido, con prueba |
+| 3 | Después de actualizar, las novedades repetían las que ya se habían visto | Actualización desde la 2.0.45 | Corregido |
+
+### Qué se probó
+| Fase | Resultado |
+|---|---|
+| 1. Actualizar encima | Web desde la 2.0.30, la 2.0.39 y la 2.0.45: conserva partida, campaña, opciones y logros. Desde la 2.0.45, Android conserva partida y campaña, y Linux y Windows la partida. Todos guardan lo demás en el mismo lugar. Los APK publicados se instalan uno sobre otro |
+| 2 y 3. Campaña | Diez capítulos: 4 de 4 en cada ritmo de juego, salvo «El vendaval» con el bot fácil, que no investiga y ahí hace falta. Finales: 5 de 5 facciones a ritmo normal y 4 de 5 a ritmo lento, en las dos campañas. Recorrido en pantalla hasta el informe, con los dilemas tocados y sin forzar el final |
+| 4. Partida libre | Las diez facciones en los trece mapas: 130 partidas entre bots, todas con final (11 a 29 minutos), y guardar y cargar da lo mismo. 129 sin fallas y una con la tropa fuera del borde, ya corregida |
+| 5. Pantallas | Menú, fichas, pausa, campaña y final en 667×375, 932×430, 1180×820 y 1366×768; al girar el teléfono se acomoda |
+| 5. Aguante | Partida de 40 minutos, que es el máximo: memoria estable. Diez partidas seguidas: de 10 a 14 MB |
+| 6. Voces | 1.187 de 1.195 claras para un reconocedor, con volumen parejo. Las otras ocho son una risa y frases cortas con la «ll» rioplatense |
+| 6. Textos | Sin faltas en el corrector. Los doce pensadores y los datos sueltos, contrastados en `FUENTES.md` |
+
+### Lo que esta revisión no cubre
+- Un teléfono real, y cómo suenan las voces al oído.
+- El simulador de iPhone: en la 2.0.45 estuvo tan lento (el menú tardó 152 segundos) que una partida se perdió sola antes de que la prueba siguiera, y se cortó por tiempo. En la 2.0.46 GitHub no consiguió una Mac.
+- Las 28 escenas una por una en iPhone: ahí solo se ven las del primer capítulo. En Android hay un recorrido para todas.
+- Si divierte o si enseña: eso lo dicen personas.

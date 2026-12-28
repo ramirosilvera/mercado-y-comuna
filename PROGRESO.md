@@ -209,3 +209,8 @@ La 2.0.43 (adornos como imágenes) todavía se caía. La prueba que lo muestra e
 - Las voces de las escenas van aparte, en `voz-escenas.js` (unos 2,8 MB).
 - Voces: `python tools/voces.py <kokoro> c-esc-<facción>`. Pruebas: `tests/escenas.test.ts` y `node tools/escenas.mjs [ancho]`.
 - Las pruebas controlan que los dos bandos tengan las mismas escenas, tiempo y texto parecidos (hasta 5% de diferencia), y que el capítulo lo cierre el otro bando.
+
+## Revisión integral como usuario (28/12/2026)
+- Informe en `RESULTADOS-PRUEBAS.md`. Herramientas nuevas: `tools/actualizar.mjs` (web), `tools/actualizar-pc.mjs`, `tools/pantallas.mjs`, `RECORRIDOS=escenas,funciones` y el flujo manual «actualizar encima» (Android y Windows).
+- `campana.ritmo` (`ritmoDe`): cuándo ataca el rival en la campaña, cada cuánto y con cuántos. Las partidas guardadas viejas no lo tienen y siguen como estaban.
+- `data/novedades.json`: `desde` dice cuántos puntos no conoce quien vio cada tanda. Al sumar un punto, actualizar esos números.
