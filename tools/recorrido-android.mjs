@@ -244,8 +244,10 @@ async function ideas() {
 async function campana() {
   anotar('R14 campaña');
   await boton('Campaña'); await dormir(1); ver((await texto()).includes('La hora del Mercado'), 'se abren las dos campañas'); await foto('campana');
-  await boton('Jugar'); ver(await esperar(`!!document.querySelector('.cine')`, 60), 'la primera vez se ve el prólogo'); await dormir(3); await foto('prologo'); await boton('Seguir'); await dormir(1);
-  ver(await js(`window.juego.partida.actuando?.f.toma === 1`), '«Seguir» pasa a la toma siguiente'); await boton('Saltar'); await dormir(2);
+  await boton('Jugar'); ver(await esperar(`!!document.querySelector('.cine')`, 60), 'la primera vez se ve el prólogo'); await dormir(3); await foto('prologo');
+  // La toma también avanza sola, y en un emulador lento puede hacerlo antes del toque: cuenta desde la que se veía recién.
+  const toma = await js('window.juego.partida.actuando.f.toma'); await boton('Seguir'); await dormir(1);
+  ver(await js(`window.juego.partida.actuando?.f.toma > ${toma}`), '«Seguir» pasa a la toma siguiente'); await boton('Saltar'); await dormir(2);
   ver(await js(`window.juego.partida.actuando?.f.pieza === 'propiedad'`), 'después, la apertura del capítulo'); await foto('apertura'); await boton('Saltar'); await dormir(1);
   ver((await texto()).includes('Elvira'), 'la consejera presenta el capítulo'); await foto('campana-intro');
   await boton('Empezar'); await cargada(); await dormir(2); ver(await js(`!!document.querySelector('.mision:not(.oculto)')`), 'la misión queda a la vista');

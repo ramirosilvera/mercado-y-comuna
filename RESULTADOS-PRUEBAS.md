@@ -89,3 +89,6 @@ Sigue la segunda versión de `PLAN-PRUEBAS.md`.
 - El simulador de iPhone: en la 2.0.45 estuvo tan lento (el menú tardó 152 segundos) que una partida se perdió sola antes de que la prueba siguiera, y se cortó por tiempo. En la 2.0.46 GitHub no consiguió una Mac.
 - Las 28 escenas una por una en iPhone: ahí solo se ven las del primer capítulo. En Android hay un recorrido para todas.
 - Si divierte o si enseña: eso lo dicen personas.
+
+### Recorrido de Android con la 2.0.47
+Pasó todo en el emulador (tutorial, partida, facciones, campaña ganada sin forzar, las 28 escenas, sellos, pensadores, charla, logros, sucesos y espectador), salvo un control: «Seguir» en el prólogo. La toma dura 7,5 segundos y el emulador tardó 10 en llegar al toque, así que ya había pasado sola. Se corrigió la prueba; el mismo botón respondió en las 28 escenas.
