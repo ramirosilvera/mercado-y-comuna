@@ -85,7 +85,7 @@ async function computadora() {
   let puesto = false; for (const [x, y] of [[500, 420], [820, 460], [620, 520], [900, 300], [420, 300]]) { await page.mouse.move(x, y); await espera(80); if (await page.evaluate(() => window.juego.partida.vista.ghost?.ok)) { await page.mouse.click(x, y); puesto = true; break; } }
   ver(puesto && await page.evaluate(() => window.juego.state.ents.some((e) => e.type === 'vivienda' && e.owner === 0)), `${T} construir con el mouse`);
   await page.keyboard.press('Escape'); await espera(200); ver(await page.getByText('Pausa', { exact: true }).isVisible(), `${T} Escape abre la pausa`); await apretar('Opciones');
-  ver(await page.getByText('Clic izquierdo elige').isVisible(), `${T} las opciones explican los controles`);
+  await page.getByRole('button', { name: 'Controles', exact: true }).click(); await espera(200); ver(await page.getByText('Clic izquierdo', { exact: true }).isVisible(), `${T} las opciones explican los controles`);
   ver(!errores.length, `${T} sin errores ${errores.join(' | ')}`); await ctx.close();
 }
 await Promise.all([telefono(667, 375), telefono(915, 412), computadora()]);

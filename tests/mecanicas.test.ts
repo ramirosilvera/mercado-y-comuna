@@ -260,3 +260,24 @@ test('nadie sale del mapa al rodear a un rival pegado al borde', () => {
   for (let i = 0; i < 14; i++) { const u = addUnit(s, 0, 'milicia', SIZE - 1 - (i % 3), 36 + i * 0.6); u.hp = 1e6; u.order = { t: 'attack', target: blanco.id }; }
   for (let i = 0; i < 600; i++) { step(s); for (const e of s.ents) if (e.kind === 'unit') assert.ok(e.x >= 0 && e.y >= 0 && e.x < SIZE && e.y < SIZE, `${e.type} en ${e.x}, ${e.y}`); }
 });
+
+test('escolta: acompaña, defiende, vuelve, y se suelta si el otro ya no está', () => {
+  const s = vacio(), m = addUnit(s, 0, 'milicia', 10.5, 10.5), c = addUnit(s, 0, 'trabajador', 12.5, 10.5), d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+  assert.ok(!command(s, 0, { t: 'escolta', ids: [m.id], target: m.id }), 'nadie se escolta a sí mismo');
+  assert.ok(!command(s, 1, { t: 'escolta', ids: [m.id], target: c.id }), 'ni se manda a las del otro');
+  assert.ok(command(s, 0, { t: 'escolta', ids: [m.id], target: c.id }));
+  command(s, 0, { t: 'move', ids: [c.id], x: 26.5, y: 12.5 }); run(s, 15);
+  assert.equal(m.order.t, 'escolta'); assert.ok(d(m, c) < 4, `lo sigue (${d(m, c).toFixed(1)})`);
+  const r = addUnit(s, 1, 'milicia', c.x + 4, c.y); r.hp = 12; run(s, 12);
+  assert.ok(!s.ents.includes(r), 'lo defiende'); run(s, 6);
+  assert.equal(m.order.t, 'escolta', 'y sigue'); assert.ok(d(m, c) < 4);
+  assert.equal(serialize(deserialize(serialize(s))), serialize(s), 'se guarda y se retoma igual');
+  s.ents.splice(s.ents.indexOf(c), 1); run(s, 1); assert.equal(m.order.t, 'idle');
+});
+
+test('escolta: no abandona a quien cuida por perseguir', () => {
+  const s = vacio(), m = addUnit(s, 0, 'milicia', 10.5, 10.5), c = addUnit(s, 0, 'trabajador', 11.5, 10.5), r = addUnit(s, 1, 'jinete', 15.5, 10.5);
+  command(s, 0, { t: 'escolta', ids: [m.id], target: c.id }); r.hp = 5000; command(s, 1, { t: 'move', ids: [r.id], x: 40.5, y: 10.5 }); let lejos = 0;
+  for (let i = 0; i < 300; i++) { step(s); lejos = Math.max(lejos, Math.hypot(m.x - c.x, m.y - c.y)); }
+  assert.ok(lejos < 9, `se alejó ${lejos.toFixed(1)}`); assert.equal(m.order.t, 'escolta'); assert.ok(Math.hypot(m.x - c.x, m.y - c.y) < 4);
+});

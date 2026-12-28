@@ -15,7 +15,7 @@ import { filasTablero, obraDe } from './tablero';
 import { IDEAS } from '../sim/victoria';
 
 export type Mode =
-  | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'propia' | 'patrol' | 'move' | 'garrison' }
+  | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'propia' | 'patrol' | 'move' | 'garrison' | 'escolta' }
   | { t: 'place'; type: BuildingType }
   | { t: 'golpes' }
   | { t: 'golpe'; id: GolpeId }
@@ -358,7 +358,7 @@ export class Hud {
       add(muro ? 'Listo' : 'Cancelar', normal, { icono: muro ? 'aceptar' : 'cancelar', cls: muro ? 'si' : 'no' });
       return r(muro ? (n ? `${n} tramos: ${n * BUILDINGS.muralla.cost.piedra!} de piedra` : 'Arrastrá sobre el mapa para trazar la muralla.') : `${BUILDINGS[mode.type].nombre}: arrastralo a su lugar y confirmá.`);
     }
-    const pide = { rally: 'Elegí el punto de reunión.', patrol: 'Elegí hasta dónde patrullar.', move: 'Elegí a dónde ir sin pelear.', garrison: 'Elegí la Sede o una Torre para refugiarse.' } as Record<string, string>;
+    const pide = { rally: 'Elegí el punto de reunión.', patrol: 'Elegí hasta dónde patrullar.', move: 'Elegí a dónde ir sin pelear.', garrison: 'Elegí la Sede o una Torre para refugiarse.', escolta: 'Elegí a quién acompañar.' } as Record<string, string>;
     if (pide[mode.t]) { add('Cancelar', normal, { icono: 'cancelar', cls: 'no' }); return r(pide[mode.t]); }
     if (mode.t === 'priority') {
       const w = pl.priorities;
@@ -453,6 +453,7 @@ export class Hud {
       if (units.some((u) => u.type === 'explorador')) add('Explorar', () => dar({ t: 'explora', ids }), { icono: 'explorar', cls: units.some((u) => u.order.t === 'explora') ? 'elegido' : 'dorado', desc: 'Recorre solo lo que falta ver y esquiva las torres.' });
       if (units.some((u) => u.type === 'trabajador')) add('Entregar', () => { if (!host.order({ t: 'entrega', ids })) host.toast('No llevan nada'); }, { icono: 'carros', desc: 'Dejan lo que cargan en el depósito más cercano y siguen juntando. Si cambian de recurso sin entregar, lo pierden.' });
       add('En cadena', () => { host.cadena = !host.cadena; }, { icono: 'cadena', cls: host.cadena ? 'elegido' : '', desc: 'Prendido, cada toque suma una orden detrás de la otra: ir acá, después atacar allá. En PC, Mayúsculas.' });
+      add('Escoltar', () => host.setMode({ t: 'escolta' }), { icono: 'defensiva', desc: 'Acompañan a otra unidad tuya. Las tropas la defienden y vuelven a su lado. También: clic derecho o dedo apretado sobre ella.' });
       dosVeces('Despedir', `u${ids.join()}`, 'despedir', ids, 'Se van del Valle y liberan población. No devuelve recursos.');
     }
     return r('');

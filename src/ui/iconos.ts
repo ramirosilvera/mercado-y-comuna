@@ -47,6 +47,11 @@ const DIBUJOS = {
   hablar: R('M3 4.500h18v11.500h-9l-5 4.500v-4.500H3z', '#f3e6c4') + `<circle cx="8" cy="10.300" r="1.300" fill="#5b3b1c"/><circle cx="12" cy="10.300" r="1.300" fill="#5b3b1c"/><circle cx="16" cy="10.300" r="1.300" fill="#5b3b1c"/>`,
   trofeo: R('M7 3h10v6c0 3.500-2 6-5 6s-5-2.500-5-6z', '#f4cc52') + L('M7 5H3.500c0 3.500 1.500 5.500 4 6M17 5h3.500c0 3.500-1.500 5.500-4 6', '#c79a3c', 1.8) + R('M10.500 15h3l.500 3.500h2V21H8v-2.500h2z', '#c79a3c'),
   candado: R('M5.500 10.500h13V21h-13z', '#b9b4a8') + L('M8.500 10.500V7.500a3.500 3.500 0 0 1 7 0v3', '#c9bd9d', 2),
+  // qué va a pasar: van en el puntero y en el cartelito del dedo
+  curar: R('M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', '#9be37f'),
+  hacha: L('M8 21L15 4', '#a5713c', 2.6) + R('M13 4.500c3-2 7-1.500 8.500 1-.300 3-2.500 5.500-6 5.500-1.300-1-2.800-1.700-4-1.800z', '#c3c9ce'),
+  pico: L('M6 21L14 6', '#a5713c', 2.6) + R('M3.500 8C8 2.500 16 2 21.500 8.500 17 6.500 9.500 5.500 3.500 8z', '#c3c9ce'),
+  canasta: L('M6 11c0-9 12-9 12 0', '#a5713c', 2) + R('M3 11h18l-2.500 9.500h-13z', '#e0b57c') + `<circle cx="9" cy="9.800" r="2.300" fill="#d8493c" ${T}/><circle cx="14.500" cy="9.800" r="2.300" fill="#d8493c" ${T}/>`,
   cadena: L('M4 17l5-6 5 4 5-8', '#9fd0ff', 1.8) + [[4, 17], [9, 11], [14, 15], [19, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.300" fill="#f3e6c4" ${T}/>`).join(''),
   explorar: `<circle cx="12" cy="12" r="8.800" fill="#f3e6c4" ${T}/>` + R('M12 5l2.600 7-2.600 7-2.600-7z', '#c9bd9d') + R('M12 5l2.600 7h-5.200z', '#d8493c'),
   despedir: persona(8, '#c9bd9d') + L('M14 12h7M18 8.500l3.500 3.500-3.500 3.500', '#ff8a70', 2),
@@ -75,12 +80,25 @@ const DIBUJOS = {
 };
 export type Icono = keyof typeof DIBUJOS;
 export const svg = (n: Icono) => `<svg viewBox="0 0 24 24" aria-hidden="true">${DIBUJOS[n]}</svg>`;
-/** El mismo ícono como puntero del mouse. `x`, `y`: qué punto señala, sobre 24. */
-export function puntero(n: Icono, x: number, y: number) {
-  const s = icono(n).firstElementChild!; s.setAttribute('width', '32'); s.setAttribute('height', '32');
-  // El navegador agrega solo el espacio de nombres: así el juego no lleva escrita ninguna dirección.
-  return `url("data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(s))}") ${Math.round(x * 4 / 3)} ${Math.round(y * 4 / 3)}, pointer`;
+// ---------- punteros del mouse ----------
+/** Los que señalan solos, con su punta en el punto activo; los demás van al lado de la flecha. */
+const SOLOS: Partial<Record<Icono, [string, number, number]>> = { atacar: ['translate(35 -2) scale(-1.5 1.5)', 3, 3], reunion: ['translate(0 0) scale(1.5)', 10, 32] };
+const FLECHA = R('M2 2v18l4.600-4 3 7 4-1.700-3-6.800 6.400-.300z', '#f4cc52');
+const punteros = new Map<string, string>();
+/** Los dibuja una sola vez, como imagen: no todos los navegadores aceptan un dibujo vectorial de puntero. */
+export async function prepararPunteros() {
+  const lista: (Icono | '')[] = ['', 'atacar', 'reunion', 'hablar', 'curar', 'defensiva', 'hacha', 'pico', 'canasta', 'comida', 'construir', 'carros', 'guarnecer', 'patrulla', 'mover', 'golpe'];
+  const doble = CSS.supports('cursor', 'image-set(url("data:,") 1x) 2 2, auto');
+  await Promise.all(lista.map(async (n) => {
+    const [t, x, y] = (n && SOLOS[n]) || ['', 2, 2], caja = document.createElement('span');
+    caja.innerHTML = `<svg viewBox="0 0 40 40" width="80" height="80">${t ? `<g transform="${t}">${DIBUJOS[n as Icono]}</g>` : FLECHA + (n ? `<g transform="translate(14 13) scale(1.05)">${DIBUJOS[n]}</g>` : '')}</svg>`;
+    const im = new Image(); im.src = `data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(caja.firstElementChild!))}`; await im.decode();
+    const [a, b] = [40, 80].map((m) => { const c = document.createElement('canvas'); c.width = c.height = m; c.getContext('2d')!.drawImage(im, 0, 0, m, m); return c.toDataURL(); });
+    punteros.set(n, `${doble ? `image-set(url("${a}") 1x, url("${b}") 2x)` : `url("${a}")`} ${x} ${y}, ${n ? 'pointer' : 'auto'}`);
+  }));
+  document.documentElement.style.setProperty('--puntero', punteros.get('')!);
 }
+export const puntero = (n: Icono | '') => (n && punteros.get(n)) || '';
 export function icono(n: Icono, cls = 'ico') { const s = document.createElement('span'); s.className = cls; s.innerHTML = svg(n); return s; }
 export const RES_ICONO: Record<Res, Icono> = { comida: 'comida', materiales: 'materiales', metal: 'metal', piedra: 'piedra' };
 

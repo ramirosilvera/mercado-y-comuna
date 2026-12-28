@@ -51,8 +51,8 @@ async function computadora() {
   // Puntero según lo que va a pasar.
   await elegir(page, 'trabajador'); const R = await page.evaluate(() => { const j = window.juego, s = j.state, S = s.ents.find((e) => e.type === 'sede' && e.owner === 0), n = s.size; let m = 1e9, k = 0; s.tiles.forEach((t, i) => { const d = Math.hypot((i % n) - S.x, ((i / n) | 0) - S.y); if (t === 4 && s.players[0].explored[i] && d < m) { m = d; k = i; } }); const x = (k % n) + 0.5, y = ((k / n) | 0) + 0.5; j.partida.enfocar(x, y); return { x, y }; }); await espera(250);
   const q = await page.evaluate((r) => { const P = window.juego.partida; return P.escena.aPantalla(P.vista, r.x, r.y); }, R); await page.mouse.move(q.x + 40, q.y - 60); await espera(100); await page.mouse.move(q.x, q.y); await espera(150);
-  ver((await cursor()).includes('svg'), `${T} el puntero cambia sobre un árbol`);
-  ver(await page.evaluate(() => new Promise((si) => { const u = document.getElementById('mundo').style.cursor.match(/url\("(.*?)"\)/)?.[1], i = new Image(); i.onload = () => si(i.width === 32); i.onerror = () => si(false); i.src = u; })), `${T} y su dibujo es válido`);
+  ver((await cursor()).includes('image/png'), `${T} el puntero cambia sobre un árbol`);
+  ver(await page.evaluate(() => new Promise((si) => { const u = document.getElementById('mundo').style.cursor.match(/url\("(.*?)"\)/)?.[1], i = new Image(); i.onload = () => si(i.width === 40); i.onerror = () => si(false); i.src = u; })), `${T} y su dibujo es válido`);
   // De a cinco.
   await page.keyboard.press('h'); await espera(250); await page.evaluate(() => { window.juego.state.ents.find((e) => e.type === 'sede' && e.owner === 0).queue = []; }); await page.keyboard.press('Shift+Q'); await espera(250); const n5 = await est(page, "de('sede')[0].queue.length"); ver(n5 === 5, `${T} Mayúsculas + Q entrena cinco (${n5})`);
   // Varias casas en orden.

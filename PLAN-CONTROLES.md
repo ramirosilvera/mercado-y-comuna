@@ -30,14 +30,15 @@ Hoy, con gente elegida, tocar un edificio propio solo lo elige: entregar la carg
 - Vale lo que decía el cartelito al apoyar el dedo, aunque cambie algo antes de soltar.
 - Debajo del dedo, un ícono dice qué va a pasar antes de soltar (lo que en PC muestra el puntero).
 
-### Fase 3. Mandar unidades a unidades
+### Fase 3. Mandar unidades a unidades (hecha en la 2.0.50)
 - Clic derecho (o mantener el toque) sobre una unidad propia: escoltarla o seguirla. Es la única orden nueva del motor.
-- Sanitario sobre herido: curar (ya está). Trabajador sobre máquina dañada: repararla, si las reglas lo permiten sin desbalancear.
+- Sanitario sobre herido: curar (ya está). Trabajador sobre máquina dañada: no se hizo, porque hoy no se reparan y sumarlo cambia el equilibrio.
+- Puntero del mouse con dibujo propio para cada acción: atacar, convencer, curar, escoltar, talar, picar, juntar, construir, dejar la carga, refugiarse, reunión, patrulla, ir y golpe.
 
-### Fase 4. Atajos de veterano
+### Fase 4. Atajos de veterano (hecha en la 2.0.50)
 - Ctrl + clic: todos los del tipo en pantalla.
-- Teclas para saltar al siguiente Cuartel, Taller y Mercado.
-- Bandera visible del punto de reunión con el edificio elegido (verificar primero si ya se ve).
+- Teclas J, K, L y U: siguiente Cuartel, Taller, Mercado y Fundición.
+- Bandera visible del punto de reunión con el edificio elegido: ya estaba.
 - Una pantalla «Controles» en Opciones con todo esto, para PC y para celular.
 
 ## Cómo se comprueba

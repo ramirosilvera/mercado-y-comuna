@@ -8,7 +8,9 @@ export interface Gestures {
   /** Toque con el dedo: elige u ordena según el caso. */
   tap(x: number, y: number, double: boolean): void;
   /** Clic izquierdo: elige. */
-  click(x: number, y: number, double: boolean, mas: boolean): void;
+  click(x: number, y: number, double: boolean, mas: boolean, todos: boolean): void;
+  /** El dedo quedó apoyado sin moverse, y se soltó ahí mismo. Devuelve si hizo algo. */
+  mantiene(x: number, y: number): void; largo(x: number, y: number): boolean;
   /** Clic derecho: ordena. */
   orden(x: number, y: number, mas: boolean): void;
   /** El mouse pasó por acá sin apretar nada. */
@@ -69,6 +71,7 @@ export function bindInput(el: HTMLElement, h: Gestures) {
       if (!trazando) hold = window.setTimeout(() => {
         boxing = true;
         navigator.vibrate?.(20);
+        h.mantiene(start.x, start.y);
         h.box({ x0: start.x, y0: start.y, x1: start.x, y1: start.y }, false, false);
       }, HOLD_MS);
     } else {
@@ -119,7 +122,7 @@ export function bindInput(el: HTMLElement, h: Gestures) {
       if (b !== 0) return;
       if (trazando) { trazando = false; h.trazo(e.clientX, e.clientY, cancelled ? 'corta' : 'termina'); return; }
       if (moved) return h.box(cancelled ? null : caja(e), true, e.shiftKey);
-      if (!cancelled) h.click(e.clientX, e.clientY, doble(e.clientX, e.clientY, e.timeStamp), e.shiftKey);
+      if (!cancelled) h.click(e.clientX, e.clientY, doble(e.clientX, e.clientY, e.timeStamp), e.shiftKey, e.ctrlKey || e.metaKey);
       return;
     }
     if (!points.delete(e.pointerId)) return;
@@ -130,7 +133,7 @@ export function bindInput(el: HTMLElement, h: Gestures) {
     if (boxing) {
       boxing = false;
       h.box(cancelled || !moved ? null : caja(e), true, false);
-      if (moved) return;
+      if (moved || (!cancelled && h.largo(start.x, start.y))) return;
     }
     if (multi || cancelled) return;
     // Un toque rápido que se corrió unos puntos sigue siendo un toque: deshace lo que movió el mapa.

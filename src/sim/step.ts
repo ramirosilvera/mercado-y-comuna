@@ -124,6 +124,7 @@ function goalOf(s: State, u: Unit): Rect | null {
     case 'patrol': return o.leg ? point(o.bx, o.by) : point(o.ax, o.ay);
     case 'garrison': { const b = byId.get(o.target); return b && b.kind === 'building' ? expand(rectOf(b), 1) : null; }
     case 'convence': { const t = byId.get(o.target); return t ? expand(point(centerOf(t).x, centerOf(t).y), 3) : null; }
+    case 'escolta': { const t = byId.get(o.target); return t ? expand(point(centerOf(t).x, centerOf(t).y), 1) : null; }
     case 'heal': { const t = byId.get(o.target); return t ? expand(point(centerOf(t).x, centerOf(t).y), 2) : null; }
     case 'attack': {
       const t = byId.get(o.target);
@@ -204,6 +205,8 @@ function approach(u: Unit): boolean {
   return true;
 }
 
+/** Hasta dónde se aleja una escolta por pelear. */
+const LEJOS = 7;
 function act(s: State, u: Unit, counts: Record<Res, number>[]) {
   const def = UNITS[u.type];
   if (grids[u.owner][idx(Math.floor(u.x), Math.floor(u.y))]) eject(s, u);
@@ -219,7 +222,7 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
 
   const o = u.order;
   if (isTroop(u.type) && (s.tick + u.id) % 5 === 0) {
-    const waiting = o.t === 'idle' || o.t === 'amove' || o.t === 'patrol';
+    const waiting = o.t === 'idle' || o.t === 'amove' || o.t === 'patrol' || o.t === 'escolta';
     if (waiting) {
       const then = o.t !== 'idle' ? o : u.stance === 'defensiva' ? { t: 'move' as const, x: u.x, y: u.y } : undefined;
       if (def.heal) {
@@ -275,6 +278,9 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
       // A quien se perdió de vista se lo busca donde estaba: seguirlo a ciegas sería ver en la niebla.
       if (!o.auto && t.kind === 'unit' && !entityVisible(s.players[u.owner], t)) { setOrder(u, o.then ?? { t: 'amove', x: t.x, y: t.y }); return; }
       if (o.auto) {
+        // Escoltando no se deja solo al otro por perseguir a alguien.
+        const q = o.then?.t === 'escolta' ? byId.get(o.then.target) : undefined;
+        if (q && distTo(u.x, u.y, q) > LEJOS) return finish();
         const away = Math.hypot(u.x - o.auto.x, u.y - o.auto.y);
         if (u.stance === 'quieta' || (u.stance === 'defensiva' && away > 6) || !entityVisible(s.players[u.owner], t)) return finish();
       }
@@ -311,6 +317,16 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
         if ((s.tick + u.id) % 10 === 0) u.needPath = true;
         if (!approach(u)) { if (o.then) setOrder(u, o.then); else u.order = { t: 'idle' }; }
       }
+      return;
+    }
+    case 'escolta': {
+      const t = byId.get(o.target);
+      if (!t || t.kind !== 'unit' || t.owner !== u.owner || t.hp <= 0 || gone.has(t.id)) { stop(u); u.order = { t: 'idle' }; return; }
+      const d = distTo(u.x, u.y, t);
+      if (d <= 1.8) { stop(u); u.retries = 0; }
+      // Un margen entre frenar y arrancar, para no ir a los tirones.
+      // Si no hay paso, espera cerca y vuelve a probar: no se olvida del encargo.
+      else if ((d > 3 || u.path.length) && (s.tick + u.id) % 10 === 0) u.needPath = true;
       return;
     }
     case 'garrison': {
@@ -714,7 +730,7 @@ function damage(s: State, attacker: Unit | Building | Proyectil['de'], t: Entity
   }
   // Las tropas sin orden o avanzando responden a quien las ataca.
   if (t.kind === 'unit' && attacker.kind === 'unit' && isTroop(t.type) && UNITS[t.type].dmg > 0 && !UNITS[t.type].solo && t.stance !== 'quieta'
-    && (t.order.t === 'idle' || t.order.t === 'amove' || t.order.t === 'patrol')) {
+    && (t.order.t === 'idle' || t.order.t === 'amove' || t.order.t === 'patrol' || t.order.t === 'escolta')) {
     setOrder(t, { t: 'attack', target: attacker.id, then: t.order.t === 'idle' ? undefined : t.order, auto: { x: t.x, y: t.y } });
   }
 }

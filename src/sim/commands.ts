@@ -20,6 +20,7 @@ type Orden =
   | { t: 'stance'; ids: number[]; stance: Stance }
   | { t: 'garrison'; ids: number[]; target: number }
   | { t: 'heal'; ids: number[]; target: number }
+  | { t: 'escolta'; ids: number[]; target: number }
   /** Con `unit`, sale solo esa. */
   | { t: 'leave'; building: number; unit?: number }
   | { t: 'explora'; ids: number[] }
@@ -67,7 +68,7 @@ export function setOrder(u: Unit, order: Order) {
 }
 
 /** Órdenes que no terminan solas: si hay una, lo que se encadena la reemplaza. */
-const SIN_FIN = new Set<Order['t']>(['idle', 'gather', 'farm', 'patrol', 'trade', 'explora']);
+const SIN_FIN = new Set<Order['t']>(['idle', 'gather', 'farm', 'patrol', 'trade', 'explora', 'escolta']);
 export const MAX_CADENA = 12;
 /** Nadie se queda sin Sede por un toque, y la obra final no se levanta a mano. */
 export const demolible = (e: Entity) => e.kind === 'unit' || (e.type !== 'sede' && e.type !== 'obrafinal');
@@ -289,6 +290,12 @@ export function command(s: State, p: number, c: Command): boolean {
       const medics = units.filter((u) => UNITS[u.type].heal && u !== target);
       for (const u of medics) dar(u, { t: 'heal', target: target.id });
       return medics.length > 0;
+    }
+    case 'escolta': {
+      const t = byId.get(c.target); if (!t || t.owner !== p || t.kind !== 'unit') return false;
+      const l = units.filter((u) => u !== t && u.type !== 'caravana');
+      for (const u of l) dar(u, { t: 'escolta', target: t.id });
+      return l.length > 0;
     }
     case 'garrison': {
       const b = own(c.target);

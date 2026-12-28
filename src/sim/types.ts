@@ -13,6 +13,8 @@ export type Order =
   /** Un Maestro hablándole a una unidad rival. */
   | { t: 'convence'; target: number; then?: Order; auto?: { x: number; y: number } }
   | { t: 'garrison'; target: number }
+  /** Acompañar a una unidad propia; las tropas la defienden y vuelven a su lado. */
+  | { t: 'escolta'; target: number }
   /** El Explorador recorre solo lo que falta ver. `no`: zonas a las que no pudo llegar. */
   | { t: 'explora'; x: number; y: number; no: number[] }
   | { t: 'gather'; tile: number; res: Res }

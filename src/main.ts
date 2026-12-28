@@ -13,7 +13,7 @@ import { cine } from './ui/cine';
 import { campanaScreen, cuadernoScreen, dilemaScreen, finalScreen, informeScreen, introScreen, mesaScreen, misionTexto, perdisteScreen, revanchaScreen, rotulo } from './ui/campana';
 import { h, reloj } from './ui/dom';
 import { grafico } from './ui/grafico';
-import { icono, usarArte } from './ui/iconos';
+import { icono, prepararPunteros, usarArte } from './ui/iconos';
 import { caminos, tablaPuntos } from './ui/tablero';
 import { charlaScreen } from './ui/charla';
 import { logrosScreen, tarjetaLogro } from './ui/logros';
@@ -21,7 +21,7 @@ import { pensadorScreen } from './ui/pensadores';
 import { porElegir } from './sim/pensadores';
 import { alGanar, enPartida, type Hazañas, type LogroId } from './logros';
 import NOVEDADES from '../data/novedades.json';
-import { button, civsScreen, TITULO, endScreen, guardadasScreen, menu, nombres, novedadesDesde, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
+import { button, civsScreen, TITULO, endScreen, guardadasScreen, menu, nombres, novedadesDesde, novedadesScreen, optionsScreen, controlesScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
 declare global {
   interface Window {
@@ -46,6 +46,7 @@ const pc = !!window.escritorio || window.matchMedia('(hover: hover) and (pointer
 const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, voces: 0.9, rival: true, explicaciones: 'breves', speed: 1, escala: 1, barras: false, calidad: 'automatica', bordes: pc, camara: 1, ...store.leer(PREFS) };
 // Antes los bordes venían apagados en el navegador: a quien ya tenía opciones guardadas se le encienden una vez.
 if (!('camara' in store.leer(PREFS))) options.bordes = pc;
+if (pc) prepararPunteros().catch(() => { /* queda el del sistema */ });
 const setup: Setup = { mirar: false, civ: 'talleres', rival: 'comuna', nivelA: 'normal', level: 'facil', favorite: 'comida', favoriteB: 'comida', kind: 'llanura', size: 'chico', semilla: '', reglas: 'ideas', sucesos: true, ...store.leer(ARMADO) };
 
 const ui = document.getElementById('ui')!;
@@ -164,7 +165,7 @@ function showMenu() {
     tutorial: () => begin(createTutorial(), 'tutorial'), campana: showCampana,
     logros: verLogros, tieneLogros: hazañas().tiene.length,
     civs: () => { play('pantalla'); show(civsScreen(showMenu, 'historia', musicaDeFicha), showMenu); },
-    options: () => play('pantalla') ?? show(optionsScreen(options, pc, guardarOpciones, showMenu), showMenu),
+    options: () => play('pantalla') ?? verOpciones(showMenu),
     install: () => { location.href = 'instalar.html'; },
     quit: () => window.escritorio!.salir(), sonido: botonSonido(),
   }));
@@ -196,6 +197,10 @@ function empezar(s: Setup) {
   if (!s.mirar) save();
 }
 
+function verOpciones(volver: () => void) {
+  const yo = () => verOpciones(volver);
+  show(optionsScreen(options, pc, guardarOpciones, volver, () => show(controlesScreen(pc, yo), yo)), volver);
+}
 function guardarOpciones() { aplicar(); store.set(PREFS, JSON.stringify(options)); play('toque'); }
 function resume() { partida!.pausada = false; show(null); awake(true); const s = enJuego(); if (s) ambientar({ tema: s.players[0].civ, era: s.players[0].era, momento: partida!.momento() }); }
 
@@ -220,7 +225,7 @@ function showPause() {
       p.mensajes.length ? button('Mensajes', () => { play('pantalla'); showMensajes(); }) : null,
       s.campana ? button('Misión', () => { p.pausada = false; showMision(); }) : button('Cuaderno', () => { play('pantalla'); show(cuadernoScreen(progreso(), showPause, s.players[0].civ), showPause); }),
       button('Árbol de mejoras', () => { play('pantalla'); show(civsScreen(showPause, s.players[0].civ), showPause); }),
-      button('Opciones', () => show(optionsScreen(options, pc, guardarOpciones, showPause), showPause)),
+      button('Opciones', () => verOpciones(showPause)),
       botonSonido(),
       window.escritorio || (pc && document.fullscreenEnabled) ? button('Pantalla completa', pantallaCompleta) : null,
       juega ? button('Rendirme', () => show(screen(h('h2', {}, '¿Te rendís?'), h('div', { class: 'fila' }, button('No', showPause, 'principal'), button('Sí, me rindo', () => { play('cancelar'); command(s, 0, { t: 'surrender' }); finish(s); }, 'no'))), showPause)) : null,
