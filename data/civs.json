@@ -290,7 +290,7 @@
   "building": "consejo",
   "color": "#ffa52e",
   "base": "Inspirada en León Trotsky: la revolución permanente.",
-  "plus": "Sus tropas cuestan 36% menos, el primer puesto no paga mantenimiento y sus puestos de agitación frenan la producción enemiga cercana.",
+  "plus": "Sus tropas cuestan 42% menos, el primer puesto no paga mantenimiento y sus puestos de agitación frenan la producción enemiga cercana.",
   "minus": "Cada puesto de más cuesta mantenimiento, y más de 3 generan burocracia.",
   "ficha": "Marx usó la expresión y Trotsky la convirtió en teoría: la revolución tiene que seguir avanzando y cruzar fronteras. También alertó contra la burocracia que la frena. Acá es una simplificación: extender la influencia da ventaja, pero sostenerla cuesta.",
   "suelo": {
@@ -300,7 +300,7 @@
   "radius": 7,
   "slow": 0.45,
   "upkeep": 0.06,
-  "discount": 0.36,
+  "discount": 0.42,
   "freePosts": 3,
   "bureaucracy": 0.08,
   "maxPosts": 6,
@@ -314,7 +314,7 @@
   "estilo": "Asalto",
   "lema": "Si se detiene, se apaga.",
   "historia": "Para ellos, una revolución encerrada en un solo pueblo ya está perdida. Viajan livianos, reclutan en cada aldea y plantan un puesto de agitación frente a cada cuartel ajeno. No quieren ganar el Valle: quieren que no termine ahí.",
-  "truco": "Tropas 36% más baratas. Plantá puestos cerca del rival: su producción cae casi a la mitad. El primero es gratis.",
+  "truco": "Tropas 42% más baratas. Plantá puestos cerca del rival: su producción cae casi a la mitad. El primero es gratis.",
   "debil": "Del segundo puesto en adelante gastan madera, y más de 3 traen burocracia.",
   "pasos": [
    "Atacá temprano: tus tropas salen más baratas.",
