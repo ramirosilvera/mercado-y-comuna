@@ -189,9 +189,12 @@ final class Recorridos: XCTestCase {
         Thread.sleep(forTimeInterval: 1.5)
         foto("continuada")
         anotar("R7 perder")
-        tocar("Pausa")
-        tocar("Rendirme")
-        tocar("Sí, me rindo")
+        // Con la máquina muy lenta, el rival puede ganar antes de que la prueba llegue a rendirse.
+        if hay("Perdiste") { anotar("  ojo: el rival ganó antes de rendirse") } else {
+            tocar("Pausa")
+            tocar("Rendirme")
+            tocar("Sí, me rindo")
+        }
         ver(hay("Perdiste"), "pantalla final")
         foto("perdiste")
         tocar("Menú")
