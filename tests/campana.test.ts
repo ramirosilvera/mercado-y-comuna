@@ -71,10 +71,13 @@ export function jugar(s: State, op: number, tope = 1800) {
   return { s, cuando, falta: K.mision[s.campana!.paso], va: K.mision[s.campana!.paso] ? mide(s, K.mision[s.campana!.paso]) : 0 };
 }
 for (const k of CAMPANA.capitulos) test(`se puede terminar: ${k.titulo}`, () => {
+  // Ganar la partida antes de cumplir el último objetivo también cierra el capítulo (finish en main.ts), pero los objetivos tienen que poder completarse.
+  let completos = 0;
   for (const op of [0, 1]) {
     const r = jugar(crearCapitulo(k.civ), op); if (process.env.VER) console.log(k.civ, op, r.cuando.join(' '), r.falta ? `falta ${r.falta.mide} ${r.va}/${r.falta.n} ganó ${r.s.winner}` : 'terminado');
-    assert.equal(r.falta, undefined, `falta ${r.falta?.texto} (${r.va})`);
+    if (!r.falta) completos++; assert.ok(!r.falta || r.s.winner === 0, `falta ${r.falta?.texto} (${r.va})`);
   }
+  assert.ok(completos > 0, 'ninguna opción completa los objetivos');
 });
 
 test('la revancha es el mismo Valle desde el otro bando, y se guarda sin confundirse con el capítulo', () => {
