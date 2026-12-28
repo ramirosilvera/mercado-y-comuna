@@ -59,6 +59,8 @@ final class Recorridos: XCTestCase {
     func abrir() {
         app.launch()
         _ = app.webViews.firstMatch.waitForExistence(timeout: 60)
+        // En un simulador muy lento el menú puede tardar más de un minuto en poder tocarse.
+        if !app.webViews.buttons["Jugar"].waitForExistence(timeout: 180) { anotar("  ojo: el menú no apareció en tres minutos") }
     }
     func recuadro() {
         punto(0.22, 0.34).press(forDuration: 1.0, thenDragTo: punto(0.8, 0.74))
