@@ -5,7 +5,7 @@ import { costoPropio } from './propias';
 import { nearestResource } from './civ';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
 import { elegirMeta, delSuelo, llamarHuelga, pedirCredito, rasgosDe } from './rasgos';
-import { addBuilding, blockedGrid, canAfford, canPlace, pay, popCap, popUsed } from './state';
+import { addBuilding, blockedGrid, canAfford, canPlace, labrador, pay, popCap, popUsed } from './state';
 import type { Building, Entity, Job, Order, Stance, State, Unit } from './types';
 
 export type Formation = 'linea' | 'cuadro' | 'suelta';
@@ -194,6 +194,9 @@ export function whyNotBuild(s: State, p: number, type: BuildingType): string | n
   return null;
 }
 
+/** Lo que se devuelve al cancelar una obra: la parte que todavía no se hizo. */
+export const porCancelar = (b: Building): Cost => parte(BUILDINGS[b.type].cost, 1 - b.progress);
+
 function queue(s: State, p: number, b: Building, t: Job['t'], id: string): boolean {
   if (whyNot(s, p, b, t, id)) return false;
   const pago = jobCost(s, p, { t, id });
@@ -210,8 +213,9 @@ const workOrder = (u: Unit): Order | null => (['gather', 'farm', 'build'].includ
 
 /** Cuánto se recibe por vender un lote en el mercado. */
 export function marketGain(s: State, p: number, sell: Res, buy: Res): number {
-  const { lot, fee } = RULES.market;
-  return Math.round(lot * (s.market[sell] / s.market[buy]) * (1 - (rasgosDe(s, p).comision ?? fee) * (pasa(s, 'feria') ? SUCESOS.feria.comision : 1)));
+  const { lot, fee, step } = RULES.market;
+  // Al precio del medio del lote: con el de antes, ir y volver muchas veces daba ganancia.
+  return Math.round(lot * ((s.market[sell] * (1 - step / 2)) / s.market[buy]) * (1 - (rasgosDe(s, p).comision ?? fee) * (pasa(s, 'feria') ? SUCESOS.feria.comision : 1)));
 }
 
 export function command(s: State, p: number, c: Command): boolean {
@@ -326,10 +330,11 @@ export function command(s: State, p: number, c: Command): boolean {
       if (c.sell === c.buy || !s.ents.some((e) => e.kind === 'building' && e.owner === p && e.type === 'mercado' && e.done)) return false;
       const { lot, step } = RULES.market;
       if (pl.res[c.sell] < lot) return false;
-      pl.res[c.buy] += marketGain(s, p, c.sell, c.buy);
+      const recibe = marketGain(s, p, c.sell, c.buy);
+      pl.res[c.buy] += recibe;
       pl.res[c.sell] -= lot;
       s.market[c.sell] = Math.max(0.3, s.market[c.sell] * (1 - step));
-      s.market[c.buy] = Math.min(3, s.market[c.buy] * (1 + step));
+      s.market[c.buy] = Math.min(3, s.market[c.buy] * (1 + (step * recibe) / lot));
       return true;
     }
     case 'gather': {
@@ -343,7 +348,7 @@ export function command(s: State, p: number, c: Command): boolean {
       // Sobre un edificio propio: terminar, reparar o sembrar.
       const b = own(c.target);
       if (!b) return false;
-      let farmerSet = !!byId.get(b.farmer);
+      let farmerSet = !!labrador(s.ents, b);
       for (const u of workers) {
         if (b.done && BUILDINGS[b.type].farm) {
           if (!farmerSet) { b.farmer = u.id; farmerSet = true; dar(u, { t: 'farm', target: b.id }); }
@@ -389,7 +394,8 @@ export function command(s: State, p: number, c: Command): boolean {
       if (c.i !== undefined && !b.queue[c.i]) return false;
       const [job] = b.queue.splice(c.i ?? b.queue.length - 1, 1);
       if (job) pay(pl, job.pago ?? jobCost(s, p, job), -1);
-      else if (!b.done) { pay(pl, BUILDINGS[b.type].cost, -1); b.hp = 0; }
+      // Lo ya construido no se recupera: si no, levantar y cancelar sería una muralla gratis.
+      else if (!b.done) { pay(pl, porCancelar(b), -1); b.hp = 0; }
       return true;
     }
     case 'rally': {
@@ -418,7 +424,8 @@ export function command(s: State, p: number, c: Command): boolean {
     }
     case 'demoler': {
       const l = c.ids.map((i) => byId.get(i)).filter((e): e is Entity => !!e && e.owner === p && demolible(e));
-      for (const e of l) { e.hp = 0; if (e.kind === 'unit') e.despedida = true; }
+      // Al demoler se devuelve lo que estaba encargado y no salió.
+      for (const e of l) { e.hp = 0; if (e.kind === 'unit') e.despedida = true; else for (const j of e.queue.splice(0)) pay(pl, j.pago ?? {}, -1); }
       return l.length > 0;
     }
     case 'rotate': {

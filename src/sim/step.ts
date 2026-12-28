@@ -11,6 +11,7 @@ import { pasa, pasoValle, SUCESOS, type FaseValle } from './sucesos';
 import { findPath, inRect } from './path';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog, vidaMax,
+  labrador,
 } from './state';
 import type { Building, Entity, Order, Proyectil, Rect, State, Suceso, SucesoId, Unit } from './types';
 
@@ -146,9 +147,10 @@ function plan(s: State, u: Unit) {
   // Ya está en una casilla válida pero en una punta, fuera de alcance: va al centro.
   if (!u.path.length && inRect(cx, cy, goal) && Math.hypot(u.x - cx - 0.5, u.y - cy - 0.5) > 0.1) u.path = [idx(cx, cy)];
   const o = u.order;
-  // En movimientos, el último paso va al punto exacto.
+  // En movimientos, el último paso va al punto exacto. Solo dentro de la misma casilla: sin camino
+  // hasta un lugar lejano hay que quedarse, no salir derecho atravesando lo que haya en el medio.
   if ((o.t === 'move' || o.t === 'amove') && !u.path.length && Math.hypot(o.x - u.x, o.y - u.y) > 0.2
-    && !blocked[idx(Math.floor(o.x), Math.floor(o.y))]) u.path = [idx(Math.floor(o.x), Math.floor(o.y))];
+    && Math.floor(o.x) === cx && Math.floor(o.y) === cy) u.path = [idx(Math.floor(o.x), Math.floor(o.y))];
 }
 
 function move(s: State, u: Unit) {
@@ -195,7 +197,7 @@ function approach(u: Unit): boolean {
 
 function act(s: State, u: Unit, counts: Record<Res, number>[]) {
   const def = UNITS[u.type];
-  if (grids[u.owner][idx(Math.floor(u.x), Math.floor(u.y))]) eject(u);
+  if (grids[u.owner][idx(Math.floor(u.x), Math.floor(u.y))]) eject(s, u);
   if (u.stuck > 12) { u.stuck = 0; u.retries++; u.path = []; u.needPath = true; }
 
   const r = workRes(u);
@@ -261,6 +263,8 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
         if (u.cd <= 0) { u.cd = def.cd; hit(s, u, t); }
         return;
       }
+      // A quien se perdió de vista se lo busca donde estaba: seguirlo a ciegas sería ver en la niebla.
+      if (!o.auto && t.kind === 'unit' && !entityVisible(s.players[u.owner], t)) { setOrder(u, o.then ?? { t: 'amove', x: t.x, y: t.y }); return; }
       if (o.auto) {
         const away = Math.hypot(u.x - o.auto.x, u.y - o.auto.y);
         if (u.stance === 'quieta' || (u.stance === 'defensiva' && away > 6) || !entityVisible(s.players[u.owner], t)) return finish();
@@ -296,14 +300,14 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
         if (u.cd <= 0) { u.cd = def.cd; events.push({ t: 'cura', x: t.x, y: t.y }); }
       } else {
         if ((s.tick + u.id) % 10 === 0) u.needPath = true;
-        if (!approach(u)) u.order = { t: 'idle' };
+        if (!approach(u)) { if (o.then) setOrder(u, o.then); else u.order = { t: 'idle' }; }
       }
       return;
     }
     case 'garrison': {
       const b = byId.get(o.target);
       if (!b || b.kind !== 'building' || b.hp <= 0 || !b.done || b.inside.length >= (BUILDINGS[b.type].hold ?? 0)) { const r = u.resume; setOrder(u, r ?? { t: 'idle' }); return; }
-      if (distTo(u.x, u.y, b) <= 0.9) { stop(u); b.inside.push(u); gone.add(u.id); b.leaving = false; } else if (!approach(u)) u.order = { t: 'idle' };
+      if (distTo(u.x, u.y, b) <= 0.9) { stop(u); b.inside.push(u); gone.add(u.id); b.leaving = false; } else if (!approach(u)) { const r = u.resume; setOrder(u, r ?? { t: 'idle' }); }
       return;
     }
     case 'gather': gather(s, u, o.tile, o.res, counts); return;
@@ -413,7 +417,7 @@ function gather(s: State, u: Unit, tile: number, res: Res, counts: Record<Res, n
       entregar(s, u.owner, res, u.carry);
       u.carry = 0; u.returning = false; u.retries = 0;
       u.path = []; u.needPath = true;
-    } else if (!approach(u)) u.order = { t: 'idle' };
+    } else if (!approach(u)) { u.retries = 0; u.pause = 2; } // el paso está tapado: espera con la carga y vuelve a probar
     return;
   }
   const retarget = () => {
@@ -496,7 +500,7 @@ function afterBuild(s: State, u: Unit, b: Building) {
   u.order = { t: 'idle' };
   if (u.cola?.length) return; // tiene otra cosa encargada
   const def = BUILDINGS[b.type];
-  if (def.farm && !(byId.get(b.farmer) as Unit | undefined)?.order.t.startsWith('farm')) {
+  if (def.farm && !labrador(s.ents, b)) {
     b.farmer = u.id;
     setOrder(u, { t: 'farm', target: b.id });
     return;
@@ -541,16 +545,24 @@ function trade(s: State, u: Unit, o: Extract<Unit['order'], { t: 'trade' }>) {
   } else if (!approach(u)) { u.retries = 0; u.needPath = true; }
 }
 
-/** Saca a una unidad que quedó dentro de algo (por ejemplo, un edificio recién puesto). */
-function eject(u: Unit) {
-  const cx = Math.floor(u.x), cy = Math.floor(u.y);
-  for (let r = 1; r < 6; r++) {
-    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
-      const x = cx + dx, y = cy + dy;
-      if (x < 0 || y < 0 || x >= SIZE || y >= SIZE || grids[u.owner][idx(x, y)]) continue;
-      u.x = x + 0.5; u.y = y + 0.5; u.path = []; u.needPath = u.order.t !== 'idle';
-      return;
+/**
+ * Saca a una unidad que quedó dentro de algo (por ejemplo, un edificio recién puesto).
+ * Sale por el borde de eso mismo: buscar solo «lo más cerca» la haría saltar una muralla.
+ */
+function eject(s: State, u: Unit) {
+  const cx = Math.floor(u.x), cy = Math.floor(u.y), g = grids[u.owner];
+  const b = s.ents.find((e): e is Building => e.kind === 'building' && e.hp > 0 && inRect(cx, cy, rectOf(e)));
+  const r0 = b ? rectOf(b) : { x0: cx, y0: cy, x1: cx, y1: cy };
+  for (let r = 1; r < 8; r++) {
+    let mejor: { x: number; y: number } | null = null, md = Infinity;
+    for (let y = r0.y0 - r; y <= r0.y1 + r; y++) for (let x = r0.x0 - r; x <= r0.x1 + r; x++) {
+      if (x < 0 || y < 0 || x >= SIZE || y >= SIZE || g[idx(x, y)]) continue;
+      const d = Math.hypot(x + 0.5 - u.x, y + 0.5 - u.y);
+      if (d < md) { md = d; mejor = { x, y }; }
     }
+    if (!mejor) continue;
+    u.x = mejor.x + 0.5; u.y = mejor.y + 0.5; u.path = []; u.needPath = u.order.t !== 'idle';
+    return;
   }
 }
 
@@ -766,7 +778,7 @@ function emergencyWorker(s: State, sede: Building) {
   if (sede.queue.some((j) => j.t === 'unit' && j.id === 'trabajador')) return;
   if (s.ents.some((e) => e.kind === 'unit' && e.owner === sede.owner && e.type === 'trabajador' && e.hp > 0)) return;
   if (s.ents.some((e) => e.kind === 'building' && e.owner === sede.owner && e.inside.some((u) => u.type === 'trabajador'))) return;
-  sede.queue.unshift({ t: 'unit', id: 'trabajador', left: UNITS.trabajador.time, total: UNITS.trabajador.time });
+  sede.queue.unshift({ t: 'unit', id: 'trabajador', left: UNITS.trabajador.time, total: UNITS.trabajador.time, pago: {} });
 }
 
 /** Casilla libre al lado del edificio, del lado de `goal`. */
@@ -792,8 +804,8 @@ function release(s: State, b: Building, u: Unit) {
 }
 
 /** Un edificio propio en esa casilla que necesita un trabajador. */
-const encargo = (e: Entity, p: number, x: number, y: number) => e.kind === 'building' && e.owner === p && e.hp > 0 && inRect(x, y, rectOf(e))
-  && (!e.done || (!!BUILDINGS[e.type].farm && !((byId.get(e.farmer) as Unit | undefined)?.order.t === 'farm')));
+const encargo = (s: State, e: Entity, p: number, x: number, y: number) => e.kind === 'building' && e.owner === p && e.hp > 0 && inRect(x, y, rectOf(e))
+  && (!e.done || (!!BUILDINGS[e.type].farm && !labrador(s.ents, e)));
 
 function spawn(s: State, b: Building, type: UnitType) {
   const best = exitSpot(b, b.rally ?? { x: SIZE / 2, y: SIZE / 2 });
@@ -808,9 +820,9 @@ function spawn(s: State, b: Building, type: UnitType) {
   const tx = Math.floor(b.rally.x), ty = Math.floor(b.rally.y);
   const res = resOfTile(s.tiles[idx(tx, ty)]);
   if (res && type === 'trabajador') setOrder(u, { t: 'gather', tile: idx(tx, ty), res });
-  else if (type === 'trabajador' && s.ents.some((e) => encargo(e, b.owner, tx, ty))) {
+  else if (type === 'trabajador' && s.ents.some((e) => encargo(s, e, b.owner, tx, ty))) {
     // Reunión sobre una obra o una granja: nace con trabajo.
-    const e = s.ents.find((e) => encargo(e, b.owner, tx, ty)) as Building;
+    const e = s.ents.find((e) => encargo(s, e, b.owner, tx, ty)) as Building;
     if (e.done) e.farmer = u.id;
     setOrder(u, { t: e.done ? 'farm' : 'build', target: e.id });
   }

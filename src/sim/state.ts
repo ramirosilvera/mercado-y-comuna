@@ -81,11 +81,17 @@ export function distTo(x: number, y: number, e: Entity): number {
   return Math.hypot(Math.max(e.x - x, 0, x - e.x - n), Math.max(e.y - y, 0, y - e.y - n));
 }
 
-/** Casillas por las que no se puede pasar. Las puertas dejan pasar a su dueño. */
+/** El trabajador que está sembrando esta granja ahora, si hay uno. */
+export const labrador = (ents: Iterable<Entity>, b: Building): Unit | undefined => { for (const u of ents) if (u.id === b.farmer) return u.kind === 'unit' && u.owner === b.owner && u.hp > 0 && u.order.t === 'farm' && u.order.target === b.id ? u : undefined; return undefined; };
+
+/**
+ * Casillas por las que no se puede pasar. Las puertas dejan pasar a su dueño, y un cimiento
+ * que nadie empezó no tapa nada: si no, un toque alcanzaría para encerrar a un ejército.
+ */
 export function blockedGrid(s: State, p = -1, out: Uint8Array = new Uint8Array(SIZE * SIZE)): Uint8Array {
   for (let i = 0; i < s.tiles.length; i++) out[i] = s.tiles[i] === FREE ? 0 : 1;
   for (const e of s.ents) {
-    if (e.kind !== 'building' || BUILDINGS[e.type].farm || (e.type === 'puerta' && e.owner === p && e.done)) continue;
+    if (e.kind !== 'building' || BUILDINGS[e.type].farm || (e.type === 'puerta' && e.owner === p && e.done) || (!e.done && e.progress === 0)) continue;
     const n = sizeOf(e);
     for (let y = e.y; y < e.y + n; y++) for (let x = e.x; x < e.x + n; x++) out[y * SIZE + x] = 1;
   }
@@ -94,6 +100,7 @@ export function blockedGrid(s: State, p = -1, out: Uint8Array = new Uint8Array(S
 
 export function canPlace(s: State, player: number, type: BuildingType, x: number, y: number): boolean {
   const n = BUILDINGS[type].size;
+  if (!inMap(x, y)) return false;
   for (let ty = y; ty < y + n; ty++) for (let tx = x; tx < x + n; tx++) {
     if (!inMap(tx, ty) || s.tiles[idx(tx, ty)] !== FREE || !s.players[player].explored[idx(tx, ty)]) return false;
   }
