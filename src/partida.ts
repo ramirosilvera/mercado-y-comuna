@@ -855,10 +855,10 @@ export class Partida {
     if (E.sale) { if (ahora > E.sale) this.quitarTarjeta(); return; }
     const t = queTarjeta(s, this.op.explicaciones, E.dichas, (ahora - E.desde) / 1000, this.calor.length > 4, (x) => this.avisos.yaVio(c, x)); if (!t) return;
     E.dichas.add(t); E.desde = ahora; E.sale = ahora + 16000; this.avisos.vista(c, t);
-    this.cajaTarjeta.replaceChildren(tarjeta(c, t, () => { this.quitarTarjeta(); this.avisos.cuaderno(c); }, () => { play('toque'); this.quitarTarjeta(); })); this.cajaTarjeta.className = 'lugar-t'; this.hud.pila.classList.add('con-tarjeta');
+    this.cajaTarjeta.replaceChildren(tarjeta(c, t, () => { this.quitarTarjeta(); this.avisos.cuaderno(c); }, () => { play('toque'); this.quitarTarjeta(); })); this.cajaTarjeta.className = 'lugar-t'; this.hud.pila.classList.add('con-tarjeta'); this.hud.pila.parentElement?.classList.add('explicando');
     decir(`c-${c}-${t}`, 'consejo');
   }
-  private quitarTarjeta() { if (this.explica.sale) callaConsejo(); this.explica.sale = 0; this.cajaTarjeta.className = 'oculto'; this.cajaTarjeta.replaceChildren(); this.hud.pila.classList.remove('con-tarjeta'); }
+  private quitarTarjeta() { if (this.explica.sale) callaConsejo(); this.explica.sale = 0; this.cajaTarjeta.className = 'oculto'; this.cajaTarjeta.replaceChildren(); this.hud.pila.classList.remove('con-tarjeta'); this.hud.pila.parentElement?.classList.remove('explicando'); }
 
   // ---------- tutorial ----------
   private mostrarPaso() {

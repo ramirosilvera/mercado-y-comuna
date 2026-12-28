@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { command, formation, marketGain, upgradeCost, wallLine } from '../src/sim/commands';
-import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, MAPAS, RULES, UNITS, useSize, type BuildingType, type CivId, type MapKind, type Res } from '../src/sim/data';
+import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, MAPAS, RULES, SIZE, UNITS, useSize, type BuildingType, type CivId, type MapKind, type Res } from '../src/sim/data';
 import { gatherMultiplier, taskCounts } from '../src/sim/civ';
 import { delSuelo } from '../src/sim/rasgos';
 import { findPath } from '../src/sim/path';
@@ -252,4 +252,11 @@ test('suelo: lo que se junta de más', () => {
   assert.equal(a.objetivo, Math.round(b.objetivo * k)); assert.equal(a.hasta, Math.round(b.hasta * k)); assert.equal(a.premio, b.premio);
   const mejora = (kind: MapKind) => upgradeCost(createGame(3, [{ civ: 'destruccion', bot: null }, { civ: 'liga', bot: null }], { kind }), 0, 'herramientas').materiales!;
   assert.ok(Math.abs(mejora('veta') - mejora('llanura') * (1 - CIVS.destruccion.suelo.bono)) <= 1);
+});
+
+test('nadie sale del mapa al rodear a un rival pegado al borde', () => {
+  const s = game(); s.players.forEach((p) => { p.bot = null; }); s.tiles.fill(0); s.ents = s.ents.filter((e) => e.kind === 'building');
+  const blanco = addUnit(s, 1, 'lancero', SIZE - 0.5, 40); blanco.hp = 1e6; blanco.order = { t: 'idle' };
+  for (let i = 0; i < 14; i++) { const u = addUnit(s, 0, 'milicia', SIZE - 1 - (i % 3), 36 + i * 0.6); u.hp = 1e6; u.order = { t: 'attack', target: blanco.id }; }
+  for (let i = 0; i < 600; i++) { step(s); for (const e of s.ents) if (e.kind === 'unit') assert.ok(e.x >= 0 && e.y >= 0 && e.x < SIZE && e.y < SIZE, `${e.type} en ${e.x}, ${e.y}`); }
 });

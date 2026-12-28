@@ -3,7 +3,7 @@ import { aCaballo, bloqueDe, BUILDINGS, CIVS, contra, DT, ESCALONES, escalon, is
 import { convencible, resOfTile, setOrder } from './commands';
 import { botStep } from './bot';
 import { civTick, fondoComun, gatherMultiplier, nearestResource, productionSpeed, taskCounts, workRes } from './civ';
-import { FREE, idx } from './map';
+import { FREE, idx, inMap } from './map';
 import { aguantePropio, desanimado, golpePropio, pasoPropio } from './propias';
 import { delSuelo, entregar, rasgosDe } from './rasgos';
 import { conIdeas, pasoIdeas, puntos, ventajaTiempo } from './victoria';
@@ -284,7 +284,7 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
         if (!g[idx(Math.floor(x), Math.floor(y))] && !g[idx(Math.floor(x), Math.floor(u.y))] && !g[idx(Math.floor(u.x), Math.floor(y))]) {
           // Si un compañero ya ocupa ese lado, lo rodea en vez de empujarlo.
           const lado = rodeo(s, u, t);
-          if (!lado) { u.x = x; u.y = y; } else { const lx = u.x - ((t.y - u.y) * k) * lado, ly = u.y + ((t.x - u.x) * k) * lado; if (!g[idx(Math.floor(lx), Math.floor(ly))]) { u.x = lx; u.y = ly; } }
+          if (!lado) { u.x = x; u.y = y; } else { const lx = u.x - ((t.y - u.y) * k) * lado, ly = u.y + ((t.x - u.x) * k) * lado; if (inMap(Math.floor(lx), Math.floor(ly)) && !g[idx(Math.floor(lx), Math.floor(ly))]) { u.x = lx; u.y = ly; } }
           if (def.carga) u.corre = Math.min(9, (u.corre ?? 0) + speedOf(s, u) * DT);
           u.needPath = false; return;
         }

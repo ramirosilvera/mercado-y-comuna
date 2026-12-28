@@ -44,7 +44,7 @@ jobs:
   ios:
     # Las Mac ARM de GitHub suelen no tener lugar; las Intel van por otra cola.
     runs-on: macos-15-intel
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

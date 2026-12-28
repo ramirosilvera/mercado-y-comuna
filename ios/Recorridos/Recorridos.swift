@@ -157,6 +157,7 @@ final class Recorridos: XCTestCase {
         foto("armar")
         tocar("Conciencia de Clase")
         foto("armar-conciencia")
+        tocar("Fácil", obligatorio: false)
         tocar("Empezar")
         cargada()
         Thread.sleep(forTimeInterval: 2)
