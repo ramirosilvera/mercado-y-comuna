@@ -161,10 +161,10 @@ El juego se llama **Age of Ideology: Lucha de clases** desde la 2.0.40 (antes, A
 - Buscando commit por commit, la falla entró con la portada nueva (`mask`, `background-clip: text` y `filter` encima del lienzo WebGL). La causa es `mask`: sacando solo eso, 4 de 4 bien.
 - Se sacaron esos efectos sin cambiar cómo se ve. **No volver a usar `mask` en la interfaz.**
 
-## Precisión del dedo (2.0.42)
+## Precisión del dedo (2.0.43)
 Llegó de un teléfono real: tocar no era preciso. `npm run punteria` toca como una persona (8 puntos de desvío, dedo que se corre) en 852×393 y 667×375 y cuenta aciertos.
 
-| Caso | 2.0.41 | 2.0.42 |
+| Caso | 2.0.41 | 2.0.43 |
 |---|---|---|
 | Unidad que camina | 0% | 86 a 100% |
 | Talar tocando el árbol | 8% | 94 a 100% |
@@ -178,3 +178,10 @@ Llegó de un teléfono real: tocar no era preciso. `npm run punteria` toca como 
 - Un dedo «principal» nuevo borra los que quedaron anotados: antes, uno perdido dejaba el juego sin toques.
 - Los botones de la partida no esperan el clic del navegador; el lienzo se vuelve a medir con `ResizeObserver` al girar.
 - Sin comprobar en un teléfono real.
+
+### Caídas esporádicas del emulador de Android
+La 2.0.42 no se publicó: el emulador se cayó en 3 de 13 corridas. Se cambió esto:
+- El lienzo solo cambia de tamaño al empezar un cuadro (`remedir` / `alDia`), nunca desde el `ResizeObserver`.
+- La guarda y los medallones de la portada son imágenes ya pintadas (`tools/friso.mjs`).
+
+Con los dos cambios, 8 de 8 corridas completas (contra 7 de 8 de la 2.0.42 en la misma tanda). La diferencia es chica: la causa es probable, no segura.
