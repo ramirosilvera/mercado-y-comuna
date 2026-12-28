@@ -139,8 +139,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          printf '%s\n\nWindows: LuchaDeClases-Instalar-Windows.exe se instala solo; LuchaDeClases-Windows.exe se usa sin instalar. El IPA se agrega cuando termina de compilar y va sin firmar: se instala con Sideloadly, AltStore o SideStore. En Windows puede salir un aviso azul porque el programa no tiene firma paga: Más información, Ejecutar de todas formas.\n' "$(cat nota.txt)" > notas.md
-          gh release create "v2.0.${{ github.run_number }}" lucha-de-clases.apk LuchaDeClases-* android-*.png pc-*.png \
+          printf '%s\n\nWindows: LuchaDeClases-Instalar-Windows.exe se instala solo; LuchaDeClases-Windows.exe se usa sin instalar. El IPA nuevo reemplaza al de la versión anterior cuando termina de compilar, y va sin firmar: se instala con Sideloadly, AltStore o SideStore. En Windows puede salir un aviso azul porque el programa no tiene firma paga: Más información, Ejecutar de todas formas.\n' "$(cat nota.txt)" > notas.md
+          # Hasta que esté el IPA nuevo queda el anterior: así el botón de iPhone nunca da a la nada.
+          gh release download --pattern lucha-de-clases.ipa || echo 'la versión anterior no tenía IPA'
+          gh release create "v2.0.${{ github.run_number }}" lucha-de-clases.apk LuchaDeClases-* android-*.png pc-*.png $(ls lucha-de-clases.ipa 2>/dev/null) \
             --title "Age of Ideology 2.0.${{ github.run_number }}" --notes-file notas.md --target "$GITHUB_SHA" --latest
 
   release-ipa:
@@ -156,7 +158,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "v2.0.${{ github.run_number }}" lucha-de-clases.ipa ios-*.png
+        run: gh release upload "v2.0.${{ github.run_number }}" lucha-de-clases.ipa ios-*.png --clobber
 
   pc:
     # Programa de escritorio para Windows y Linux. Cada uno se compila, se abre y se prueba en su sistema.

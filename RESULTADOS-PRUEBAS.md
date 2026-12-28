@@ -92,3 +92,10 @@ Sigue la segunda versión de `PLAN-PRUEBAS.md`.
 
 ### Recorrido de Android con la 2.0.47
 Pasó todo en el emulador (tutorial, partida, facciones, campaña ganada sin forzar, las 28 escenas, sellos, pensadores, charla, logros, sucesos y espectador), salvo un control: «Seguir» en el prólogo. La toma dura 7,5 segundos y el emulador tardó 10 en llegar al toque, así que ya había pasado sola. Se corrigió la prueba; el mismo botón respondió en las 28 escenas.
+
+### Recorrido de iPhone con la 2.0.47
+Llegó al final en el simulador: tutorial, facciones, partida, interrupciones, espectador y campaña. Dos controles fallaron:
+- **Falla del juego (nivel 2), corregida en la 2.0.48:** si el sistema saca la placa de video justo mientras el juego abre, quedaba en «No se pudo abrir el juego» hasta tocar «Reintentar». Ahora espera a que vuelva y se arma solo; si no vuelve en 8 segundos guarda la partida y se reabre, hasta dos veces, y recién después lo explica. Lo prueba `tools/placa.mjs`, que provoca el caso.
+- **Falla de la prueba, corregida:** la apertura del capítulo se vio, pero la prueba buscaba «Año 1» y el cartel dice «AÑO 1».
+
+La foto del menú de iPhone a los 25 segundos salió negra en la 2.0.46 y la 2.0.47. Se comparó el arranque con la 2.0.45 en Chromium frenado y tarda lo mismo: es la lentitud del simulador.

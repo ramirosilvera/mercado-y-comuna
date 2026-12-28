@@ -406,6 +406,19 @@ try { actualizaciones(); } catch { /* sin modo sin conexión */ }
 // Para las pruebas automáticas en el navegador.
 window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, crearCapitulo, verEscena, elegir, command, step, sonidos: { medir: medirSonidos, tema: medirTema, estado: estadoAudio, tienen: TIENEN_SONIDO } };
 
+/** Reabre el juego solo, hasta dos veces seguidas. Devuelve falso si ya no conviene insistir. */
+function reabrir() {
+  try {
+    const n = Number(sessionStorage.getItem('myc.intentos') ?? 0); if (n >= 2) return false;
+    sessionStorage.setItem('myc.intentos', String(n + 1));
+  } catch { return false; }
+  setTimeout(() => location.reload(), 1200); return true;
+}
+function noAbre(motivo: string) {
+  if (reabrir()) return;
+  show(screen(h('h2', {}, 'No se pudo abrir el juego'), h('p', {}, 'El aparato no le está dando la placa de video. Cerrá otras aplicaciones y probá de nuevo.'), h('p', { class: 'nota' }, `Si sigue igual, actualizá el sistema o el navegador. Detalle: ${motivo}`),
+    button('Reintentar', () => { try { sessionStorage.removeItem('myc.intentos'); } catch { /* sin guardado */ } location.reload(); }, 'principal')));
+}
 async function arrancar() {
   show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, TITULO(), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));
   try {
@@ -413,8 +426,10 @@ async function arrancar() {
     usarArte(arte);
     partida = new Partida(document.getElementById('mundo') as HTMLCanvasElement, arte, ui, options, { pensador: showPensador, charla: showCharla, pausa: showPause, fin: finish, estadisticas: showStats, terminarTutorial: showMenu, dilema: decidir, capitulo: capituloHecho, cuaderno: (c) => leer(c), mision: showMision, vista: anotarVista, yaVio: (c, t) => progreso().vistas.includes(`${c}-${t}`) });
   } catch (e) {
-    return show(screen(h('h2', {}, 'No se pudo abrir el juego'), h('p', {}, (e as Error).message), h('p', { class: 'nota' }, 'El juego necesita aceleración gráfica (WebGL). Probá actualizar el sistema o el navegador.'), button('Reintentar', () => location.reload(), 'principal')));
+    return noAbre((e as Error).message);
   }
+  const { iso } = partida.escena; iso.sinPlaca = () => noAbre('el sistema sacó la placa de video y no la devolvió');
+  setTimeout(() => { if (!iso.perdido) try { sessionStorage.removeItem('myc.intentos'); } catch { /* sin guardado */ } }, 30000);
   if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }], { sucesos: true, pensadores: true, ovejas: true, sellos: true }), 'mira');
   const hayNovedades = tocaNovedades();
   demo(); showMenu(); if (hayNovedades) show(novedadesScreen(VERSION, showMenu, showCampana, hayNovedades), showMenu);

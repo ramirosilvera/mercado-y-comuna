@@ -276,9 +276,11 @@ final class Recorridos: XCTestCase {
         foto("prologo")
         tocar("Saltar")
         Thread.sleep(forTimeInterval: 4)
-        ver(hay("Año 1", 30), "después, la apertura del capítulo")
+        // El cartel se ve en mayúsculas, y así lo lee el simulador.
+        ver(hay("AÑO 1", 12) || hay("Año 1", 1), "después, la apertura del capítulo")
         foto("apertura")
-        tocar("Saltar")
+        // La escena dura medio minuto: en un simulador lento puede terminar sola antes del toque.
+        if boton("Saltar").exists { tocar("Saltar") }
         ver(hay("¿Cuándo algo pasa a ser tuyo?", 20), "se presenta el capítulo")
         foto("campana-intro")
         tocar("Empezar")

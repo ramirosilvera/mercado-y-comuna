@@ -92,14 +92,30 @@ export class Iso {
     this.gl = gl;
     // Cerrar a propósito avisa (pagehide); quedarse sin memoria, no.
     if (!seCayo) { marca('cargando'); setTimeout(() => marca('bien'), 6000); window.addEventListener('pagehide', () => marca('bien')); }
+    // Al volver de segundo plano, o mientras abre, el sistema puede haber borrado la placa: se arma todo de nuevo.
+    // Se escucha antes de preparar: en iPhone puede pasar justo en el medio.
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.sacaron(); });
+    canvas.addEventListener('webglcontextrestored', () => this.preparar());
     this.preparar();
-    // Al volver de segundo plano el sistema puede haber borrado la placa: se arma todo de nuevo.
-    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.perdido = true; });
-    canvas.addEventListener('webglcontextrestored', () => { this.preparar(); this.perdido = false; });
     this.medir();
   }
 
+  /** Lo que se hace si el sistema saca la placa de video y no la devuelve. */
+  sinPlaca: () => void = () => {};
+  private reloj = 0;
+  private sacaron() {
+    this.perdido = true; clearTimeout(this.reloj);
+    // En segundo plano es normal que no vuelva: se cuenta solo con el juego a la vista.
+    const mirar = () => { if (!this.perdido) return; if (document.hidden) this.reloj = window.setTimeout(mirar, 2000); else this.sinPlaca(); };
+    this.reloj = window.setTimeout(mirar, 8000);
+  }
   private preparar() {
+    const gl = this.gl;
+    if (gl.isContextLost()) return this.sacaron();
+    this.armar();
+    if (gl.isContextLost()) this.sacaron(); else { this.perdido = false; clearTimeout(this.reloj); }
+  }
+  private armar() {
     const gl = this.gl;
     this.u.clear();
     this.piso = this.programa(VS_PISO, FS_PISO); this.niebla = this.programa(VS_PISO, FS_NIEBLA); this.spr = this.programa(VS_SPR, FS_SPR);
@@ -121,7 +137,7 @@ export class Iso {
   private programa(vs: string, fs: string) {
     const gl = this.gl, p = gl.createProgram()!;
     for (const [t, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-      const s = gl.createShader(t)!;
+      const s = gl.createShader(t); if (!s) return p; // sin placa: se arma cuando vuelva
       gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s);
       if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s) ?? 'shader');
     }
