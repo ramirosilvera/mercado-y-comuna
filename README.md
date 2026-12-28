@@ -1,8 +1,8 @@
-# Age of Ideas: Lucha de clases
+# Age of Ideology: Lucha de clases
 
-![Age of Ideas: Lucha de clases](web/portada.jpg)
+![Age of Ideology: Lucha de clases](web/portada.jpg)
 
-**[Ver la página del juego y descargarlo](https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideas/)**
+**[Ver la página del juego y descargarlo](https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideology/)**
 
 **Dos ideas. Diez facciones. Un solo Valle.** ¿Mercado o Comuna? Estrategia en tiempo real para PC, Android y iPhone: gratis, sin cuenta y sin internet.
 

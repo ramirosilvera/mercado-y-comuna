@@ -40,7 +40,8 @@ export class Ambiente {
     this.animales = []; this.bandadas = []; this.hojas = []; this.talados = []; this.cayendo = []; this.lluvia = this.bruma = 0; this.revisa = 0;
     this.mirar(s);
     const suelto = (x: number, y: number) => x > 1 && y > 1 && x < SIZE - 1 && y < SIZE - 1 && !!this.libre[(y | 0) * SIZE + (x | 0)];
-    for (const [q, manadas, cuantos, cerca] of FAUNA[s.kind] ?? []) for (let m = 0; m < manadas; m++) {
+    // Si hay ovejas de verdad para juntar, las de adorno sobran: confundirían.
+    for (const [q0, manadas, cuantos, cerca] of FAUNA[s.kind] ?? []) { const q = q0 === 'oveja' && s.ovejas ? 'vaca' : q0; for (let m = 0; m < manadas; m++) {
       let x = 0, y = 0;
       for (let v = 0; v < 40; v++) {
         const b = s.starts[m % 2], a = random() * 6.28, d = cerca ? 4.5 + random() * 4 : 0;
@@ -48,7 +49,7 @@ export class Ambiente {
         if (suelto(x, y) && (cerca || s.starts.every((p) => hypot(p.x - x, p.y - y) > 8))) break;
       }
       for (let i = 0; i < cuantos; i++) { const px = x + (random() - 0.5) * 2.4, py = y + (random() - 0.5) * 2.4; if (suelto(px, py)) this.animales.push({ q, x: px, y: py, cx: x, cy: y, tx: px, ty: py, dir: floor(random() * 4), fase: random(), espera: random() * 6, anda: false, susto: 0 }); }
-    }
+    } }
     for (let i = 0; i < 4; i++) { const p = this.rama(); this.bandadas.push({ x: p.x, y: p.y, tx: p.x, ty: p.y, t: 0, dura: 1, vuela: false, quieta: 6 + random() * 40, n: 4 + floor(random() * 4), s: random() * 99 }); }
   }
   /** Por dónde se puede andar. Se rehace una vez por segundo. */

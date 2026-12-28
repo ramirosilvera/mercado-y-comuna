@@ -2,11 +2,12 @@ import { BUILDINGS, escalon, RESOURCES, RULES, SIZE, UNITS, useSize, type Buildi
 import { FREE, generateMap, idx, inMap } from './map';
 import { RASGOS, rasgosDe } from './rasgos';
 import { nuevoValle, pasa, SUCESOS } from './sucesos';
+import { sueltas } from './ovejas';
 import type { Building, Entity, Player, Rect, State, Unit } from './types';
 
 export interface PlayerSetup { civ: CivId; bot: Player['bot']; favorite?: Res }
 
-export interface MapSetup { kind?: MapKind; size?: MapSize; reglas?: State['reglas']; sucesos?: boolean }
+export interface MapSetup { kind?: MapKind; size?: MapSize; reglas?: State['reglas']; sucesos?: boolean; pensadores?: boolean; ovejas?: boolean }
 
 export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: MapSetup = {}): State {
   const { size, pop } = RULES.maps[m.size ?? 'chico'];
@@ -20,6 +21,8 @@ export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: 
     ents: [], winner: null, endReason: null, bots: [null, null],
   };
   if (m.sucesos) s.valle = nuevoValle();
+  if (m.pensadores) for (const p of s.players) p.golpes = [];
+  if (m.ovejas) s.ovejas = sueltas(s);
   s.players.forEach((_, p) => {
     const st = s.starts[p];
     addBuilding(s, p, 'sede', st.x - 1, st.y - 1, true);
@@ -137,7 +140,8 @@ export function updateFog(s: State) {
   useSize(s.size);
   const corta = pasa(s, 'niebla') ? SUCESOS.niebla.vista : 1;
   s.players.forEach((pl, p) => {
-    pl.visible.fill(0);
+    pl.visible.fill(pl.todo ? 1 : 0);
+    for (const z of s.zonas ?? []) if (z.que === 'vista' && z.p === p && s.tick < z.hasta) for (let y = Math.floor(z.y - z.r); y <= z.y + z.r; y++) for (let x = Math.floor(z.x - z.r); x <= z.x + z.r; x++) if (inMap(x, y) && Math.hypot(x - z.x, y - z.y) <= z.r) { pl.visible[idx(x, y)] = 1; pl.explored[idx(x, y)] = 1; }
     for (const e of s.ents) {
       if (e.owner !== p) continue;
       const c = centerOf(e);

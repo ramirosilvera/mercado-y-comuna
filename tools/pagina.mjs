@@ -10,7 +10,7 @@ const server = createServer(async (req, res) => {
   let f = req.url.split('?')[0].slice(1); if (!f || f.endsWith('/')) f += 'index.html';
   try { const b = await readFile(`dist/${f}`); res.writeHead(200, { 'content-type': tipos[f.split('.').pop()] ?? 'application/octet-stream' }); res.end(b); } catch { res.writeHead(404); res.end(); }
 }).listen(0);
-const url = process.env.URL_PAGINA ?? `http://localhost:${server.address().port}/age-of-ideas/`, publicada = !!process.env.URL_PAGINA;
+const url = process.env.URL_PAGINA ?? `http://localhost:${server.address().port}/age-of-ideology/`, publicada = !!process.env.URL_PAGINA;
 const M = 'Mozilla/5.0 ', K = ' AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 ', S = ' AppleWebKit/605.1.15 (KHTML, like Gecko) ';
 const EXE = 'LuchaDeClases-Instalar-Windows.exe', APK = 'lucha-de-clases.apk', APP = 'LuchaDeClases-Linux.AppImage';
 const CASOS = [
@@ -40,9 +40,9 @@ await Promise.all([0, 1].map(async (h) => { for (const [n, userAgent, equipo, en
   await p.locator('#f-demanda summary').click(); ver(await p.locator('#f-demanda blockquote').isVisible(), 'la ficha no abre');
   await p.locator('#f-huelga summary').click(); await p.waitForTimeout(200); ver(await p.locator('.ficha[open]').count() === 1, 'quedan dos fichas abiertas');
   for (let i = 0; i < 5; i++) await p.locator('.opciones button').first().click();
-  ver(await p.locator('.resultado h3').isVisible(), 'el test no da resultado'); const wa = await p.locator('.resultado a').getAttribute('href'); ver(decodeURIComponent(wa).includes('age-of-ideas/#test'), 'el resultado no lleva el enlace');
+  ver(await p.locator('.resultado h3').isVisible(), 'el test no da resultado'); const wa = await p.locator('.resultado a').getAttribute('href'); ver(decodeURIComponent(wa).includes('age-of-ideology/#test'), 'el resultado no lleva el enlace');
   await p.getByRole('button', { name: 'Hacerlo de nuevo' }).click(); ver((await p.locator('.paso').innerText()) === '1 de 5', 'el test no recomienza');
-  ver(decodeURIComponent(await p.locator('#whatsapp').getAttribute('href')).includes('age-of-ideas/'), 'WhatsApp sin enlace');
+  ver(decodeURIComponent(await p.locator('#whatsapp').getAttribute('href')).includes('age-of-ideology/'), 'WhatsApp sin enlace');
   await p.locator('#copiar').click(); await p.waitForTimeout(100); ver(/copiado|https:/.test(await p.locator('#copiar').innerText()), 'no copia');
   // Recorre toda la página para que carguen las imágenes.
   await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += innerHeight * 0.7) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 60)); } for (const i of document.images) i.loading = 'eager'; await Promise.all([...document.images].map((i) => i.decode().catch(() => {}))); });
@@ -50,7 +50,7 @@ await Promise.all([0, 1].map(async (h) => { for (const [n, userAgent, equipo, en
   ver(!r.rotas.length, `imágenes rotas ${r.rotas}`); ver(!r.chicos.length, `chicos para el dedo: ${r.chicos}`); ver(!r.sinAlt, 'imágenes sin descripción');
   await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await p.screenshot({ path: `.tmp/pagina-${n}.png` });
   // El juego abre desde la página.
-  if (n === 'windows' || n === 'iphone') { await p.getByRole('link', { name: 'Jugar en el navegador' }).first().click(); await p.waitForFunction(() => window.juego, null, { timeout: 60000 }); ver(/Age of Ideas/.test(await p.title()), 'el juego no abre'); }
+  if (n === 'windows' || n === 'iphone') { await p.getByRole('link', { name: 'Jugar en el navegador' }).first().click(); await p.waitForFunction(() => window.juego, null, { timeout: 60000 }); ver(/Age of Ideology/.test(await p.title()), 'el juego no abre'); }
   if (fallas.length) malos++; console.log(fallas.length ? 'FALLA' : 'bien ', n, fallas.join('; ')); await c.close();
 } }));
 if (publicada) for (const f of [EXE, 'LuchaDeClases-Windows.exe', APP, APK, 'lucha-de-clases.ipa']) {

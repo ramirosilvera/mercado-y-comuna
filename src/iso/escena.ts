@@ -12,6 +12,8 @@ import { Ambiente, type Animal } from './ambiente';
 
 export interface Vista extends Camara {
   selection: Set<number>;
+  /** Dónde caería un golpe de ideas mientras se apunta con el mouse. */
+  apunta?: { x: number; y: number; r: number } | null;
   ghost: { type: BuildingType; ok: boolean; x: number; y: number; /** tramo de muralla */ cells?: { x: number; y: number; ok: boolean }[] } | null;
   box: { x0: number; y0: number; x1: number; y1: number } | null;
   marker: { x: number; y: number; t: number; color: RGB } | null;
@@ -59,7 +61,7 @@ const azar = (n: number) => { let h = Math.imul(n ^ (n >>> 15), 2246822519); h =
 
 /** Las hojas de dibujos que hacen falta ahora: la era y el escalón de cada bando, y lo que está por llegar. */
 const hojasDe = (s: State, arte: Arte) => {
-  const quiero = new Set(['fijos', 'trabajador', 'explorador', ...s.ents.flatMap((e) => (e.kind === 'unit' ? [aspecto(e.type, escalon(s.players[e.owner].upgrades))] : []))]);
+  const quiero = new Set(['fijos', 'trabajador', 'explorador', ...s.ents.flatMap((e) => (e.kind === 'unit' ? [e.bondi ? 'bondi' : aspecto(e.type, escalon(s.players[e.owner].upgrades))] : []))]);
   s.players.forEach((pl, p) => {
     const n = escalon(pl.upgrades); let era = pl.era, sube = n;
     for (const e of s.ents) if (e.kind === 'building' && e.owner === p) for (const q of e.queue) { if (q.t === 'age') era++; if (ESCALONES.includes(q.id as Upgrade)) sube++; }
@@ -218,6 +220,24 @@ export class Escena {
       } else if (e.t === 'tala' || e.t === 'mina') { if (ve(e.x, e.y)) this.saltar(e.x, e.y, 0.35, 3, e.t === 'tala' ? [196, 150, 92] : [200, 196, 186], 0); }
     }
   }
+  /** Ovejas para juntar: cómo se ve cada una entre un paso del motor y el siguiente. */
+  private lana = new WeakMap<object, Animal>();
+  private rebano(s: State, dt: number, orden: { k: number; an?: Animal }[], ve: (x: number, y: number) => boolean, aro: (x: number, y: number, de: number) => void) {
+    for (const o of s.ovejas!) {
+      let a = this.lana.get(o); if (!a) { a = { q: 'oveja', x: o.x, y: o.y, cx: 0, cy: 0, tx: 0, ty: 0, dir: Math.floor(azar(o.x * 77 + o.y * 31) * 4), fase: 0, espera: 0, anda: false, susto: 0 }; this.lana.set(o, a); }
+      const f = Math.min(1, dt * 9), dx = (o.x - a.x) * f, dy = (o.y - a.y) * f, d = Math.hypot(dx, dy); a.x += dx; a.y += dy;
+      a.anda = d > 0.002; if (a.anda) { a.fase = (a.fase + d * 2.6) % 1; a.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3; }
+      if (!ve(a.x, a.y)) continue;
+      aro(a.x, a.y, o.de); orden.push({ k: a.x + a.y, an: a });
+    }
+  }
+  /** Un golpe de ideas: columna de luz, onda y chispas del color de quien lo usa. */
+  rayo(x: number, y: number, p: number, r: number) {
+    const c = EQUIPO[p];
+    for (let i = 0; i < 26; i++) this.chispas.push({ x, y, z: i * 0.22, vx: 0, vy: 0, vz: 0, g: 0, t: -i * 0.008, d: 0.75, r0: 0.75 - i * 0.012, r1: 0.1, c: i % 3 ? c : BRASA, a: 0.85, luz: 1 });
+    for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.283; this.chispas.push({ x: x + Math.cos(a) * 0.4, y: y + Math.sin(a) * 0.4, z: 0.12, vx: Math.cos(a) * r * 1.1, vy: Math.sin(a) * r * 1.1, vz: 0.1, g: 0, t: 0, d: 0.9, r0: 0.2, r1: 0.05, c: i % 2 ? c : ORO, a: 0.9, luz: 0.8 }); }
+    this.temblor = Math.max(this.temblor, 1.4);
+  }
   /** Fuegos y papelitos sobre la Sede al pasar de era. */
   festejar(x: number, y: number, p: number) {
     for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, v = 0.4 + Math.random() * 1.3; this.chispas.push({ x, y, z: 2.4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 1.6 + Math.random() * 2, g: 2.2, t: -Math.random() * 0.9, d: 1.8, r0: 0.09, r1: 0.05, c: i % 3 ? EQUIPO[p] : ORO, a: 1, luz: 0.5 }); }
@@ -248,6 +268,7 @@ export class Escena {
   }
   /** El dibujo de una unidad según el escalón de su bando. */
   private piel(s: State, u: Unit): string {
+    if (u.bondi) return this.U.bondi && this.Q[this.U.bondi.quieto[0]][0] >= 0 ? 'bondi' : 'jinete';
     if (!ASPECTO[u.type]) return u.type;
     for (let n = escalon(s.players[u.owner].upgrades); n > 0; n--) { const k = aspecto(u.type, n); if (this.Q[this.U[k].quieto[0]][0] >= 0) return k; }
     return aspecto(u.type, 1);
@@ -345,6 +366,15 @@ export class Escena {
       if (enPant(p)) { I.linea(p.x, p.y, q.x, q.y - tw * 0.13, Math.max(1.2, tw * 0.02), [96, 70, 42], a); I.linea(q.x, q.y - tw * 0.13, q.x + (q.x - p.x) * 0.3, q.y - tw * 0.17, Math.max(1.8, tw * 0.035), [226, 216, 190], a); }
     }
 
+    // ---- zonas de los golpes de ideas ----
+    for (const z of s.zonas ?? []) {
+      if (z.que === 'vista' && vista.lado >= 0 && z.p !== vista.lado) continue;
+      const queda = (z.hasta - s.tick) / 10, a = Math.min(1, queda / 2), c = z.que === 'corte' ? VAPOR : EQUIPO[z.p];
+      for (let i = 0; i < 2; i++) { const f = (this.reloj * 0.35 + i / 2) % 1; this.circulo(v, z.x, z.y, z.r * (0.5 + f * 0.5), c, a * (1 - f) * 0.5); }
+      this.circulo(v, z.x, z.y, z.r, c, a * 0.75);
+    }
+    if (vista.apunta) this.circulo(v, vista.apunta.x, vista.apunta.y, vista.apunta.r, BLANCO, 0.85);
+
     // ---- posturas y marcas de selección ----
     const orden: { k: number; c?: Cosa; b?: Building; u?: Unit; p?: Pose; m?: Caido; f?: { x: number; y: number }; an?: Animal; r?: { type: BuildingType; x: number; y: number; owner: number }; }[] = [];
     const pos = new Map<number, { x: number; y: number }>();
@@ -368,6 +398,7 @@ export class Escena {
       for (const [id, m] of Object.entries(pl.seen)) if (!vivos.has(+id)) { const n = BUILDINGS[m.type].size; if (BUILDINGS[m.type].farm) lugar(m.type, m.type, m.x, m.y, m.owner); else orden.push({ k: m.x + m.y + n, r: m }); }
     }
     for (const f of s.ferias) if (explorado(f.x, f.y)) orden.push({ k: f.x + f.y + 1, f });
+    if (s.ovejas) this.rebano(s, dt, orden, (x, y) => aLaVista(x, y), (x, y, de) => { const p = P(x, y); if (de >= 0 && enPant(p)) I.marca('aro', p.x, p.y, tw * 0.3, tw * 0.3 * RAZON, EQUIPO[de], 0.75); });
     for (const m of this.caidos) orden.push({ k: m.x + m.y - (m.t > 0.7 ? 0.6 : 0), m });
     if (!minimo) for (const an of this.vivo.animales) if (aLaVista(an.x, an.y)) orden.push({ k: an.x + an.y, an });
     orden.sort((a, b) => a.k - b.k);
@@ -592,6 +623,7 @@ export class Escena {
       m.fillStyle = COLOR_CSS[e.owner];
       if (e.kind === 'unit') m.fillRect(e.x - 0.8, e.y - 0.8, 1.7, 1.7); else m.fillRect(e.x, e.y, sizeOf(e), sizeOf(e));
     }
+    for (const o of s.ovejas ?? []) if (!pl || pl.visible[(o.y | 0) * SIZE + (o.x | 0)]) { m.fillStyle = o.de < 0 ? '#ffffff' : COLOR_CSS[o.de]; m.fillRect(o.x - 0.6, o.y - 0.6, 1.3, 1.3); }
     const W = lienzo.width, H = lienzo.height, g = lienzo.getContext('2d')!, k = W / (2 * SIZE);
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
     g.setTransform(k, k * H / W, -k, k * H / W, W / 2, 0); g.imageSmoothingEnabled = true; g.drawImage(this.mini, 0, 0);

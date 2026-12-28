@@ -14,7 +14,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleDisplayName: Age of Ideas
+        CFBundleDisplayName: Age of Ideology
         CFBundleDevelopmentRegion: es
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

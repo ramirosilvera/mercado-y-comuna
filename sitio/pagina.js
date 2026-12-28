@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var D = JSON.parse(document.getElementById('datos').textContent), $ = function (id) { return document.getElementById(id); };
-  var ENLACE = 'https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideas/';
+  var ENLACE = 'https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideology/';
   var wa = function (t) { return 'https://wa.me/?text=' + encodeURIComponent(t); };
 
   // ---------- qué equipo es ----------

@@ -459,6 +459,10 @@ export const UNIDADES = {
   artilleria: { lado: 340, radio: 1.6, anims: {
     quieto: [1, (J) => { pararse(J.P, 0.2); J.P.brazoD.rotation.z = 0.5; }], caminar: [4, (J, t) => { rodar(J, t); caminar(J.P, t); J.P.brazoD.rotation.z = 0.9; }],
     atacar: [6, (J, t) => { J.pieza.position.x = -clave(t, [[0, 0], [0.42, 0], [0.5, 0.16], [1, 0]]); pararse(J.P, t); J.P.brazoD.rotation.z = clave(t, [[0, 0.6], [0.38, 1.3], [0.5, 1.6], [1, 0.6]]); J.P.torso.rotation.z = clave(t, [[0, -0.1], [0.42, -0.25], [0.5, 0.18], [1, -0.1]]); }], morir: [3, desarmar] }, armar: canon },
+  bondi: { lado: 340, radio: 1.6, escala: 0.92, anims: {
+    quieto: [2, (J, t) => { J.cuerpo.position.y = t * 0.012; }], caminar: [6, (J, t) => { J.cuerpo.position.y = Math.abs(sin(t * 2 * PI)) * 0.022; J.cuerpo.rotation.z = sin(t * 2 * PI) * 0.012; J.ruedas.forEach((r) => { r.rotation.z = -t * PI; }); }],
+    atacar: [4, (J, t) => { J.cuerpo.position.x = sin(t * PI) * 0.16; J.cuerpo.rotation.z = -sin(t * PI) * 0.06; }],
+    morir: [4, (J, t) => { const k = suave(t); J.raiz.rotation.x = k * 1.35; J.raiz.position.y = k * 0.2; }] }, armar: colectivo },
   caravana: { lado: 390, radio: 1.9, anims: {
     quieto: [2, (J, t) => { sentado(J.P); galope(J.mula, 0, 0); J.mula.cuello.rotation.z = -0.1 - t * 0.1; }], caminar: [8, (J, t) => { sentado(J.P); galope(J.mula, t, 0.55); J.ruedas.forEach((r) => { r.rotation.z = -t * PI / 2; }); J.P.torso.rotation.z = sin(t * 2 * PI) * 0.04; }],
     morir: [4, (J, t) => { sentado(J.P); const k = suave(t); galope(J.mula, 0, 0); J.mula.raiz.rotation.x = -k * 1.5; J.mula.raiz.position.y = k * 0.1; J.P.raiz.position.set(0.08 + k * 0.1, 0.26 * (1 - k), k * 0.5); J.P.raiz.rotation.z = k * 1.5; J.ruedas[1].rotation.x = k * 1.3; J.ruedas[1].position.y = 0.24 - k * 0.2; }] }, armar: carreta },
@@ -470,3 +474,19 @@ function conLibro(f) { return (J, t) => { f(J, t); J.brazoI.rotation.z = 0.75; J
 function conMegafono(f) { return (J, t) => { f(J, t); J.brazoI.rotation.z = 1.55; J.brazoI.rotation.x = 0.35; J.codoI.rotation.z = 0.75; }; }
 /** Hondero: revolea y suelta. */
 function PASOS_HONDA() { return { ...{ quieto: [4, pararse], caminar: [8, caminar], morir: [6, caer] }, atacar: [8, (J, t) => { golpear(J, t); J.brazoI.rotation.z = 1.2; J.codoI.rotation.z = 0.1; }] }; }
+/** El colectivo de las palabras mágicas: trompa redonda, ventanillas y filetes dorados. Mira hacia +x. */
+function colectivo() {
+  const raiz = grupo(), J = { raiz, ruedas: [], cuerpo: grupo() }, C = J.cuerpo, vidrio = liso('#27343a', 0.25, 0.3), crema = liso('#f1e4c3', 0.5), oro_ = liso('#d9a83a', 0.45, 0.4), goma = liso('#22201e'), cromo = liso('#c9ced2', 0.3, 0.6);
+  raiz.add(C);
+  C.add(caja(equipo(0.62), 1.02, 0.24, 0.52, -0.16, 0.17, 0), caja(crema, 1.0, 0.24, 0.5, -0.17, 0.41, 0), caja(equipo(0.7), 1.08, 0.05, 0.56, -0.16, 0.65, 0), caja(equipo(0.56), 0.9, 0.03, 0.44, -0.18, 0.7, 0));
+  // Ventanillas de los dos lados, luneta y parabrisas.
+  for (const z of [-0.256, 0.256]) for (let i = 0; i < 5; i++) C.add(caja(vidrio, 0.14, 0.15, 0.012, -0.57 + i * 0.185, 0.46, z));
+  C.add(caja(vidrio, 0.012, 0.16, 0.4, 0.335, 0.46, 0), caja(vidrio, 0.012, 0.13, 0.32, -0.676, 0.47, 0), caja(crema, 0.03, 0.09, 0.34, 0.34, 0.66, 0), caja(liso('#2a2622'), 0.012, 0.05, 0.26, 0.36, 0.68, 0));
+  // Trompa, parrilla y faros.
+  C.add(caja(equipo(0.66), 0.3, 0.2, 0.36, 0.48, 0.17, 0), bola(equipo(0.68), 0.18, 0.48, 0.36, 0, 0.86, 0.42, 1), caja(cromo, 0.015, 0.17, 0.2, 0.635, 0.18, 0), bola(liso('#fff2c0', 0.3), 0.05, 0.62, 0.34, 0.17), bola(liso('#fff2c0', 0.3), 0.05, 0.62, 0.34, -0.17), barra(cromo, [0.68, 0.16, -0.27], [0.68, 0.16, 0.27], 0.022), barra(cromo, [-0.71, 0.16, -0.25], [-0.71, 0.16, 0.25], 0.022));
+  // Filete: una línea y firuletes a cada lado.
+  for (const z of [-0.264, 0.264]) { C.add(barra(oro_, [-0.66, 0.4, z], [0.34, 0.4, z], 0.012)); for (let i = 0; i < 6; i++) { const a = -0.58 + i * 0.17; C.add(barra(oro_, [a, 0.27, z], [a + 0.06, 0.33, z], 0.01), barra(oro_, [a + 0.06, 0.33, z], [a + 0.12, 0.27, z], 0.01), bola(liso(i % 2 ? '#e7433a' : '#3fa35a'), 0.02, a + 0.06, 0.25, z)); } }
+  for (const x of [-0.42, 0.42]) for (const z of [-0.25, 0.25]) { C.add(bola(equipo(0.5), 0.17, x, 0.19, z * 0.98, 1, 0.8, 0.35)); const r = grupo(cilZ(goma, 0.13, 0.07), cilZ(cromo, 0.06, 0.08), barra(goma, [-0.05, 0, 0.042 * Math.sign(z)], [0.05, 0, 0.042 * Math.sign(z)], 0.012)); r.position.set(x, 0.13, z); J.ruedas.push(r); raiz.add(r); }
+  return J;
+}
+function cilZ(m, r, l) { const o = malla(new THREE.CylinderGeometry(r, r, l, 16), m); o.rotation.x = PI / 2; return o; }

@@ -1,11 +1,11 @@
-# Age of Ideas: Lucha de clases. Nombre y difusión
+# Age of Ideology: Lucha de clases. Nombre y difusión
 
 ## El nombre
-**Age of Ideas** guiña a los clásicos de estrategia por eras y dice de qué se trata: acá compiten ideas. **Lucha de clases** queda como subtítulo, porque es la discusión que cuentan las dos campañas.
+**Age of Ideology** guiña a los clásicos de estrategia por eras y dice de qué se trata: acá compiten ideas. **Lucha de clases** queda como subtítulo, porque es la discusión que cuentan las dos campañas.
 
 **Lema:** Dos ideas. Diez facciones. Un solo Valle.
 
-**Ojo con la marca:** que sea gratis no elimina el riesgo. «Age of…» se asocia con Age of Empires, de Microsoft, que podría pedir el cambio. Por eso no se usan su tipografía, su logo ni sus dibujos, y la página aclara que no hay relación. En una búsqueda web no apareció un videojuego «Age of Ideas»; no se hizo búsqueda de marcas registradas. Si algún día hay que cambiarlo, el subtítulo funciona solo.
+**Ojo con la marca:** que sea gratis no elimina el riesgo. «Age of…» se asocia con Age of Empires, de Microsoft, que podría pedir el cambio. Por eso no se usan su tipografía, su logo ni sus dibujos, y la página aclara que no hay relación. En una búsqueda web no apareció un videojuego «Age of Ideology»; no se hizo búsqueda de marcas registradas. Si algún día hay que cambiarlo, el subtítulo funciona solo.
 
 ## Mensaje
 - **Para quién:** gente que discute de política y economía, y gente que jugó estrategia y quiere algo liviano.
@@ -18,10 +18,10 @@
 **Larga:** Murió el rey y el Valle no tiene dueño. Elegí un bando: La Mano Invisible, La Ventaja Comparativa, La Propiedad Privada, La Destrucción Creativa o La Demanda Efectiva; La Conciencia de Clase, La Revolución Permanente, La Planificación, La Hegemonía o La Huelga General. Juntá recursos, levantá tu pueblo y peleá, o sentate a mirar cómo dos bots lo discuten por vos. PC, Android y iPhone. Gratis, sin cuenta, sin publicidad y sin internet.
 
 ## Textos para pegar
-El enlace para todos: <https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideas/>. Al pegarlo se ve la imagen del juego.
+El enlace para todos: <https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideology/>. Al pegarlo se ve la imagen del juego.
 
 **Grupo de WhatsApp**
-> Se terminó la discusión de la sobremesa: ahora se juega. Age of Ideas: Mercado contra Comuna. Es gratis y anda sin internet. ¿De qué lado estás? (enlace)
+> Se terminó la discusión de la sobremesa: ahora se juega. Age of Ideology: Mercado contra Comuna. Es gratis y anda sin internet. ¿De qué lado estás? (enlace)
 
 **Instagram**
 > La discusión de siempre. Ahora con lanceros. ✋🆚✊
@@ -31,7 +31,7 @@ El enlace para todos: <https://ramirosilvera.github.io/mercado-y-comuna/age-of-i
 > Hice un juego para terminar la discusión Mercado vs. Comuna. Spoiler: depende de cómo juegues. (enlace)
 
 **Foros de juegos**
-> Age of Ideas: estrategia en tiempo real en español, con diez facciones inspiradas en Smith, Ricardo, Locke, Schumpeter, Keynes, Marx, Luxemburgo, Trotsky, Preobrazhenski y Gramsci. Gratis, sin conexión. Busco quien lo pruebe y me diga qué facción está rota.
+> Age of Ideology: estrategia en tiempo real en español, con diez facciones inspiradas en Smith, Ricardo, Locke, Schumpeter, Keynes, Marx, Luxemburgo, Trotsky, Preobrazhenski y Gramsci. Gratis, sin conexión. Busco quien lo pruebe y me diga qué facción está rota.
 
 ## Ganchos que ya están en el juego
 - **«La discusión va: Mercado 3 · Comuna 2»** en el menú, con las partidas de ese aparato.

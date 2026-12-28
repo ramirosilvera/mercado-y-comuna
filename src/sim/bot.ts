@@ -7,6 +7,7 @@ import { command, marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNo
 import { assignTo, nearestResource, workRes } from './civ';
 import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, contra, DT, ESCALONES, escalon, isApoyo, MAPAS, RESOURCES, RULES, SIZE, seInvestiga, UNITS, type BuildingType, type Res, type UnitType, type Upgrade } from './data';
 import { FREE, idx, inMap } from './map';
+import { golpesDelBot } from './pensadores';
 import { rasgosDe } from './rasgos';
 import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf, vidaMax } from './state';
 import { avanceIdea, conIdeas, obraFinal } from './victoria';
@@ -70,6 +71,7 @@ export class Bot {
     this.scout();
     rasgosDe(this.s, this.p).bot.jugada?.(this);
     this.fight();
+    golpesDelBot(this);
   }
 
   private remember() {

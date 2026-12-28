@@ -5,7 +5,8 @@ import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, HISTORIA, MAPAS, RESOURCES, RULES, 
 import { RASGOS } from '../sim/rasgos';
 import { popUsed } from '../sim/state';
 import type { Player, State } from '../sim/types';
-import { conIdeas, IDEAS, textoIdea } from '../sim/victoria';
+import { conIdeas, IDEAS, puntos, textoIdea } from '../sim/victoria';
+import { LOGRO_IDS, titulo } from '../logros';
 import { generateMap } from '../sim/map';
 import { h, reloj } from './dom';
 import { grafico } from './grafico';
@@ -79,8 +80,8 @@ export function presentacion(s: State, mirando: boolean) {
 }
 
 /** El nombre del juego, como se ve en la portada. */
-export const TITULO = () => h('h1', { 'aria-label': 'Age of Ideas: Lucha de clases' }, 'Age of Ideas', h('small', {}, 'Lucha de clases'));
-export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; guardadas: number; verGuardadas(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
+export const TITULO = () => h('h1', { 'aria-label': 'Age of Ideology: Lucha de clases' }, 'Age of Ideology', h('small', {}, 'Lucha de clases'));
+export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; guardadas: number; verGuardadas(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node; logros(): void; tieneLogros: number }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     TITULO(),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
@@ -94,6 +95,7 @@ export function menu(o: { canContinue: boolean; marcador?: { mercado: number; co
       button('Observar', o.observe),
       button('Tutorial', o.tutorial),
       button('Historia y facciones', o.civs),
+      h('button', { class: 'con-avance', onclick: o.logros, 'aria-label': 'Logros' }, h('span', {}, 'Logros'), h('small', {}, `${o.tieneLogros} de ${LOGRO_IDS.length}`)),
       button('Opciones', o.options),
       o.web && button('Instalar en este dispositivo', o.install),
       o.sonido,
@@ -247,7 +249,8 @@ export function endScreen(s: State, mirando: boolean, again: () => void, back: (
   const gano = s.players[s.winner ?? 0].civ;
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja fin' },
     h('h1', {}, emblema(gano, '', COLOR_CSS[s.winner ?? 0]), mirando ? `Ganó: ${g}` : won ? '¡Ganaste!' : 'Perdiste'),
-    h('p', { class: 'sub' }, `${reason} Duración: ${reloj(s.tick)}.`),
+    h('p', { class: 'sub' }, `${reason} Duración: ${reloj(s.tick)}.${s.trampa ? ' Con palabras mágicas.' : ''}`),
+    !mirando && h('p', { class: 'titulo-g' }, 'Te retirás como ', h('b', {}, titulo(bloqueDe(s.players[0].civ), puntos(s, 0).total))),
     h('div', {}, chapa(bloqueDe(gano))), h('p', { class: 'relato' }, CIVS[gano].victoria),
     tablaPuntos(s, n), caminos(s, mirando),
     h('div', { class: 'dos' }, grafico(s, n), statsTable(s, n)),

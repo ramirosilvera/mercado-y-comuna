@@ -1,10 +1,12 @@
-// Arma la página para compartir el juego (dist/age-of-ideas/) con los mismos datos que usa el juego.
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+// Arma la página para compartir el juego (dist/age-of-ideology/) con los mismos datos que usa el juego.
+import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const leer = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const e = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const BAJAR = 'https://github.com/ramirosilvera/mercado-y-comuna/releases/latest/download/';
-export const DESTINO = 'dist/age-of-ideas';
+export const DESTINO = 'dist/age-of-ideology';
+/** La dirección anterior ya se compartió: lleva a la nueva sin perder lo que venga después de la almohadilla. */
+const VIEJA = 'dist/age-of-ideas', NUEVA = 'https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideology/';
 
 export function armarSitio(version, qr) {
   const C = leer('data/civs.json'), M = leer('data/mapas.json'), U = leer('data/units.json'), K = leer('data/campana.json').campanas, X = leer('sitio/datos.json');
@@ -23,4 +25,10 @@ export function armarSitio(version, qr) {
   };
   cpSync('sitio', DESTINO, { recursive: true, filter: (f) => !f.endsWith('datos.json') });
   writeFileSync(`${DESTINO}/index.html`, readFileSync('sitio/index.html', 'utf8').replace(/__([A-Z_]+?)__/g, (t, k) => { if (!(k in llenar)) throw new Error(`Falta ${t}`); return llenar[k]; }));
+  mkdirSync(VIEJA, { recursive: true });
+  const cabeza = readFileSync(`${DESTINO}/index.html`, 'utf8').match(/<meta (?:property|name)="(?:og:|twitter:|description)[^>]*>/g).join('\n');
+  writeFileSync(`${VIEJA}/index.html`, `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Age of Ideology: Lucha de clases</title>
+${cabeza}
+<link rel="canonical" href="${NUEVA}"><meta http-equiv="refresh" content="1; url=../age-of-ideology/"><script>location.replace('../age-of-ideology/' + location.search + location.hash)</script></head>
+<body><p>El juego ahora se llama Age of Ideology. <a href="../age-of-ideology/">Ir a la página</a></p></body></html>\n`);
 }

@@ -1,9 +1,9 @@
 {
   "name": "mercado-y-comuna",
-  "productName": "Age of Ideas",
+  "productName": "Age of Ideology",
   "version": "2.0.0",
   "description": "Juego de estrategia en tiempo real. Funciona sin internet.",
-  "author": "Age of Ideas",
+  "author": "Age of Ideology",
   "private": true,
   "main": "main.js",
   "scripts": { "start": "electron .", "dist": "electron-builder --publish never" },
@@ -16,7 +16,7 @@
     "toolsets": { "appimage": "1.0.3" },
     "directories": { "output": "salida", "buildResources": "recursos" },
     "win": { "target": ["nsis", "portable"], "icon": "recursos/icon.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always", "shortcutName": "Age of Ideas", "installerLanguages": ["es_ES"], "language": "3082", "deleteAppDataOnUninstall": false, "artifactName": "LuchaDeClases-Instalar-Windows.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "runAfterFinish": true, "createDesktopShortcut": "always", "shortcutName": "Age of Ideology", "installerLanguages": ["es_ES"], "language": "3082", "deleteAppDataOnUninstall": false, "artifactName": "LuchaDeClases-Instalar-Windows.${ext}" },
     "portable": { "artifactName": "LuchaDeClases-Windows.${ext}" },
     "linux": { "target": ["AppImage"], "category": "Game", "icon": "recursos/icon.png", "artifactName": "LuchaDeClases-Linux.${ext}" }
   }

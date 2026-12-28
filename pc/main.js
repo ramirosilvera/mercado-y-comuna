@@ -20,7 +20,7 @@ app.whenReady().then(() => {
   session.defaultSession.webRequest.onBeforeRequest((d, seguir) => seguir({ cancel: !/^(file|data|blob|devtools):/.test(d.url) }));
   session.defaultSession.setPermissionRequestHandler((_w, permiso, dar) => dar(permiso === 'screen-wake-lock' || permiso === 'fullscreen'));
   const v = new BrowserWindow({
-    width: 1280, height: 760, minWidth: 900, minHeight: 540, backgroundColor: '#14100a', title: 'Age of Ideas: Lucha de clases', show: false,
+    width: 1280, height: 760, minWidth: 900, minHeight: 540, backgroundColor: '#14100a', title: 'Age of Ideology: Lucha de clases', show: false,
     icon: path.join(__dirname, 'www', 'icono-512.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: !prueba },
   });

@@ -45,6 +45,8 @@ export interface Unit {
   vieja?: boolean;
   /** Casillas que viene corriendo sin frenar: el Jinete carga. */
   corre?: number;
+  /** Llegó con una palabra mágica: es el colectivo. */
+  bondi?: boolean;
 }
 
 /** Un tiro en el aire: pega donde apuntó, así que se puede esquivar. */
@@ -88,6 +90,12 @@ export interface Player {
   huelga?: { hasta: number; lista: number; n: number };
   /** Sucesos propios que todavía no se avisaron. */
   sucesos?: Suceso[];
+  /** Pensadores elegidos y si ya se usó su golpe. Sin esto, la partida no los tiene. */
+  golpes?: { id: GolpeId; usado?: number }[];
+  /** Paso hasta el que rinde de más por un golpe. */
+  faena?: number;
+  /** Palabras mágicas: ve todo, y todo le sale volando. */
+  todo?: boolean; alambre?: boolean;
   /** La Planificación: paso hasta el que la Brigada sale más barata. */
   brigada?: number;
   explored: number[];
@@ -98,11 +106,12 @@ export interface Player {
     /** Para las victorias por la idea: viajes de caravana, metas cumplidas, unidades sumadas y pasos con un puesto junto al rival. */
     viajes?: number; metas?: number; sumadas?: number; frente?: number;
     /** Pasos con pleno empleo, créditos pedidos y trabajadores que pararon. */
-    pleno?: number; creditos?: number; huelguistas?: number };
+    pleno?: number; creditos?: number; huelguistas?: number; /** Ovejas que llegaron a la Sede. */ ovejas?: number };
   /** Camino a la victoria de su facción. `falta`: pasos de cuenta final que quedan, o null si no arrancó. */
   idea?: { falta: number | null; espera: number; terreno: number; cerca: boolean };
 }
 
+export type GolpeId = 'vista' | 'faena' | 'obra' | 'corte' | 'refuerzo' | 'animo';
 export type SucesoId = 'feria' | 'cosecha' | 'incendio' | 'crecida' | 'niebla' | 'hallazgo';
 
 export interface State {
@@ -139,6 +148,13 @@ export interface State {
   campana?: { cap: CivId; paso: number; eligio: number[]; cansados: boolean; prioridades: string; /** La batalla que cierra la campaña de ese bando. */ final?: BloqueId; /** Pueblos que todavía están en camino. */ aliados?: CivId[]; llegaron?: number };
   /** Sucesos del Valle. Sin esto (partidas viejas, tutorial o apagados) no pasa ninguno. */
   valle?: { n: number; prox: number; ahora?: { que: SucesoId; desde: number; hasta: number; tiles: number[]; empezo: boolean; /** casillas ya quemadas */ van: number } };
+  /** Zonas del mapa bajo un golpe, y golpes que todavía no se mostraron. */
+  zonas?: { que: GolpeId; p: number; x: number; y: number; r: number; hasta: number }[];
+  golpeados?: { p: number; id: GolpeId; x: number; y: number }[];
+  /** Ovejas sueltas: `de` es su dueño (-1, nadie todavía). */
+  ovejas?: { x: number; y: number; de: number; camino: number[]; espera?: number }[];
+  /** Se usó alguna palabra mágica: no cuenta para los logros. */
+  trampa?: boolean;
   winner: number | null;
   endReason: 'sede' | 'rendicion' | 'tiempo' | 'idea' | null;
   bots: unknown[];

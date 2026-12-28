@@ -104,12 +104,12 @@ function traerVoces(que = 'voz') {
 }
 let turnos = new Turnos(); let hablando: { s: AudioBufferSourceNode; g: GainNode; nivel: Nivel } | null = null;
 const reloj = () => performance.now() / 1000;
-const archivoDe = (clave: string) => { if (clave.startsWith('c-')) return 'voz-campana'; const [c, k] = clave.split('.'); return !k ? 'voz' : k.startsWith('rival-') ? `voz-rival-${c}` : `voz-${c}`; };
+const archivoDe = (clave: string) => { if (clave.startsWith('c-')) return 'voz-campana'; if (/^(dicho|replica)-/.test(clave)) return 'voz-charla'; const [c, k] = clave.split('.'); return !k ? 'voz' : k.startsWith('rival-') ? `voz-rival-${c}` : `voz-${c}`; };
 /** Partida nueva: nadie dijo nada todavía. Trae las voces de tu facción y los comentarios del rival, y suelta los de la anterior. */
 export function nuevosTurnos(civ: string | null = null, rival: string | null = null) {
   const hacen = [civ && `voz-${civ}`, rival && `voz-rival-${rival}`].filter((x): x is string => !!x);
   silencio(); turnos = new Turnos(civ); const w = window as unknown as { VOCES?: Record<string, unknown> };
-  for (const k of Object.keys(voces_)) if (/^voz-/.test(k) && k !== 'voz-campana' && !hacen.includes(k)) { delete voces_[k]; delete w.VOCES?.[k]; }
+  for (const k of Object.keys(voces_)) if (/^voz-/.test(k) && k !== 'voz-campana' && k !== 'voz-charla' && !hacen.includes(k)) { delete voces_[k]; delete w.VOCES?.[k]; }
   for (const k of hacen) traerVoces(k).catch(() => { /* sin voz: queda el subtítulo */ });
 }
 /** Hay voz grabada para esto y se va a oír. */
@@ -220,6 +220,12 @@ const SOUNDS = {
   peligro: (a: AudioNode) => { for (const t of [0, 0.18, 0.75, 0.93]) tambor(t, 0.8, a); },
   quedaPoco: (a: AudioNode) => { for (let i = 0; i < 4; i++) campana(392, i * 0.45, a); },
   moneda: (a: AudioNode) => { monedas(0, 3, a); },
+  /** Un golpe de ideas: trueno lejano, coro que sube y campana. */
+  golpeIdea: (a: AudioNode) => { if (!real('gong', 0.9, 0, 2.2, 0.5, a)) tono(82, 0, 1.6, 'sine', 0.4, a, 41); soplo(0, 1.3, 0.35, 'lowpass', 320, 0.7, a, 90); [220, 277, 330, 440].forEach((f, i) => coro(f, 0.12 + i * 0.09, 1.3, 0.07, a, f * 1.02)); [880, 1109, 1319, 1760].forEach((f, i) => campana(f, 0.35 + i * 0.09, a)); },
+  /** Palabras mágicas: arpegio de campanitas que sube y se deshace. */
+  magia: (a: AudioNode) => { [659, 784, 988, 1175, 1319, 1568, 1976].forEach((f, i) => campana(f, i * 0.055, a)); soplo(0.1, 0.7, 0.08, 'highpass', 5200, 0.7, a, 9000); },
+  /** Un logro: tres notas de corno y platillo chico. */
+  logro: (a: AudioNode) => { [392, 494, 587].forEach((f, i) => cuerno(f, i * 0.13, i === 2 ? 0.7 : 0.16, a)); [1175, 1480, 1760].forEach((f, i) => campana(f, 0.4 + i * 0.07, a)); },
   suma: (a: AudioNode) => { [294, 370, 440].forEach((f) => coro(f, 0, 1.1, 0.09, a)); campana(880, 0.25, a); campana(1175, 0.42, a); },
   pierde: (a: AudioNode) => { coro(330, 0, 0.35, 0.12, a, 247); coro(247, 0.3, 0.7, 0.12, a, 185); },
   derrota: (a: AudioNode) => { [294, 262, 220, 175].forEach((f, i) => cuerno(f, i * 0.34, i === 3 ? 1.5 : 0.4, a)); tambor(1.02, 0.7, a); },
@@ -253,6 +259,8 @@ const MAPA: Record<string, [cada: number, hacer: (a: AudioNode) => void]> = {
   paso: [0.24, (a) => { for (const t of [0, 0.05, 0.09]) soplo(t + Math.random() * 0.02, 0.07, 0.13, 'lowpass', 420, 0.8, a); }],
   galope: [0.3, (a) => { for (const t of [0, 0.08, 0.16]) casco(t, a); }],
   rueda: [0.5, (a) => { tono(vario(95), 0, 0.3, 'sawtooth', 0.05, a, 120); soplo(0, 0.3, 0.1, 'bandpass', 700, 3, a); }],
+  bocina: [0.5, (a) => { for (const [t, d] of [[0, 0.16], [0.24, 0.55]]) for (const f of [349, 440, 523]) { tono(f, t, d, 'sawtooth', 0.09, a, f * 0.99, 0.015); tono(f * 0.5, t, d, 'square', 0.03, a); } }],
+  motor: [0.45, (a) => { for (let i = 0; i < 6; i++) { soplo(i * 0.075, 0.06, 0.16, 'lowpass', 260, 1.2, a); tono(vario(58), i * 0.075, 0.07, 'sawtooth', 0.12, a, 46); } }],
   cura: [0.4, (a) => { campana(vario(988), 0, a); }],
 };
 
@@ -443,6 +451,11 @@ function ambiente() {
   // Fuego: un rumor grave cuando algo se quema a la vista.
   const q = ctx!.createBufferSource(), qb = ctx!.createBiquadFilter(); q.buffer = ruidoB; q.loop = true; q.playbackRate.value = 0.45; qb.type = 'lowpass'; qb.frequency.value = 480;
   fuego = ctx!.createGain(); fuego.gain.value = 0; q.connect(qb).connect(fuego).connect(busE); q.start();
+}
+/** Una oveja: vocal nasal que tiembla. */
+export function balido(pan = 0, vol = 1) {
+  if (!suena()) return; const a = salida(0.5 * vol, pan, busE), f = vario(430), n = 7;
+  for (let i = 0; i < n; i++) vocal(f * (i % 2 ? 0.93 : 1.03) * (1 - i * 0.012), 'e', i * 0.075, 0.095, 0.3 * (1 - i / (n + 3)), a, f * 0.97);
 }
 function pajaro() {
   const a = salida(0.22, Math.random() * 1.4 - 0.7, busE), f = 2400 + Math.random() * 1500, n = 2 + Math.floor(Math.random() * 4);

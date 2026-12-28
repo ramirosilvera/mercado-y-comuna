@@ -2,6 +2,7 @@
 import { bloqueDe, BUILDINGS, DT, RESOURCES, RULES, SIZE, sueloDe, type Res } from './data';
 import { idx } from './map';
 import { setOrder, resOfTile, unitCost } from './commands';
+import { GOLPES, parado } from './pensadores';
 import { listos, RASGOS, rasgosDe } from './rasgos';
 import type { Building, State, Unit } from './types';
 
@@ -23,6 +24,7 @@ export function gatherMultiplier(s: State, u: Unit, res: Res, counts: Record<Res
   let m = pl.upgrades.includes('herramientas') ? 1.15 : 1;
   if (res === 'metal' && listos(s, u.owner, 'fundicion')) m *= 1.2;
   if (pl.animo && s.tick < pl.animo.hasta) m *= 1 + pl.animo.k;
+  if (pl.faena && s.tick < pl.faena) m *= 1 + GOLPES.faena.k!;
   const suelo = RASGOS[pl.civ].suelo;
   if (suelo.junta && u.order.t === 'gather' && sueloDe(s.kind) === suelo.tipo && counts[u.owner][res] >= suelo.junta.desde) m *= 1 + suelo.bono;
   for (let p = 0; p < s.players.length; p++) if (p !== u.owner) m *= rasgosDe(s, p).frenaJunta?.(s, p) ?? 1;
@@ -31,7 +33,8 @@ export function gatherMultiplier(s: State, u: Unit, res: Res, counts: Record<Res
 
 /** Velocidad de producción de un edificio (1 = normal). */
 export function productionSpeed(s: State, b: Building): number {
-  let v = rasgosDe(s, b.owner).produccion?.(s, b, 1) ?? 1;
+  if (parado(s, b)) return 0;
+  let v = (rasgosDe(s, b.owner).produccion?.(s, b, 1) ?? 1) * (s.players[b.owner].alambre ? 10 : 1);
   for (let p = 0; p < s.players.length; p++) if (p !== b.owner) v = rasgosDe(s, p).frena?.(s, p, b, v) ?? v;
   return v;
 }

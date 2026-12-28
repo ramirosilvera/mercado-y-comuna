@@ -25,7 +25,8 @@ writeFileSync('dist/sonido.js', `window.SONIDO=${JSON.stringify({ indice, pistas
 // Las frases habladas (tools/voces.py).
 const FRASES = JSON.parse(readFileSync('data/voces.json', 'utf8')).frases, HABLADAS = readdirSync('arte/voz').map((f) => f.slice(0, -4));
 const voz = (que, l) => writeFileSync(`dist/${que}.js`, `(window.VOCES=window.VOCES||{})[${JSON.stringify(que)}]=${JSON.stringify(Object.fromEntries(l.map((k) => [k, readFileSync(`arte/voz/${k}.mp3`).toString('base64')])))};`);
-voz('voz', HABLADAS.filter((k) => k in FRASES)); voz('voz-campana', HABLADAS.filter((k) => k.startsWith('c-')));
+const CHARLA = (k) => /^(dicho|replica)-/.test(k);
+voz('voz', HABLADAS.filter((k) => k in FRASES && !CHARLA(k))); voz('voz-charla', HABLADAS.filter(CHARLA)); voz('voz-campana', HABLADAS.filter((k) => k.startsWith('c-')));
 const RIVAL = HABLADAS.filter((k) => k.includes('.rival-'));
 for (const c of new Set(RIVAL.map((k) => k.split('.')[0]))) voz(`voz-rival-${c}`, RIVAL.filter((k) => k.startsWith(`${c}.`)));
 for (const c of new Set(HABLADAS.filter((k) => k.includes('.')).map((k) => k.split('.')[0]))) voz(`voz-${c}`, HABLADAS.filter((k) => k.startsWith(`${c}.`) && !RIVAL.includes(k)));
@@ -50,7 +51,7 @@ for (const assets of ['android/app/src/main/assets', 'ios/www', 'pc/www']) {
   rmSync(`${assets}/sw.js`); rmSync(`${assets}/instalar.html`); rmSync(`${assets}/portada.jpg`);
 }
 // La página para compartir va al final: es solo de la web, ni en las apps ni en la caché del juego.
-armarSitio(PUBLICA, (await qr.toString('https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideas/', { type: 'svg', margin: 0 })).replace('<svg ', '<svg role="img" aria-label="Código para abrir esta página en el teléfono" '));
+armarSitio(PUBLICA, (await qr.toString('https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideology/', { type: 'svg', margin: 0 })).replace('<svg ', '<svg role="img" aria-label="Código para abrir esta página en el teléfono" '));
 // El juego no se conecta a nada: si aparece una dirección escrita, no se arma.
 for (const f of ['juego.js', 'index.html', 'estilo.css']) {
   const l = readFileSync(`dist/${f}`, 'utf8').match(/https?:\/\/[a-zA-Z0-9.-]+/g);

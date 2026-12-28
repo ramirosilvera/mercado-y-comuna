@@ -14,7 +14,7 @@ test('la página cuenta bien facciones y mapas, y tiene sus dibujos', () => {
   assert.equal(CIV_IDS.length, 10); assert.equal(Object.keys(MAPAS).length, 13);
   for (const c of CIV_IDS) assert.ok(existsSync(`sitio/img/${CIVS[c].tropa}.webp`), c);
   for (const [, f] of pagina.matchAll(/(?:src|poster|data-video)="(img\/[^"]+)"/g)) assert.ok(existsSync(`sitio/${f}`), f);
-  assert.match(X.whatsapp, /mercado-y-comuna\/age-of-ideas\//);
+  assert.match(X.whatsapp, /mercado-y-comuna\/age-of-ideology\//);
 });
 test('en el test de la página puede salir cualquiera de las diez, sin inclinarse a un bando', () => {
   const max = Object.fromEntries(CIV_IDS.map((c) => [c, X.test.reduce((a, q) => a + Math.max(...q.o.map((x) => x[1][c] ?? 0)), 0)]));

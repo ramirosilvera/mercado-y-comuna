@@ -13,6 +13,11 @@ import { h, reloj } from './ui/dom';
 import { grafico } from './ui/grafico';
 import { icono, usarArte } from './ui/iconos';
 import { caminos, tablaPuntos } from './ui/tablero';
+import { charlaScreen } from './ui/charla';
+import { logrosScreen, tarjetaLogro } from './ui/logros';
+import { pensadorScreen } from './ui/pensadores';
+import { porElegir } from './sim/pensadores';
+import { alGanar, enPartida, type Hazañas, type LogroId } from './logros';
 import NOVEDADES from '../data/novedades.json';
 import { button, civsScreen, TITULO, endScreen, guardadasScreen, menu, nombres, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
@@ -97,6 +102,15 @@ function showGuardadas() {
   show(guardadasScreen(l.map(({ t, s }) => ({ s, seguir: () => { sin(t); apartar(claveDe(s)); begin(deserialize(t)); save(); },
     borrar: () => show(screen(h('h2', {}, '¿Borrar esta partida?'), h('div', { class: 'fila' }, button('No', showGuardadas, 'principal'), button('Sí, borrarla', () => { sin(t); showGuardadas(); }, 'no'))), showGuardadas) })), showMenu), showMenu);
 }
+/** Logros de este aparato. */
+const LOGRO = 'myc.logros';
+function hazañas(): Hazañas { const l = store.leer(LOGRO) as Partial<Hazañas>; return { tiene: Array.isArray(l.tiene) ? l.tiene : [], civs: Array.isArray(l.civs) ? l.civs : [] }; }
+function premiar(l: LogroId[], H = hazañas()) {
+  const nuevos = l.filter((x) => !H.tiene.includes(x)); H.tiene.push(...nuevos); store.set(LOGRO, JSON.stringify(H)); if (!nuevos.length) return;
+  play('logro'); document.querySelector('.logro-nuevo')?.remove(); const t = tarjetaLogro(nuevos); document.body.append(t); setTimeout(() => t.remove(), 5200);
+}
+setInterval(() => { const s = enJuego(); if (s && s.winner === null && partida!.papel === 'juega') { const l = enPartida(s); if (l.length && l.some((x) => !hazañas().tiene.includes(x))) premiar(l); } }, 1000);
+const verLogros = () => { play('pantalla'); show(logrosScreen(hazañas().tiene, showMenu), showMenu); };
 const enJuego = () => (partida?.state && partida.papel !== 'demo' ? partida.state : null);
 function save() { if (partida?.papel === 'juega' && partida.state && partida.state.winner === null) store.set(claveDe(partida.state), serialize(partida.state)); }
 /** El capítulo en curso se guarda aparte: no pisa la partida libre. */
@@ -117,7 +131,7 @@ function begin(s: State, papel: Papel = 'juega') {
 /** Detrás del menú se ve una partida de verdad entre dos bots. */
 function demo() {
   if (!partida) return;
-  partida.abrir(createGame(4711 + ((Math.random() * 5) | 0), [{ civ: 'comuna', bot: 'normal' }, { civ: 'talleres', bot: 'normal' }], { sucesos: true }), 'demo');
+  partida.abrir(createGame(4711 + ((Math.random() * 5) | 0), [{ civ: 'comuna', bot: 'normal' }, { civ: 'talleres', bot: 'normal' }], { sucesos: true, ovejas: true }), 'demo');
   for (let i = 0; i < 900; i++) step(partida.state!);
   partida.abrir(partida.state!, 'demo');
 }
@@ -143,6 +157,7 @@ function showMenu() {
     play: () => armar(false), observe: () => armar(true),
     resume: () => { const s = savedGame(); if (s) begin(s); else showMenu(); },
     tutorial: () => begin(createTutorial(), 'tutorial'), campana: showCampana,
+    logros: verLogros, tieneLogros: hazañas().tiene.length,
     civs: () => { play('pantalla'); show(civsScreen(showMenu, 'historia', musicaDeFicha), showMenu); },
     options: () => play('pantalla') ?? show(optionsScreen(options, pc, guardarOpciones, showMenu), showMenu),
     install: () => { location.href = 'instalar.html'; },
@@ -170,7 +185,7 @@ function armar(mirar: boolean) {
 function empezar(s: Setup) {
   Object.assign(setup, s); store.set(ARMADO, JSON.stringify(setup));
   const seed = s.semilla ? Number(s.semilla) : (Math.random() * 1e9) | 0;
-  const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size, reglas: s.reglas, sucesos: s.sucesos });
+  const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size, reglas: s.reglas, sucesos: s.sucesos, pensadores: true, ovejas: true });
   if (!s.mirar) apartar();
   begin(g, s.mirar ? 'mira' : 'juega');
   if (!s.mirar) save();
@@ -189,6 +204,7 @@ function showPause() {
     h('h2', {}, 'Pausa'),
     h('div', { class: 'columna' },
       button('Seguir', resume, 'principal'),
+      juega ? button('Decir algo', showCharla) : null,
       p.mensajes.length ? button('Mensajes', () => { play('pantalla'); showMensajes(); }) : null,
       s.campana ? button('Misión', () => { p.pausada = false; showMision(); }) : button('Cuaderno', () => { play('pantalla'); show(cuadernoScreen(progreso(), showPause, s.players[0].civ), showPause); }),
       button('Árbol de mejoras', () => { play('pantalla'); show(civsScreen(showPause, s.players[0].civ), showPause); }),
@@ -198,6 +214,19 @@ function showPause() {
       juega ? button('Rendirme', () => show(screen(h('h2', {}, '¿Te rendís?'), h('div', { class: 'fila' }, button('No', showPause, 'principal'), button('Sí, me rindo', () => { play('cancelar'); command(s, 0, { t: 'surrender' }); finish(s); }, 'no'))), showPause)) : null,
       button(p.papel === 'tutorial' ? 'Salir del tutorial' : juega ? 'Guardar y salir' : 'Salir', () => { save(); showMenu(); })),
     h('p', { class: 'nota' }, `Mapa número ${s.seed}`)), resume);
+}
+
+/** Decirle algo al rival. Frena la partida mientras se escribe. */
+function showCharla() {
+  const s = enJuego(), p = partida!; if (!s || s.winner !== null || p.papel !== 'juega') return;
+  p.pausada = true; play('pantalla');
+  show(charlaScreen((t) => { resume(); const q = p.charlar(t); if (q) premiar([q === 'risa' ? 'risa' : 'parada']); }, resume), resume);
+}
+/** A quién se lee en esta era. Se puede dejar para después. */
+function showPensador() {
+  const s = enJuego(), p = partida!; if (!s || s.winner !== null || p.papel !== 'juega') return;
+  const era = porElegir(s, 0); if (!era) return; p.pausada = true; play('pantalla');
+  show(pensadorScreen(s, era, (id) => { command(s, 0, { t: 'pensador', id }); resume(); play('asamblea'); save(); p.hud.update(); }, resume), resume);
 }
 
 /** Todo lo que el juego fue avisando, lo último arriba. */
@@ -221,6 +250,7 @@ function finish(s: State) {
   if (p.papel === 'demo') return demo();
   const mira = p.papel === 'mira';
   if (p.papel === 'juega') store.del(claveDe(s));
+  if (p.papel === 'juega') { const H = hazañas(); premiar(alGanar(s, H), H); }
   if (s.campana) return s.winner === 0 ? capituloHecho(s) : capituloPerdido(s);
   if (p.papel === 'juega' || mira) anotarGanador(s);
   // El tema del que ganó cierra la partida en marcha; si perdiste, el tuyo se despide despacio.
@@ -286,7 +316,7 @@ function decidir(d: Parameters<typeof dilemaScreen>[1]) {
 function capituloHecho(s: State) {
   const p = partida!, k = s.campana!, c = k.cap, b = k.final ?? bloqueDe(c), P = progreso(); p.pausada = true; awake(false); store.del(CAPITULO);
   if (k.final) P.finales = [...new Set([...(P.finales ?? []), k.final])]; else if (!P.hechos.includes(c)) P.hechos.push(c);
-  store.set(CAMP, JSON.stringify(P)); bandoVisto = b;
+  store.set(CAMP, JSON.stringify(P)); bandoVisto = b; if ((P.finales ?? []).length >= 2) premiar(['campanas']);
   ambientar({ tema: c, era: 2, cierre: 'victoria' }); if (!estadoAudio().orquesta) play('victoria'); decir(dichoDe(k, 'cierre'), 'consejo', 1.6);
   const otro = siguiente(P, b), del = otroBando(b), fuera = () => { callaConsejo(); abrirCampana(b); };
   // Al terminar una campaña el juego invita a la otra; con las dos, a la mesa.
@@ -354,11 +384,11 @@ async function arrancar() {
   try {
     const arte = await cargarArte();
     usarArte(arte);
-    partida = new Partida(document.getElementById('mundo') as HTMLCanvasElement, arte, ui, options, { pausa: showPause, fin: finish, estadisticas: showStats, terminarTutorial: showMenu, dilema: decidir, capitulo: capituloHecho, cuaderno: (c) => leer(c), mision: showMision, vista: anotarVista, yaVio: (c, t) => progreso().vistas.includes(`${c}-${t}`) });
+    partida = new Partida(document.getElementById('mundo') as HTMLCanvasElement, arte, ui, options, { pensador: showPensador, charla: showCharla, pausa: showPause, fin: finish, estadisticas: showStats, terminarTutorial: showMenu, dilema: decidir, capitulo: capituloHecho, cuaderno: (c) => leer(c), mision: showMision, vista: anotarVista, yaVio: (c, t) => progreso().vistas.includes(`${c}-${t}`) });
   } catch (e) {
     return show(screen(h('h2', {}, 'No se pudo abrir el juego'), h('p', {}, (e as Error).message), h('p', { class: 'nota' }, 'El juego necesita aceleración gráfica (WebGL). Probá actualizar el sistema o el navegador.'), button('Reintentar', () => location.reload(), 'principal')));
   }
-  if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }], { sucesos: true }), 'mira');
+  if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }], { sucesos: true, pensadores: true, ovejas: true }), 'mira');
   const hayNovedades = tocaNovedades();
   demo(); showMenu(); if (hayNovedades) show(novedadesScreen(VERSION, showMenu, showCampana), showMenu);
 }

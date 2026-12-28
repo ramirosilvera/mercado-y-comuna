@@ -1,7 +1,7 @@
 # Progreso
 
 ## Versión 2
-El juego se llama **Age of Ideas: Lucha de clases** desde la versión 3 (ver `MARKETING.md`). Se mantienen los identificadores de las apps y las claves de guardado, para actualizar sin perder partidas.
+El juego se llama **Age of Ideology: Lucha de clases** desde la 2.0.40 (antes, Age of Ideas; ver `MARKETING.md`). Se mantienen los identificadores de las apps y las claves de guardado, para actualizar sin perder partidas. La dirección vieja de la página (`age-of-ideas/`) redirige a la nueva (`age-of-ideology/`).
 
 | Parte | Estado |
 |---|---|

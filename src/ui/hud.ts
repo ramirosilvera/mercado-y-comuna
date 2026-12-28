@@ -6,7 +6,8 @@ import { BUILDINGS, CIVS, DT, entrena, escalon, ESCALONES, isTroop, METAS, RESOU
 import { aprendido, avancePlan, bureaucracy, cicloPlan, creditoDe, enHuelga, metaDe, plenoEmpleo, porQueNoCredito, porQueNoHuelga, premioCon, RASGOS, rueda } from '../sim/rasgos';
 import { propiaActiva } from '../sim/propias';
 import { isTired, popCap, popUsed, vidaMax } from '../sim/state';
-import type { Building, Entity, Job, Stance, State, Unit } from '../sim/types';
+import { GOLPES, pensador, porElegir } from '../sim/pensadores';
+import type { Building, Entity, GolpeId, Job, Stance, State, Unit } from '../sim/types';
 import { h, poner, reloj } from './dom';
 import { emblema, icono, RES_ICONO, retrato, type Icono } from './iconos';
 import { fichaCorta, RES_NAME } from './screens';
@@ -16,6 +17,8 @@ import { IDEAS } from '../sim/victoria';
 export type Mode =
   | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'propia' | 'patrol' | 'move' | 'garrison' }
   | { t: 'place'; type: BuildingType }
+  | { t: 'golpes' }
+  | { t: 'golpe'; id: GolpeId }
   | { t: 'rally'; building: number };
 
 export interface HudHost {
@@ -28,6 +31,8 @@ export interface HudHost {
   order(c: Command): boolean;
   startPlacing(type: BuildingType): void;
   confirmPlacing(): void;
+  /** Abre la elección de pensador. */
+  pensador(): void;
   /** Cuánto falta decidir de lo que se está ubicando: tramos de muralla trazados. */
   tramos(): number;
   idleWorker(): void;
@@ -210,14 +215,16 @@ export class Hud {
     const quietos = s.ents.filter((e) => e.kind === 'unit' && e.owner === p && e.type === 'trabajador' && e.order.t === 'idle').length;
     const refugio = s.ents.some((e) => e.kind === 'building' && e.owner === p && e.inside.some((u) => u.type === 'trabajador'));
     const cansados = RASGOS[pl.civ].cansancio ? s.ents.filter((e) => e.kind === 'unit' && e.owner === p && isTired(s, e)).length : 0;
+    const falta = porElegir(s, p), golpes = (pl.golpes ?? []).filter((g) => g.usado === undefined).length;
     const R = RASGOS[pl.civ], puede = R.credito ? !porQueNoCredito(s, p) : R.huelga ? !porQueNoHuelga(s, p) : false;
-    poner(this.rapidos, `${quietos}|${refugio}|${cansados}|${pl.civ}|${!pl.plan}|${puede}`, () => {
+    poner(this.rapidos, `${quietos}|${refugio}|${cansados}|${pl.civ}|${!pl.plan}|${puede}|${falta}|${golpes}`, () => {
       const b = (i: Icono, t: string, run: () => void, n = 0, cls = '') => h('button', { class: `rapido ${cls}`, title: t, 'aria-label': t, onclick: run }, icono(i), n > 0 && h('em', {}, n));
       return [
         cansados > 0 && b('rotar', 'Rotar a los cansados', () => { this.host.order({ t: 'rotate' }); }, cansados, 'llama'),
         RASGOS[pl.civ].prioridades && b('prioridad', 'Prioridades de la asamblea', () => this.host.setMode({ t: 'priority' })),
         RASGOS[pl.civ].metas && b('planificacion', pl.plan ? 'Ver el Plan' : 'Elegir una meta', () => this.host.setMode({ t: 'plan' }), 0, pl.plan ? '' : 'llama'),
         (R.credito || R.huelga) && b(pl.civ, R.credito ? 'Pedir crédito' : 'Llamar a la huelga', () => this.host.setMode({ t: 'propia' }), 0, puede ? 'llama' : ''),
+        falta > 0 ? b('libro', 'Elegir pensador', () => this.host.pensador(), 0, 'llama') : golpes > 0 && b('golpe', 'Golpes de ideas', () => this.host.setMode({ t: this.host.mode().t === 'golpes' ? 'normal' : 'golpes' }), golpes),
         b('ocioso', 'Trabajador inactivo', () => this.host.idleWorker(), quietos, quietos ? 'llama' : ''),
         b('ejercito', 'Todo el ejército', () => this.host.army()),
         b('base', 'Ir a la Sede', () => this.host.base()),
@@ -343,6 +350,15 @@ export class Hud {
       add('Volver', normal, { icono: 'volver', fijo: true });
       return r('Prioridades de la asamblea');
     }
+    if (mode.t === 'golpe') { const P = pensador(s, p, mode.id); add('Cancelar', normal, { icono: 'cancelar', cls: 'no' }); return r(`${P.golpe}: tocá en qué lugar del mapa.`); }
+    if (mode.t === 'golpes') {
+      for (const g of pl.golpes ?? []) if (g.usado === undefined) {
+        const D = GOLPES[g.id], P = pensador(s, p, g.id);
+        add(P.golpe, () => { if (D.lugar) return host.setMode({ t: 'golpe', id: g.id }); dar({ t: 'golpe', id: g.id }); normal(); }, { icono: 'golpe', cls: 'dorado', desc: `${P.quien}. ${D.efecto} Se usa una sola vez.` });
+      }
+      add('Volver', normal, { icono: 'volver', fijo: true });
+      return r('Golpes de ideas: cada uno se usa una sola vez.');
+    }
     if (mode.t === 'plan') {
       const q = pl.plan, C = CIVS.planificacion;
       if (!q) for (const m of METAS) {
@@ -439,10 +455,10 @@ export class Hud {
     if (e.kind === 'unit') {
       const suyas = s.players[e.owner].upgrades, d = UNITS[e.type], n = d.linea ? escalon(suyas) : 1, max = Math.round(vidaMax(s, e)), arm = [0, 1].map((i) => (d.armadura?.[i] ?? 0) + RULES.tropa.armadura[n - 1][i]), activa = !!d.civ && propiaActiva(s, e), cansa = isTired(s, e), duda = Math.round(Math.min(1, e.duda ?? 0) * 20) * 5, dudando = duda > 0 && s.tick - (e.dudaEn ?? 0) < 20, lleva = e.carry >= 1 && e.carryRes ? `Lleva ${Math.floor(e.carry)} de ${RES_NAME[e.carryRes].toLowerCase()}` : '';
       poner(this.ficha, `u|${e.id}|${Math.ceil(e.hp)}|${n}|${activa}|${cansa}|${lleva}|${e.vieja}|${dudando && duda}|${e.cd > 1.5 && d.convence ? Math.ceil(e.cd) : ''}`, () => [
-        h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner, n), alt: '' }), h('div', {}, h('b', {}, nombreDe(e.type, suyas)), barra(e.hp / max), h('small', {}, `${Math.ceil(e.hp)}/${max}`))),
+        h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner, n), alt: '' }), h('div', {}, h('b', {}, e.bondi ? 'Colectivo' : nombreDe(e.type, suyas)), barra(e.hp / max), h('small', {}, `${Math.ceil(e.hp)}/${max}`))),
         h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), Math.round(d.dmg * RULES.tropa.dmg[n - 1])), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : '', arm.some((x) => x > 0) && h('span', { title: 'Armadura contra golpes / contra flechas' }, icono('defensiva'), arm.join('/')), activa && h('span', { class: 'activa' }, '★ Ventaja activa'), e.vieja && h('span', { class: 'falta' }, 'Vieja: aguanta menos')),
         contraQuien(e.type, e.owner),
-        h('small', { class: cansa || dudando ? 'falta' : 'desc' }, dudando ? `La están convenciendo: ${duda}%` : cansa ? 'Cansado: tocá Rotar' : d.convence && e.cd > 1.5 ? `Descansa ${Math.ceil(e.cd)} s antes de volver a hablar` : lleva || d.desc)]);
+        h('small', { class: cansa || dudando ? 'falta' : 'desc' }, dudando ? `La están convenciendo: ${duda}%` : cansa ? 'Cansado: tocá Rotar' : d.convence && e.cd > 1.5 ? `Descansa ${Math.ceil(e.cd)} s antes de volver a hablar` : lleva || (e.bondi ? 'Nadie sabe de qué línea es. Va al doble y no frena en las paradas.' : d.desc))]);
       return;
     }
     const d = BUILDINGS[e.type], j = e.queue[0], ritmo = j ? productionSpeed(s, e) : 1, falta = j ? Math.ceil(j.left / Math.max(0.05, ritmo)) : 0;

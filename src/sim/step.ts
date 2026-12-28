@@ -9,11 +9,13 @@ import { delSuelo, entregar, rasgosDe } from './rasgos';
 import { conIdeas, pasoIdeas, puntos, ventajaTiempo } from './victoria';
 import { pasa, pasoValle, SUCESOS, type FaseValle } from './sucesos';
 import { findPath, inRect } from './path';
+import { GOLPES, pasoGolpes, zona } from './pensadores';
+import { pasoOvejas } from './ovejas';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog, vidaMax,
   labrador,
 } from './state';
-import type { Building, Entity, Order, Proyectil, Rect, State, Suceso, SucesoId, Unit } from './types';
+import type { Building, Entity, GolpeId, Order, Proyectil, Rect, State, Suceso, SucesoId, Unit } from './types';
 
 const PATHS_PER_TICK = 16;
 /** Unidades que entraron a un edificio en este paso. */
@@ -37,6 +39,8 @@ export type SimEvent =
   | { t: 'plan'; p: number; ok: boolean }
   /** Una huelga, un crédito nuevo o uno devuelto. */
   | { t: 'suceso'; p: number; que: Suceso }
+  | { t: 'oveja'; que: 'suma' | 'llega' | 'roba'; p: number; x: number; y: number }
+  | { t: 'golpeIdea'; p: number; id: GolpeId; x: number; y: number }
   /** Un Maestro hablando; `suma`: la unidad cambió de bando y ahora es de `p`. */
   | { t: 'habla'; x: number; y: number; id: number }
   | { t: 'suma'; x: number; y: number; p: number; id: number }
@@ -89,6 +93,8 @@ export function step(s: State) {
   volar(s);
   separate(s);
   civTick(s, rasgo, avisoPlan);
+  pasoGolpes(s); pasoOvejas(s, grids, (que, p, x, y) => { events.push({ t: 'oveja', que, p, x, y }); });
+  if (s.golpeados) { for (const g of s.golpeados) events.push({ t: 'golpeIdea', ...g }); delete s.golpeados; }
   pasoValle(s, (que, fase, lugar) => { events.push({ t: 'valle', que, fase, lugar }); });
   s.players.forEach((pl, p) => { if (pl.sucesos) { for (const que of pl.sucesos) events.push({ t: 'suceso', p, que }); delete pl.sucesos; } });
   cleanup(s);
@@ -177,7 +183,7 @@ export const rangeOf = (s: State, u: Unit) => UNITS[u.type].range + (u.type === 
 /** Escalón de la tropa: 1 si no es de las que mejoran. */
 const nivelDe = (s: State, u: { type: UnitType; owner: number }) => (UNITS[u.type].linea ? escalon(s.players[u.owner].upgrades) : 1);
 export function speedOf(s: State, u: Unit): number {
-  let v = UNITS[u.type].speed;
+  let v = UNITS[u.type].speed * (u.bondi ? 2 : 1);
   if (aCaballo(u.type) && has(s, u.owner, 'herraduras')) v *= 1.12;
   if (u.type === 'avanzada') v *= pasoPropio(s, u);
   if (u.type === 'trabajador' && has(s, u.owner, 'carros')) v *= 1.1;
@@ -482,7 +488,7 @@ function construct(s: State, u: Unit, target: number) {
     // Cada trabajador de más suma la mitad que el primero.
     const n = builders.get(b.id) ?? 1;
     const juntos = n > 1 && bloqueDe(s.players[b.owner].civ) === 'comuna' ? 1 + RULES.bloques.juntos : 1;
-    const rate = (DT / def.time) * ((1 + (n - 1) * 0.5) / n) * juntos;
+    const rate = (s.players[b.owner].alambre ? 10 : 1) * (DT / def.time) * ((1 + (n - 1) * 0.5) / n) * juntos;
     b.progress = Math.min(1, b.progress + rate);
     b.hp = Math.min(def.hp, b.hp + def.hp * 0.9 * rate);
     if (b.progress >= 1) {
@@ -618,7 +624,7 @@ export const siegeMultiplier = (tick: number) =>
 
 function hit(s: State, u: Unit, t: Entity) {
   const def = UNITS[u.type];
-  const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1) * RULES.tropa.dmg[nivelDe(s, u) - 1] * golpePropio(s, u) * (hayAgitador && desanimado(s, u) ? 0.85 : 1);
+  const power = def.dmg * (u.type !== 'trabajador' && has(s, u.owner, 'armas') ? 1.15 : 1) * RULES.tropa.dmg[nivelDe(s, u) - 1] * golpePropio(s, u) * (hayAgitador && desanimado(s, u) ? 0.85 : 1) * (s.zonas && zona(s, 'animo', u.owner, u.x, u.y) ? 1 + GOLPES.animo.k! : 1) * (u.bondi ? 3 : 1);
   const at = centerOf(t);
   if (def.range > 2) return disparar(s, u, u.x, u.y, t, power);
   const carga = !!def.carga && (u.corre ?? 0) > 3 && t.kind === 'unit', frenada = carga && t.type === 'lancero' && !t.path.length;

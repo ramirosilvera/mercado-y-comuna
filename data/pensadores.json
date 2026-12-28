@@ -1,0 +1,21 @@
+{
+ "nota": "Al pasar de era se elige un pensador, y cada uno deja un golpe de una sola vez. Los dos bandos tienen los mismos seis efectos con nombre, voz y autor propios: así ninguno corre con ventaja.",
+ "vista": { "era": 2, "lugar": true, "radio": 11, "dura": 30, "efecto": "Muestra una zona del mapa durante 30 segundos.",
+  "mercado": { "quien": "Frédéric Bastiat", "golpe": "Lo que no se ve", "idea": "En 1850 escribió que el mal economista mira solo lo que se ve, y el bueno también lo que hay que prever.", "grito": "¡Hay que mirar lo que no se ve!" },
+  "comuna": { "quien": "Flora Tristán", "golpe": "La gira obrera", "idea": "En 1844 recorrió Francia ciudad por ciudad para proponer la unión de todos los obreros.", "grito": "¡De pueblo en pueblo, nos vamos a enterar!" } },
+ "faena": { "era": 2, "lugar": false, "dura": 40, "k": 0.35, "efecto": "Tus trabajadores juntan 35% más durante 40 segundos.",
+  "mercado": { "quien": "Benjamin Franklin", "golpe": "El tiempo es dinero", "idea": "En 1748 le aconsejó a un joven comerciante no olvidarse nunca de que el tiempo es dinero.", "grito": "¡El tiempo es dinero!" },
+  "comuna": { "quien": "Robert Owen", "golpe": "Manos juntas", "idea": "En New Lanark mostró que una fábrica podía rendir con menos horas de trabajo y escuela para los chicos.", "grito": "¡Todas las manos juntas!" } },
+ "obra": { "era": 3, "lugar": false, "k": 0.5, "efecto": "Arregla la mitad de la vida de tus edificios y adelanta a la mitad lo que está en obra.",
+  "mercado": { "quien": "Jean-Baptiste Say", "golpe": "La oferta crea su demanda", "idea": "Sostenía que producir ya genera con qué comprar. Otros resumieron su idea en esta frase.", "grito": "¡Primero producir, después se vende!" },
+  "comuna": { "quien": "William Morris", "golpe": "Hecho para durar", "idea": "Diseñador y socialista: quería que el trabajo diera gusto y que las cosas fueran lindas y duraderas.", "grito": "¡Lindo y hecho para durar!" } },
+ "corte": { "era": 3, "lugar": true, "radio": 7, "dura": 20, "efecto": "Los edificios rivales de una zona no producen nada durante 20 segundos.",
+  "mercado": { "quien": "Walter Bagehot", "golpe": "Corrida bancaria", "idea": "En 1873 explicó cómo el pánico vacía los bancos y termina frenando todo lo demás.", "grito": "¡Corrida bancaria! ¡Todos a la ventanilla!" },
+  "comuna": { "quien": "Paul Lafargue", "golpe": "El derecho a la pereza", "idea": "Yerno de Marx. En «El derecho a la pereza» pidió que se trabajara tres horas por día.", "grito": "¡Hoy no trabaja nadie!" } },
+ "refuerzo": { "era": 4, "lugar": false, "n": 5, "efecto": "Cinco Guardias se presentan en tu Sede, aunque no tengas lugar.",
+  "mercado": { "quien": "Milton Friedman", "golpe": "Ejército voluntario", "idea": "Ayudó a terminar con el servicio militar obligatorio en su país: prefería voluntarios bien pagos.", "grito": "¡Voluntarios, y bien pagos!" },
+  "comuna": { "quien": "Friedrich Engels", "golpe": "El pueblo en armas", "idea": "Los amigos lo llamaban «el General» por todo lo que sabía de asuntos militares.", "grito": "¡El pueblo en armas!" } },
+ "animo": { "era": 4, "lugar": true, "radio": 7, "dura": 20, "k": 0.25, "efecto": "Tus tropas de una zona pegan 25% más fuerte durante 20 segundos.",
+  "mercado": { "quien": "Friedrich Hayek", "golpe": "Orden espontáneo", "idea": "Decía que el orden puede salir de miles de decisiones sueltas, sin nadie que lo dirija.", "grito": "¡Cada uno sabe lo que tiene que hacer!" },
+  "comuna": { "quien": "José Carlos Mariátegui", "golpe": "La fuerza del mito", "idea": "El pensador peruano escribió que a los pueblos los mueve un mito, una gran esperanza.", "grito": "¡Con esta esperanza no hay quien pueda!" } }
+}

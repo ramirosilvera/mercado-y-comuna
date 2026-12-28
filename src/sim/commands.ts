@@ -6,7 +6,9 @@ import { nearestResource } from './civ';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
 import { elegirMeta, delSuelo, llamarHuelga, pedirCredito, rasgosDe } from './rasgos';
 import { addBuilding, blockedGrid, canAfford, canPlace, labrador, pay, popCap, popUsed } from './state';
-import type { Building, Entity, Job, Order, Stance, State, Unit } from './types';
+import { usarCodigo, type CodigoId } from './codigos';
+import { elegirPensador, golpear } from './pensadores';
+import type { Building, Entity, GolpeId, Job, Order, Stance, State, Unit } from './types';
 
 export type Formation = 'linea' | 'cuadro' | 'suelta';
 
@@ -44,6 +46,10 @@ type Orden =
   | { t: 'plan'; meta: MetaId }
   | { t: 'credito' }
   | { t: 'huelga' }
+  /** Elegir al pensador de esta era, y usar el golpe que dejó. */
+  | { t: 'pensador'; id: GolpeId }
+  | { t: 'golpe'; id: GolpeId; x?: number; y?: number }
+  | { t: 'codigo'; id: CodigoId }
   | { t: 'surrender' };
 
 export const resOfTile = (t: number): Res | null => (t === FOOD ? 'comida' : t === WOOD ? 'materiales' : t === ORE ? 'metal' : t === STONE ? 'piedra' : null);
@@ -449,6 +455,9 @@ export function command(s: State, p: number, c: Command): boolean {
     case 'plan': return elegirMeta(s, p, c.meta);
     case 'credito': return pedirCredito(s, p);
     case 'huelga': return llamarHuelga(s, p);
+    case 'pensador': return elegirPensador(s, p, c.id);
+    case 'golpe': return golpear(s, p, c.id, c.x, c.y);
+    case 'codigo': return usarCodigo(s, p, c.id);
     case 'surrender':
       s.winner = 1 - p;
       s.endReason = 'rendicion';
