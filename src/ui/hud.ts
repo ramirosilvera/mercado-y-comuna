@@ -1,12 +1,12 @@
 /** Interfaz de la partida: barra de recursos, órdenes, ficha de lo elegido, minimapa y mandos del espectador. */
 import { COLOR_CSS } from '../iso/escena';
 import { productionSpeed, taskCounts } from '../sim/civ';
-import { marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
+import { demolible, marketGain, requisitoEra, unitCost, upgradeCost, whyNot, whyNotBuild, type Command, type Formation } from '../sim/commands';
 import { BUILDINGS, CIVS, DT, entrena, escalon, ESCALONES, isTroop, METAS, RESOURCES, RULES, seInvestiga, nombreDe, UNITS, ventajas, type BuildingType, type CivId, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { aprendido, avancePlan, bureaucracy, cicloPlan, creditoDe, enHuelga, metaDe, plenoEmpleo, porQueNoCredito, porQueNoHuelga, premioCon, RASGOS, rueda } from '../sim/rasgos';
 import { propiaActiva } from '../sim/propias';
 import { isTired, popCap, popUsed, vidaMax } from '../sim/state';
-import type { Building, Entity, Stance, State, Unit } from '../sim/types';
+import type { Building, Entity, Job, Stance, State, Unit } from '../sim/types';
 import { h, poner, reloj } from './dom';
 import { emblema, icono, RES_ICONO, retrato, type Icono } from './iconos';
 import { fichaCorta, RES_NAME } from './screens';
@@ -39,6 +39,8 @@ export interface HudHost {
   toast(text: string): void;
   /** No se pudo: por qué y, si es por plata, qué falta. */
   negar(motivo: string, cost?: Cost): void;
+  /** Con esto prendido, cada orden se suma a la anterior. */
+  cadena: boolean;
   formacion: Formation;
   grupos: Map<number, number[]>;
   grupo(n: number, asignar: boolean): void;
@@ -59,6 +61,7 @@ interface Btn { mas?: () => HTMLElement | string;
   fijo?: boolean;
   /** `cost` es lo que se gana, no lo que se paga. */
   premio?: boolean;
+  peligro?: boolean;
 }
 
 const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'laboratorio', 'ateneo', 'tesoro', 'sindicato', 'puesto', 'torre', 'taller', 'mercado', 'hospital', 'fundicion', 'muralla', 'puerta'];
@@ -75,6 +78,8 @@ const FORMACION: Record<Formation, [string, string, Formation]> = {
 };
 const META_ICONO: Record<MetaId, Icono> = { cosecha: 'comida', obra: 'construir', tropa: 'ejercito' };
 const META_QUE: Record<MetaId, (n: number) => string> = { cosecha: (n) => `Juntá ${n} recursos en total`, obra: (n) => `Terminá ${n} edificios (sin contar murallas)`, tropa: (n) => `Entrená ${n} unidades, trabajadores incluidos` };
+/** La fila, juntando los iguales seguidos. `i`: el último de esa tanda, que es el que se saca. */
+const tandas = (l: Job[]) => l.reduce<{ q: Job; n: number; i: number }[]>((a, q, i) => { const u = a[a.length - 1]; if (u && u.q.id === q.id) { u.n++; u.i = i; } else a.push({ q, n: 1, i }); return a; }, []);
 const jobName = (id: string) => UNITS[id as UnitType]?.nombre ?? RULES.upgrades[id as Upgrade]?.nombre ?? 'Era nueva';
 export const costo = (c: Cost, tengo?: Record<Res, number>) =>
   h('span', { class: 'costo' }, ...RESOURCES.filter((r) => c[r]).map((r) => h('span', { class: tengo && tengo[r] < c[r]! ? 'falta' : '' }, icono(RES_ICONO[r]), c[r])));
@@ -118,6 +123,10 @@ export class Hud {
   private ayuda = h('div', { class: 'ayuda oculto' });
   private pagina = 0; private contexto = ''; private apretado = false; private vende: Res = 'materiales';
   private visibles: Btn[] = [];
+  /** Mayúsculas al hacer clic: entrena de a cinco. */
+  private mayus = false;
+  /** Lo que no tiene vuelta atrás pide un segundo toque. */
+  private segura = { que: '', hasta: 0 };
   /** Lo propio de la facción que hay que tener a la vista: la meta del Plan, la rueda y la deuda, o la huelga. */
   private meta = h('button', { class: 'meta oculto', onclick: () => this.host.setMode({ t: RASGOS[this.host.state().players[this.host.lado()].civ].metas ? 'plan' : 'propia' }) });
   private mia = h('div', { class: 'mia oculto' });
@@ -156,12 +165,15 @@ export class Hud {
   decir(texto: string) { this.dicho.textContent = `«${texto}»`; this.dicho.classList.remove('oculto'); clearTimeout(this.dichoT); this.dichoT = window.setTimeout(() => this.dicho.classList.add('oculto'), 2200); }
 
   /** Atajo de teclado: devuelve si había un botón para esa tecla. */
-  tecla(k: string) {
+  tecla(k: string, mayus = false) {
     const i = TECLAS.indexOf(k.toUpperCase()), b = i >= 0 ? this.visibles[i] : undefined;
     if (!b) return false;
-    this.usar(b);
+    this.mayus = mayus; this.usar(b); this.mayus = false;
     return true;
   }
+  /** Suprimir: demoler o despedir lo elegido, con el mismo segundo toque. */
+  demoler() { const b = this.todos.find((x) => x.peligro); if (b) this.usar(b); return !!b; }
+  private todos: Btn[] = [];
   private usar(b: Btn) { this.ayuda.classList.add('oculto'); if (b.off) this.host.negar(b.off, b.cost); else b.run(); this.apretado = false; this.update(); }
   reiniciar() { this.registro.replaceChildren(); this.dicho.classList.add('oculto'); this.meta.classList.add('oculto'); this.mia.classList.add('oculto'); this.emblema.classList.add('oculto'); this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos, this.meta]) delete e.dataset.k; }
 
@@ -267,14 +279,15 @@ export class Hud {
   private ordenes(s: State, p: number) {
     const { titulo, botones, contexto } = this.panel(s, p);
     if (contexto !== this.contexto) { this.contexto = contexto; this.pagina = 0; }
-    const lugar = window.innerHeight < 480 ? 10 : 15;
+    // En un teléfono, al trabajador le alcanza una fila: lo menos usado queda en la segunda página.
+    const bajo = window.innerHeight < 480, lugar = bajo && contexto.startsWith('normal') && contexto.endsWith('|trabajador') ? 5 : bajo ? 10 : 15;
     let lista = botones;
     if (botones.length > lugar) {
       const fijos = botones.filter((b) => b.fijo), sueltos = botones.filter((b) => !b.fijo), k = lugar - fijos.length - 1, n = Math.ceil(sueltos.length / k);
       this.pagina %= n;
       lista = [...sueltos.slice(this.pagina * k, (this.pagina + 1) * k), { label: `Más ${this.pagina + 1}/${n}`, icono: 'mas', run: () => { this.pagina = (this.pagina + 1) % n; } }, ...fijos];
     }
-    this.visibles = lista;
+    this.visibles = lista; this.todos = botones;
     this.guia.classList.toggle('oculto', !titulo); if (this.guia.textContent !== titulo) this.guia.textContent = titulo;
     const pl = s.players[p];
     const clave = lista.map((b) => `${b.label}|${b.off ?? ''}|${b.cls ?? ''}|${b.n ?? ''}|${b.cost && !b.premio ? RESOURCES.map((r) => +(pl.res[r] < (b.cost![r] ?? 0))).join('') : ''}`).join('~') + (retrato('sede', p) ? 1 : 0);
@@ -293,7 +306,8 @@ export class Hud {
       const ocultar = () => this.ayuda.classList.add('oculto');
       el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mostrar(); });
       el.addEventListener('pointerleave', ocultar); el.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') ocultar(); });
-      this.mantener(el, mostrar, () => this.usar(b));
+      el.addEventListener('click', (e) => { this.mayus = e.shiftKey; }, true);
+      this.mantener(el, mostrar, () => { this.usar(b); this.mayus = false; });
       return el;
     }); });
   }
@@ -304,6 +318,10 @@ export class Hud {
     const units = mios.filter((e): e is Unit => e.kind === 'unit'), b = mios.find((e): e is Building => e.kind === 'building');
     const ids = units.map((u) => u.id), add = (label: string, run: () => void, extra: Partial<Btn> = {}) => botones.push({ label, run, ...extra });
     const normal = () => host.setMode({ t: 'normal' }), dar = (c: Command) => { if (!host.order(c)) host.toast('No se pudo'); };
+    const dosVeces = (label: string, que: string, ico: Icono, cuales: number[], desc: string) => {
+      const lista = this.segura.que === que && performance.now() < this.segura.hasta;
+      add(lista ? '¿Seguro?' : label, () => { if (!lista) { this.segura = { que, hasta: performance.now() + 3000 }; return; } this.segura.que = ''; dar({ t: 'demoler', ids: cuales }); }, { icono: ico, cls: lista ? 'no llama' : 'no', peligro: true, desc: `${desc} Pide un segundo toque.` });
+    };
     const r = (titulo: string) => ({ titulo, botones, contexto: `${mode.t}|${b?.id ?? ''}|${[...new Set(units.map((u) => u.type))].join()}` });
 
     if (mode.t === 'place') {
@@ -361,7 +379,7 @@ export class Hud {
       if (b.done) {
         for (const [id, u] of Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]) if (u.at === b.type && (!u.civ || u.civ === pl.civ)) {
           const n = b.queue.filter((j) => j.id === id).length;
-          act(nombreDe(id, pl.upgrades), 'unit', id, unitCost(s, p, id), { t: 'train', building: b.id, unit: id }, { img: retrato(id, p, escalon(pl.upgrades)), cls: u.civ ? 'dorado' : '', desc: `${u.civ ? `Solo de ${CIVS[u.civ].corto}. ` : ''}${u.desc}`, mas: () => contraQuien(id, p), n: n ? String(n) : '' });
+          act(nombreDe(id, pl.upgrades), 'unit', id, unitCost(s, p, id), { t: 'train', building: b.id, unit: id }, { run: () => { const c = { t: 'train' as const, building: b.id, unit: id }; dar(c); if (this.mayus) for (let i = 0; i < 4 && !whyNot(s, p, b, 'unit', id); i++) host.order(c); }, img: retrato(id, p, escalon(pl.upgrades)), cls: u.civ ? 'dorado' : '', desc: `${u.civ ? `Solo de ${CIVS[u.civ].corto}. ` : ''}${u.desc}`, mas: () => contraQuien(id, p), n: n ? String(n) : '' });
         }
         const sig = RULES.eras[pl.era];
         if (b.type === 'sede' && sig) act(`Era ${sig.nombre}`, 'age', 'era', sig.cost!, { t: 'age' }, { icono: 'era', cls: 'dorado', desc: `Abre: ${abre(pl.era + 1, pl.civ).map((x) => x.nombre).join(', ')}.${requisitoEra(s, p).faltan ? '' : ' Los edificios que pide ya están.'}` });
@@ -377,6 +395,7 @@ export class Hud {
       }
       if (b.queue.length) add('Cancelar', () => dar({ t: 'cancel', building: b.id }), { icono: 'cancelar', cls: 'no', desc: 'Saca lo último de la fila y devuelve lo que costó.' });
       else if (!b.done) add('Cancelar obra', () => dar({ t: 'cancel', building: b.id }), { icono: 'cancelar', cls: 'no', desc: 'Devuelve lo que costó.' });
+      if (b.done && demolible(b)) dosVeces('Demoler', `d${b.id}`, 'demoler', [b.id], 'Lo derribás vos. No devuelve recursos.');
       return r(b.type === 'mercado' && b.done ? `Vendés 100 de ${RES_NAME[this.vende].toLowerCase()} y comprás:` : '');
     }
     if (units.length) {
@@ -389,10 +408,15 @@ export class Hud {
         const [fn, fd, fsig] = FORMACION[host.formacion];
         add(fn, () => { host.formacion = fsig; }, { icono: host.formacion, desc: `Formación. ${fd} Tocá para cambiar.` });
       }
-      add('Ir sin pelear', () => host.setMode({ t: 'move' }), { icono: 'mover', desc: 'Se mueven sin frenar a pelear: sirve para retirarse.' });
+      // Los trabajadores nunca frenan a pelear: para ellos sería un botón de más.
+      if (units.some((u) => u.type !== 'trabajador')) add('Ir sin pelear', () => host.setMode({ t: 'move' }), { icono: 'mover', desc: 'Se mueven sin frenar a pelear: sirve para retirarse.' });
       add('Frenar', () => dar({ t: 'stop', ids }), { icono: 'frenar' });
       add('Refugiar', () => host.setMode({ t: 'garrison' }), { icono: 'guarnecer', desc: 'Entran a la Sede o a una Torre. Adentro se curan y la Torre tira más.' });
       add('Soltar', () => host.select([]), { icono: 'cancelar' });
+      if (units.some((u) => u.type === 'explorador')) add('Explorar', () => dar({ t: 'explora', ids }), { icono: 'explorar', cls: units.some((u) => u.order.t === 'explora') ? 'elegido' : 'dorado', desc: 'Recorre solo lo que falta ver y esquiva las torres.' });
+      if (units.some((u) => u.type === 'trabajador')) add('Entregar', () => { if (!host.order({ t: 'entrega', ids })) host.toast('No llevan nada'); }, { icono: 'carros', desc: 'Dejan lo que cargan en el depósito más cercano y siguen juntando. Si cambian de recurso sin entregar, lo pierden.' });
+      add('En cadena', () => { host.cadena = !host.cadena; }, { icono: 'cadena', cls: host.cadena ? 'elegido' : '', desc: 'Prendido, cada toque suma una orden detrás de la otra: ir acá, después atacar allá. En PC, Mayúsculas.' });
+      dosVeces('Despedir', `u${ids.join()}`, 'despedir', ids, 'Se van del Valle y liberan población. No devuelve recursos.');
     }
     return r('');
   }
@@ -422,11 +446,12 @@ export class Hud {
       return;
     }
     const d = BUILDINGS[e.type], j = e.queue[0], ritmo = j ? productionSpeed(s, e) : 1, falta = j ? Math.ceil(j.left / Math.max(0.05, ritmo)) : 0;
-    poner(this.ficha, `b|${e.id}|${Math.ceil(e.hp)}|${e.done || Math.floor(e.progress * 50)}|${e.queue.map((q) => q.id).join()}|${falta}|${e.inside.length}|${era}`, () => [
+    poner(this.ficha, `b|${e.id}|${Math.ceil(e.hp)}|${e.done || Math.floor(e.progress * 50)}|${e.queue.map((q) => q.id).join()}|${falta}|${e.inside.map((u) => u.id + ':' + Math.round((u.hp / vidaMax(s, u)) * 10)).join()}|${era}`, () => [
       h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.type, e.owner, era), alt: '' }), h('div', {}, h('b', {}, d.nombre), barra(e.hp / d.hp), h('small', {}, `${Math.ceil(e.hp)}/${d.hp}`))),
       !e.done ? h('div', {}, barra(e.progress, 'obra'), h('small', {}, `En obra: ${Math.floor(e.progress * 100)}%`))
-        : j ? h('div', {}, h('div', { class: 'cola' }, ...e.queue.map((q) => (UNITS[q.id as UnitType] ? h('img', { src: retrato(q.id as UnitType, e.owner, escalon(s.players[e.owner].upgrades)), alt: q.id }) : icono(q.t === 'age' ? 'era' : (q.id as Upgrade), 'ico cola-i')))),
+        : j ? h('div', {}, h('div', { class: 'cola' }, ...tandas(e.queue).map(({ q, n, i }) => h('button', { class: 'en-cola', title: `Sacar de la fila: ${jobName(q.id)}`, 'aria-label': `Sacar de la fila: ${jobName(q.id)}`, disabled: e.owner !== this.host.lado(), onclick: () => { this.host.order({ t: 'cancel', building: e.id, i }); this.apretado = false; this.update(); } }, UNITS[q.id as UnitType] ? h('img', { src: retrato(q.id as UnitType, e.owner, escalon(s.players[e.owner].upgrades)), alt: '' }) : icono(q.t === 'age' ? 'era' : (q.id as Upgrade), 'ico cola-i'), n > 1 && h('em', {}, n)))),
           barra(1 - j.left / j.total, 'obra'), h('small', { class: ritmo < 0.999 ? 'falta' : '' }, `${jobName(j.id)}: ${falta} s${ritmo < 0.999 ? ' (frenado)' : ''}`))
+          : e.inside.length && e.owner === this.host.lado() ? h('div', {}, h('small', {}, `${e.inside.length}/${d.hold} adentro. Tocá para que salga uno.`), h('div', { class: 'cola' }, ...[...new Set(e.inside.map((u) => u.type))].map((t) => { const l = e.inside.filter((u) => u.type === t).sort((a, b) => b.hp - a.hp), n = nombreDe(t, s.players[e.owner].upgrades); return h('button', { class: 'en-cola', title: `Que salga: ${n}`, 'aria-label': `Que salga: ${n}`, onclick: () => { this.host.order({ t: 'leave', building: e.id, unit: l[0].id }); this.apretado = false; this.update(); } }, h('img', { src: retrato(t, e.owner, UNITS[t].linea ? escalon(s.players[e.owner].upgrades) : 1), alt: '' }), h('em', {}, l.length), h('i', { style: `width:${Math.round((l.reduce((a, u) => a + u.hp / vidaMax(s, u), 0) / l.length) * 100)}%` })); })))
           : h('small', { class: 'desc' }, d.hold ? `${e.inside.length}/${d.hold} adentro. ${d.desc}` : d.desc)]);
   }
 

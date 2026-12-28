@@ -14,7 +14,7 @@ import { grafico } from './ui/grafico';
 import { icono, usarArte } from './ui/iconos';
 import { caminos, tablaPuntos } from './ui/tablero';
 import NOVEDADES from '../data/novedades.json';
-import { button, civsScreen, TITULO, endScreen, menu, nombres, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
+import { button, civsScreen, TITULO, endScreen, guardadasScreen, menu, nombres, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
 declare global {
   interface Window {
@@ -79,6 +79,24 @@ function savedGame(): State | null {
   if (!text) return null;
   try { return deserialize(text); } catch { store.del(SAVE); return null; }
 }
+/** Al empezar otra partida, la que estaba a medias no se pierde: pasa a la lista de guardadas. */
+const OTRAS = 'myc.partidas', TOPE_OTRAS = 3;
+const otras = (): string[] => { try { const l = JSON.parse(store.get(OTRAS) ?? '[]') as unknown; return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
+function ponerOtras(l: string[]) { if (l.length) store.set(OTRAS, JSON.stringify(l)); else store.del(OTRAS); }
+function apartar(clave = SAVE) {
+  const s = clave === SAVE ? savedGame() : capituloGuardado(), t = store.get(clave);
+  // Una partida recién empezada no vale la pena guardarla.
+  if (s && t && s.tick > 600) ponerOtras([t, ...otras()].slice(0, TOPE_OTRAS));
+  store.del(clave);
+}
+function showGuardadas() {
+  const l = otras().flatMap((t) => { try { return [{ t, s: deserialize(t) }]; } catch { return []; } });
+  if (!l.length) return showMenu();
+  const sin = (t: string) => ponerOtras(otras().filter((x) => x !== t));
+  play('pantalla');
+  show(guardadasScreen(l.map(({ t, s }) => ({ s, seguir: () => { sin(t); apartar(claveDe(s)); begin(deserialize(t)); save(); },
+    borrar: () => show(screen(h('h2', {}, '¿Borrar esta partida?'), h('div', { class: 'fila' }, button('No', showGuardadas, 'principal'), button('Sí, borrarla', () => { sin(t); showGuardadas(); }, 'no'))), showGuardadas) })), showMenu), showMenu);
+}
 const enJuego = () => (partida?.state && partida.papel !== 'demo' ? partida.state : null);
 function save() { if (partida?.papel === 'juega' && partida.state && partida.state.winner === null) store.set(claveDe(partida.state), serialize(partida.state)); }
 /** El capítulo en curso se guarda aparte: no pisa la partida libre. */
@@ -121,7 +139,7 @@ function showMenu() {
   const web = location.protocol.startsWith('http') && !!document.querySelector('link[rel=manifest]') && !(navigator as { standalone?: boolean }).standalone && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
   show(menu({
     version: VERSION, hechos: BANDOS.reduce((n, b) => n + avance(progreso(), b), 0), capitulos: PARADAS * 2, nueva: !store.get(VISTA_CAMP) && !progreso().hechos.length, novedades: verNovedades,
-    canContinue: !!savedGame(), marcador: marcador(), web, pc: !!window.escritorio,
+    canContinue: !!savedGame(), guardadas: otras().length, verGuardadas: showGuardadas, marcador: marcador(), web, pc: !!window.escritorio,
     play: () => armar(false), observe: () => armar(true),
     resume: () => { const s = savedGame(); if (s) begin(s); else showMenu(); },
     tutorial: () => begin(createTutorial(), 'tutorial'), campana: showCampana,
@@ -153,8 +171,9 @@ function empezar(s: Setup) {
   Object.assign(setup, s); store.set(ARMADO, JSON.stringify(setup));
   const seed = s.semilla ? Number(s.semilla) : (Math.random() * 1e9) | 0;
   const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size, reglas: s.reglas, sucesos: s.sucesos });
+  if (!s.mirar) apartar();
   begin(g, s.mirar ? 'mira' : 'juega');
-  if (!s.mirar) { store.del(SAVE); save(); }
+  if (!s.mirar) save();
 }
 
 function guardarOpciones() { aplicar(); store.set(PREFS, JSON.stringify(options)); play('toque'); }
@@ -231,14 +250,14 @@ function abrirCampana(cual?: BloqueId) {
     ver: (q) => abrirCampana(q),
     seguir: () => { const s = capituloGuardado(); if (s) begin(s); else showCampana(); },
     jugar: (q, c) => { play('pantalla'); ambientar({ tema: c === 'final' ? CAMPANA.campanas[q].final.civ : c, era: 2, momento: c === 'final' ? 'acecho' : 'prospera' }); presentar(q, c); },
-    revancha: (c) => { play('pantalla'); ambientar({ tema: capituloDe(c).rival, era: 2, momento: 'calma' }); show(revanchaScreen(c, () => { begin(crearRevancha(c)); save(); }, showCampana), showCampana); },
+    revancha: (c) => { play('pantalla'); ambientar({ tema: capituloDe(c).rival, era: 2, momento: 'calma' }); show(revanchaScreen(c, () => { apartar(CAPITULO); begin(crearRevancha(c)); save(); }, showCampana), showCampana); },
     prologo: () => begin(createTutorial(), 'tutorial'), mesa: showMesa,
     cuaderno: () => { play('pantalla'); show(cuadernoScreen(progreso(), showCampana, CAMPANA.campanas[b].capitulos[0].civ), showCampana); }, back: showMenu,
   }), showMenu);
 }
 function presentar(b: BloqueId, c: Parada) {
   const back = () => { callaConsejo(); abrirCampana(b); }; bandoVisto = b;
-  show(c === 'final' ? finalScreen(progreso(), b, (con) => { callaConsejo(); begin(crearFinal(b, con, progreso().hechos)); save(); }, back) : introScreen(c, () => { callaConsejo(); begin(crearCapitulo(c)); save(); }, back), back);
+  show(c === 'final' ? finalScreen(progreso(), b, (con) => { callaConsejo(); apartar(CAPITULO); begin(crearFinal(b, con, progreso().hechos)); save(); }, back) : introScreen(c, () => { callaConsejo(); apartar(CAPITULO); begin(crearCapitulo(c)); save(); }, back), back);
   decir(c === 'final' ? `c-final_${b}-intro` : `c-${c}-intro`, 'consejo', 0.5);
 }
 /** La última escena: hablan por turno, y se corta al salir. */

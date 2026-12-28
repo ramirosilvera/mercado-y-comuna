@@ -80,7 +80,7 @@ export function presentacion(s: State, mirando: boolean) {
 
 /** El nombre del juego, como se ve en la portada. */
 export const TITULO = () => h('h1', { 'aria-label': 'Age of Ideas: Lucha de clases' }, 'Age of Ideas', h('small', {}, 'Lucha de clases'));
-export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
+export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; guardadas: number; verGuardadas(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     TITULO(),
     h('p', { class: 'lema' }, 'La discusión de siempre. Ahora con lanceros.'),
@@ -89,6 +89,7 @@ export function menu(o: { canContinue: boolean; marcador?: { mercado: number; co
     h('div', { class: 'columna' },
       o.canContinue && button('Continuar partida', o.resume, 'principal'),
       button('Jugar', o.play, o.canContinue ? '' : 'principal'),
+      o.guardadas > 0 && button(`Partidas guardadas (${o.guardadas})`, o.verGuardadas),
       h('button', { class: 'con-avance', onclick: o.campana, 'aria-label': 'Campaña' }, h('span', {}, 'Campaña'), h('small', {}, o.nueva && h('b', {}, 'Nuevo'), `${o.hechos} de ${o.capitulos} capítulos`)),
       button('Observar', o.observe),
       button('Tutorial', o.tutorial),
@@ -98,6 +99,15 @@ export function menu(o: { canContinue: boolean; marcador?: { mercado: number; co
       o.sonido,
       o.pc && button('Salir', o.quit))),
     h('button', { class: 'edicion', onclick: o.novedades, 'aria-label': `Versión ${o.version}. Ver novedades` }, `Versión ${o.version} · Novedades`));
+}
+
+/** Las partidas que quedaron a medias al empezar otra. */
+export function guardadasScreen(l: { s: State; seguir(): void; borrar(): void }[], volver: () => void) {
+  return screen(h('h2', {}, 'Partidas guardadas'), h('p', { class: 'nota' }, 'Al empezar otra partida, la anterior queda acá. Se guardan las tres últimas.'),
+    h('div', { class: 'guardadas' }, ...l.map(({ s, seguir, borrar }) => h('div', { class: 'guardada' },
+      h('button', { onclick: seguir }, emblema(s.players[0].civ), h('span', { class: 'quienes' }, h('b', {}, `${CIVS[s.players[0].civ].corto} contra ${CIVS[s.players[1].civ].corto}`), h('small', {}, `${s.campana ? 'Campaña · ' : s.revancha ? 'Revancha · ' : ''}${MAPAS[s.kind].nombre} · ${reloj(s.tick)} · era ${RULES.eras[s.players[0].era - 1].nombre}`)), emblema(s.players[1].civ)),
+      button('Borrar', borrar, 'no')))),
+    h('div', { class: 'fila pie' }, button('Volver', volver, 'principal')));
 }
 
 /** Lo que cambió: se muestra sola una vez después de actualizar, y siempre desde el menú. */
@@ -216,7 +226,7 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
       slider('Velocidad del juego', 0.5, 2, 0.25, o.speed, (v) => { o.speed = v; }, (v) => `${String(v).replace('.', ',')}×`), slider('Tamaño de la interfaz', pc ? 0.8 : 1, 1.4, 0.1, o.escala, (v) => { o.escala = v; }, pct)),
     h('div', { class: 'fila' }, llave('Sonido', 'sonido'), llave('El rival comenta', 'rival'), llave('Barras de vida siempre visibles', 'barras'), pc && llave('Mover la cámara con los bordes', 'bordes')),
     h('div', { class: 'dos' }, calidad, explica),
-    pc && h('p', { class: 'nota' }, 'Clic izquierdo elige, derecho ordena. Flechas o botón del medio: cámara. Rueda: acercar. Q a B: botones del panel. Ctrl + 1 a 9: armar grupo. Punto: trabajador inactivo. Coma: ejército. H: Sede. M: sonido. Espacio: último aviso. Escape: cancelar o pausa.'),
+    pc && h('p', { class: 'nota' }, 'Clic izquierdo elige, derecho ordena. Flechas o botón del medio: cámara. Rueda: acercar. Q a B: botones del panel. Ctrl + 1 a 9: armar grupo. Punto: trabajador inactivo. Coma: ejército. H: Sede. M: sonido. P: pausa. Espacio: último aviso. Mayúsculas + clic derecho: suma la orden a la cadena; con un edificio en la mano, ubica varios; sobre una tropa, entrena cinco. Suprimir dos veces: demoler o despedir. Escape: cancelar o pausa.'),
     button('Volver', back, 'principal'));
 }
 

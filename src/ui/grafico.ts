@@ -29,6 +29,16 @@ export function grafico(s: State, nombres: [string, string]) {
     for (let m = 0; m <= min; m += cada) g.fillText(m ? `${m} min` : '0', Math.max(x0 + 4, Math.min(x1 - 14, X(m * 6))), y1 + 6);
     g.lineJoin = 'round'; g.lineWidth = 2.4;
     for (const p of [1, 0]) { g.strokeStyle = COLOR_CSS[p]; g.beginPath(); D[p].forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.stroke(); }
+    // Quién pasó de era, el primer ataque y las obras finales: dónde se dio vuelta la partida.
+    g.font = 'bold 11px system-ui, sans-serif'; g.textBaseline = 'middle';
+    const usado: number[][] = [[], []];
+    for (const k of s.hitos ?? []) {
+      const x = X(Math.min(n - 1, k.t / 100)); let y = y0 + 6 + k.p * 15; while (usado[k.p].some((q) => Math.abs(q - (x + y * 1000)) < 16)) y += 30; usado[k.p].push(x + y * 1000);
+      g.strokeStyle = COLOR_CSS[k.p]; g.globalAlpha = 0.45; g.lineWidth = 1; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y1); g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+      g.fillStyle = COLOR_CSS[k.p]; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); g.strokeStyle = '#1d160d'; g.stroke();
+      if (k.q === 'era') { g.fillStyle = '#1d160d'; g.fillText(['I', 'II', 'III', 'IV'][(k.n ?? 1) - 1], x, y + 0.5); }
+      else { g.strokeStyle = '#1d160d'; g.lineWidth = 1.8; g.beginPath(); if (k.q === 'ataque') { g.moveTo(x - 3, y - 3); g.lineTo(x + 3, y + 3); g.moveTo(x + 3, y - 3); g.lineTo(x - 3, y + 3); } else { g.moveTo(x, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.lineTo(x - 4, y); g.closePath(); } g.stroke(); }
+    }
     const i = marca < 0 ? n - 1 : Math.max(0, Math.min(n - 1, Math.round(((marca - x0) / (x1 - x0)) * (n - 1))));
     if (marca >= 0) { g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(i), y0); g.lineTo(X(i), y1); g.stroke(); }
     for (const p of [0, 1]) { g.fillStyle = COLOR_CSS[p]; g.strokeStyle = '#1d160d'; g.lineWidth = 2; g.beginPath(); g.arc(X(i), Y(D[p][i]), 4, 0, 7); g.fill(); g.stroke(); }
@@ -39,5 +49,7 @@ export function grafico(s: State, nombres: [string, string]) {
   lienzo.addEventListener('pointermove', mover); lienzo.addEventListener('pointerdown', mover);
   lienzo.addEventListener('pointerleave', () => { marca = -1; pintar(); });
   requestAnimationFrame(pintar);
-  return h('div', { class: 'grafico-caja' }, botones, lienzo, lectura);
+  const Q = new Set((s.hitos ?? []).map((k) => k.q));
+  const clave = [Q.has('era') && 'II a IV: pasó de era', Q.has('ataque') && '✕: primer ataque', Q.has('obra') && '◇: obra final'].filter(Boolean).join(' · ');
+  return h('div', { class: 'grafico-caja' }, botones, lienzo, lectura, clave && h('small', { class: 'clave' }, clave));
 }

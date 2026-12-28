@@ -135,3 +135,10 @@ El juego se llama **Age of Ideas: Lucha de clases** desde la versión 3 (ver `MA
 - Medir en la nube: workflow `medir`, un mapa por máquina, con números de prueba en `cambios`.
 - Recorridos locales en paralelo: `LOCAL=1 PUERTO=9301 RECORRIDOS=tutorial node tools/recorrido-android.mjs x`.
 - **Botón de sonido (2.0.35):** si se apagaba mientras hablaba el pregonero, la música volvía sola al terminar la frase. Lo encontró el recorrido de Android. Prueba: `node tools/mudo.mjs`.
+
+## Revisión de detalles (28/12/2026)
+- Lista completa y lo que falta en `PLAN-DETALLES.md` (fases 3 y 6).
+- Órdenes nuevas en `src/sim/commands.ts`: `luego` (cadena), `explora`, `entrega`, `demoler`, `cancel` con posición y `leave` con unidad. Los bots no las usan: cinco partidas entre bots dieron idéntico antes y después.
+- `state.hitos` guarda eras, primer ataque y obras finales para el gráfico. Las partidas viejas cargan sin eso.
+- Partidas apartadas en `myc.partidas` (hasta tres).
+- Pruebas: `tests/detalles.test.ts` y `node tools/detalles.mjs [chico|grande|pc|grafico]`; con `FOTOS=carpeta` deja capturas.

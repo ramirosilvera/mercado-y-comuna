@@ -54,15 +54,28 @@ Fase 1 completa el 27/12/2026. **Toque propio:** el dibujo de notas es el mismo 
 | Animales sueltos (ovejas, liebres) y peces en el río, con su sonido | M |
 | Gente y ropa tendida junto a las casas cuando hay paz | M |
 
-### Fase 3. Comodidad en el teléfono
+### Fase 3. Comodidad (hecha, salvo logros y secretos)
+Revisión de punta a punta del 28/12/2026, con la lista de lo que un jugador del género da por hecho. Los bots no usan nada de esto: cinco partidas entre bots de 15 minutos quedaron idénticas antes y después, así que el equilibrio no cambió.
 
-| Detalle | Qué se hace | Costo |
-|---|---|---|
-| Órdenes en cadena | Botón «Después ir acá»: talar, volver, atacar | M |
-| Explorador automático | Un botón y recorre lo que falta ver | C |
-| Momentos en el gráfico final | Marcas de cada era y del primer ataque | C |
-| Logros | Uno o dos por facción, ligados a su idea | M |
-| Secretos | Un par de sorpresas escondidas, apagadas en campaña | C |
+| Detalle | Cómo quedó |
+|---|---|
+| Órdenes en cadena | Botón «En cadena»; en PC, Mayúsculas. Se ve el recorrido en el mapa. Hasta 12 |
+| Obras en orden | Con Mayúsculas se ubican varias y se hacen en ese orden (antes iban a la última) |
+| Explorador automático | Recorre lo que falta, esquiva torres y vuelve a casa |
+| Fila de producción | Se toca un pedido para sacarlo; iguales seguidos van juntos con su número |
+| Devolución justa | Cancelar devuelve lo que se pagó. Antes devolvía el precio del momento y con descuentos se podía ganar |
+| Refugio | Se puede sacar a uno solo |
+| Demoler y despedir | Con segundo toque. La Sede y la obra final no se pueden. No devuelve nada |
+| Entregar la carga | Botón, o clic derecho sobre un depósito |
+| Reunión con trabajo | Sobre una obra o una granja libre, el que nace se pone a trabajar; sobre la Sede o una Torre, se refugia |
+| Puntero en PC | Cambia según lo que va a pasar: atacar, talar, construir, refugiar |
+| Atajos en PC | Mayúsculas entrena cinco, Suprimir demuele o despide, P pausa |
+| Partidas guardadas | Empezar otra ya no borra la anterior: quedan las tres últimas, incluidos los capítulos de campaña a medias |
+| Gráfico final | Marca eras, primer ataque y obras finales |
+
+Se comprueba con `tests/detalles.test.ts` y `tools/detalles.mjs` (dedo y mouse).
+
+**Falta de esta fase:** logros ligados a la idea de cada facción (M) y un par de secretos (C).
 
 ### Fase 4. Que se note a la vista
 
@@ -81,6 +94,21 @@ Ropa distinta del trabajador por facción queda afuera: multiplica los dibujos y
 | Mejora propia | Una investigación única por facción | G |
 
 Las dos piden volver a medir que ningún bando quede más fuerte.
+
+### Fase 6. Lo que todavía extrañaría un veterano
+Salió de la misma revisión. Primero lo que no toca el equilibrio.
+
+| Detalle | Qué se hace | Costo | ¿Cambia el equilibrio? |
+|---|---|---|---|
+| Escoltar | Seguir y cuidar a una unidad propia | C | No |
+| Volver a ver la partida | Se guardan las órdenes y se repite igual, con pausa y velocidad | M | No |
+| Partida a medida | Elegir era y recursos de arranque, y ventaja para uno de los dos | M | No |
+| Atacar el piso | La Artillería tira a un lugar, para frenar un avance | M | Sí |
+| Reparar cuesta | Hoy reparar es gratis | C | Sí |
+| Terreno con altura | Lomas que dan ventaja al que está arriba | G | Sí |
+| Aliados | Dos contra dos | G | Sí |
+
+**Orden recomendado:** los tres primeros, después los sellos del rey (fase 5), que son lo que más cambia una partida, y al final el terreno con altura.
 
 ## Cómo se comprueba
 - Las ocho facciones tienen la misma cantidad de frases, de largo parecido y sin repetir (prueba automática).

@@ -1,14 +1,14 @@
 {
- "id": "2027-01-valle-vivo",
+ "id": "2027-01-detalles",
  "titulo": "Qué hay de nuevo",
  "puntos": [
+  ["Órdenes en cadena", "Con «En cadena», cada toque suma una orden: ir acá, después construir allá. En PC, con Mayúsculas."],
+  ["El Explorador va solo", "Tocá «Explorar» y recorre lo que falta ver. Esquiva las torres y, al terminar, vuelve a casa."],
+  ["Más control", "Sacá un pedido de la fila tocándolo, hacé salir a uno solo del refugio, demolé lo que no sirve y dejá la carga cuando quieras."],
+  ["Partidas guardadas", "Empezar otra ya no borra la anterior: se guardan las tres últimas."],
+  ["Dónde se dio vuelta", "El gráfico final marca el primer ataque, cada era y las obras finales."],
   ["Pasan cosas en el Valle", "Feria, cosecha, incendio, crecida, niebla y hallazgo. Se avisan 30 segundos antes, les tocan igual a los dos y se pueden apagar al armar la partida."],
   ["El Valle está vivo", "Ovejas, vacas, gallinas y perros, pájaros que levantan vuelo, árboles que caen, lluvia y sombras de nubes."],
-  ["Todo dibujado de nuevo", "Edificios y tropas con más detalle: tejas, faroles, macetas, escudos, monturas y caras."],
-  ["Nombre nuevo", "Ahora se llama Age of Ideas: Lucha de clases. Es el mismo juego, y tus partidas siguen acá."],
-  ["Dos campañas", "Una por bando, con cinco capítulos que cuentan una historia y una batalla final. Lo que ya terminaste sigue contando."],
-  ["Demanda Efectiva", "Facción capitalista nueva, por Keynes: gastar hace girar la rueda, y el Tesoro Público da crédito."],
-  ["Huelga General", "Facción comunista nueva, por Rosa Luxemburgo: si paran todos, se frena también el rival."],
-  ["Dos mapas", "La Seca y El Cordón, con sus tropas, edificios, voces y música."]
+  ["Todo dibujado de nuevo", "Edificios y tropas con más detalle: tejas, faroles, macetas, escudos, monturas y caras."]
  ]
 }

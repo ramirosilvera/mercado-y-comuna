@@ -42,6 +42,10 @@ const DIBUJOS = {
   arbol: L('M12 6v6M5.500 18v-6h13v6M12 12v6', '#c9bd9d', 1.6) + [[12, 5], [5.5, 18.5], [12, 18.5], [18.5, 18.5]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.600" fill="#e6b13d" ${T}/>`).join(''),
   camara: R('M3 7h4l2-2.500h6L17 7h4v12H3z', '#c9bd9d') + `<circle cx="12" cy="13" r="3.600" fill="#4c8dff" ${T}/>`,
   grafico: L('M4 4v16h16', '#c9bd9d', 1.6) + L('M6.500 15l4-5 3.500 3 5-7', '#4c8dff'), ojo: R('M2 12c3-5 6.500-7 10-7s7 2 10 7c-3 5-6.500 7-10 7s-7-2-10-7z', '#f3e6c4') + `<circle cx="12" cy="12" r="3.600" fill="#4c8dff" ${T}/>`,
+  cadena: L('M4 17l5-6 5 4 5-8', '#9fd0ff', 1.8) + [[4, 17], [9, 11], [14, 15], [19, 7]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.300" fill="#f3e6c4" ${T}/>`).join(''),
+  explorar: `<circle cx="12" cy="12" r="8.800" fill="#f3e6c4" ${T}/>` + R('M12 5l2.600 7-2.600 7-2.600-7z', '#c9bd9d') + R('M12 5l2.600 7h-5.200z', '#d8493c'),
+  despedir: persona(8, '#c9bd9d') + L('M14 12h7M18 8.500l3.500 3.500-3.500 3.500', '#ff8a70', 2),
+  demoler: R('M3 20l2-7 4 2 1-6 5 4 2-4 4 11z', '#b9b4a8') + L('M14 3l-2 4 4 1-3 4', '#ff8a70', 1.8),
   menu: L('M4 6.500h16M4 12h16M4 17.500h16'), oficio: L('M4 20L15 9', '#a5713c', 2.4) + R('M10 4c5-2 9 1 10.500 6-2-2.500-4-3.500-6-3.500l-2 2-3-3z', '#c3c9ce'),
   // emblemas de las facciones y de los bloques
   talleres: `<circle cx="12" cy="7" r="4.600" fill="#f4cc52" ${T}/>` + '<path d="M12 4.800v4.400" stroke="#9a6a14" stroke-width="1.800"/>' + R('M4.500 12.500c1.400-.800 2.700.400 3.500 2l1.500 1.200V13.200c0-1.300 1.900-1.300 1.900 0v-.600c0-1.300 1.900-1.300 1.900 0v.600c0-1.200 1.900-1.200 1.900 0v2.300l1.400-1.300c1.200-1 2.900.200 2 1.500L15.500 20v2h-7v-2z', '#f3e6c4'),
@@ -66,6 +70,8 @@ const DIBUJOS = {
 };
 export type Icono = keyof typeof DIBUJOS;
 export const svg = (n: Icono) => `<svg viewBox="0 0 24 24" aria-hidden="true">${DIBUJOS[n]}</svg>`;
+/** El mismo ícono como puntero del mouse. `x`, `y`: qué punto señala, sobre 24. */
+export const puntero = (n: Icono, x: number, y: number) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24">${DIBUJOS[n]}</svg>`)}") ${Math.round(x * 4 / 3)} ${Math.round(y * 4 / 3)}, pointer`;
 export function icono(n: Icono, cls = 'ico') { const s = document.createElement('span'); s.className = cls; s.innerHTML = svg(n); return s; }
 export const RES_ICONO: Record<Res, Icono> = { comida: 'comida', materiales: 'materiales', metal: 'metal', piedra: 'piedra' };
 

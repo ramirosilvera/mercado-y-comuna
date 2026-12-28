@@ -12,7 +12,7 @@ import { findPath, inRect } from './path';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog, vidaMax,
 } from './state';
-import type { Building, Entity, Proyectil, Rect, State, Suceso, SucesoId, Unit } from './types';
+import type { Building, Entity, Order, Proyectil, Rect, State, Suceso, SucesoId, Unit } from './types';
 
 const PATHS_PER_TICK = 16;
 /** Unidades que entraron a un edificio en este paso. */
@@ -43,6 +43,8 @@ export type SimEvent =
   | { t: 'idea'; p: number; que: 'cerca' | 'obra' | 'frenada' }
   /** Terminó una mejora o una era. */
   | { t: 'mejora'; p: number; id: string }
+  /** El Explorador automático terminó. */
+  | { t: 'explorado'; p: number }
   /** Un suceso del Valle: se anuncia, empieza o termina. */
   | { t: 'valle'; que: SucesoId; fase: FaseValle; lugar?: { x: number; y: number } };
 export const events: SimEvent[] = [];
@@ -108,6 +110,7 @@ function goalOf(s: State, u: Unit): Rect | null {
   switch (o.t) {
     case 'idle': return null;
     case 'move': case 'amove': return point(o.x, o.y);
+    case 'explora': return point(o.x, o.y);
     case 'patrol': return o.leg ? point(o.bx, o.by) : point(o.ax, o.ay);
     case 'garrison': { const b = byId.get(o.target); return b && b.kind === 'building' ? expand(rectOf(b), 1) : null; }
     case 'convence': { const t = byId.get(o.target); return t ? expand(point(centerOf(t).x, centerOf(t).y), 3) : null; }
@@ -201,6 +204,8 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
     u.taskTime += DT;
   }
 
+  if (u.order.t === 'idle' && u.cola) { const o = u.cola.shift(); if (!u.cola.length) delete u.cola; if (o) setOrder(u, o); }
+
   const o = u.order;
   if (isTroop(u.type) && (s.tick + u.id) % 5 === 0) {
     const waiting = o.t === 'idle' || o.t === 'amove' || o.t === 'patrol';
@@ -237,6 +242,7 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
       }
       return;
     }
+    case 'explora': explorar(s, u, o); return;
     case 'patrol': {
       const [x, y] = o.leg ? [o.bx, o.by] : [o.ax, o.ay];
       if (Math.hypot(x - u.x, y - u.y) < 0.8 || (!u.path.length && !u.needPath && ++u.retries > 3)) setOrder(u, { ...o, leg: o.leg ? 0 : 1 });
@@ -317,6 +323,31 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
   }
 }
 
+/** Va a lo más cercano que falta ver, sin meterse en la boca del rival. Cuando no queda nada, para. */
+function explorar(s: State, u: Unit, o: Extract<Order, { t: 'explora' }>) {
+  const pl = s.players[u.owner], zona = (x: number, y: number) => (y >> 2) * 64 + (x >> 2);
+  const falta = !pl.explored[idx(o.x, o.y)];
+  if (falta && (u.path.length || u.needPath)) return;
+  // Terminó el camino y sigue sin verse: ahí no se llega.
+  const no = falta ? [...o.no, zona(o.x, o.y)] : o.no;
+  const vistos = Object.values(pl.seen).filter((b) => b.owner !== u.owner && (b.type === 'torre' || b.type === 'sede'));
+  let mejor = -1, md = Infinity;
+  for (let y = 1; y < SIZE; y += 2) for (let x = 1; x < SIZE; x += 2) {
+    if (pl.explored[idx(x, y)] || grids[u.owner][idx(x, y)] || no.includes(zona(x, y))) continue;
+    if (vistos.some((b) => Math.hypot(b.x + 1 - x, b.y + 1 - y) < 10)) continue;
+    const d = Math.hypot(x - u.x, y - u.y);
+    if (d < md) { md = d; mejor = idx(x, y); }
+  }
+  if (mejor < 0) {
+    // Terminó: vuelve a casa, en vez de quedar suelto al lado del rival.
+    const sede = s.ents.find((e): e is Building => e.kind === 'building' && e.owner === u.owner && e.type === 'sede'), q = sede && exitSpot(sede, u);
+    setOrder(u, q ? { t: 'move', x: q.x + 0.5, y: q.y + 0.5 } : { t: 'idle' });
+    events.push({ t: 'explorado', p: u.owner });
+    return;
+  }
+  setOrder(u, { t: 'explora', x: mejor % SIZE, y: (mejor / SIZE) | 0, no });
+}
+
 /** El Maestro le habla a una unidad rival; varios a la vez la convencen antes. */
 function convencer(s: State, u: Unit, o: Extract<Unit['order'], { t: 'convence' }>) {
   const C = CIVS.hegemonia, def = UNITS[u.type], t = byId.get(o.target);
@@ -351,7 +382,7 @@ function sumar(s: State, t: Unit, p: number) {
   s.players[p].stats.sumadas = (s.players[p].stats.sumadas ?? 0) + 1;
   const parte = t.hp / vidaMax(s, t);
   t.owner = p; t.hp = parte * vidaMax(s, t);
-  delete t.duda; delete t.dudaEn; delete t.vieja;
+  delete t.duda; delete t.dudaEn; delete t.vieja; delete t.cola;
   setOrder(t, { t: 'idle' });
   t.carry = 0; t.carryRes = null; t.taskRes = null; t.taskTime = 0; t.pause = 0; t.cd = 0; t.stance = 'agresiva';
   events.push({ t: 'suma', x: t.x, y: t.y, p, id: t.id });
@@ -463,6 +494,7 @@ function construct(s: State, u: Unit, target: number) {
 function afterBuild(s: State, u: Unit, b: Building) {
   stop(u);
   u.order = { t: 'idle' };
+  if (u.cola?.length) return; // tiene otra cosa encargada
   const def = BUILDINGS[b.type];
   if (def.farm && !(byId.get(b.farmer) as Unit | undefined)?.order.t.startsWith('farm')) {
     b.farmer = u.id;
@@ -650,6 +682,7 @@ function damage(s: State, attacker: Unit | Building | Proyectil['de'], t: Entity
   const owner = s.players[t.owner];
   const c = centerOf(t);
   owner.alert = { x: c.x, y: c.y, tick: s.tick };
+  if (!s.hitos?.some((k) => k.q === 'ataque') && t.owner !== attacker.owner) (s.hitos ??= []).push({ t: s.tick, p: attacker.owner, q: 'ataque' });
   if (before > 0 && t.hp <= 0) {
     if (t.kind === 'unit') { owner.stats.lost++; s.players[attacker.owner].stats.killed++; }
     // Puestos y murallas son obras chicas: derribarlos no puntúa como arrasar un edificio.
@@ -669,7 +702,8 @@ function buildingTick(s: State, b: Building) {
   const def = BUILDINGS[b.type];
   if (b.inside.length) {
     for (const u of b.inside) u.hp = Math.min(vidaMax(s, u), u.hp + 1.5 * DT);
-    if (b.leaving) {
+    if (b.sale) { release(s, b, b.inside.shift()!); if (!--b.sale) delete b.sale; }
+    else if (b.leaving) {
       // Salen de a uno, y los trabajadores vuelven a lo que hacían.
       if (s.tick % 2 === 0) release(s, b, b.inside.shift()!);
       if (!b.inside.length) b.leaving = false;
@@ -708,7 +742,7 @@ function buildingTick(s: State, b: Building) {
     spawn(s, b, type);
     pl.stats.trained++;
   } else {
-    if (job.t === 'age') pl.era++;
+    if (job.t === 'age') { pl.era++; (s.hitos ??= []).push({ t: s.tick, p: b.owner, q: 'era', n: pl.era }); }
     else if (ESCALONES.includes(job.id as Upgrade)) subirTropa(s, b.owner, job.id as Upgrade);
     else pl.upgrades.push(job.id as Upgrade);
     rasgosDe(s, b.owner).progresa?.(s, b.owner, job.t === 'age' ? 'era' : 'mejora');
@@ -757,6 +791,10 @@ function release(s: State, b: Building, u: Unit) {
   setOrder(u, resume ?? { t: 'idle' });
 }
 
+/** Un edificio propio en esa casilla que necesita un trabajador. */
+const encargo = (e: Entity, p: number, x: number, y: number) => e.kind === 'building' && e.owner === p && e.hp > 0 && inRect(x, y, rectOf(e))
+  && (!e.done || (!!BUILDINGS[e.type].farm && !((byId.get(e.farmer) as Unit | undefined)?.order.t === 'farm')));
+
 function spawn(s: State, b: Building, type: UnitType) {
   const best = exitSpot(b, b.rally ?? { x: SIZE / 2, y: SIZE / 2 });
   const u = addUnit(s, b.owner, type, best.x + 0.5, best.y + 0.5);
@@ -770,7 +808,17 @@ function spawn(s: State, b: Building, type: UnitType) {
   const tx = Math.floor(b.rally.x), ty = Math.floor(b.rally.y);
   const res = resOfTile(s.tiles[idx(tx, ty)]);
   if (res && type === 'trabajador') setOrder(u, { t: 'gather', tile: idx(tx, ty), res });
-  else setOrder(u, { t: isTroop(type) ? 'amove' : 'move', x: b.rally.x, y: b.rally.y });
+  else if (type === 'trabajador' && s.ents.some((e) => encargo(e, b.owner, tx, ty))) {
+    // Reunión sobre una obra o una granja: nace con trabajo.
+    const e = s.ents.find((e) => encargo(e, b.owner, tx, ty)) as Building;
+    if (e.done) e.farmer = u.id;
+    setOrder(u, { t: e.done ? 'farm' : 'build', target: e.id });
+  }
+  else {
+    // Sobre un refugio propio, entra directo.
+    const r = UNITS[type].maquina ? undefined : s.ents.find((e): e is Building => e.kind === 'building' && e.owner === b.owner && e.done && e.hp > 0 && (BUILDINGS[e.type].hold ?? 0) > e.inside.length && inRect(tx, ty, rectOf(e)));
+    setOrder(u, r ? { t: 'garrison', target: r.id } : { t: isTroop(type) ? 'amove' : 'move', x: b.rally.x, y: b.rally.y });
+  }
 }
 
 // ---------- varios ----------
@@ -816,7 +864,7 @@ function cleanup(s: State) {
     events.push({ t: 'cae', e });
     // Si cae un refugio, los de adentro salen.
     if (e.kind === 'building') for (const u of e.inside) release(s, e, u);
-    else fondoComun(s, e, rasgo);
+    else if (!e.despedida) fondoComun(s, e, rasgo);
   }
   s.ents = s.ents.filter((e) => e.hp > 0);
 }
@@ -834,7 +882,7 @@ function checkEnd(s: State) {
     return;
   }
   if (conIdeas(s)) {
-    const w = pasoIdeas(s, (p, que) => events.push({ t: 'idea', p, que }));
+    const w = pasoIdeas(s, (p, que) => { events.push({ t: 'idea', p, que }); if (que === 'obra') (s.hitos ??= []).push({ t: s.tick, p, q: 'obra' }); });
     if (w !== null) { s.winner = w; s.endReason = 'idea'; return; }
   }
   if (s.tick * DT >= RULES.limitMin * 60) {

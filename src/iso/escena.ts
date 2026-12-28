@@ -3,7 +3,7 @@ import { BUILDINGS, CIV_IDS, ESCALONES, escalon, CIVS, rgbDe, RULES, SIZE, UNITS
 import { enHuelga, haceTerreno, radioTerreno, RASGOS } from '../sim/rasgos';
 import { centerOf, entityVisible, isTired, sizeOf, vidaMax } from '../sim/state';
 import type { SimEvent } from '../sim/step';
-import type { Building, State, Unit } from '../sim/types';
+import type { Building, Order, State, Unit } from '../sim/types';
 import { BAJA, RAZON, SUBE } from './camara';
 import type { Arte, Cuadro } from './arte';
 import { Iso, type Camara, type RGB, type Calidad } from './gl';
@@ -439,6 +439,24 @@ export class Escena {
       const c = centerOf(b), a = P(c.x, c.y), z = P(b.rally.x, b.rally.y), L = Math.hypot(z.x - a.x, z.y - a.y), paso = 14, off = (this.reloj * 18) % paso;
       for (let d = off; d < L; d += paso) { const f = d / L, g = Math.min(1, (d + 7) / L); I.linea(a.x + (z.x - a.x) * f, a.y + (z.y - a.y) * f, a.x + (z.x - a.x) * g, a.y + (z.y - a.y) * g, 2, BLANCO, 0.75); }
       I.linea(z.x, z.y, z.x, z.y - tw * 0.55, 2.5, [90, 62, 34]); for (let i = 0; i < 6; i++) I.linea(z.x + i * tw * 0.05, z.y - tw * (0.54 - Math.sin(this.reloj * 5 + i) * 0.015), z.x + i * tw * 0.05, z.y - tw * 0.36, tw * 0.055, EQUIPO[b.owner]);
+    }
+    // Órdenes en cadena: por dónde van a pasar, con un punto en cada parada.
+    let cadenas = 0;
+    for (const u of uni) {
+      if (!u.cola?.length || !vista.selection.has(u.id) || u.owner !== vista.lado || cadenas++ > 7) continue;
+      const donde = (q: Order): { x: number; y: number; c: RGB } | null => {
+        if (q.t === 'move' || q.t === 'amove') return { x: q.x, y: q.y, c: BLANCO };
+        if (q.t === 'patrol') return { x: q.bx, y: q.by, c: BLANCO };
+        if (q.t === 'gather') return { x: (q.tile % SIZE) + 0.5, y: ((q.tile / SIZE) | 0) + 0.5, c: ORO };
+        if (!('target' in q)) return null;
+        const e = s.ents.find((e) => e.id === q.target); return e ? { ...centerOf(e), c: q.t === 'attack' ? ROJO : VERDE } : null;
+      };
+      let a = P(u.x, u.y);
+      for (const q of [u.order, ...u.cola]) {
+        const d = donde(q); if (!d) continue; const z = P(d.x, d.y), L = Math.hypot(z.x - a.x, z.y - a.y);
+        for (let k = 0; k < L; k += 12) { const f = k / L, h = Math.min(1, (k + 6) / L); I.linea(a.x + (z.x - a.x) * f, a.y + (z.y - a.y) * f, a.x + (z.x - a.x) * h, a.y + (z.y - a.y) * h, 1.8, d.c, 0.6); }
+        I.marca('punto', z.x, z.y, tw * 0.16, tw * 0.16 * RAZON, d.c, 0.95); a = z;
+      }
     }
     const g = vista.ghost;
     if (!g && vista.lado >= 0 && [...vista.selection].some((id) => edif.some((e) => e.id === id && haceTerreno(e, vista.lado)))) this.terreno(v, s, vista.lado);

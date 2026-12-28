@@ -1,4 +1,4 @@
-import type { BloqueId, BuildingType, CivId, MapKind, MetaId, Res, UnitType, Upgrade } from './data';
+import type { BloqueId, BuildingType, CivId, Cost, MapKind, MetaId, Res, UnitType, Upgrade } from './data';
 
 export interface Rect { x0: number; y0: number; x1: number; y1: number }
 
@@ -13,6 +13,8 @@ export type Order =
   /** Un Maestro hablándole a una unidad rival. */
   | { t: 'convence'; target: number; then?: Order; auto?: { x: number; y: number } }
   | { t: 'garrison'; target: number }
+  /** El Explorador recorre solo lo que falta ver. `no`: zonas a las que no pudo llegar. */
+  | { t: 'explora'; x: number; y: number; no: number[] }
   | { t: 'gather'; tile: number; res: Res }
   | { t: 'farm'; target: number }
   | { t: 'build'; target: number }
@@ -33,6 +35,10 @@ export interface Unit {
   stance: Stance;
   /** Tarea a retomar al salir de un refugio. */
   resume: Order | null;
+  /** Órdenes en cadena: lo que hace al terminar lo de ahora. */
+  cola?: Order[];
+  /** La despidió su dueño: no cuenta como caída. */
+  despedida?: boolean;
   /** Cuánto le falta para cambiar de bando (0 a 1) y en qué paso le hablaron por última vez. */
   duda?: number; dudaEn?: number;
   /** La Destrucción Creativa: es de una era anterior y aguanta menos. */
@@ -44,7 +50,8 @@ export interface Unit {
 /** Un tiro en el aire: pega donde apuntó, así que se puede esquivar. */
 export interface Proyectil { x0: number; y0: number; x: number; y: number; /** pasos que faltan */ falta: number; blanco: number; poder: number; de: { id: number; kind: 'unit' | 'building'; type: UnitType | BuildingType; owner: number } }
 
-export interface Job { t: 'unit' | 'age' | 'upgrade'; id: string; left: number; total: number }
+/** `pago`: lo que costó al encargarlo; es lo que se devuelve. */
+export interface Job { t: 'unit' | 'age' | 'upgrade'; id: string; left: number; total: number; pago?: Cost }
 
 export interface Building {
   id: number; kind: 'building'; type: BuildingType; owner: number; x: number; y: number; hp: number;
@@ -53,6 +60,8 @@ export interface Building {
   cd: number; farmer: number;
   inside: Unit[];
   leaving?: boolean;
+  /** Cuántos salen aunque el resto se quede. */
+  sale?: number;
 }
 
 export type Entity = Unit | Building;
@@ -110,6 +119,8 @@ export interface State {
   /** Cada 10 s: población, ejército, recolectado y, con ideas, puntaje de cada bando. */
   puntaje?: number[][];
   history: number[][];
+  /** Momentos para el gráfico final: quién pasó de era, el primer ataque y las obras finales. */
+  hitos?: { t: number; p: number; q: 'era' | 'ataque' | 'obra'; n?: number }[];
   seed: number;
   rng: number;
   tick: number;

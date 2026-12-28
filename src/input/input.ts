@@ -6,7 +6,7 @@ export interface Gestures {
   /** Clic izquierdo: elige. */
   click(x: number, y: number, double: boolean, mas: boolean): void;
   /** Clic derecho: ordena. */
-  orden(x: number, y: number): void;
+  orden(x: number, y: number, mas: boolean): void;
   /** El mouse pasó por acá sin apretar nada. */
   sobre(x: number, y: number): void;
   pan(dx: number, dy: number): void;
@@ -40,7 +40,7 @@ export function bindInput(el: HTMLElement, h: Gestures) {
       if (boton >= 0) return;
       boton = e.button; moved = false; start = antes = { x: e.clientX, y: e.clientY };
       if (boton === 0) trazando = h.trazo(e.clientX, e.clientY, 'empieza');
-      if (boton === 2) h.orden(e.clientX, e.clientY);
+      if (boton === 2) h.orden(e.clientX, e.clientY, e.shiftKey);
       return;
     }
     points.set(e.pointerId, { x: e.clientX, y: e.clientY });

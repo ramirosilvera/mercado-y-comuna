@@ -2,6 +2,7 @@
 import { pasa, SUCESOS } from './sucesos';
 import { ESCALONES, seInvestiga, BUILDINGS, CIVS, isTroop, RESOURCES, RULES, SIZE, UNITS, useSize, type BuildingType, type Cost, type MetaId, type Res, type UnitType, type Upgrade } from './data';
 import { costoPropio } from './propias';
+import { nearestResource } from './civ';
 import { FOOD, idx, inMap, ORE, STONE, WOOD } from './map';
 import { elegirMeta, delSuelo, llamarHuelga, pedirCredito, rasgosDe } from './rasgos';
 import { addBuilding, blockedGrid, canAfford, canPlace, pay, popCap, popUsed } from './state';
@@ -9,13 +10,21 @@ import type { Building, Entity, Job, Order, Stance, State, Unit } from './types'
 
 export type Formation = 'linea' | 'cuadro' | 'suelta';
 
-export type Command =
+/** `luego`: se suma a la cadena en vez de reemplazar lo que la unidad está haciendo. */
+export type Command = Orden & { luego?: boolean };
+type Orden =
   | { t: 'move' | 'amove'; ids: number[]; x: number; y: number; f?: Formation }
   | { t: 'patrol'; ids: number[]; x: number; y: number }
   | { t: 'stance'; ids: number[]; stance: Stance }
   | { t: 'garrison'; ids: number[]; target: number }
   | { t: 'heal'; ids: number[]; target: number }
-  | { t: 'leave'; building: number }
+  /** Con `unit`, sale solo esa. */
+  | { t: 'leave'; building: number; unit?: number }
+  | { t: 'explora'; ids: number[] }
+  /** Dejar la carga en un depósito y seguir juntando. */
+  | { t: 'entrega'; ids: number[] }
+  /** Demoler un edificio o despedir unidades propias. */
+  | { t: 'demoler'; ids: number[] }
   | { t: 'bell' }
   | { t: 'wall'; ids: number[]; x0: number; y0: number; x1: number; y1: number }
   | { t: 'market'; sell: Res; buy: Res }
@@ -26,7 +35,8 @@ export type Command =
   | { t: 'train'; building: number; unit: UnitType }
   | { t: 'age' }
   | { t: 'upgrade'; id: Upgrade }
-  | { t: 'cancel'; building: number }
+  /** Sin `i`, saca lo último de la cola. */
+  | { t: 'cancel'; building: number; i?: number }
   | { t: 'rally'; building: number; x: number; y: number }
   | { t: 'stop'; ids: number[] }
   | { t: 'rotate' }
@@ -38,9 +48,10 @@ export type Command =
 
 export const resOfTile = (t: number): Res | null => (t === FOOD ? 'comida' : t === WOOD ? 'materiales' : t === ORE ? 'metal' : t === STONE ? 'piedra' : null);
 
+const limpia = (o: Order) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Order;
 export function setOrder(u: Unit, order: Order) {
   // Sin claves vacías: la partida guardada tiene que quedar idéntica a la que está en memoria.
-  u.order = Object.fromEntries(Object.entries(order).filter(([, v]) => v !== undefined)) as Order;
+  u.order = limpia(order);
   u.path = [];
   u.needPath = order.t !== 'idle';
   u.stuck = 0;
@@ -48,6 +59,12 @@ export function setOrder(u: Unit, order: Order) {
   u.returning = false;
   u.resume = null;
 }
+
+/** Órdenes que no terminan solas: si hay una, lo que se encadena la reemplaza. */
+const SIN_FIN = new Set<Order['t']>(['idle', 'gather', 'farm', 'patrol', 'trade', 'explora']);
+export const MAX_CADENA = 12;
+/** Nadie se queda sin Sede por un toque, y la obra final no se levanta a mano. */
+export const demolible = (e: Entity) => e.kind === 'unit' || (e.type !== 'sede' && e.type !== 'obrafinal');
 
 const FILA: Partial<Record<UnitType, number>> = { tirador: 1, sanitario: 2, maestro: 2, ariete: 2, artilleria: 2 };
 
@@ -179,9 +196,10 @@ export function whyNotBuild(s: State, p: number, type: BuildingType): string | n
 
 function queue(s: State, p: number, b: Building, t: Job['t'], id: string): boolean {
   if (whyNot(s, p, b, t, id)) return false;
-  pay(s.players[p], jobCost(s, p, { t, id }));
+  const pago = jobCost(s, p, { t, id });
+  pay(s.players[p], pago);
   const time = t === 'unit' ? UNITS[id as UnitType].time : t === 'upgrade' ? RULES.upgrades[id as Upgrade].time : RULES.eras[s.players[p].era].time!;
-  b.queue.push({ t, id, left: time, total: time });
+  b.queue.push({ t, id, left: time, total: time, pago });
   return true;
 }
 
@@ -207,6 +225,12 @@ export function command(s: State, p: number, c: Command): boolean {
     const e = byId.get(id);
     return e && e.kind === 'building' && e.owner === p ? e : null;
   };
+  const dar = (u: Unit, o: Order) => {
+    if (!c.luego || (SIN_FIN.has(u.order.t) && !u.cola?.length)) { delete u.cola; return setOrder(u, o); }
+    const cola = (u.cola ??= []);
+    if (cola.length && SIN_FIN.has(cola[cola.length - 1].t)) cola.pop();
+    if (cola.length < MAX_CADENA) cola.push(limpia(o));
+  };
   switch (c.t) {
     case 'move':
     case 'amove': {
@@ -220,7 +244,7 @@ export function command(s: State, p: number, c: Command): boolean {
       movers.forEach((u, i) => {
         let x = Math.min(SIZE - 0.5, Math.max(0.5, spots[i].x)), y = Math.min(SIZE - 0.5, Math.max(0.5, spots[i].y));
         if (blocked?.[idx(Math.floor(x), Math.floor(y))]) { x = c.x; y = c.y; }
-        setOrder(u, { t: c.t === 'amove' && isTroop(u.type) ? 'amove' : 'move', x, y, v });
+        dar(u, { t: c.t === 'amove' && isTroop(u.type) ? 'amove' : 'move', x, y, v });
       });
       return true;
     }
@@ -230,7 +254,7 @@ export function command(s: State, p: number, c: Command): boolean {
       const spots = formation(list, c.x, c.y);
       list.forEach((u, i) => {
         const q = inMap(Math.floor(spots[i].x), Math.floor(spots[i].y)) ? spots[i] : c;
-        setOrder(u, { t: 'patrol', ax: u.x, ay: u.y, bx: q.x, by: q.y, leg: 1 });
+        dar(u, { t: 'patrol', ax: u.x, ay: u.y, bx: q.x, by: q.y, leg: 1 });
       });
       return true;
     }
@@ -242,9 +266,9 @@ export function command(s: State, p: number, c: Command): boolean {
       if (!target || target.owner === p) return false;
       let n = 0;
       for (const u of units) {
-        if (UNITS[u.type].convence) { if (convencible(target)) { setOrder(u, { t: 'convence', target: target.id }); n++; } continue; }
+        if (UNITS[u.type].convence) { if (convencible(target)) { dar(u, { t: 'convence', target: target.id }); n++; } continue; }
         if (u.type === 'caravana' || UNITS[u.type].heal || (UNITS[u.type].solo && target.kind === 'unit')) continue;
-        setOrder(u, { t: 'attack', target: target.id });
+        dar(u, { t: 'attack', target: target.id });
         n++;
       }
       return n > 0;
@@ -253,19 +277,26 @@ export function command(s: State, p: number, c: Command): boolean {
       const target = byId.get(c.target);
       if (!target || target.owner !== p || target.kind !== 'unit') return false;
       const medics = units.filter((u) => UNITS[u.type].heal && u !== target);
-      for (const u of medics) setOrder(u, { t: 'heal', target: target.id });
+      for (const u of medics) dar(u, { t: 'heal', target: target.id });
       return medics.length > 0;
     }
     case 'garrison': {
       const b = own(c.target);
       if (!b || !b.done || !BUILDINGS[b.type].hold) return false;
       const list = units.filter((u) => canGarrison(u)).slice(0, BUILDINGS[b.type].hold! - b.inside.length);
-      for (const u of list) { const resume = workOrder(u); setOrder(u, { t: 'garrison', target: b.id }); u.resume = resume; }
+      for (const u of list) { const resume = workOrder(u); dar(u, { t: 'garrison', target: b.id }); if (u.order.t === 'garrison') u.resume = resume; }
       return list.length > 0;
     }
     case 'leave': {
       const b = own(c.building);
       if (!b || !b.inside.length) return false;
+      if (c.unit !== undefined) {
+        const i = b.inside.findIndex((u) => u.id === c.unit);
+        if (i < 0) return false;
+        // Pasa adelante y sale solo; el resto se queda.
+        b.inside.unshift(...b.inside.splice(i, 1)); b.sale = 1;
+        return true;
+      }
       b.leaving = true;
       return true;
     }
@@ -284,6 +315,7 @@ export function command(s: State, p: number, c: Command): boolean {
         if (!best) break;
         room.set(best.id, room.get(best.id)! - 1);
         const resume = workOrder(u);
+        delete u.cola;
         setOrder(u, { t: 'garrison', target: best.id });
         u.resume = resume;
         n++;
@@ -304,7 +336,7 @@ export function command(s: State, p: number, c: Command): boolean {
       if (!inMap(c.x, c.y)) return false;
       const res = resOfTile(s.tiles[idx(c.x, c.y)]);
       if (!res) return false;
-      for (const u of workers) setOrder(u, { t: 'gather', tile: idx(c.x, c.y), res });
+      for (const u of workers) dar(u, { t: 'gather', tile: idx(c.x, c.y), res });
       return workers.length > 0;
     }
     case 'work': {
@@ -314,8 +346,8 @@ export function command(s: State, p: number, c: Command): boolean {
       let farmerSet = !!byId.get(b.farmer);
       for (const u of workers) {
         if (b.done && BUILDINGS[b.type].farm) {
-          if (!farmerSet) { b.farmer = u.id; farmerSet = true; setOrder(u, { t: 'farm', target: b.id }); }
-        } else if (!b.done || b.hp < BUILDINGS[b.type].hp) setOrder(u, { t: 'build', target: b.id });
+          if (!farmerSet) { b.farmer = u.id; farmerSet = true; dar(u, { t: 'farm', target: b.id }); }
+        } else if (!b.done || b.hp < BUILDINGS[b.type].hp) dar(u, { t: 'build', target: b.id });
       }
       return workers.length > 0;
     }
@@ -324,7 +356,7 @@ export function command(s: State, p: number, c: Command): boolean {
       pay(pl, BUILDINGS[c.type].cost);
       if (c.type === 'puerta') s.ents = s.ents.filter((e) => !(e.kind === 'building' && e.type === 'muralla' && e.x === c.x && e.y === c.y));
       const b = addBuilding(s, p, c.type, c.x, c.y, false);
-      for (const u of workers) setOrder(u, { t: 'build', target: b.id });
+      for (const u of workers) dar(u, { t: 'build', target: b.id });
       return true;
     }
     case 'wall': {
@@ -336,7 +368,7 @@ export function command(s: State, p: number, c: Command): boolean {
         made.push(addBuilding(s, p, 'muralla', q.x, q.y, false));
       }
       // Cada trabajador arranca por un tramo distinto; al terminar sigue con el más cercano.
-      workers.forEach((u, i) => { if (made.length) setOrder(u, { t: 'build', target: made[Math.floor((i * made.length) / workers.length)].id }); });
+      workers.forEach((u, i) => { if (made.length) dar(u, { t: 'build', target: made[Math.floor((i * made.length) / workers.length)].id }); });
       return made.length > 0;
     }
     case 'train': {
@@ -354,8 +386,9 @@ export function command(s: State, p: number, c: Command): boolean {
     case 'cancel': {
       const b = own(c.building);
       if (!b) return false;
-      const job = b.queue.pop();
-      if (job) pay(pl, jobCost(s, p, job), -1);
+      if (c.i !== undefined && !b.queue[c.i]) return false;
+      const [job] = b.queue.splice(c.i ?? b.queue.length - 1, 1);
+      if (job) pay(pl, job.pago ?? jobCost(s, p, job), -1);
       else if (!b.done) { pay(pl, BUILDINGS[b.type].cost, -1); b.hp = 0; }
       return true;
     }
@@ -366,8 +399,28 @@ export function command(s: State, p: number, c: Command): boolean {
       return true;
     }
     case 'stop':
-      for (const u of units) setOrder(u, { t: 'idle' });
+      for (const u of units) { delete u.cola; setOrder(u, { t: 'idle' }); }
       return true;
+    case 'explora': {
+      const l = units.filter((u) => u.type === 'explorador');
+      for (const u of l) dar(u, { t: 'explora', x: Math.floor(u.x), y: Math.floor(u.y), no: [] });
+      return l.length > 0;
+    }
+    case 'entrega': {
+      const l = workers.filter((u) => u.carry > 0 && u.carryRes && !(u.returning && !c.luego));
+      for (const u of l) {
+        const res = u.carryRes!;
+        // Quien ya juntaba vuelve a lo suyo; el resto sigue con lo más cercano de lo mismo.
+        const tile = u.order.t === 'gather' && u.order.res === res ? u.order.tile : Math.max(0, nearestResource(s, p, u.x, u.y, res));
+        delete u.cola; setOrder(u, { t: 'gather', tile, res }); u.returning = true;
+      }
+      return l.length > 0;
+    }
+    case 'demoler': {
+      const l = c.ids.map((i) => byId.get(i)).filter((e): e is Entity => !!e && e.owner === p && demolible(e));
+      for (const e of l) { e.hp = 0; if (e.kind === 'unit') e.despedida = true; }
+      return l.length > 0;
+    }
     case 'rotate': {
       const { cansancio } = rasgosDe(s, p);
       if (!cansancio) return false;
