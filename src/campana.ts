@@ -33,9 +33,14 @@ export const campanaDe = (c: CivId) => CAMPANA.campanas[bloqueDe(c)];
 /** El capítulo que se está jugando: el de una facción, o el final con la que se eligió. */
 export const capituloDeCampana = (c: NonNullable<State['campana']>): Capitulo => (c.final ? { ...CAMPANA.campanas[c.final].final, civ: c.cap } : capituloDe(c.cap));
 
+/** Cómo aprieta el rival: poco en el primer capítulo, más en cada uno y bastante en la batalla final. Al elegir «Más fácil», la mitad. */
+export function ritmoDe(n: number, facil: boolean): NonNullable<NonNullable<State['campana']>['ritmo']> {
+  const r = n < 5 ? { primera: 8.5 - n * 0.4, cada: 3, tope: 3 + n } : { primera: 8, cada: 3.5, tope: 10 };
+  return facil ? { primera: r.primera + 3, cada: r.cada + 1, tope: Math.ceil(r.tope / 2) } : r;
+}
 export function crearCapitulo(c: CivId, facil = false): State {
   const k = capituloDe(c), s = createGame(k.seed, [{ civ: c, bot: null, favorite: k.favorito }, { civ: k.rival, bot: facil ? 'facil' : k.bot ?? 'facil' }], { kind: k.mapa, sucesos: true, ovejas: true, sellos: true });
-  s.campana = { cap: c, paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
+  s.campana = { ritmo: ritmoDe(campanaDe(c).capitulos.indexOf(k), facil), cap: c, paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
   aplicar(s, { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 }, ...k.da }); if (facil) aplicar(s, AYUDA);
   return s;
 }
@@ -48,7 +53,7 @@ const ENFRENTE = { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 
 /** La batalla que cierra la campaña: con la facción elegida, y con los pueblos que ya ayudaste en camino. */
 export function crearFinal(b: BloqueId, civ: CivId, hechos: CivId[], facil = false): State {
   const k = CAMPANA.campanas[b].final, s = createGame(k.seed, [{ civ, bot: null }, { civ: k.rival, bot: facil ? 'facil' : k.bot ?? 'normal' }], { kind: k.mapa, sucesos: true, ovejas: true, sellos: true, pensadores: true });
-  s.campana = { cap: civ, final: b, aliados: CAMPANA.campanas[b].capitulos.map((q) => q.civ).filter((c) => c !== civ && hechos.includes(c)), paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
+  s.campana = { ritmo: ritmoDe(5, facil), cap: civ, final: b, aliados: CAMPANA.campanas[b].capitulos.map((q) => q.civ).filter((c) => c !== civ && hechos.includes(c)), paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
   aplicar(s, { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 } }); if (facil) aplicar(s, AYUDA);
   else { for (const r of RESOURCES) s.players[1].res[r] += ENFRENTE.res[r]; const e = s.starts[1], [t, n] = ENFRENTE.guardia; for (let i = 0; i < n; i++) { const l = lugar(s, e.x + (e.x < SIZE / 2 ? 3 : -3), e.y + i - 1); addUnit(s, 1, t, l.x, l.y); } }
   return s;

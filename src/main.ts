@@ -21,7 +21,7 @@ import { pensadorScreen } from './ui/pensadores';
 import { porElegir } from './sim/pensadores';
 import { alGanar, enPartida, type Hazañas, type LogroId } from './logros';
 import NOVEDADES from '../data/novedades.json';
-import { button, civsScreen, TITULO, endScreen, guardadasScreen, menu, nombres, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
+import { button, civsScreen, TITULO, endScreen, guardadasScreen, menu, nombres, novedadesDesde, novedadesScreen, optionsScreen, presentacion, screen, setupScreen, statsTable, type Options, type Setup } from './ui/screens';
 
 declare global {
   interface Window {
@@ -144,9 +144,9 @@ const VERSION = __VERSION_JUEGO__, NOVEDAD = 'myc.novedades', VISTA_CAMP = 'myc.
 const verNovedades = () => { play('pantalla'); show(novedadesScreen(VERSION, showMenu, showCampana), showMenu); };
 /** Una sola vez por tanda de novedades, y solo a quien ya jugaba: el que recién llega no tiene con qué comparar. */
 function tocaNovedades() {
-  const conocido = [SAVE, PREFS, ARMADO, MARCADOR, CAMP].some((k) => store.get(k) !== null), vista = store.get(NOVEDAD) === NOVEDADES.id;
+  const conocido = [SAVE, PREFS, ARMADO, MARCADOR, CAMP].some((k) => store.get(k) !== null), ultima = store.get(NOVEDAD);
   store.set(NOVEDAD, NOVEDADES.id);
-  return conocido && !vista;
+  return conocido && ultima !== NOVEDADES.id ? novedadesDesde(ultima) : null;
 }
 function showMenu() {
   if (partida?.pausada || partida && partida.papel !== 'demo' || partida && !partida.state) demo();
@@ -417,6 +417,6 @@ async function arrancar() {
   }
   if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }], { sucesos: true, pensadores: true, ovejas: true, sellos: true }), 'mira');
   const hayNovedades = tocaNovedades();
-  demo(); showMenu(); if (hayNovedades) show(novedadesScreen(VERSION, showMenu, showCampana), showMenu);
+  demo(); showMenu(); if (hayNovedades) show(novedadesScreen(VERSION, showMenu, showCampana, hayNovedades), showMenu);
 }
 void arrancar();

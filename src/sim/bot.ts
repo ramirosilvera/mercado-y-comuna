@@ -440,10 +440,13 @@ export class Bot {
     const late = s.tick * DT > 25 * 60;
     // Con la obra propia en pie se cuida; con la del rival, se va con lo que haya.
     if (this.obra && !this.blanco && !full) return;
+    // En la campaña el rival va de a poco: hay que poder aprender la idea mientras se juega.
+    const ritmo = p === 1 ? s.campana?.ritmo : undefined;
+    if (ritmo && s.tick * DT < (ritmo.primera + m.waves * ritmo.cada) * 60) return;
     if (s.tick * DT >= this.cfg.firstAttackMin * 60 && ((this.blanco && pop >= 5) || pop >= wave || (full && pop > 0) || (late && pop >= 6))) {
       m.mode = 'ataque';
       m.waves++;
-      let group = [...this.army];
+      let group = ritmo ? this.army.slice(0, ritmo.tope) : [...this.army];
       if (this.cfg.fronts > 1 && pop >= 14) {
         const riders = group.filter((u) => u.type === 'jinete' || u.type === 'milicia').slice(0, Math.floor(group.length * 0.3));
         m.raiders = riders.map((u) => u.id);
@@ -469,6 +472,7 @@ export class Bot {
 
   /** Los refuerzos se suman cuando son varios, para no llegar de a uno. */
   private reinforce() {
+    if (this.p === 1 && this.s.campana?.ritmo) return; // cada oleada de la campaña es la que salió
     const fresh = this.army.filter((u) => !this.m.attackers.includes(u.id) && !this.m.raiders.includes(u.id));
     if (fresh.length >= 6) {
       this.m.attackers.push(...fresh.map((u) => u.id));

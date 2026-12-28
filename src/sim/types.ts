@@ -145,7 +145,8 @@ export interface State {
   /** Capítulo en curso: por qué objetivo va y qué eligió en cada dilema. */
   /** Revancha de un capítulo: qué facción jugaba de local. */
   revancha?: CivId;
-  campana?: { cap: CivId; paso: number; eligio: number[]; cansados: boolean; prioridades: string; /** La batalla que cierra la campaña de ese bando. */ final?: BloqueId; /** Pueblos que todavía están en camino. */ aliados?: CivId[]; llegaron?: number };
+  /** `ritmo`: cuándo ataca el rival por primera vez (minutos), cada cuánto y con cuántos como mucho. Sin esto (partidas viejas) ataca como en una partida libre. */
+  campana?: { ritmo?: { primera: number; cada: number; tope: number }; cap: CivId; paso: number; eligio: number[]; cansados: boolean; prioridades: string; /** La batalla que cierra la campaña de ese bando. */ final?: BloqueId; /** Pueblos que todavía están en camino. */ aliados?: CivId[]; llegaron?: number };
   /** Sucesos del Valle. Sin esto (partidas viejas, tutorial o apagados) no pasa ninguno. */
   valle?: { n: number; prox: number; ahora?: { que: SucesoId; desde: number; hasta: number; tiles: number[]; empezo: boolean; /** casillas ya quemadas */ van: number } };
   /** Zonas del mapa bajo un golpe, y golpes que todavía no se mostraron. */

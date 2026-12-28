@@ -1,0 +1,81 @@
+# Instala una versión publicada, juega, instala la siguiente encima y comprueba que no se perdió nada. Se lanza a mano.
+name: actualizar encima
+on:
+  workflow_dispatch:
+    inputs:
+      desde:
+        description: Versión publicada de la que se parte
+        default: v2.0.45
+permissions:
+  contents: write # solo para dejar las capturas en un borrador privado
+env:
+  BAJAR: https://github.com/${{ github.repository }}/releases
+  DESDE: ${{ inputs.desde }}
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: nueva }
+      - uses: actions/checkout@v4
+        with: { path: vieja, ref: '${{ inputs.desde }}' }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3' }
+      - name: Compilar las dos versiones con la misma clave de prueba
+        run: |
+          (cd vieja && npm ci && VERSION_JUEGO="${DESDE#v}" npm run build && VERSION_CODE=100 gradle -p android --no-daemon assembleDebug)
+          (cd nueva && npm ci && VERSION_JUEGO=99.0.0 npm run build && VERSION_CODE=200 gradle -p android --no-daemon assembleDebug)
+          curl -fsSL -o vieja.apk "$BAJAR/download/$DESDE/lucha-de-clases.apk"
+          curl -fsSL -o nueva.apk "$BAJAR/latest/download/lucha-de-clases.apk"
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          # Primero, los dos APK publicados de verdad: misma firma y número de versión en aumento. Después, el juego guardado.
+          script: |
+            adb install vieja.apk
+            adb install -r nueva.apk
+            adb uninstall ar.mercadoycomuna
+            RECORRIDOS=actualiza node nueva/tools/recorrido-android.mjs vieja/android/app/build/outputs/apk/debug/app-debug.apk nueva/android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Dejar el informe a mano
+        if: always()
+        run: |
+          [ -f capturas/android.txt ] && echo "::notice title=actualizar android::$(sed 's/%/%25/g' capturas/android.txt | awk '{printf "%s%%0A", $0}')"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: actualizar-android, path: capturas }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Instalar la vieja, jugar, instalar la nueva encima y seguir
+        shell: pwsh
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest "$env:BAJAR/download/$env:DESDE/LuchaDeClases-Instalar-Windows.exe" -OutFile vieja.exe
+          Invoke-WebRequest "$env:BAJAR/latest/download/LuchaDeClases-Instalar-Windows.exe" -OutFile nueva.exe
+          $dijo = @()
+          foreach ($v in 'vieja', 'nueva') {
+            $i = Start-Process "./$v.exe" -ArgumentList '/S' -Wait -PassThru
+            if ($i.ExitCode -ne 0) { throw "El instalador ($v) terminó con código $($i.ExitCode)" }
+            $exe = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'lucha-de-clases.exe' | Select-Object -First 1
+            $p = Start-Process $exe.FullName -ArgumentList '--remote-debugging-port=9511' -PassThru
+            $dijo += node tools/actualizar-pc.mjs 9511 $v
+            if ($LASTEXITCODE -ne 0) { throw "Falló con la versión $v" }
+            $null = $p.CloseMainWindow(); Start-Sleep 5; if (-not $p.HasExited) { taskkill /PID $p.Id /T /F }; Start-Sleep 3
+          }
+          "::notice title=actualizar windows::$($dijo -join '%0A')"

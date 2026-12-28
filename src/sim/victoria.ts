@@ -81,7 +81,8 @@ export function pasoIdeas(s: State, avisar: AvisoIdea): number | null {
     const va = avanceIdea(s, p), obra = obraFinal(s, p);
     if (!I.cerca && va >= IDEAS.aviso) { I.cerca = true; avisar(p, 'cerca'); }
     if (I.falta === null) {
-      if (va >= 1 && s.tick >= I.espera && verObra(s, p, levantarObra(s, p))) { I.falta = IDEAS.cuenta / DT; avisar(p, 'obra'); }
+      // En la campaña el rival no gana por su idea antes del minuto 25 (35 en la batalla final): primero, que se pueda jugar el capítulo.
+      if (va >= 1 && s.tick >= I.espera && (p === 0 || !s.campana?.ritmo || s.tick * DT >= (s.campana.final ? 35 : 25) * 60) && verObra(s, p, levantarObra(s, p))) { I.falta = IDEAS.cuenta / DT; avisar(p, 'obra'); }
       continue;
     }
     if (!obra) { I.falta = null; I.espera = s.tick + IDEAS.espera / DT; olvidar(s, p); avisar(p, 'frenada'); continue; }

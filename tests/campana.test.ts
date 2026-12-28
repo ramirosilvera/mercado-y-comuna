@@ -110,3 +110,19 @@ test('el progreso viejo sigue valiendo, y la mesa se abre con las dos campañas'
 test('después de perder se puede volver con ayuda', () => {
   const a = crearCapitulo('hegemonia'), b = crearCapitulo('hegemonia', true); assert.equal(a.players[1].bot, 'normal'); assert.equal(b.players[1].bot, 'facil'); assert.ok(b.players[0].res.comida > a.players[0].res.comida); assert.equal(units(b, 0, 'lancero').length, 3);
 });
+
+test('la campaña se gana jugando con calma, y el rival no la termina antes de tiempo', () => {
+  // Alguien que da órdenes una de cada tres veces. Antes, el primer capítulo del Mercado se perdía siempre.
+  for (const k of CAMPANA.capitulos) {
+    const s = crearCapitulo(k.civ), K = capituloDeCampana(s.campana!); let fin = false;
+    while (s.tick < 15000 && s.winner === null && !fin) { s.players[0].bot = (s.tick + 10) % 200 < 70 ? 'normal' : null; step(s); if (s.tick % 2) continue; if (dilemaDe(s)) elegir(s, 0); fin = pasoCampana(s) === 'fin'; }
+    assert.ok(fin || s.winner === 0, `${k.titulo}: ${s.winner === 1 ? 'lo perdió' : 'no terminó'} en el objetivo ${s.campana!.paso + 1} de ${K.mision.length}`);
+  }
+});
+test('el rival aprieta más en cada capítulo, y menos con «Más fácil»', () => {
+  for (const b of BANDOS) {
+    const r = CAMPANA.campanas[b].capitulos.map((k) => crearCapitulo(k.civ).campana!.ritmo!), f = crearFinal(b, CAMPANA.campanas[b].capitulos[0].civ, []).campana!.ritmo!;
+    r.reduce((a, q) => { assert.ok(q.tope > a.tope && q.primera < a.primera, b); return q; }); assert.ok(f.tope > r[4].tope, b);
+    const m = crearCapitulo(CAMPANA.campanas[b].capitulos[4].civ, true).campana!.ritmo!; assert.ok(m.tope < r[4].tope && m.primera > r[4].primera);
+  }
+});

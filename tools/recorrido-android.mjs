@@ -255,7 +255,11 @@ async function campana() {
   await boton('Dejarles un paso'); await dormir(1); ver((await texto()).includes('Elegiste'), 'se ve qué trajo la elección'); await foto('eleccion'); await boton('Seguir'); await dormir(1);
   ver(await esperar(`!!document.querySelector('.tarjeta-c')`, 90), 'aparece una explicación'); await foto('explicacion');
   await boton('Saber más'); await dormir(1); ver((await texto()).includes('En la teoría'), '«Saber más» abre el cuaderno'); await foto('cuaderno'); await boton('Volver'); await dormir(1);
-  await js(`(() => { const s = window.juego.state; s.campana.eligio = [0, 1]; s.campana.paso = 3; (s.players[0].idea ??= {}).terreno = 30; })()`);
+  // El resto lo juega el bot a cámara rápida, sin tocar ningún número: el capítulo se gana de verdad. Los dilemas los contesta el dedo.
+  for (let i = 0; i < 200 && !(await js('!!window.juego.partida.actuando')); i++) {
+    if (await js(`!!document.querySelector('.opciones-d')`)) { const o = await js(`document.querySelector('.opciones-d button').textContent.trim()`); await boton(o); await dormir(0.6); await boton('Seguir'); }
+    await js(`(() => { const j = window.juego, s = j.state; s.players[0].bot = 'normal'; for (let i = 0; i < 150 && s.winner === null; i++) j.step(s); })()`); await dormir(0.25);
+  }
   ver(await esperar(`window.juego.partida.actuando?.f.momento === 'cierre'`, 60), 'al ganar se ve el cierre'); await dormir(3); await foto('cierre'); await boton('Saltar');
   ver(await esperar(`document.body.innerText.toLowerCase().includes('capítulo terminado')`, 60), 'llega al informe'); await foto('informe');
   await boton('Capítulos'); await dormir(1); ver((await texto()).includes('1 de 6'), 'queda anotado'); await boton('Volver'); await dormir(1);
@@ -305,7 +309,66 @@ async function vaiven() {
   }
 }
 
-for (const recorrido of [menu, ...(SOLO?.includes('vaiven') ? [vaiven] : []), tutorial, partida, nuevas, otras, ideas, campana, sucesos, espectador].filter((r) => !SOLO || r === menu || SOLO.includes(r.name))) {
+/** Lo de cada actualización: se juega en la versión vieja, se instala la nueva encima y tiene que estar todo. Pide el segundo APK. */
+async function actualiza() {
+  anotar('R21 actualizar encima de la versión anterior');
+  const version = () => js(`document.body.innerText.match(/Versión ([\\d.]+)/)?.[1]`), v0 = await version();
+  await boton('Jugar'); await dormir(1); await boton('Empezar'); await cargada(); await dormir(1);
+  await js(`(() => { const j = window.juego, s = j.state; s.players[0].bot = 'normal'; for (let i = 0; i < 2000; i++) j.step(s); s.players[0].bot = null; })()`);
+  await boton('Pausa'); await boton('Guardar y salir'); await dormir(2);
+  await js(`localStorage.setItem('myc.campana', JSON.stringify({ hechos: ['talleres', 'comuna'], vistas: [], epilogo: false }))`); await dormir(3);
+  const t = await js(`JSON.parse(localStorage.getItem('myc.partida')).tick`), claves = await js('Object.keys(localStorage).length');
+  await sh(`am force-stop ${APP}`); await adb('install', '-r', process.argv[3]); await abrirApp(); await dormir(3); await foto('actualizada');
+  await boton('Volver al menú', false); await dormir(1); const v1 = await version(); ver(v1 && v1 !== v0, `pasó de ${v0} a ${v1}`);
+  ver(await js('Object.keys(localStorage).length') >= claves, 'no se perdió nada guardado');
+  ver(await js(`JSON.parse(localStorage.getItem('myc.campana')).hechos.length === 2`), 'la campaña sigue como estaba');
+  await boton('Continuar partida'); await cargada(); await dormir(2); const t2 = await tick(); ver(t2 >= t && t2 < t + 200, `la partida continúa (paso ${t} → ${t2})`); await foto('actualizada-partida');
+  await boton('Pausa'); await boton('Guardar y salir'); await dormir(1);
+}
+
+/** Las 28 escenas, toma por toma. */
+async function escenas() {
+  anotar('R22 las escenas de las dos campañas'); let vistas = 0; const lentas = [];
+  for (const c of ['campana_mercado', 'propiedad', 'talleres', 'liga', 'destruccion', 'demanda', 'final_mercado', 'campana_comuna', 'comuna', 'huelga', 'vanguardia', 'planificacion', 'hegemonia', 'final_comuna']) for (const m of ['apertura', 'cierre']) {
+    await js(`(() => { window.__fin = false; window.juego.verEscena('${c}', '${m}', () => { window.__fin = true; }); })()`);
+    if (!(await esperar(`!!document.querySelector('.cine') && window.juego.partida.escena.lista`, 60))) { ver(false, `${c} ${m} no abrió`); continue; }
+    const n = await js('window.juego.partida.actuando.f.g.tomas.length');
+    for (let i = 0; i < n; i++) {
+      await dormir(i ? 0.8 : 2); const e = await js(`(() => { const a = window.juego.partida.actuando; return a && [a.f.toma, document.querySelector('.cine-abajo p').textContent.length]; })()`);
+      if (!e || e[0] < i || e[1] < 10) ver(false, `${c} ${m} toma ${i + 1}: ${JSON.stringify(e)}`);
+      if (i === n - 1) await foto(`escena-${c}-${m}`);
+      if (!i) { const q = await js(`new Promise((ok) => { let k = 0; const t0 = performance.now(), f = () => { k++; if (performance.now() - t0 > 1500) ok(Math.round(k * 1000 / (performance.now() - t0))); else requestAnimationFrame(f); }; f(); })`); lentas.push(q); }
+      if (e && e[0] === i) await boton('Seguir');
+    }
+    if (await esperar('window.__fin === true', 15)) vistas++; else ver(false, `${c} ${m} no terminó`);
+  }
+  ver(vistas === 28, `se vieron ${vistas} de 28, a ${Math.min(...lentas)}–${Math.max(...lentas)} cuadros por segundo (emulador)`);
+}
+
+/** Lo que solo se había probado en el navegador: cadena, Explorador, sellos, charla, golpe de ideas y logros. */
+async function funciones() {
+  anotar('R23 sellos, cadena, Explorador, pensadores y charla');
+  await js(`(() => { const j = window.juego, s = j.createGame(77, [{ civ: 'talleres', bot: null }, { civ: 'comuna', bot: 'facil' }], { pensadores: true, ovejas: true, sellos: true }); for (const r of ['comida', 'materiales', 'metal', 'piedra']) s.players[0].res[r] = 2000; j.begin(s, 'juega'); })()`);
+  await cargada(); await dormir(3);
+  const elige = (t, n = 99) => js(`(() => { const j = window.juego; j.partida.elegir(j.state.ents.filter((e) => e.type === '${t}' && e.owner === 0).slice(0, ${n}).map((e) => e.id)); })()`);
+  await elige('explorador', 1); await dormir(1); await boton('Explorar'); ver(await js(`window.juego.state.ents.find((e) => e.type === 'explorador' && e.owner === 0).order.t === 'explora'`), 'el Explorador recorre solo');
+  await elige('explorador', 1); await dormir(0.5); await boton('Frenar'); await boton('En cadena'); const [w, h] = await js('[innerWidth, innerHeight]');
+  for (const [x, y] of [[0.58, 0.28], [0.64, 0.36], [0.56, 0.22]]) await toque(w * x, h * y);
+  ver(await js(`(window.juego.state.ents.find((e) => e.type === 'explorador' && e.owner === 0).cola ?? []).length`) === 2, 'tres toques encadenan tres órdenes'); await foto('cadena');
+  // Sello: cinco Lanceros a la vista de la corona; el toque los manda al lado y la toman.
+  await js(`(() => { const j = window.juego, s = j.state, q = s.sellos[0], u = s.ents.find((e) => e.type === 'trabajador' && e.owner === 0); s.players[0].explored.fill(1); for (let i = 0; i < 5; i++) s.ents.push({ ...structuredClone(u), id: s.nextId++, type: 'lancero', hp: 60, x: q.x - 4 + (i % 3) * 0.8, y: q.y + 2.5 + (i > 2 ? 0.8 : 0), order: { t: 'idle' }, path: [], cola: [] }); j.partida.enfocar(q.x, q.y); })()`); await dormir(1.5);
+  await elige('lancero'); await dormir(1); const q = await js(`(() => { const p = window.juego.partida, q = p.state.sellos[0], r = p.escena.aPantalla(p.vista, q.x, q.y); return { x: r.x, y: r.y }; })()`), m0 = await js('window.juego.state.players[0].res.metal');
+  await toque(q.x, q.y); ver(await esperar(`window.juego.state.sellos[0].de === 0`, 40), 'al tocar la corona van y toman el sello'); await dormir(4); await foto('sello');
+  ver(await js('window.juego.state.players[0].res.metal') > m0, 'y da metal');
+  await js('window.juego.state.players[0].era = 2'); ver(await esperar(`[...document.querySelectorAll('button')].some((b) => (b.getAttribute('aria-label') || b.textContent).includes('Elegir pensador') && b.offsetParent)`, 15), 'al pasar de era se elige pensador');
+  await boton('Elegir pensador'); await dormir(0.8); await foto('pensadores'); await boton('Frédéric Bastiat'); await dormir(0.8); await boton('Golpes de ideas'); await dormir(0.6); await boton('Lo que no se ve'); await toque(w * 0.55, h * 0.42); await dormir(0.6);
+  ver(await js('window.juego.state.players[0].golpes[0].usado !== undefined'), 'el golpe de ideas cae donde se toca');
+  await boton('Pausa'); await boton('Decir algo'); await dormir(0.8); ver(await js(`document.querySelectorAll('.dichos button').length`) === 14, 'catorce provocaciones'); await foto('charla'); await js(`document.querySelectorAll('.dichos button')[2].click()`); await dormir(3);
+  if (!(await texto()).includes('Rendirme')) await boton('Pausa', false); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(1);
+  await boton('Logros'); await dormir(1); ver(await js(`document.querySelectorAll('.logro').length`) === 18, 'se abren los dieciocho logros'); await foto('logros'); await boton('Volver'); await dormir(1);
+}
+
+for (const recorrido of [menu, ...(SOLO?.includes('vaiven') ? [vaiven] : []), ...(process.argv[3] ? [actualiza] : []), tutorial, partida, nuevas, otras, ideas, campana, escenas, funciones, sucesos, espectador].filter((r) => !SOLO || r === menu || SOLO.includes(r.name))) {
   try { await recorrido(); } catch (e) { ver(false, `${recorrido.name} se cortó: ${e.message}`); await foto(`corte-${recorrido.name}`); try { await sh(`am force-stop ${APP}`); await abrirApp(); } catch { /* sigue con el siguiente */ } }
 }
 const registro = (await adb('logcat', '-d')).toString();

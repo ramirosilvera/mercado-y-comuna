@@ -125,9 +125,11 @@ export function guardadasScreen(l: { s: State; seguir(): void; borrar(): void }[
 }
 
 /** Lo que cambió: se muestra sola una vez después de actualizar, y siempre desde el menú. */
-export function novedadesScreen(version: string, volver: () => void, campana: () => void) {
+/** `ultima`: la tanda que ya vio. Así, al actualizar, se cuenta solo lo que cambió; desde el menú se ven todas. */
+export const novedadesDesde = (ultima: string | null) => NOVEDADES.puntos.slice(0, (NOVEDADES.desde as Record<string, number>)[ultima ?? ''] ?? NOVEDADES.puntos.length);
+export function novedadesScreen(version: string, volver: () => void, campana: () => void, puntos = NOVEDADES.puntos) {
   return screen(h('h2', {}, NOVEDADES.titulo), h('p', { class: 'nota' }, `Versión ${version}`),
-    h('div', { class: 'novedades' }, ...NOVEDADES.puntos.map(([t, d]) => h('p', {}, h('b', {}, t), h('span', {}, d)))),
+    h('div', { class: 'novedades' }, ...puntos.map(([t, d]) => h('p', {}, h('b', {}, t), h('span', {}, d)))),
     h('div', { class: 'fila pie' }, button('Volver al menú', volver), button('Ver la campaña', campana, 'principal')));
 }
 
