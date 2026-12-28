@@ -1,63 +1,59 @@
-# Plan de prueba
+# Plan de prueba, segunda versión: revisión integral como usuario
 
-Objetivo: que una persona que nunca vio el juego pueda instalarlo, entenderlo, jugar una partida entera y querer otra, en PC, Android y iPhone.
+Estado: propuesto, sin ejecutar.
 
-## Cómo se prueba cada dispositivo
+Objetivo: encontrar lo que se rompe o confunde a una persona de verdad, desde que ve el enlace hasta que termina una campaña. La primera versión de este plan es anterior a las campañas, las diez facciones y las escenas.
 
-| Dispositivo | Qué se maneja | Con qué entrada | Qué no cubre |
-|---|---|---|---|
-| PC | El programa publicado, en una pantalla virtual de Linux | Mouse y teclado reales del sistema | Placa de video; Windows se prueba solo instalar y abrir |
-| Android | El APK, en un emulador de GitHub | Toques y gestos del sistema (`adb input`) | Teléfono real, pellizco con dos dedos |
-| iPhone | La app, en el simulador de Apple en GitHub | Toques y arrastres (XCUITest) | Teléfono real, Safari, instalar el IPA |
+## Lo que las pruebas de hoy no cubren
 
-## Recorridos (en los tres)
+- **Actualizar** encima de una versión instalada: en Android siempre se instaló en un emulador limpio.
+- **Campañas:** un bot completa cada capítulo en las pruebas del motor, pero los recorridos de pantalla fuerzan el final. Nadie las jugó a mano.
+- **Escenas:** se probaron en Chromium; los recorridos de teléfono las saltean.
+- **Sellos del rey:** sin ninguna prueba de pantalla.
+- **En cadena, Explorar, pensadores, ovejas, palabras mágicas, logros y provocaciones:** solo en Chromium.
+- **Resultados:** `RESULTADOS-PRUEBAS.md` quedó viejo.
 
-| N.º | Recorrido | Pasa si |
+## Cuatro personas que probar
+
+| Quién | Qué le importa |
+|---|---|
+| Nunca jugó estrategia | Entender qué hacer sin ayuda externa |
+| Fan de la estrategia clásica | Controles, ritmo, detalles |
+| Docente o estudiante | Que la idea se entienda y que el dato sea cierto |
+| Llega desde WhatsApp con el celular | Bajar, instalar y jugar en pocos minutos |
+
+## Fases
+
+| Fase | Qué se hace | Pasa si |
 |---|---|---|
-| R1 | Instalar y abrir | Abre en menos de 5 s, sin permisos raros |
-| R2 | Primera vez: tutorial | Se completan los 9 pasos haciendo solo lo que dicen |
-| R3 | Entender las facciones | Se sabe quién es capitalista, quién comunista y en qué se diferencian |
-| R4 | Armar una partida | Elegir facción, rival, dificultad y mapa sin leer ayuda |
-| R5 | Economía | Juntar los 4 recursos, construir, entrenar, subir de era |
-| R6 | Combate | Armar tropas, mandarlas, atacar y defender |
-| R7 | Terminar | Ganar o perder y entender por qué; jugar otra |
-| R8 | Espectador | Dos bots, cambiar velocidad y punto de vista, ver el gráfico |
-| R9 | Interrupciones | Pausa, botón atrás, salir a otra app, cerrar y continuar |
-| R10 | Sin internet | Todo lo anterior en modo avión |
+| 0. Cerrar la versión en curso | Compilación, descargas y recorridos de Android y iPhone | Todo verde o con causa conocida |
+| 1. Llegar, instalar y actualizar | Página → descarga → instalar → abrir. Después, actualizar desde la versión anterior en web, Android, Windows y Linux | Siguen la partida guardada, la campaña y los logros |
+| 2. Primera vez | Tutorial y una partida en Fácil haciendo solo lo que la pantalla sugiere | Primera tropa antes del minuto 5, sin quedarse sin saber qué hacer |
+| 3. Campañas completas | Los 12 capítulos sin forzar el final, con un jugador lento (pocas órdenes por minuto) y toques reales en decisiones y botones. Las 28 escenas, también en Android y iPhone | Los 12 se pueden ganar, duran entre 8 y 25 minutos y ninguno se traba |
+| 4. Partida libre | Arrancar las 10 facciones en los 13 mapas; una partida entera con cada facción; cada forma de ganar; sellos, sucesos y el resto de las funciones | Sin errores, sin partidas sin final |
+| 5. Aguante y pantallas | Cuatro tamaños (teléfono chico, grande, tableta y PC), girar, salir y volver, partida de 60 minutos y 10 seguidas sin cerrar | Nada cortado ni encimado; la memoria no crece sin parar |
+| 6. Sonido, textos y datos | Que cada sonido exista y suene parejo, reconocedor sobre todas las voces, ortografía, y cada dato histórico contra una fuente | Sin frases ininteligibles ni datos sin respaldo |
+| 7. Informe y arreglos | Cada hallazgo con pasos, captura, gravedad y estado; se corrige, se publica y se repite lo que falló | Sin problemas de nivel 1 ni 2 abiertos |
 
-## Qué se mira en cada pantalla (UX)
+Orden: 0, 1 y 3 primero, porque la actualización arriesga el progreso de quien ya juega y las campañas son lo que se promociona.
 
-1. Se entiende qué está pasando y qué se puede hacer.
-2. Cada acción responde al instante (se ve, se oye o las dos).
-3. Los botones se pueden tocar (48 puntos) y nada se encima ni se corta.
-4. Un error se puede deshacer o no cuesta caro.
-5. Los textos son cortos, en español claro, sin palabras internas.
-6. No hace falta recordar nada que la pantalla pueda mostrar.
-
-## Jugabilidad
-
-- Ritmo: primera tropa antes del minuto 5; partida de 15 a 30 minutos.
-- Dificultad: Fácil se gana jugando tranquilo; Difícil le gana a Fácil más del 90%.
-- Equilibrio: cada facción gana entre 40% y 60% en 200 partidas por cruce.
-- Decisiones: cada facción pide jugar distinto (su truco importa).
-- Que no se trabe: ninguna unidad sin salida ni partida sin final.
-
-## Gravedad de los problemas
+## Gravedad
 
 | Nivel | Significa | Se arregla |
 |---|---|---|
-| 1 Bloquea | No se puede seguir | Antes de publicar |
+| 1 Bloquea | No se puede seguir o se pierde progreso | Antes de publicar |
 | 2 Confunde | Se sigue, pero con esfuerzo | Antes de publicar |
 | 3 Molesta | Detalle visible | Si es barato |
 
-## Criterio de salida
+## Qué se mira en cada pantalla
 
-Sin problemas de nivel 1 ni 2 abiertos, recorridos R1 a R10 pasados en PC y R1, R2, R4, R8 y R9 en Android y iPhone.
+1. Se entiende qué está pasando y qué se puede hacer.
+2. Cada acción responde al instante.
+3. Los botones se pueden tocar y nada se encima ni se corta.
+4. Un error se puede deshacer o no cuesta caro.
+5. Los textos son cortos y en español claro.
+6. No hace falta recordar nada que la pantalla pueda mostrar.
 
-## Lo que solo se puede saber en aparatos reales
+## Lo que estas pruebas no pueden saber
 
-Fluidez, batería y temperatura; pellizco; instalar en Safari y firmar el IPA; sonido por parlante.
-
-## Resultados
-
-Ver `RESULTADOS-PRUEBAS.md`.
+Cómo se sienten los dedos y cuánto anda en un teléfono real, cómo suenan las voces al oído, instalar en Safari, si es divertido y si se aprende. Eso solo sale de personas jugando. Opcional: una hoja de diez minutos para tres personas, una de ellas con iPhone.
