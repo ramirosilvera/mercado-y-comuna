@@ -4,6 +4,7 @@ import { enHuelga, haceTerreno, radioTerreno, RASGOS } from '../sim/rasgos';
 import { centerOf, entityVisible, isTired, sizeOf, vidaMax } from '../sim/state';
 import type { SimEvent } from '../sim/step';
 import type { Building, Order, State, Unit } from '../sim/types';
+import { SELLO } from '../sim/sellos';
 import { BAJA, RAZON, SUBE } from './camara';
 import type { Arte, Cuadro } from './arte';
 import { Iso, type Camara, type RGB, type Calidad } from './gl';
@@ -29,24 +30,27 @@ export function pintar(civs: readonly CivId[]) {
   civs.forEach((c, p) => { const g = p === 1 && civs[0] === c; EQUIPO[p] = g ? GEMELO.rgb : rgbDe(c); COLOR_CSS[p] = g ? GEMELO.css : CIVS[c].color; });
 }
 const BLANCO: RGB = [255, 255, 255], VERDE: RGB = [110, 230, 100], ROJO: RGB = [240, 70, 55], NEGRO: RGB = [18, 14, 9];
-const ORO: RGB = [255, 224, 120];
+const ORO: RGB = [255, 224, 120], SIN_DUEÑO: RGB = [196, 184, 156];
 const HUMO: RGB = [90, 84, 78], VAPOR: RGB = [208, 203, 194], FUEGO: RGB = [255, 132, 34], BRASA: RGB = [255, 214, 96], POLVO: RGB = [176, 152, 112];
 const TAM = 1.04; // las personas, algo más grandes que a escala: de lejos tienen que distinguirse
 /** El aspecto de cada tropa según su escalón. */
 const ASPECTO: Partial<Record<UnitType, string[]>> = { milicia: ['milicia', 'milicia2', 'milicia3', 'milicia4'], lancero: ['lancero', 'lancero2', 'lancero3', 'lancero4'], tirador: ['tirador1', 'tirador2', 'tirador', 'tirador4'], jinete: ['jinete', 'jinete', 'jinete3', 'jinete4'] };
 export const aspecto = (t: UnitType, nivel: number): string => ASPECTO[t]?.[nivel - 1] ?? t;
 /** El molde de un dibujo de edificio, sin su era: de ahí salen su altura y su chimenea. */
-const molde = (nom: string) => { const [, k, e] = /^(.+)_(\d)$/.exec(nom) ?? []; return !k ? nom : k === 'sede' ? ['sede1', 'sede', 'sede3', 'sede3'][+e - 1] : k === 'vivienda' && e > '1' ? 'vivienda2' : k; };
+const molde = (nom: string) => { const [, k, e] = /^(.+)_(\d)$/.exec(nom) ?? []; return !k ? nom : k === 'sede' ? ['sede1', 'sede', 'sede3', 'sede3'][+e - 1] : (k === 'vivienda' || k === 'viviendac') && e > '1' ? `${k}2` : k; };
+/** Lo que cada bando levanta a su manera: la Comuna vive en casas compartidas y siembra sin cercos. */
+const DE_COMUNA: Partial<Record<BuildingType, string>> = { vivienda: 'viviendac', granja: 'granjaComun' };
+export const deSuBando = (t: string, civ: CivId) => (CIVS[civ].bloque === 'comuna' && DE_COMUNA[t as BuildingType]) || t;
 const GRANDE: Partial<Record<UnitType, number>> = { jinete: 0.6, explorador: 0.6, ariete: 0.95, artilleria: 0.8, caravana: 0.95, escolta: 0.6, prototipo: 0.75 };
 const ALTO: Partial<Record<UnitType, number>> = { jinete: 0.92, explorador: 0.92, ariete: 0.72, artilleria: 0.66, caravana: 0.72, escolta: 0.92, prototipo: 0.8, agitador: 1.0 };
 const PASO: Partial<Record<UnitType, number>> = { jinete: 1.5, explorador: 1.6, ariete: 0.24, artilleria: 0.33, caravana: 1.1, escolta: 1.5, prototipo: 0.33 };
 /** Chimeneas: dónde sale humo de cada dibujo (x, altura, z respecto del centro). */
 const CHIMENEA: Record<string, [number, number, number]> = {
-  vivienda: [-0.45, 1.5, -0.42], vivienda2: [-0.5, 1.85, -0.42], sede: [0.62, 2.0, -0.42], comunal: [0.75, 1.95, -1.05], registro: [-0.75, 1.75, -0.8],
+  vivienda: [-0.45, 1.5, -0.42], vivienda2: [-0.5, 1.85, -0.42], viviendac: [-0.4, 1.42, -0.55], viviendac2: [-0.5, 1.7, -0.58], sede: [0.62, 2.0, -0.42], comunal: [0.75, 1.95, -1.05], registro: [-0.75, 1.75, -0.8],
   sindicato: [-0.7, 1.85, -1.0], manufactura: [-1.0, 2.85, -1.0], laboratorio: [-0.8, 2.5, -0.95], ateneo: [-0.75, 2.15, -0.85], taller: [-0.62, 2.25, -0.95], sede1: [0.42, 0.35, 1.02], hospital: [-0.6, 2.0, -0.6], fundicion: [-0.75, 3.1, -0.75],
 };
 /** Altura visible de cada dibujo, para barras de vida y para saber si tapa a alguien. */
-const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, hospital: 1.7, fundicion: 3.1, manufactura: 1.6, tesoro: 2.3, sindicato: 2.0, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, laboratorio: 2.4, ateneo: 2.0, puesto: 1.6, muralla: 0.9, puerta: 1.3, ...Object.fromEntries(CIV_IDS.map((c) => [`o_${c}`, 3.4])) };
+const ALTURA: Record<string, number> = { sede1: 1.9, sede: 2.6, sede3: 3.2, vivienda: 1.4, vivienda2: 1.7, viviendac: 1.3, viviendac2: 1.6, granjaComun: 0.4, deposito: 1.4, granja: 0.4, cuartel: 1.7, torre: 2.6, taller: 1.8, mercado: 1.1, hospital: 1.7, fundicion: 3.1, manufactura: 1.6, tesoro: 2.3, sindicato: 2.0, lonja: 2.2, comunal: 1.6, consejo: 1.7, registro: 1.5, oficina: 2.6, laboratorio: 2.4, ateneo: 2.0, puesto: 1.6, muralla: 0.9, puerta: 1.3, ...Object.fromEntries(CIV_IDS.map((c) => [`o_${c}`, 3.4])) };
 
 interface Pose { dir: number; fase: number; anim: string; x: number; y: number; t: number; /** está haciendo el segundo golpe */ otro?: boolean; cd?: number }
 interface Caido { tipo: string; dir: number; x: number; y: number; eq: number; t: number; segunda: boolean }
@@ -220,6 +224,8 @@ export class Escena {
       } else if (e.t === 'tala' || e.t === 'mina') { if (ve(e.x, e.y)) this.saltar(e.x, e.y, 0.35, 3, e.t === 'tala' ? [196, 150, 92] : [200, 196, 186], 0); }
     }
   }
+  /** Destello del sello que ya tiene dueño. */
+  private brillo(x: number, y: number, tw: number, n: number) { const f = 0.5 + 0.5 * Math.sin(this.reloj * 2.2 + n); this.iso.marca('suave', x, y, tw * (0.09 + f * 0.05), tw * (0.09 + f * 0.05), ORO, 0.25 + f * 0.3); }
   /** Ovejas para juntar: cómo se ve cada una entre un paso del motor y el siguiente. */
   private lana = new WeakMap<object, Animal>();
   private rebano(s: State, dt: number, orden: { k: number; an?: Animal }[], ve: (x: number, y: number) => boolean, aro: (x: number, y: number, de: number) => void) {
@@ -254,7 +260,7 @@ export class Escena {
   dibujo(s: State, type: BuildingType, owner: number, x: number, y: number): string {
     const deEra = (k: string) => this.deEra(s, k, owner);
     if (type === 'obrafinal') return `o_${s.players[owner].civ}`;
-    if (type !== 'muralla' && type !== 'puerta') return deEra(type);
+    if (type !== 'muralla' && type !== 'puerta') return deEra(deSuBando(type, s.players[owner].civ));
     const m = (dx: number, dy: number) => this.muros.has((y + dy) * SIZE + x + dx) ? 1 : 0;
     const h = m(1, 0) + m(-1, 0), w = m(0, 1) + m(0, -1);
     if (type === 'puerta') return deEra(w > h ? 'puertaY' : 'puertaX');
@@ -373,10 +379,14 @@ export class Escena {
       for (let i = 0; i < 2; i++) { const f = (this.reloj * 0.35 + i / 2) % 1; this.circulo(v, z.x, z.y, z.r * (0.5 + f * 0.5), c, a * (1 - f) * 0.5); }
       this.circulo(v, z.x, z.y, z.r, c, a * 0.75);
     }
+    // ---- sellos del rey: hasta dónde hay que acercarse y cuánto falta para que cambien de mano ----
+    for (const w of s.sellos ?? []) if (aLaVista(w.x, w.y)) {
+      this.circulo(v, w.x, w.y, SELLO.radio, w.de < 0 ? BLANCO : EQUIPO[w.de], 0.28); if (w.va > 0 && w.quien >= 0) this.circulo(v, w.x, w.y, SELLO.radio * w.va, EQUIPO[w.quien], 0.95);
+    }
     if (vista.apunta) this.circulo(v, vista.apunta.x, vista.apunta.y, vista.apunta.r, BLANCO, 0.85);
 
     // ---- posturas y marcas de selección ----
-    const orden: { k: number; c?: Cosa; b?: Building; u?: Unit; p?: Pose; m?: Caido; f?: { x: number; y: number }; an?: Animal; r?: { type: BuildingType; x: number; y: number; owner: number }; }[] = [];
+    const orden: { k: number; c?: Cosa; b?: Building; u?: Unit; p?: Pose; m?: Caido; w?: NonNullable<State['sellos']>[number]; f?: { x: number; y: number }; an?: Animal; r?: { type: BuildingType; x: number; y: number; owner: number }; }[] = [];
     const pos = new Map<number, { x: number; y: number }>();
     for (const u of uni) {
       const a = prev.get(u.id), x = a ? a.x + (u.x - a.x) * alpha : u.x, y = a ? a.y + (u.y - a.y) * alpha : u.y;
@@ -398,6 +408,7 @@ export class Escena {
       for (const [id, m] of Object.entries(pl.seen)) if (!vivos.has(+id)) { const n = BUILDINGS[m.type].size; if (BUILDINGS[m.type].farm) lugar(m.type, m.type, m.x, m.y, m.owner); else orden.push({ k: m.x + m.y + n, r: m }); }
     }
     for (const f of s.ferias) if (explorado(f.x, f.y)) orden.push({ k: f.x + f.y + 1, f });
+    for (const w of s.sellos ?? []) if (explorado(w.x | 0, w.y | 0)) orden.push({ k: w.x + w.y + 0.2, w });
     if (s.ovejas) this.rebano(s, dt, orden, (x, y) => aLaVista(x, y), (x, y, de) => { const p = P(x, y); if (de >= 0 && enPant(p)) I.marca('aro', p.x, p.y, tw * 0.3, tw * 0.3 * RAZON, EQUIPO[de], 0.75); });
     for (const m of this.caidos) orden.push({ k: m.x + m.y - (m.t > 0.7 ? 0.6 : 0), m });
     if (!minimo) for (const an of this.vivo.animales) if (aLaVista(an.x, an.y)) orden.push({ k: an.x + an.y, an });
@@ -431,6 +442,7 @@ export class Escena {
         if (n > 1 || b.type === 'puerta') tapan.push({ k: o.k, x0: c.x - n * tw * 0.4, x1: c.x + n * tw * 0.4, y0: c.y - alto, y1: c.y + n * tw * 0.12 });
       } else if (o.r) { const r = o.r; lugar(this.dibujo(s, r.type, r.owner, r.x, r.y), r.type, r.x, r.y, r.owner); if (r.type === 'sede') { const q = P(r.x + 3.05, r.y + 0.35); I.sprite(Q[F[`m_${s.players[r.owner].civ}`]], q.x, q.y, k * 0.9, EQUIPO[r.owner]); } }
       else if (o.an) { const p = P(o.an.x, o.an.y); if (enPant(p)) this.vivo.animal(I, Q, F, o.an, p.x, p.y, k); }
+      else if (o.w) { const w = o.w, p = P(w.x, w.y); if (enPant(p, tw * 2) && F.sello !== undefined) { I.sprite(Q[F.sello], p.x, p.y, k, w.de < 0 ? SIN_DUEÑO : EQUIPO[w.de]); if (w.de >= 0) this.brillo(p.x, p.y - tw * 0.78, tw, w.x); } }
       else if (o.f) { const p = P(o.f.x + 0.5, o.f.y + 0.5); if (enPant(p, tw * 4)) I.sprite(Q[F.feria], p.x, p.y, k, BLANCO); }
       else if (o.m) {
         const m = o.m, [ini, cant] = (m.segunda && this.U[m.tipo].morir2) || this.U[m.tipo].morir, p = P(m.x, m.y), dura = cant > 4 ? 9 : 5;
@@ -616,6 +628,7 @@ export class Escena {
       d[i * 4] = c[0] * f; d[i * 4 + 1] = c[1] * f; d[i * 4 + 2] = c[2] * f; d[i * 4 + 3] = 255;
     }
     m.putImageData(img, 0, 0);
+    for (const w of s.sellos ?? []) if (!pl || pl.explored[(w.y | 0) * SIZE + (w.x | 0)]) { const u = SIZE / 64; m.fillStyle = '#2a1c0c'; m.fillRect(w.x - 1.9 * u, w.y - 1.9 * u, 3.8 * u, 3.8 * u); m.fillStyle = w.de < 0 ? '#f3d27e' : COLOR_CSS[w.de]; m.fillRect(w.x - 1.2 * u, w.y - 1.2 * u, 2.4 * u, 2.4 * u); }
     for (const f of s.ferias) if (!pl || pl.explored[f.y * SIZE + f.x]) { m.fillStyle = '#fff2b0'; m.fillRect(f.x - 1, f.y - 1, 3, 3); }
     if (pl) for (const b of Object.values(pl.seen)) { m.fillStyle = COLOR_CSS[b.owner]; const n = BUILDINGS[b.type].size; m.fillRect(b.x, b.y, n, n); }
     for (const e of s.ents) {

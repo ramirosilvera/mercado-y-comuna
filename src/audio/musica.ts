@@ -19,6 +19,8 @@ export interface Tema {
   A: string[]; B: string[];
   /** Golpes: instrumento y en qué corcheas. */
   ritmo: [Golpe, number[]][];
+  /** Suena a relato antiguo: pandero grande desde el principio y corno que dobla la segunda frase. */
+  epico?: true;
 }
 
 const MAYOR = [0, 2, 4, 5, 7, 9, 11], MENOR = [0, 2, 3, 5, 7, 8, 10], DORICO = [0, 2, 3, 5, 7, 9, 10], MIXO = [0, 2, 4, 5, 7, 9, 10], LIDIO = [0, 2, 4, 6, 7, 9, 11];
@@ -30,7 +32,7 @@ export const TEMAS: Record<string, Tema> = {
     acordesA: [0, 6, 3, 0], acordesB: [2, 6, 3, 4],
     A: ['7:3 8:1 9:4', '8:2 6:2 8:4', '10:3 9:1 7:2 5:2', '7:6 -:2'],
     B: ['9:2 11:2 13:3 11:1', '13:2 12:2 10:4', '10:2 9:2 7:2 9:2', '11:4 8:4'],
-    ritmo: [['timbal', [0]], ['bombo', [4]]] },
+    ritmo: [['timbal', [0]], ['bombo', [4]]], epico: true },
   historia: { nombre: 'Lo que se contaba de noche', base: LA / 2, escala: MENOR, pulso: 72, compas: 6, canta: 'flauta', responde: 'voz', acompaña: 'laud',
     acordesA: [0, 5, 3, 0], acordesB: [2, 6, 3, 4],
     A: ['7:3 9:3', '12:2 11:1 9:3', '10:2 9:1 7:3', '7:6'],

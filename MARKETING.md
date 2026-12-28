@@ -34,6 +34,8 @@ El enlace para todos: <https://ramirosilvera.github.io/mercado-y-comuna/age-of-i
 > Age of Ideology: estrategia en tiempo real en español, con diez facciones inspiradas en Smith, Ricardo, Locke, Schumpeter, Keynes, Marx, Luxemburgo, Trotsky, Preobrazhenski y Gramsci. Gratis, sin conexión. Busco quien lo pruebe y me diga qué facción está rota.
 
 ## Ganchos que ya están en el juego
+- **Guiños para fans de la saga:** ovejas que se roban, reliquias propias (los sellos del rey), provocaciones con número (la 11 es la risa), golpes de una vez por era, logros y palabras mágicas. Todo con textos, voces, dibujos y reglas propios.
+- **Palabras mágicas para ir contando de a una:** «asado con cuero», «leña al fuego», «plata dulce», «canto rodado», «piedra libre», «lo atamos con alambre», «mate y bizcochitos» y «¿dónde para el bondi?».
 - **«La discusión va: Mercado 3 · Comuna 2»** en el menú, con las partidas de ese aparato.
 - **Observar:** dos bots juegan solos. Sirve para apostar antes de mirar.
 

@@ -28,12 +28,12 @@ export function filasTablero(s: State, mirando: boolean) {
 const RUBROS: [keyof Puntos, string, Icono, string][] = [
   ['economia', 'Economía', 'metal', 'Lo que juntaste'], ['ejercito', 'Ejército', 'ejercito', 'Tropas, derrotados y edificios destruidos'],
   ['tecnologia', 'Tecnología', 'era', 'Eras y mejoras'], ['pueblo', 'Pueblo', 'poblacion', 'Gente y edificios en pie'],
-  ['influencia', 'Influencia', 'reunion', 'Cuánto avanzaste hacia la victoria de tu facción'],
+  ['influencia', 'Influencia', 'reunion', 'Cuánto avanzaste hacia la victoria de tu facción, y los sellos del rey que tenés'],
 ];
 /** Puntaje por rubro, con una barra por bando: se ve de un vistazo dónde se saca ventaja. */
 export function tablaPuntos(s: State, n: [string, string]) {
   // En solo conquista nadie avanza hacia su idea: ese renglón no va.
-  const rubros = RUBROS.filter(([k]) => k !== 'influencia' || conIdeas(s));
+  const rubros = RUBROS.filter(([k]) => k !== 'influencia' || conIdeas(s) || !!s.sellos?.length);
   const P = [puntos(s, 0), puntos(s, 1)], tope = Math.max(1, ...rubros.flatMap(([k]) => [P[0][k], P[1][k]]));
   return h('div', { class: 'puntos' },
     h('div', { class: 'fila-p cab' }, h('span', {}, 'Puntaje'), ...[0, 1].map((p) => h('b', { style: `color:${COLOR_CSS[p]}` }, n[p], ' ', h('em', {}, num(P[p].total))))),

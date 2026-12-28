@@ -16,6 +16,7 @@ import type { Building, Entity, GolpeId, State, Suceso, SucesoId, Unit } from '.
 import { SUCESOS, type FaseValle } from './sim/sucesos';
 import { CODIGOS, codigoDe } from './sim/codigos';
 import { OVEJA } from './sim/ovejas';
+import { SELLO } from './sim/sellos';
 import { GOLPES, pensador, porElegir } from './sim/pensadores';
 import { dicho } from './ui/charla';
 import { porRecuadro } from './seleccion';
@@ -122,7 +123,7 @@ export class Partida {
     this.explica = { dichas: new Set(), desde: 0, sale: 0, espera: 0 }; this.cajaMision.classList.toggle('oculto', !s.campana); this.quitarTarjeta(); if (papel !== 'demo') this.hud.pila.append(this.cajaMision, this.cajaTarjeta); if (s.campana) this.pintarMision(s);
   }
   cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); this.cajaValle.classList.add('oculto'); }
-  private sinAvisar() { return { lleno: false, peligro: -999, visto: false, eraRival: 1, tiempo: false, minuto: false, quietos: 0, ocio: -999, cansados: false, burocracia: false, oveja: false, pensador: 0 }; }
+  private sinAvisar() { return { lleno: false, peligro: -999, visto: false, eraRival: 1, tiempo: false, minuto: false, quietos: 0, ocio: -999, cansados: false, burocracia: false, oveja: false, sello: false, pensador: 0 }; }
 
   toast(t: string) { this.toastBox.textContent = t; this.toastBox.classList.remove('oculto'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastBox.classList.add('oculto'), 2600); }
 
@@ -565,6 +566,7 @@ export class Partida {
       if (e.t === 'explorado') continue;
       if (e.t === 'idea') { this.avisoIdea(s, e.p, e.que); continue; }
       if (e.t === 'oveja') { this.oveja(s, e); continue; }
+      if (e.t === 'sello') { this.sello(e); continue; }
       if (e.t === 'golpeIdea') { this.golpeIdea(s, e); continue; }
       if (e.t === 'valle') { this.valle(e.que, e.fase, e.lugar); continue; }
       if (e.t === 'suceso') { this.suceso(s, e.p, e.que); continue; }
@@ -671,6 +673,7 @@ export class Partida {
     if (pl.era !== this.visto.era) { this.visto.era = pl.era; toque(pl.civ, 'era'); this.avisar(`era-${pl.era}`, `Empezó la era ${articulo(pl.era)}`, 'bien', undefined, 0.5); lema(pl.civ, 2.8); ambientar({ tema: pl.civ, era: pl.era, momento: this.momento() }); this.ceremonia(s); }
     // El pensador espera: se avisa cuando ya pasó la fiesta de la era.
     const falta = s.tick % 10 === 0 ? porElegir(s, 0) : 0;
+    if (!this.avisado.sello && !this.mirando && this.papel !== 'demo' && s.sellos) { const q = s.sellos.find((q) => s.players[this.vista.lado].visible[idx(q.x | 0, q.y | 0)]); if (q) { this.avisado.sello = true; if (s.tick > 20) this.avisar('', 'Un sello del rey: dejá tropa al lado y te da metal mientras sea tuyo', 'bien', q, 0.3); } }
     if (falta && this.avisado.pensador !== falta && this.papel === 'juega') { this.avisado.pensador = falta; window.setTimeout(() => { if (this.state === s && porElegir(s, 0) === falta) this.avisar('pensador', 'Elegí un pensador: te deja un golpe de ideas', 'bien'); }, 6500); }
     if (pl.alert && s.tick - pl.alert.tick < 5) {
       const a = pl.alert, lejos = !this.enPantalla(a.x, a.y);
@@ -693,6 +696,14 @@ export class Partida {
     if (e.que === 'llega') { if (mia) { this.hud.flotar('comida', OVEJA.comida); play('moneda'); } return; }
     if (mia && !this.avisado.oveja) { this.avisado.oveja = true; this.avisar('ovejas', '¡Una oveja! Va sola hasta tu Sede y suma comida. Que no te la roben.', 'bien', e, 0.3); }
     else if (e.que === 'roba' && !mia && !this.mirando) this.avisar('oveja-robada', 'El rival se llevó una de tus ovejas', 'peligro', e, 0.2);
+  }
+  /** Un sello del rey cambió de mano. */
+  private sello(e: { que: 'toma' | 'pierde'; p: number; x: number; y: number }) {
+    if (this.papel === 'demo') return; const s = this.state!, mio = !this.mirando && e.p === this.vista.lado;
+    if (this.mirando) { if (e.que === 'toma') { this.avisar('', `${CIVS[s.players[e.p].civ].corto} tomó un sello del rey`, 'bien', e, 0.2); play('mejora'); } return; }
+    if (e.que === 'pierde') { if (mio) { this.avisar('sello-perdido', 'Nos sacaron un sello del rey', 'peligro', e, 0.3); toque(s.players[e.p].civ, 'alarma'); } return; }
+    if (mio) { play('mejora'); this.avisar('sello-mio', `El sello del rey es nuestro: da ${Math.round(SELLO.metal * 60)} de metal por minuto`, 'bien', e, 0.3); }
+    else if (!s.sellos!.some((q) => q.x === e.x && q.y === e.y && s.players[this.vista.lado].explored[idx(e.x | 0, e.y | 0)] === 0)) this.avisar('sello-rival', 'El rival tomó un sello del rey', 'info', e, 0.3);
   }
   /** Un golpe de ideas: se grita, se ve y, si fue del rival, se avisa siempre. */
   private golpeIdea(s: State, e: { p: number; id: GolpeId; x: number; y: number }) {

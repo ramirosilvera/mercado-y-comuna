@@ -17,7 +17,7 @@ interface Salida { m: CivId; c: CivId; gana: boolean; por: string; min: number; 
 
 function jugar({ m, c, k, semilla, nivel, mapa }: Cruce): Salida {
   const lado = k % 2, favorite = (['comida', 'materiales', 'metal'] as const)[(k >> 1) % 3];
-  const s = createGame(semilla + (k >> 1) + 100 * (M.indexOf(m) * C.length + C.indexOf(c)), ((): [PlayerSetup, PlayerSetup] => { const j = (civ: CivId) => ({ civ, bot: nivel, favorite }); return lado ? [j(c), j(m)] : [j(m), j(c)]; })(), { reglas: 'ideas', sucesos: !process.env.SIN, pensadores: !process.env.VIEJO, ovejas: !process.env.VIEJO, ...(mapa ? { kind: mapa } : {}) });
+  const s = createGame(semilla + (k >> 1) + 100 * (M.indexOf(m) * C.length + C.indexOf(c)), ((): [PlayerSetup, PlayerSetup] => { const j = (civ: CivId) => ({ civ, bot: nivel, favorite }); return lado ? [j(c), j(m)] : [j(m), j(c)]; })(), { reglas: 'ideas', sucesos: !process.env.SIN, pensadores: !process.env.VIEJO, ovejas: !process.env.VIEJO, sellos: !process.env.VIEJO, ...(mapa ? { kind: mapa } : {}) });
   const fotos: Salida['fotos'] = {}, foto = (): [Puntos, Puntos] => [puntos(s, lado), puntos(s, 1 - lado)];
   while (s.winner === null) { step(s); if ([3000, 6000, 9000].includes(s.tick)) fotos[s.tick / 600] = foto(); }
   fotos.fin = foto();

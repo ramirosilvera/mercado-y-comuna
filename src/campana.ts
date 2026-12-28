@@ -34,7 +34,7 @@ export const campanaDe = (c: CivId) => CAMPANA.campanas[bloqueDe(c)];
 export const capituloDeCampana = (c: NonNullable<State['campana']>): Capitulo => (c.final ? { ...CAMPANA.campanas[c.final].final, civ: c.cap } : capituloDe(c.cap));
 
 export function crearCapitulo(c: CivId, facil = false): State {
-  const k = capituloDe(c), s = createGame(k.seed, [{ civ: c, bot: null, favorite: k.favorito }, { civ: k.rival, bot: facil ? 'facil' : k.bot ?? 'facil' }], { kind: k.mapa, sucesos: true, ovejas: true });
+  const k = capituloDe(c), s = createGame(k.seed, [{ civ: c, bot: null, favorite: k.favorito }, { civ: k.rival, bot: facil ? 'facil' : k.bot ?? 'facil' }], { kind: k.mapa, sucesos: true, ovejas: true, sellos: true });
   s.campana = { cap: c, paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
   aplicar(s, { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 }, ...k.da }); if (facil) aplicar(s, AYUDA);
   return s;
@@ -47,7 +47,7 @@ const ALIADOS = { primero: 150, cada: 100, cuantos: 2 };
 const ENFRENTE = { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 } as Record<Res, number>, guardia: ['lancero', 2] as [UnitType, number] };
 /** La batalla que cierra la campaña: con la facción elegida, y con los pueblos que ya ayudaste en camino. */
 export function crearFinal(b: BloqueId, civ: CivId, hechos: CivId[], facil = false): State {
-  const k = CAMPANA.campanas[b].final, s = createGame(k.seed, [{ civ, bot: null }, { civ: k.rival, bot: facil ? 'facil' : k.bot ?? 'normal' }], { kind: k.mapa, sucesos: true, ovejas: true, pensadores: true });
+  const k = CAMPANA.campanas[b].final, s = createGame(k.seed, [{ civ, bot: null }, { civ: k.rival, bot: facil ? 'facil' : k.bot ?? 'normal' }], { kind: k.mapa, sucesos: true, ovejas: true, sellos: true, pensadores: true });
   s.campana = { cap: civ, final: b, aliados: CAMPANA.campanas[b].capitulos.map((q) => q.civ).filter((c) => c !== civ && hechos.includes(c)), paso: 0, eligio: [], cansados: false, prioridades: JSON.stringify(s.players[0].priorities) };
   aplicar(s, { res: { comida: 200, materiales: 250, metal: 150, piedra: 100 } }); if (facil) aplicar(s, AYUDA);
   else { for (const r of RESOURCES) s.players[1].res[r] += ENFRENTE.res[r]; const e = s.starts[1], [t, n] = ENFRENTE.guardia; for (let i = 0; i < n; i++) { const l = lugar(s, e.x + (e.x < SIZE / 2 ? 3 : -3), e.y + i - 1); addUnit(s, 1, t, l.x, l.y); } }
@@ -63,7 +63,7 @@ export function llegaAliado(s: State): { civ: CivId; tipo: UnitType; n: number }
 }
 /** El mismo Valle desde el otro lado: jugás con quien era tu rival, y la facción del capítulo juega en su terreno. */
 export function crearRevancha(c: CivId): State {
-  const k = capituloDe(c), s = createGame(k.seed, [{ civ: k.rival, bot: null }, { civ: c, bot: 'facil', favorite: k.favorito }], { kind: k.mapa, sucesos: true, ovejas: true });
+  const k = capituloDe(c), s = createGame(k.seed, [{ civ: k.rival, bot: null }, { civ: c, bot: 'facil', favorite: k.favorito }], { kind: k.mapa, sucesos: true, ovejas: true, sellos: true });
   s.revancha = c;
   return s;
 }

@@ -814,6 +814,80 @@ function monumento(k) {
   return g;
 }
 
+// ---- lo que distingue a la Comuna: vive y siembra junta ----
+/** Mesa larga con bancos y platos. */
+function mesaLarga(x, z, ry = 0, L = 0.66) {
+  const g = grupo(caja(M.maderaClara(), L, 0.035, 0.2, 0, 0.19));
+  for (const s of [-1, 1]) { g.add(caja(M.viga(), 0.03, 0.19, 0.16, s * (L / 2 - 0.07)), caja(M.madera(), L, 0.03, 0.08, 0, 0.1, s * 0.2)); for (const t of [-1, 1]) g.add(caja(M.viga(), 0.03, 0.1, 0.06, t * (L / 2 - 0.08), 0, s * 0.2)); }
+  for (let i = 0; i < 4; i++) g.add(cil(liso('#efe6d2'), 0.032, 0.036, 0.012, -L / 2 + 0.11 + i * ((L - 0.22) / 3), 0.225, i % 2 ? 0.045 : -0.045, 12));
+  g.add(cil(M.barro?.() ?? liso('#9c5a34'), 0.03, 0.038, 0.07, 0.02, 0.225, 0, 12));
+  return en(g, x, 0, z, ry);
+}
+/** Soga con ropa de todos entre dos puntos. */
+function tendal(a, b, y, n) {
+  const g = grupo(barra(liso('#d9cda8'), [a[0], y, a[1]], [b[0], y, b[1]], 0.006)), dx = (b[0] - a[0]) / n, dz = (b[1] - a[1]) / n;
+  for (let i = 0; i < n; i++) { const x0 = a[0] + dx * (i + 0.15), z0 = a[1] + dz * (i + 0.15), x1 = a[0] + dx * (i + 0.85), z1 = a[1] + dz * (i + 0.85), h = 0.13 + (i % 3) * 0.035; g.add(poli(i % 2 ? mat('tela', '#e9dcbc', 1, 0.4) : equipo(0.8), [[x0, y, z0], [x1, y, z1], [x1, y - h, z1 + 0.01], [x0, y - h - 0.01, z0 + 0.01]], [[0, 3, 2, 1], [0, 1, 2, 3]])); }
+  return g;
+}
+/** Horno de barro para el pan de la cuadra. */
+const horno = (x, z) => { const b = liso('#b5744a'); return en(grupo(cil(M.piedraOsc(), 0.2, 0.19, 0.12), bola(b, 0.19, 0, 0.13, 0, 1, 0.92, 1), caja(M.oscuro(), 0.1, 0.09, 0.02, 0, 0.13, 0.18), malla(new THREE.SphereGeometry(0.03, 8, 6), new THREE.MeshStandardMaterial({ color: '#ff9a3c', emissive: '#ff7a1c', emissiveIntensity: 0.9 }), 0, 0.16, 0.18)), x, 0, z); };
+/** Casa compartida: varias puertas, una galería y la mesa afuera. */
+EDIFICIOS.casaComun = { n: 2, alto: 1.7, armar() {
+  reseed(31);
+  const g = grupo(caja(M.piedraOsc(), 1.72, 0.12, 0.92, 0, 0, -0.36), entramado(0, 0.12, -0.36, 1.64, 0.46, 0.84));
+  g.add(techo(M.paja(), 1.64, 0.84, 0.56, { x: 0, y: 0.69, z: -0.36, alero: 0.14, grosor: 0.12, hundido: 0.05 }), hastial(M.revoque(), 0.84, 0.56, 0.825, 0.58, -0.36), barra(M.viga(), [0.835, 0.58, -0.36], [0.835, 1.04, -0.36], 0.022), barra(M.viga(), [-0.95, 1.21, -0.36], [0.95, 1.21, -0.36], 0.034));
+  for (const x of [-0.55, 0, 0.55]) g.add(puerta(0.2, 0.36, x, 0.04, 0.07), caja(M.piedra(), 0.28, 0.04, 0.12, x, 0, 0.14));
+  for (const x of [-0.28, 0.28]) g.add(ventana(x, 0.25, 0.07, 0, 0.12, 0.16));
+  g.add(ventana(0.825, 0.25, -0.36, R, 0.16, 0.17), chimenea(-0.4, 0.72, -0.55, 0.66, 0.18));
+  g.add(mesaLarga(0.38, 0.6, 0), horno(-0.7, 0.62));
+  for (const p of [[-0.36, 0.9], [0.9, 0.9]]) g.add(barra(M.viga(), [p[0], 0, p[1]], [p[0], 0.46, p[1]], 0.018));
+  g.add(tendal([-0.36, 0.9], [0.9, 0.9], 0.43, 5), barril(-0.4, 0.42));
+  return g;
+} };
+EDIFICIOS.casaComun2 = { n: 2, alto: 2.0, armar() {
+  reseed(32);
+  const l = () => mat('ladrillo', '#a9694a', 1.3, 1.2), g = grupo(caja(M.piedraOsc(), 1.8, 0.1, 0.96, 0, 0, -0.38), caja(l(), 1.7, 0.46, 0.84, 0, 0.1, -0.38), caja(M.revoque(), 1.7, 0.42, 0.84, 0, 0.56, -0.38));
+  g.add(techo(M.tejas(), 1.7, 0.84, 0.5, { x: 0, y: 0.98, z: -0.38, borde: M.viga(), hundido: 0.02 }), hastial(M.revoque(), 0.84, 0.48, 0.855, 0.92, -0.38), ventana(0.86, 1.0, -0.38, R, 0.11, 0.14, false));
+  // Galería de arriba, con baranda y escalera: todos salen al mismo corredor.
+  g.add(caja(M.madera(), 1.76, 0.045, 0.3, 0, 0.55, 0.18));
+  for (const x of [-0.84, -0.28, 0.28, 0.84]) g.add(barra(M.viga(), [x, 0, 0.3], [x, 1.0, 0.3], 0.024));
+  g.add(barra(M.viga(), [-0.88, 0.98, 0.3], [0.88, 0.98, 0.3], 0.024), barra(M.maderaClara(), [-0.84, 0.76, 0.31], [0.84, 0.76, 0.31], 0.017)); for (let i = 0; i < 17; i++) g.add(barra(M.maderaClara(), [-0.8 + i * 0.1, 0.58, 0.31], [-0.8 + i * 0.1, 0.76, 0.31], 0.009));
+  for (const x of [-0.55, 0, 0.55]) g.add(puerta(0.2, 0.36, x, 0.08, 0.05), caja(M.viga(), 0.2, 0.3, 0.03, x, 0.575, 0.05), caja(M.maderaClara(), 0.15, 0.27, 0.035, x, 0.575, 0.055)); for (const x of [-0.28, 0.28]) g.add(ventana(x, 0.24, 0.05, 0, 0.12, 0.16), ventana(x, 0.68, 0.05, 0, 0.12, 0.15));
+  for (const z of [-0.58, -0.16]) g.add(ventana(0.855, 0.24, z, R, 0.13, 0.17), ventana(0.855, 0.66, z, R, 0.13, 0.15));
+  for (let i = 0; i < 6; i++) g.add(caja(M.madera(), 0.09, 0.03, 0.2, 0.9 - i * 0.002, 0.08 + i * 0.09, 0.72 - i * 0.075)); g.add(barra(M.viga(), [0.96, 0.05, 0.78], [0.96, 0.56, 0.3], 0.02));
+  // Bandas de tela en la baranda.
+  for (const x of [-0.56, 0.56]) g.add(poli(equipo(0.82), [[x - 0.17, 0.76, 0.33], [x + 0.17, 0.76, 0.33], [x + 0.17, 0.55, 0.335], [x, 0.5, 0.335], [x - 0.17, 0.55, 0.335]], [[0, 4, 3, 2, 1]]));
+  g.add(chimenea(-0.5, 1.15, -0.58, 0.5, 0.2), mesaLarga(0.25, 0.66, 0, 0.72), horno(-0.68, 0.66));
+  for (const p of [[-0.4, 0.92], [0.72, 0.92]]) g.add(barra(M.viga(), [p[0], 0, p[1]], [p[0], 0.44, p[1]], 0.018)); g.add(tendal([-0.4, 0.92], [0.72, 0.92], 0.42, 5));
+  return g;
+} };
+/** Sello del rey: gradas gastadas, un pilar y la corona que ya no es de nadie. */
+EDIFICIOS.sello = { n: 1, alto: 1.6, armar() {
+  reseed(61); const g = grupo(cil(M.piedraOsc(), 0.44, 0.42, 0.08, 0, 0, 0, 8), cil(M.piedra(), 0.34, 0.32, 0.09, 0, 0.08, 0, 8)), oro = metal('#d8a838');
+  g.add(cil(M.piedra(), 0.2, 0.155, 0.62, 0, 0.17, 0, 8), cil(M.piedraOsc(), 0.175, 0.23, 0.07, 0, 0.78, 0, 8), caja(M.piedra(), 0.4, 0.05, 0.4, 0, 0.85));
+  // Almohadón, corona y sus piedras.
+  g.add(bola(equipo(0.8), 0.17, 0, 0.94, 0, 1, 0.38, 1), malla(new THREE.TorusGeometry(0.125, 0.026, 8, 24).rotateX(Math.PI / 2), oro, 0, 1.0, 0), cil(oro, 0.125, 0.14, 0.09, 0, 1.0, 0, 20));
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = Math.cos(a) * 0.14, z = Math.sin(a) * 0.14; g.add(malla(new THREE.ConeGeometry(0.036, 0.13, 6), oro, x, 1.14, z), bola(i % 2 ? liso('#c8362c', 0.3) : liso('#f3ead2', 0.3), 0.02, x, 1.215, z)); }
+  // Paños del que lo tiene, y una esquina rota.
+  for (const [x, z, ry] of [[0, 0.19, 0], [0.19, 0, R]]) g.add(en(poli(equipo(0.85), [[-0.09, 0, 0], [0.09, 0, 0], [0.09, -0.36, 0.05], [0, -0.45, 0.055], [-0.09, -0.36, 0.05]], [[0, 4, 3, 2, 1]]), x, 0.86, z, ry));
+  g.add(bola(M.piedraOsc(), 0.07, 0.36, 0.03, 0.26, 1.2, 0.7, 1), bola(M.piedra(), 0.045, 0.27, 0.02, 0.4, 1, 0.7, 1), bola(liso('#5d7d33'), 0.06, -0.33, 0.03, 0.27, 1.2, 0.5, 1)); return g;
+} };
+/** La misma tierra sin cerco: carro de todos, pozo y espantapájaros con bandera. */
+EDIFICIOS.granjaComun = { n: 2, alto: 0.9, armar() {
+  reseed(44); const g = grupo(caja(mat('tierra', '#7a5834', 0.9, 2), 1.9, 0.02, 1.9));
+  for (let i = 0; i < 9; i++) {
+    const x = -0.82 + i * 0.205; g.add(barra(mat('tierra', '#66472a', 1.4, 2), [x, 0.012, -0.88], [x, 0.012, 0.88], 0.045)); if (i === 4) continue; const maiz = i < 4;
+    for (let k = 0; k < 22; k++) { const z = -0.86 + k * 0.082 + rnd(-0.02, 0.02); if (Math.hypot(x - 0.62, z - 0.6) < 0.32) continue;
+      if (maiz) { if (k % 2) { const h = rnd(0.2, 0.28); g.add(barra(liso(['#5b8a30', '#6e9c3c'][k % 4 > 1 ? 1 : 0]), [x, 0.02, z], [x + rnd(-0.02, 0.02), h, z], 0.012, 0.008, 5), bola(liso('#e2bd4a'), 0.026, x + 0.02, h * 0.72, z, 0.8, 1.7, 0.8), bola(liso('#4c7a2a'), 0.04, x, h * 0.45, z, 1.3, 0.5, 0.7)); } }
+      else if (k % 2) g.add(bola(liso(['#5b8a30', '#7a9f45', '#4c7a2a'][k % 3]), 0.052, x, 0.06, z, 1, 0.8, 1), k % 3 ? null : bola(liso('#e07a34'), 0.034, x + 0.04, 0.045, z + 0.03)); }
+  }
+  // Carro con la cosecha junta.
+  const rueda = (z) => { const o = malla(new THREE.TorusGeometry(0.1, 0.016, 6, 18), M.viga(), 0, 0.1, z), r = grupo(o); for (let a = 0; a < 3; a++) r.add(barra(M.viga(), [Math.cos(a * 1.05) * 0.1, 0.1 + Math.sin(a * 1.05) * 0.1, z], [-Math.cos(a * 1.05) * 0.1, 0.1 - Math.sin(a * 1.05) * 0.1, z], 0.009)); return r; };
+  const carro = grupo(caja(M.madera(), 0.42, 0.1, 0.24, 0, 0.12), rueda(0.14), rueda(-0.14), barra(M.viga(), [0.2, 0.16, 0.08], [0.46, 0.06, 0.08], 0.013), barra(M.viga(), [0.2, 0.16, -0.08], [0.46, 0.06, -0.08], 0.013)); for (let i = 0; i < 12; i++) carro.add(bola(liso(['#d9b24a', '#c94f38', '#6e9c3c', '#e07a34'][i % 4]), 0.05, -0.15 + (i % 4) * 0.1, 0.24 + (i > 7 ? 0.05 : 0), -0.07 + (i >> 2) * 0.06)); g.add(en(carro, 0.6, 0.0, 0.62, 0.5));
+  g.add(barra(M.viga(), [0.0, 0, -0.1], [0.0, 0.66, -0.1], 0.02), barra(M.viga(), [-0.18, 0.44, -0.1], [0.18, 0.44, -0.1], 0.016), caja(equipo(0.75), 0.2, 0.22, 0.09, 0, 0.26, -0.1), bola(M.saco(), 0.062, 0, 0.56, -0.1), malla(new THREE.ConeGeometry(0.11, 0.12, 12), mat('paja', '#caa04c', 3), 0, 0.67, -0.1), poli(equipo(0.9), [[0.18, 0.44, -0.09], [0.36, 0.42, -0.09], [0.36, 0.28, -0.09], [0.18, 0.3, -0.09]], [[0, 3, 2, 1], [0, 1, 2, 3]]));
+  return g;
+} };
+
 // ---- aspecto de cada era ----
 /** Lo que se agrega en la última era: farol encendido, caño y remaches de hierro. */
 function moderno(g, n) {
@@ -843,9 +917,10 @@ for (const k of ['muroX', 'muroY', 'muroC', 'puertaX', 'puertaY']) EDIFICIOS[k].
 for (const [k, es] of Object.entries(deEras)) { const d = EDIFICIOS[k]; delete EDIFICIOS[k]; for (const e of es) sumar(`${k}_${e}`, conEra(d, e), `era${e}`); }
 for (const [k, c] of Object.entries(deFaccion)) { const d = EDIFICIOS[k]; delete EDIFICIOS[k]; for (const e of k === 'consejo' ? [2, 3, 4] : [1, 2, 3, 4]) sumar(`${k}_${e}`, conEra(d, e), `civ_${c}`); }
 {
-  const { sede, sede1, sede3, vivienda, vivienda2 } = EDIFICIOS;
-  for (const k of ['sede', 'sede1', 'sede3', 'vivienda', 'vivienda2']) delete EDIFICIOS[k];
+  const { sede, sede1, sede3, vivienda, vivienda2, casaComun, casaComun2 } = EDIFICIOS;
+  for (const k of ['sede', 'sede1', 'sede3', 'vivienda', 'vivienda2', 'casaComun', 'casaComun2']) delete EDIFICIOS[k];
   [[sede1, 0], [sede, 0], [sede3, 3], [sede3, 4]].forEach(([d, t], i) => sumar(`sede_${i + 1}`, conEra(d, t), `era${i + 1}`));
   [[vivienda, 0], [vivienda2, 2], [vivienda2, 3], [vivienda2, 4]].forEach(([d, t], i) => sumar(`vivienda_${i + 1}`, conEra(d, t), `era${i + 1}`));
+  [[casaComun, 0], [casaComun2, 2], [casaComun2, 3], [casaComun2, 4]].forEach(([d, t], i) => sumar(`viviendac_${i + 1}`, conEra(d, t), `era${i + 1}`));
 }
 for (const c of new Set(Object.values(deFaccion))) for (const k of [`m_${c}`, `o_${c}`]) HOJA[k] = `civ_${c}`;

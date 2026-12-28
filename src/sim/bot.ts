@@ -9,6 +9,7 @@ import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, contra, DT, ESCALONES, escalon, isA
 import { FREE, idx, inMap } from './map';
 import { golpesDelBot } from './pensadores';
 import { rasgosDe } from './rasgos';
+import { cuidaSello } from './sellos';
 import { canAfford, canPlace, centerOf, distTo, entityVisible, popCap, popUsed, sizeOf, vidaMax } from './state';
 import { avanceIdea, conIdeas, obraFinal } from './victoria';
 import type { Building, Entity, State, Unit } from './types';
@@ -25,6 +26,8 @@ export interface Memory {
   turn: number;
   bell: number;
   wall: boolean;
+  /** Los que salieron a tomar o cuidar un sello del rey. */
+  sello?: number[];
 }
 
 const MILITARY: UnitType[] = ['milicia', 'lancero', 'tirador', 'jinete', 'sanitario', 'maestro', 'ariete', 'artilleria', ...CIV_IDS.map((c) => CIVS[c].tropa as UnitType)];
@@ -395,7 +398,7 @@ export class Bot {
     }
 
     if (threats.length) {
-      m.mode = 'defensa';
+      m.mode = 'defensa'; m.sello = [];
       const t = threats[0];
       // Con una amenaza grande en casa, vuelven también los atacantes.
       const big = threats.length > this.army.length - m.attackers.length - m.raiders.length;
@@ -425,9 +428,10 @@ export class Bot {
     }
     if (m.mode === 'retirada') m.mode = 'expansion';
 
+    this.sellos();
     // Juntar la tropa del lado que mira al rival.
     const rally = this.towardsEnemy(7);
-    const loose = this.army.filter((u) => u.order.t === 'idle' && Math.hypot(u.x - rally.x, u.y - rally.y) > 5);
+    const loose = this.army.filter((u) => u.order.t === 'idle' && !m.sello?.includes(u.id) && Math.hypot(u.x - rally.x, u.y - rally.y) > 5);
     if (loose.length) command(s, p, { t: 'amove', ids: loose.map((u) => u.id), x: rally.x, y: rally.y });
 
     const pop = this.army.reduce((n, u) => n + UNITS[u.type].pop, 0);
@@ -449,6 +453,18 @@ export class Bot {
       m.launched = this.strength(group);
       this.advance(seen);
     }
+  }
+
+  /** Una patrulla chica va por el sello más cercano que no sea propio; cuando no falta ninguno a mano, vuelve. */
+  private sellos() {
+    const { s, p, m } = this; if (!s.sellos?.length) return;
+    const faltan = s.sellos.filter((q) => q.de !== p).sort((a, b) => Math.hypot(a.x - this.home.x, a.y - this.home.y) - Math.hypot(b.x - this.home.x, b.y - this.home.y));
+    const q = faltan[0], van = this.army.filter((u) => m.sello?.includes(u.id));
+    if (!q || (this.pl.bot === 'facil' && faltan.length < s.sellos.length)) { m.sello = []; return; }
+    if (van.length < 2) { const mas = this.army.filter((u) => u.order.t === 'idle' && cuidaSello(u) && UNITS[u.type].linea && !van.includes(u)).slice(0, 3 - van.length); if (this.army.length < 4 || van.length + mas.length < 2) { m.sello = van.map((u) => u.id); return; } van.push(...mas); }
+    m.sello = van.map((u) => u.id);
+    const quietos = van.filter((u) => u.order.t === 'idle' && Math.hypot(u.x - q.x, u.y - q.y) > 1.8);
+    if (quietos.length) command(s, p, { t: 'amove', ids: quietos.map((u) => u.id), x: q.x, y: q.y });
   }
 
   /** Los refuerzos se suman cuando son varios, para no llegar de a uno. */

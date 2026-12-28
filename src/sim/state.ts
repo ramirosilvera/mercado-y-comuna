@@ -3,11 +3,12 @@ import { FREE, generateMap, idx, inMap } from './map';
 import { RASGOS, rasgosDe } from './rasgos';
 import { nuevoValle, pasa, SUCESOS } from './sucesos';
 import { sueltas } from './ovejas';
+import { colocarSellos } from './sellos';
 import type { Building, Entity, Player, Rect, State, Unit } from './types';
 
 export interface PlayerSetup { civ: CivId; bot: Player['bot']; favorite?: Res }
 
-export interface MapSetup { kind?: MapKind; size?: MapSize; reglas?: State['reglas']; sucesos?: boolean; pensadores?: boolean; ovejas?: boolean }
+export interface MapSetup { kind?: MapKind; size?: MapSize; reglas?: State['reglas']; sucesos?: boolean; pensadores?: boolean; ovejas?: boolean; sellos?: boolean }
 
 export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: MapSetup = {}): State {
   const { size, pop } = RULES.maps[m.size ?? 'chico'];
@@ -23,6 +24,7 @@ export function createGame(seed: number, setups: [PlayerSetup, PlayerSetup], m: 
   if (m.sucesos) s.valle = nuevoValle();
   if (m.pensadores) for (const p of s.players) p.golpes = [];
   if (m.ovejas) s.ovejas = sueltas(s);
+  if (m.sellos) s.sellos = colocarSellos(s);
   s.players.forEach((_, p) => {
     const st = s.starts[p];
     addBuilding(s, p, 'sede', st.x - 1, st.y - 1, true);
@@ -108,6 +110,7 @@ export function canPlace(s: State, player: number, type: BuildingType, x: number
     if (!inMap(tx, ty) || s.tiles[idx(tx, ty)] !== FREE || !s.players[player].explored[idx(tx, ty)]) return false;
   }
   if (s.ferias.some((f) => x <= f.x + 1 && x + n > f.x - 1 && y <= f.y + 1 && y + n > f.y - 1)) return false;
+  if (s.sellos?.some((q) => x < q.x + 1.5 && x + n > q.x - 1.5 && y < q.y + 1.5 && y + n > q.y - 1.5)) return false;
   // La puerta puede reemplazar un tramo de muralla propia.
   return !s.ents.some((e) => e.kind === 'building' && !(type === 'puerta' && e.type === 'muralla' && e.owner === player && e.done) && x < e.x + sizeOf(e) && x + n > e.x && y < e.y + sizeOf(e) && y + n > e.y);
 }

@@ -142,3 +142,11 @@ El juego se llama **Age of Ideology: Lucha de clases** desde la 2.0.40 (antes, A
 - `state.hitos` guarda eras, primer ataque y obras finales para el gráfico. Las partidas viejas cargan sin eso.
 - Partidas apartadas en `myc.partidas` (hasta tres).
 - Pruebas: `tests/detalles.test.ts` y `node tools/detalles.mjs [chico|grande|pc|grafico]`; con `FOTOS=carpeta` deja capturas.
+
+## Age of Ideology (28/12/2026, 2.0.40)
+- **Nombre nuevo** en el juego, los instaladores y la página. `…/age-of-ideas/` redirige a `…/age-of-ideology/` (`tools/sitio.mjs`).
+- **Guiños** (lista en la fase 7 de `PLAN-DETALLES.md`): `src/sim/{pensadores,ovejas,sellos,codigos}.ts`, `src/ui/{pensadores,charla,logros}.ts`, `src/logros.ts`, `data/pensadores.json`. Se activan en `createGame(…, { pensadores, ovejas, sellos })`; las partidas viejas cargan sin eso.
+- **Arte:** colectivo, sello, vivienda y granja de la Comuna (`deSuBando` en `src/iso/escena.ts`).
+- **Errores de la saga** buscados acá: `tests/saga.test.ts`.
+- Pruebas: `tests/{guinos,sellos,saga}.test.ts` y `node tools/guinos.mjs [chico|grande|pc]`; con `FOTOS=carpeta` deja capturas.
+- Logros en `myc.logros`.

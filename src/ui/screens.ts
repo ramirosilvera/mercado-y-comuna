@@ -7,6 +7,8 @@ import { popUsed } from '../sim/state';
 import type { Player, State } from '../sim/types';
 import { conIdeas, IDEAS, puntos, textoIdea } from '../sim/victoria';
 import { LOGRO_IDS, titulo } from '../logros';
+import { GOLPE_IDS, GOLPES } from '../sim/pensadores';
+import { medallon } from './pensadores';
 import { generateMap } from '../sim/map';
 import { h, reloj } from './dom';
 import { grafico } from './grafico';
@@ -80,7 +82,10 @@ export function presentacion(s: State, mirando: boolean) {
 }
 
 /** El nombre del juego, como se ve en la portada. */
-export const TITULO = () => h('h1', { 'aria-label': 'Age of Ideology: Lucha de clases' }, 'Age of Ideology', h('small', {}, 'Lucha de clases'));
+export const TITULO = () => h('div', { class: 'friso' },
+  h('span', { class: 'dios mercado', 'aria-hidden': 'true' }, icono('talleres')),
+  h('h1', { 'aria-label': 'Age of Ideology: Lucha de clases' }, 'Age of Ideology', h('small', {}, 'Lucha de clases')),
+  h('span', { class: 'dios comuna', 'aria-hidden': 'true' }, icono('comuna')));
 export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; guardadas: number; verGuardadas(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node; logros(): void; tieneLogros: number }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     TITULO(),
@@ -174,6 +179,10 @@ export function civsScreen(back: () => void, inicial: Pestaña = 'historia', alV
     h('h2', {}, 'Cómo se gana'),
     h('p', { class: 'relato' }, 'Hay dos caminos. Uno es el de siempre: destruir la Sede rival. El otro es ganar con tu idea: el Mercado, acumulando; la Comuna, organizando. Al llegar al 100% se levanta una obra que todos ven, y si aguanta tres minutos en pie, ganaste.'),
     h('div', { class: 'dos' }, ...BLOQUES.map((b) => h('div', { class: `bloque ${b}` }, h('h3', {}, b === 'mercado' ? 'El Mercado acumula' : 'La Comuna organiza'), ...CIV_IDS.filter((c) => bloqueDe(c) === b).map((c) => h('p', { class: 'modo' }, emblema(c), h('span', {}, h('b', {}, `${CIVS[c].corto}. `), textoIdea(c))))))),
+    h('h2', {}, 'A quién se lee en cada era'),
+    h('p', { class: 'relato' }, 'Al pasar de era elegís uno de dos pensadores, y te deja un golpe de ideas: se usa una sola vez. Los dos bandos tienen los mismos seis golpes, para que nadie saque ventaja; cambia quién los inspira.'),
+    h('div', { class: 'lectores' }, ...GOLPE_IDS.map((id) => h('div', { class: 'lector' }, h('b', {}, `${RULES.eras[GOLPES[id].era - 1].nombre}. ${GOLPES[id].efecto}`),
+      ...BLOQUES.map((b) => { const P = GOLPES[id][b]; return h('div', {}, medallon(id, b), h('span', {}, h('strong', {}, P.quien), h('small', {}, P.idea), h('em', {}, `«${P.golpe}»`))); })))),
     h('p', { class: 'nota' }, HISTORIA.cierre),
     h('div', { class: 'pie' }, h('span', { class: 'detalle' }, 'Tocá una facción para conocerla.'), button('Volver', back, 'principal')));
 

@@ -1,14 +1,16 @@
 {
- "id": "2027-01-detalles",
- "titulo": "Qué hay de nuevo",
+ "id": "2027-01-ideology",
+ "titulo": "Ahora es Age of Ideology",
  "puntos": [
+  ["Los sellos del rey", "Tres coronas viejas en el mapa. Dejá tropa al lado, tomalas y te dan metal mientras las cuides."],
+  ["Pensadores y golpes de ideas", "Al pasar de era elegís a quién leer. Te deja un golpe que se usa una sola vez: ver lejos, juntar más, frenar al rival o llamar refuerzos."],
+  ["Ovejas para juntar", "Son de quien las encuentra. Van solas a la Sede y suman comida, salvo que te las roben."],
+  ["Decile algo al rival", "En la pausa, o con Enter en PC: catorce frases con número, y te contesta. Dicen que también hay palabras mágicas."],
+  ["Logros y títulos", "Dieciocho logros, dos de ellos secretos, y un título al terminar según tu puntaje."],
+  ["Cada bando construye a su manera", "La Comuna vive en casas compartidas, con mesa larga y horno, y siembra sin cercos."],
+  ["Más firme", "Corregimos caminos que atravesaban murallas, trabajadores trabados y trampas con el mercado."],
   ["Órdenes en cadena", "Con «En cadena», cada toque suma una orden: ir acá, después construir allá. En PC, con Mayúsculas."],
   ["El Explorador va solo", "Tocá «Explorar» y recorre lo que falta ver. Esquiva las torres y, al terminar, vuelve a casa."],
-  ["Más control", "Sacá un pedido de la fila tocándolo, hacé salir a uno solo del refugio, demolé lo que no sirve y dejá la carga cuando quieras."],
-  ["Partidas guardadas", "Empezar otra ya no borra la anterior: se guardan las tres últimas."],
-  ["Dónde se dio vuelta", "El gráfico final marca el primer ataque, cada era y las obras finales."],
-  ["Pasan cosas en el Valle", "Feria, cosecha, incendio, crecida, niebla y hallazgo. Se avisan 30 segundos antes, les tocan igual a los dos y se pueden apagar al armar la partida."],
-  ["El Valle está vivo", "Ovejas, vacas, gallinas y perros, pájaros que levantan vuelo, árboles que caen, lluvia y sombras de nubes."],
-  ["Todo dibujado de nuevo", "Edificios y tropas con más detalle: tejas, faroles, macetas, escudos, monturas y caras."]
+  ["Pasan cosas en el Valle", "Feria, cosecha, incendio, crecida, niebla y hallazgo. Se avisan 30 segundos antes, les tocan igual a los dos y se pueden apagar al armar la partida."]
  ]
 }

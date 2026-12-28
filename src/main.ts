@@ -131,7 +131,7 @@ function begin(s: State, papel: Papel = 'juega') {
 /** Detrás del menú se ve una partida de verdad entre dos bots. */
 function demo() {
   if (!partida) return;
-  partida.abrir(createGame(4711 + ((Math.random() * 5) | 0), [{ civ: 'comuna', bot: 'normal' }, { civ: 'talleres', bot: 'normal' }], { sucesos: true, ovejas: true }), 'demo');
+  partida.abrir(createGame(4711 + ((Math.random() * 5) | 0), [{ civ: 'comuna', bot: 'normal' }, { civ: 'talleres', bot: 'normal' }], { sucesos: true, ovejas: true, sellos: true }), 'demo');
   for (let i = 0; i < 900; i++) step(partida.state!);
   partida.abrir(partida.state!, 'demo');
 }
@@ -185,7 +185,7 @@ function armar(mirar: boolean) {
 function empezar(s: Setup) {
   Object.assign(setup, s); store.set(ARMADO, JSON.stringify(setup));
   const seed = s.semilla ? Number(s.semilla) : (Math.random() * 1e9) | 0;
-  const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size, reglas: s.reglas, sucesos: s.sucesos, pensadores: true, ovejas: true });
+  const g = createGame(seed, [{ civ: s.civ, bot: s.mirar ? s.nivelA : null, favorite: s.favorite }, { civ: s.rival, bot: s.level, favorite: s.favoriteB }], { kind: s.kind, size: s.size, reglas: s.reglas, sucesos: s.sucesos, pensadores: true, ovejas: true, sellos: true });
   if (!s.mirar) apartar();
   begin(g, s.mirar ? 'mira' : 'juega');
   if (!s.mirar) save();
@@ -388,7 +388,7 @@ async function arrancar() {
   } catch (e) {
     return show(screen(h('h2', {}, 'No se pudo abrir el juego'), h('p', {}, (e as Error).message), h('p', { class: 'nota' }, 'El juego necesita aceleración gráfica (WebGL). Probá actualizar el sistema o el navegador.'), button('Reintentar', () => location.reload(), 'principal')));
   }
-  if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }], { sucesos: true, pensadores: true, ovejas: true }), 'mira');
+  if (location.hash === '#observar') return begin(createGame(21, [{ civ: 'comuna', bot: 'dificil' }, { civ: 'vanguardia', bot: 'dificil' }], { sucesos: true, pensadores: true, ovejas: true, sellos: true }), 'mira');
   const hayNovedades = tocaNovedades();
   demo(); showMenu(); if (hayNovedades) show(novedadesScreen(VERSION, showMenu, showCampana), showMenu);
 }

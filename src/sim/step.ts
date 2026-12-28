@@ -11,6 +11,7 @@ import { pasa, pasoValle, SUCESOS, type FaseValle } from './sucesos';
 import { findPath, inRect } from './path';
 import { GOLPES, pasoGolpes, zona } from './pensadores';
 import { pasoOvejas } from './ovejas';
+import { pasoSellos, type AvisoSello } from './sellos';
 import {
   addUnit, blockedGrid, centerOf, distTo, entityVisible, expand, popCap, popUsed, rectOf, updateFog, vidaMax,
   labrador,
@@ -40,6 +41,7 @@ export type SimEvent =
   /** Una huelga, un crédito nuevo o uno devuelto. */
   | { t: 'suceso'; p: number; que: Suceso }
   | { t: 'oveja'; que: 'suma' | 'llega' | 'roba'; p: number; x: number; y: number }
+  | { t: 'sello'; que: AvisoSello; p: number; x: number; y: number }
   | { t: 'golpeIdea'; p: number; id: GolpeId; x: number; y: number }
   /** Un Maestro hablando; `suma`: la unidad cambió de bando y ahora es de `p`. */
   | { t: 'habla'; x: number; y: number; id: number }
@@ -94,6 +96,7 @@ export function step(s: State) {
   separate(s);
   civTick(s, rasgo, avisoPlan);
   pasoGolpes(s); pasoOvejas(s, grids, (que, p, x, y) => { events.push({ t: 'oveja', que, p, x, y }); });
+  pasoSellos(s, (que, p, x, y) => { events.push({ t: 'sello', que, p, x, y }); });
   if (s.golpeados) { for (const g of s.golpeados) events.push({ t: 'golpeIdea', ...g }); delete s.golpeados; }
   pasoValle(s, (que, fase, lugar) => { events.push({ t: 'valle', que, fase, lugar }); });
   s.players.forEach((pl, p) => { if (pl.sucesos) { for (const que of pl.sucesos) events.push({ t: 'suceso', p, que }); delete pl.sucesos; } });

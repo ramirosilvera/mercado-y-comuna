@@ -18,6 +18,7 @@ export const LOGROS = {
   lectura: ['Tres libros leídos', 'Usá tres golpes de ideas en una partida.'],
   rincon: ['No queda rincón', 'Recorré casi todo el Valle en una partida.'],
   alfiler: ['No entra un alfiler', 'Llegá a la población máxima.'],
+  sellos: ['Heredero de nadie', 'Tené los tres sellos del rey al mismo tiempo.'],
   convence: ['Hablando se entiende la gente', 'Convencé a 10 unidades rivales en una partida.'],
   campanas: ['Las dos campanas', 'Terminá las dos campañas.'],
   risa: ['Once', 'Hay un número que hace reír desde hace años.', 'secreto'],
@@ -32,6 +33,7 @@ export function enPartida(s: State): LogroId[] {
   const pl = s.players[0], l: LogroId[] = [];
   if ((pl.stats.ovejas ?? 0) >= 6) l.push('pastor');
   if ((pl.golpes ?? []).filter((g) => g.usado !== undefined).length >= 3) l.push('lectura');
+  if (s.sellos?.length && s.sellos.every((q) => q.de === 0)) l.push('sellos');
   if ((pl.stats.sumadas ?? 0) >= 10) l.push('convence');
   if (popUsed(s, 0) >= s.popMax) l.push('alfiler');
   if (s.tick % 50 === 0) { let n = 0; for (const x of pl.explored) n += x ? 1 : 0; if (n >= SIZE * SIZE * 0.95) l.push('rincon'); }

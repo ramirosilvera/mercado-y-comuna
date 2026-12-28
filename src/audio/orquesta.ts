@@ -77,6 +77,12 @@ export function orquestar(m: Mesa, T: Tema, C: Conjunto, n: number, momento: Mom
   else if (parte.canta === 'juntos') { cantar(C.canta, 0.85, 0, true); cantar('violines', 0.5); cantar(C.responde, 0.4, 2); }
   if (momento === 'ganando' && parte.canta !== 'nadie') { cantar('corno', 0.6); if (enB) cantar('trompeta', 0.5); }
 
+  // ---- aire de relato antiguo: el pandero marca como un paso y el corno llama desde lejos ----
+  if (T.epico && momento === 'calma') {
+    const v = n < 4 ? 0.5 : 0.7; for (const [e, f] of n % 2 ? [[0, 1], [3, 0.5], [4, 0.8], [6, 0.55], [7, 0.4]] : [[0, 1], [3, 0.55], [4, 0.8]]) golpe(m, 'marco', cuando(e, 20), f * v, n * 5 + e * 3);
+    if (q === 0) golpe(m, 'timbal', cuando(0, 21), 0.5 * v, n); if (enB) cantar('corno', 0.5); if (q === 3 && parte.canta === 'juntos') golpe(m, 'platillo', cuando(4, 22), 0.3, n);
+  }
+
   // ---- contracanto: se mueve cuando la melodía descansa y va para el lado contrario ----
   if (parte.contra && !guerra && momento !== 'acecho') {
     const sube = (melodia.find((x) => x[1] !== null)?.[1] ?? 0) <= ([...melodia].reverse().find((x) => x[1] !== null)?.[1] ?? 0), pasos = sube ? [4, 2, 1] : [0, 2, 4], mitad = T.compas / 2, quien = C.contra;

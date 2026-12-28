@@ -1,6 +1,6 @@
 /** Íconos propios (SVG) y retratos recortados de los mismos dibujos del juego. */
 import type { Arte } from '../iso/arte';
-import { aspecto, EQUIPO } from '../iso/escena';
+import { aspecto, deSuBando, EQUIPO } from '../iso/escena';
 import { aCaballo, CIVS, rgbDe, UNITS, type BuildingType, type CivId, type Res, type UnitType } from '../sim/data';
 
 const T = 'stroke="#2a1c0c" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"';
@@ -104,7 +104,7 @@ export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 
   if (tipo === 'obrafinal') nombre = `o_${typeof equipo === 'string' ? equipo : civDeEquipo(equipo)}`;
   const unidad = UNITS[tipo as UnitType];
   if (unidad) nombre = aspecto(tipo as UnitType, nivel ?? 1);
-  else { const e = nivel ?? 2, q2 = [e, e + 1, e + 2, e - 1].find((n) => arte!.foto(`${nombre}_${n}`)); if (q2) nombre = `${nombre}_${q2}`; }
+  else { if (!EDIF[tipo as BuildingType]) nombre = deSuBando(tipo, typeof equipo === 'string' ? equipo : civDeEquipo(equipo)); const e = nivel ?? 2, q2 = [e, e + 1, e + 2, e - 1].find((n) => arte!.foto(`${nombre}_${n}`)); if (q2) nombre = `${nombre}_${q2}`; }
   const k = `${nombre}.${q}`, ya = cache.get(k);
   if (ya) return ya;
   const u = arte.unidades[nombre], F = arte.foto(nombre); if (!F) return '';

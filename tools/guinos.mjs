@@ -6,7 +6,7 @@ const browser = await chromium.launch(), { page, errores, espera, apretar, boton
 const foto = async (n) => { if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/${quien}-${n}.png` }); };
 const S = (f, a) => page.evaluate(f, a), adentro = (sel) => S((sel) => [...document.querySelectorAll(sel)].every((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; }), sel);
 await espera(400); await foto('menu'); ver((await page.title()).startsWith('Age of Ideology'), 'el nombre nuevo');
-await apretar('Logros'); ver(await S(() => document.querySelectorAll('.logro').length) === 17 && await adentro('.logro'), 'pantalla de logros'); await foto('logros'); await apretar('Volver');
+await apretar('Logros'); ver(await S(() => document.querySelectorAll('.logro').length) === 18 && await adentro('.logro'), 'pantalla de logros'); await foto('logros'); await apretar('Volver');
 await S(() => { const j = window.juego; j.begin(j.createGame(77, [{ civ: 'talleres', bot: null }, { civ: 'comuna', bot: 'facil' }], { pensadores: true, ovejas: true })); });
 await cargada(); await espera(900);
 ver(await S(() => window.juego.state.ovejas.length) >= 6, 'hay ovejas sueltas');

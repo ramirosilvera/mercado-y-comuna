@@ -75,14 +75,14 @@ Revisión de punta a punta del 28/12/2026, con la lista de lo que un jugador del
 
 Se comprueba con `tests/detalles.test.ts` y `tools/detalles.mjs` (dedo y mouse).
 
-**Falta de esta fase:** logros ligados a la idea de cada facción (M) y un par de secretos (C).
+**Falta de esta fase:** nada; los logros y secretos llegaron en la fase 7.
 
 ### Fase 4. Que se note a la vista
 
 | Detalle | Qué se hace | Costo |
 |---|---|---|
 | Adornos por facción | Toldos, carteles, banderines y faroles sobre los mismos edificios | M |
-| Arquitectura por bando | Sede y casas distintas: Mercado con balcones y vidrieras, Comuna con galpones y patios | G |
+| Arquitectura por bando | Casas y granjas distintas: hecho. Falta la Sede | M |
 
 Ropa distinta del trabajador por facción queda afuera: multiplica los dibujos y la memoria gráfica ya llega a 380 MB.
 
@@ -90,7 +90,7 @@ Ropa distinta del trabajador por facción queda afuera: multiplica los dibujos y
 
 | Detalle | Qué se hace | Costo |
 |---|---|---|
-| Los sellos del rey | Tres objetos en el mapa que se disputan: un Maestro los lleva a la Sede y dan un ingreso. Encaja con la historia: murió el rey y el Valle no tiene dueño | G |
+| Los sellos del rey | Hecho en la fase 7: quedan en su lugar y se toman con tropa al lado, que en el teléfono es más claro que acarrearlos | — |
 | Mejora propia | Una investigación única por facción | G |
 
 Las dos piden volver a medir que ningún bando quede más fuerte.
@@ -109,6 +109,25 @@ Salió de la misma revisión. Primero lo que no toca el equilibrio.
 | Aliados | Dos contra dos | G | Sí |
 
 **Orden recomendado:** los tres primeros, después los sellos del rey (fase 5), que son lo que más cambia una partida, y al final el terreno con altura.
+
+### Fase 7. Guiños a la saga (hecha en la 2.0.40)
+El juego se llama **Age of Ideology**. Los guiños toman la costumbre, nunca el contenido: textos, voces, dibujos, música y números son propios.
+
+| Costumbre de la saga | Cómo quedó acá |
+|---|---|
+| Un dios menor por edad y sus poderes de una vez | Un pensador por era, de dos posibles, y su golpe de ideas. Los dos bandos tienen los mismos seis efectos |
+| Reliquias que dan oro | Tres sellos del rey, a la misma distancia de los dos. Se toman con tropa al lado durante 8 segundos y dan 12 de metal por minuto |
+| Ovejas que se roban | Ocho por partida, en espejo |
+| Provocaciones numeradas | Catorce, con respuesta del rival según su bando |
+| Códigos y el auto que no debería estar | Ocho palabras mágicas; una trae un colectivo. Solo contra bots, y esa partida no da logros |
+| Logros y títulos en la tabla final | Dieciocho logros y ocho títulos por bando |
+| Arquitectura por civilización | Casas y granjas propias de la Comuna: vivienda compartida y siembra sin cerco |
+| Portada con friso y música de relato antiguo | Guarda de meandros, las dos ideas en sus nichos y pandero grande en el tema del menú |
+
+### Errores de la saga que revisamos en este juego
+Se leyeron notas de versiones y foros de la saga (enlaces abajo) y se buscó lo mismo acá. Aparecieron y se corrigieron: caminos que atravesaban murallas, unidades encerradas al construir, ganancia comprando y vendiendo, trabajador de emergencia que regalaba comida, carga que se perdía, refugio lleno y órdenes con datos inválidos. Pruebas en `tests/saga.test.ts`.
+
+Fuentes: [caminos y formaciones](https://www.ageofempires.com/news/age-of-empires-ii-definitive-edition-update-188329/), [órdenes](https://www.ageofempires.com/news/age-of-empires-ii-definitive-edition-update-158041/), [granjas y refugio](https://ageofempires.fandom.com/wiki/Update_93001), [guardado](https://ageofempires.fandom.com/wiki/Update_125283), [trampas](https://forums.ageofempires.com/t/list-of-obvious-game-exploits/131351), [avisos que tapan](https://www.ageofempires.com/news/age-of-mythology-retold-update-18-40371/).
 
 ## Cómo se comprueba
 - Las ocho facciones tienen la misma cantidad de frases, de largo parecido y sin repetir (prueba automática).

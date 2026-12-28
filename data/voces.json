@@ -344,6 +344,9 @@
   "golpe-animo-comuna": ["replica_comuna", "¡Con esta esperanza no hay quien pueda!"],
   "pensador": ["pregonero", "Un pensador espera tu decisión."],
   "golpe-rival": ["pregonero", "¡El rival usó un golpe de ideas!"],
+  "sello-mio": ["pregonero", "¡El sello del rey es nuestro!"],
+  "sello-rival": ["pregonero", "El rival tomó un sello del rey."],
+  "sello-perdido": ["pregonero", "¡Nos sacaron un sello!"],
   "ovejas": ["pregonero", "¡Encontramos ovejas!"],
   "oveja-robada": ["pregonero", "¡Nos robaron una oveja!"]
  }

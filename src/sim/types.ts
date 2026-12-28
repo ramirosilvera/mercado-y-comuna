@@ -106,7 +106,7 @@ export interface Player {
     /** Para las victorias por la idea: viajes de caravana, metas cumplidas, unidades sumadas y pasos con un puesto junto al rival. */
     viajes?: number; metas?: number; sumadas?: number; frente?: number;
     /** Pasos con pleno empleo, créditos pedidos y trabajadores que pararon. */
-    pleno?: number; creditos?: number; huelguistas?: number; /** Ovejas que llegaron a la Sede. */ ovejas?: number };
+    pleno?: number; creditos?: number; huelguistas?: number; /** Ovejas que llegaron a la Sede. */ ovejas?: number; /** Metal que dieron los sellos. */ sellos?: number };
   /** Camino a la victoria de su facción. `falta`: pasos de cuenta final que quedan, o null si no arrancó. */
   idea?: { falta: number | null; espera: number; terreno: number; cerca: boolean };
 }
@@ -152,6 +152,8 @@ export interface State {
   zonas?: { que: GolpeId; p: number; x: number; y: number; r: number; hasta: number }[];
   golpeados?: { p: number; id: GolpeId; x: number; y: number }[];
   /** Ovejas sueltas: `de` es su dueño (-1, nadie todavía). */
+  /** Sellos del rey: de quién es cada uno, quién lo está tomando y cuánto le falta (0 a 1). */
+  sellos?: { x: number; y: number; de: number; quien: number; va: number }[];
   ovejas?: { x: number; y: number; de: number; camino: number[]; espera?: number }[];
   /** Se usó alguna palabra mágica: no cuenta para los logros. */
   trampa?: boolean;

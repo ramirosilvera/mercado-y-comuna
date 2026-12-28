@@ -185,7 +185,7 @@ window.juntar = async (modelos) => {
   const grupos = {};
   for (const [k, m] of modelos) {
     const cs = await sueltos(m);
-    if (!m.anims) { (grupos[HOJA[k] ?? 'fijos'] ??= []).push([k, cs[0]]); if ((HOJA[k] || k === 'granja' || k === 'puesto') && !/^(muro[XY]|puertaY|m_)/.test(k)) caras.push([k, mitad(cs[0])]); continue; }
+    if (!m.anims) { (grupos[HOJA[k] ?? 'fijos'] ??= []).push([k, cs[0]]); if ((HOJA[k] || k === 'granja' || k === 'granjaComun' || k === 'puesto') && !/^(muro[XY]|puertaY|m_)/.test(k)) caras.push([k, mitad(cs[0])]); continue; }
     cerrar(k, cs);
     indice.unidades[k] = m.anims;
     const [ini, n] = m.anims.quieto; caras.push([k, { ...cs[ini + n] }]);
