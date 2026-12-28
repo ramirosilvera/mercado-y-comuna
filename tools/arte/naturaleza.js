@@ -1,7 +1,7 @@
 // Árboles, arbustos, vetas y rocas.
 import * as THREE from 'three';
-import { liso, mat, reseed, rnd, vary } from './materiales.js';
-import { barra, bola, grupo, malla } from './formas.js';
+import { equipo, liso, mat, metal, reseed, rnd, vary } from './materiales.js';
+import { barra, bola, caja, cil, en, grupo, malla, poli } from './formas.js';
 
 const tronco = () => mat('tablas', '#6a4c30', 2, 1.5);
 /** Copa de follaje: muchas hojas sueltas orientadas hacia afuera. */
@@ -92,7 +92,20 @@ function animal(k, paso) {
 const girado = (g, d) => { const c = grupo(g); c.rotation.y = (-d * Math.PI) / 2; return grupo(c); };
 const ANIMALES = Object.fromEntries(['oveja', 'vaca', 'gallina', 'perro'].flatMap((k) => [0, 1, 2, 3].flatMap((d) => [0, 1, 2].map((p) => [`${k}_${d}_${p}`, { n: 1, alto: 0.9, armar: () => girado(animal(k, p), d) }]))));
 
+/** Sello del rey: gradas gastadas, un pilar y la corona que ya no es de nadie. */
+function sello() {
+  reseed(61); const g = grupo(cil(mat('piedra', '#857d6e', 1.2, 1.2), 0.44, 0.42, 0.08, 0, 0, 0, 8), cil(mat('piedra', '#b9ae97', 1.2, 1.2), 0.34, 0.32, 0.09, 0, 0.08, 0, 8)), oro = metal('#d8a838');
+  g.add(cil(mat('piedra', '#b9ae97', 1.2, 1.2), 0.2, 0.155, 0.62, 0, 0.17, 0, 8), cil(mat('piedra', '#857d6e', 1.2, 1.2), 0.175, 0.23, 0.07, 0, 0.78, 0, 8), caja(mat('piedra', '#b9ae97', 1.2, 1.2), 0.4, 0.05, 0.4, 0, 0.85));
+  // Almohadón, corona y sus piedras.
+  g.add(bola(equipo(0.8), 0.17, 0, 0.94, 0, 1, 0.38, 1), malla(new THREE.TorusGeometry(0.125, 0.026, 8, 24).rotateX(Math.PI / 2), oro, 0, 1.0, 0), cil(oro, 0.125, 0.14, 0.09, 0, 1.0, 0, 20));
+  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = Math.cos(a) * 0.14, z = Math.sin(a) * 0.14; g.add(malla(new THREE.ConeGeometry(0.036, 0.13, 6), oro, x, 1.14, z), bola(i % 2 ? liso('#c8362c', 0.3) : liso('#f3ead2', 0.3), 0.02, x, 1.215, z)); }
+  // Paños del que lo tiene, y una esquina rota.
+  for (const [x, z, ry] of [[0, 0.19, 0], [0.19, 0, Math.PI / 2]]) g.add(en(poli(equipo(0.85), [[-0.09, 0, 0], [0.09, 0, 0], [0.09, -0.36, 0.05], [0, -0.45, 0.055], [-0.09, -0.36, 0.05]], [[0, 4, 3, 2, 1]]), x, 0.86, z, ry));
+  g.add(bola(mat('piedra', '#857d6e', 1.2, 1.2), 0.07, 0.36, 0.03, 0.26, 1.2, 0.7, 1), bola(mat('piedra', '#b9ae97', 1.2, 1.2), 0.045, 0.27, 0.02, 0.4, 1, 0.7, 1), bola(liso('#5d7d33'), 0.06, -0.33, 0.03, 0.27, 1.2, 0.5, 1)); return g;
+}
+
 export const NATURALEZA = {
+  sello: { n: 1, alto: 1.6, armar: sello },
   arbol0: { n: 1, alto: 1.9, armar: () => roble(5, '#4d7030') },
   arbol1: { n: 1, alto: 1.9, armar: () => roble(17, '#5d7c34', 1.12) },
   arbol2: { n: 1, alto: 1.9, armar: () => roble(29, '#43642f', 0.9) },

@@ -861,17 +861,6 @@ EDIFICIOS.casaComun2 = { n: 2, alto: 2.0, armar() {
   for (const p of [[-0.4, 0.92], [0.72, 0.92]]) g.add(barra(M.viga(), [p[0], 0, p[1]], [p[0], 0.44, p[1]], 0.018)); g.add(tendal([-0.4, 0.92], [0.72, 0.92], 0.42, 5));
   return g;
 } };
-/** Sello del rey: gradas gastadas, un pilar y la corona que ya no es de nadie. */
-EDIFICIOS.sello = { n: 1, alto: 1.6, armar() {
-  reseed(61); const g = grupo(cil(M.piedraOsc(), 0.44, 0.42, 0.08, 0, 0, 0, 8), cil(M.piedra(), 0.34, 0.32, 0.09, 0, 0.08, 0, 8)), oro = metal('#d8a838');
-  g.add(cil(M.piedra(), 0.2, 0.155, 0.62, 0, 0.17, 0, 8), cil(M.piedraOsc(), 0.175, 0.23, 0.07, 0, 0.78, 0, 8), caja(M.piedra(), 0.4, 0.05, 0.4, 0, 0.85));
-  // Almohadón, corona y sus piedras.
-  g.add(bola(equipo(0.8), 0.17, 0, 0.94, 0, 1, 0.38, 1), malla(new THREE.TorusGeometry(0.125, 0.026, 8, 24).rotateX(Math.PI / 2), oro, 0, 1.0, 0), cil(oro, 0.125, 0.14, 0.09, 0, 1.0, 0, 20));
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = Math.cos(a) * 0.14, z = Math.sin(a) * 0.14; g.add(malla(new THREE.ConeGeometry(0.036, 0.13, 6), oro, x, 1.14, z), bola(i % 2 ? liso('#c8362c', 0.3) : liso('#f3ead2', 0.3), 0.02, x, 1.215, z)); }
-  // Paños del que lo tiene, y una esquina rota.
-  for (const [x, z, ry] of [[0, 0.19, 0], [0.19, 0, R]]) g.add(en(poli(equipo(0.85), [[-0.09, 0, 0], [0.09, 0, 0], [0.09, -0.36, 0.05], [0, -0.45, 0.055], [-0.09, -0.36, 0.05]], [[0, 4, 3, 2, 1]]), x, 0.86, z, ry));
-  g.add(bola(M.piedraOsc(), 0.07, 0.36, 0.03, 0.26, 1.2, 0.7, 1), bola(M.piedra(), 0.045, 0.27, 0.02, 0.4, 1, 0.7, 1), bola(liso('#5d7d33'), 0.06, -0.33, 0.03, 0.27, 1.2, 0.5, 1)); return g;
-} };
 /** La misma tierra sin cerco: carro de todos, pozo y espantapájaros con bandera. */
 EDIFICIOS.granjaComun = { n: 2, alto: 0.9, armar() {
   reseed(44); const g = grupo(caja(mat('tierra', '#7a5834', 0.9, 2), 1.9, 0.02, 1.9));
