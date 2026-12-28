@@ -1,6 +1,6 @@
 # Plan: escenas de apertura y de cierre en las campañas
 
-Estado: propuesto, sin implementar.
+Estado: fase 0 hecha (28/12/2026): el motor de escenas y la apertura y el cierre de «El año flaco». Falta la aprobación para seguir con las fases 1 a 3.
 
 ## Qué se busca
 
@@ -38,7 +38,7 @@ Cierre:
 ## Cómo se hace
 
 - `data/escenas.json`: cada escena es una lista de pasos (mover la cámara, poner gente, dar órdenes, decir una frase, mostrar un rótulo, esperar).
-- `src/escena-guion.ts`: corre los pasos sobre una partida aparte, con el mismo motor y los mismos dibujos, en modo mirar. No toca la partida del jugador ni el equilibrio.
+- `src/escenas.ts` (reglas) y `src/ui/cine.ts` (pantalla): corre los pasos sobre una partida aparte, con el mismo motor y los mismos dibujos, en modo mirar. No toca la partida del jugador ni el equilibrio.
 - Voces: las de Elvira y Anselmo, generadas como hoy. Estimo 3 a 5 MB más en total.
 - Sin video grabado: no pesa casi nada y sigue funcionando sin internet.
 

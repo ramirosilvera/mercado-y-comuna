@@ -96,7 +96,7 @@ export class Escena {
   /** Barras de vida siempre a la vista (opción). */
   barras = false;
   /** El fondo del menú no lleva barras: se dibujaban encima del título. */
-  sinBarras = false;
+  sinBarras = false; /** En una escena actuada tampoco van los aros de cada bando. */ sinAros = false;
 
   constructor(canvas: HTMLCanvasElement, arte: Arte, calidad: Calidad) {
     this.iso = new Iso(canvas, arte, calidad);
@@ -413,7 +413,7 @@ export class Escena {
       if (!enPant(p, tw)) continue;
       pos.set(u.id, p); this.dibujadas.set(u.id, { x, y });
       const sel = vista.selection.has(u.id), w = tw * (GRANDE[u.type] ?? 0.42) * 1.15;
-      I.marca(rival(u.owner) ? 'rombo' : 'aro', p.x, p.y, w * (sel ? 1.12 : 1), w * (sel ? 1.12 : 1) * RAZON, sel ? BLANCO : EQUIPO[u.owner], sel ? 1 : 0.5);
+      if (!this.sinAros) I.marca(rival(u.owner) ? 'rombo' : 'aro', p.x, p.y, w * (sel ? 1.12 : 1), w * (sel ? 1.12 : 1) * RAZON, sel ? BLANCO : EQUIPO[u.owner], sel ? 1 : 0.5);
       orden.push({ k: x + y, u, p: pose });
     }
     for (const e of edif) if (!BUILDINGS[e.type].farm) {

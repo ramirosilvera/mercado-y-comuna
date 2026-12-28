@@ -11,7 +11,7 @@ const hay = (g: string) => Object.keys(FRASES).filter((k) => k === g || new RegE
 
 test('cada frase tiene su audio, y no sobra ninguno', () => {
   for (const k of Object.keys(FRASES)) assert.ok(existsSync(`arte/voz/${k}.mp3`), `falta ${k}`);
-  for (const f of readdirSync('arte/voz')) assert.ok(f.slice(0, -4) in FRASES, `sobra ${f}`);
+  for (const f of readdirSync('arte/voz')) assert.ok(f.slice(0, -4) in FRASES || f.startsWith('c-esc-'), `sobra ${f}`); // las de las escenas, en escenas.test.ts
   const v = JSON.parse(readFileSync('data/voces.json', 'utf8'));
   for (const [k, [quien]] of Object.entries(FRASES)) if (!k.includes('.')) assert.ok(v.hablantes[quien], `${k}: no existe la voz ${quien}`);
   for (const [k, [quien]] of Object.entries(PROPIAS)) { const [c, q] = quien.split('.'); assert.ok(q === 'coro' || F.hablantes[c][q] || T4.hablantes[q], `${k}: no existe la voz ${quien}`); }

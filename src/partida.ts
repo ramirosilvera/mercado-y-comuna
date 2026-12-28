@@ -23,6 +23,7 @@ import { porRecuadro } from './seleccion';
 import { IDEAS, puntos } from './sim/victoria';
 import { emblema, icono, puntero, RES_ICONO, retrato, usarFacciones, type Icono } from './ui/iconos';
 import { STEPS } from './tutorial';
+import type { Funcion } from './escenas';
 import { capituloDeCampana, dilemaDe, llegaAliado, pasoCampana, queTarjeta, type Dilema, type TarjetaId } from './campana';
 import { misionTexto, tarjeta } from './ui/campana';
 import { h } from './ui/dom';
@@ -122,7 +123,15 @@ export class Partida {
     if (this.tut) this.mostrarPaso();
     this.explica = { dichas: new Set(), desde: 0, sale: 0, espera: 0 }; this.cajaMision.classList.toggle('oculto', !s.campana); this.quitarTarjeta(); if (papel !== 'demo') this.hud.pila.append(this.cajaMision, this.cajaTarjeta); if (s.campana) this.pintarMision(s);
   }
-  cerrar() { this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); this.cajaValle.classList.add('oculto'); }
+  /** Una escena de la campaña: el mismo mundo, con la cámara y la gente llevadas por el guion. */
+  actuando: { f: Funcion; toma(): void; cuadro(): void; fin(): void } | null = null;
+  actuar(a: NonNullable<Partida['actuando']>) { a.f.prepara(step); this.abrir(a.f.s, 'demo'); this.sigue = false; this.actuando = a; this.filmar(); }
+  /** Pasa a la toma que sigue: lo que faltaba de esta ocurre de golpe, así el pueblo queda como tiene que estar. */
+  siguienteToma() { const a = this.actuando; if (!a) return; const n = a.f.toma; for (let i = 0; i < 300 && this.actuando && a.f.toma === n; i++) if (!this.pasoDeEscena()) step(a.f.s); this.prev.clear(); this.acc = 0; }
+  /** Devuelve si la escena terminó. */
+  private pasoDeEscena(): boolean { const a = this.actuando; if (!a) return false; const q = a.f.paso(); if (q === 'toma') a.toma(); if (q !== 'fin') return false; this.actuando = null; this.pausada = true; a.fin(); return true; }
+  private filmar() { const a = this.actuando!, c = a.f.camara(Math.min(1, this.acc / DT)); this.enfocar(c.x, c.y); this.vista.tw = c.zoom * Math.min(window.innerHeight / 5.2, window.innerWidth / 10); a.cuadro(); }
+  cerrar() { this.actuando = null; this.state = null; this.tut = null; this.hud.root.remove(); this.toastBox.remove(); this.tutBox.remove(); this.telon.remove(); this.cartel?.remove(); this.otroCartel?.remove(); this.barraEra.classList.add('oculto'); this.cajaValle.classList.add('oculto'); }
   private sinAvisar() { return { lleno: false, peligro: -999, visto: false, eraRival: 1, tiempo: false, minuto: false, quietos: 0, ocio: -999, cansados: false, burocracia: false, oveja: false, sello: false, pensador: 0 }; }
 
   toast(t: string) { this.toastBox.textContent = t; this.toastBox.classList.remove('oculto'); clearTimeout(this.toastT); this.toastT = window.setTimeout(() => this.toastBox.classList.add('oculto'), 2600); }
@@ -552,6 +561,7 @@ export class Partida {
       const tope = performance.now() + 28;
       while (this.acc >= DT) {
         this.prev.clear(); for (const e of s.ents) if (e.kind === 'unit') this.prev.set(e.id, { x: e.x, y: e.y });
+        if (this.actuando && this.pasoDeEscena()) return;
         step(s); this.acc -= DT;
         this.escena.sucesos(s, v, events); this.sonar(s);
         if (this.papel !== 'demo') this.novedades(s);
@@ -560,10 +570,10 @@ export class Partida {
       }
     }
     if (this.escena.lista) this.telon.classList.add('oculto');
-    if (this.listo) this.moverCamara(dt);
+    if (this.actuando) this.filmar(); else if (this.listo) this.moverCamara(dt);
     if (this.mirando && this.sigue) this.seguirAccion(s, dt, ahora);
     for (const id of v.selection) if (!s.ents.some((e) => e.id === id)) v.selection.delete(id);
-    this.escena.iso.ponerCalidad(this.op.calidad); this.escena.barras = this.op.barras; this.escena.sinBarras = this.papel === 'demo';
+    this.escena.iso.ponerCalidad(this.op.calidad); this.escena.barras = this.op.barras; this.escena.sinBarras = this.papel === 'demo'; this.escena.sinAros = !!this.actuando;
     this.escena.dibujar(s, v, this.prev, Math.min(1, this.acc / DT), dt, ahora);
     if (this.papel !== 'demo') {
       if (ahora - this.hudAt > 200) { this.hudAt = ahora; this.hud.update(); this.avance(s); this.pintarValle(s); this.tutorial(s); if (this.papel === 'juega' && !this.pausada && s.winner === null) this.pedagogia(s, ahora); }

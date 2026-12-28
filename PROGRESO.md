@@ -201,3 +201,10 @@ La 2.0.43 (adornos como imágenes) todavía se caía. La prueba que lo muestra e
 - `Partida.grito`: con seis unidades o más, dos de cada tres ataques los grita la facción entera.
 - Avisos en el teléfono: el último que lleva a un lugar se puede tocar aunque después haya llegado otro sin lugar.
 - Sin comprobar: cómo suenan al oído.
+
+## Escenas de la campaña, muestra (28/12/2026)
+- `data/escenas.json` es el guion; `src/escenas.ts` lo actúa con el motor (`Funcion`), `src/ui/cine.ts` pone subtítulo, rótulo, rueda y botones, y `Partida.actuar` lleva la cámara.
+- La apertura va la primera vez antes de la misión; el cierre, al ganar y antes del informe. Se vuelven a ver desde la misión y el cuaderno. Las facciones sin guion siguen como antes.
+- La rueda y la deuda que se ven son las del motor, no dibujos.
+- Voces: `python tools/voces.py <kokoro> c-esc-<facción>`. Pruebas: `tests/escenas.test.ts` y `node tools/escenas.mjs [ancho]`.
+- Sin publicar en los instaladores hasta que se apruebe la muestra.

@@ -1,13 +1,15 @@
-import { ambientar, callaConsejo, decir, estadoAudio, lema, medirSonidos, medirTema, play, resumeAudio, setVolumen, suspendAudio, TIENEN_SONIDO, unlockAudio } from './audio/audio';
+import { ambientar, callaConsejo, decir, estadoAudio, hablar, lema, medirSonidos, medirTema, play, resumeAudio, setVolumen, suspendAudio, TIENEN_SONIDO, unlockAudio } from './audio/audio';
 import { cargarArte } from './iso/arte';
 import { Partida, type Papel } from './partida';
 import { command } from './sim/commands';
-import { bloqueDe, type BloqueId } from './sim/data';
+import { bloqueDe, type BloqueId, type CivId } from './sim/data';
 import { createGame, deserialize, serialize } from './sim/state';
 import { step } from './sim/step';
 import type { State } from './sim/types';
 import { createTutorial } from './tutorial';
 import { avance, BANDOS, CAMPANA, capituloDe, capituloDeCampana, crearCapitulo, crearFinal, crearRevancha, dichoDe, elegir, hayMesa, otroBando, PARADAS, progresoVacio, siguiente, type Parada, type Progreso } from './campana';
+import { Funcion, guionDe, vozDe, type Momento as MomentoEscena } from './escenas';
+import { cine } from './ui/cine';
 import { campanaScreen, cuadernoScreen, dilemaScreen, finalScreen, informeScreen, introScreen, mesaScreen, misionTexto, perdisteScreen, revanchaScreen, rotulo } from './ui/campana';
 import { h, reloj } from './ui/dom';
 import { grafico } from './ui/grafico';
@@ -147,7 +149,7 @@ function tocaNovedades() {
   return conocido && !vista;
 }
 function showMenu() {
-  if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
+  if (partida?.pausada || partida && partida.papel !== 'demo' || partida && !partida.state) demo();
   awake(false);
   ambientar({ tema: 'menu', era: 3 });
   // En la web, sin instalar: ofrece la página que instala según el dispositivo.
@@ -273,7 +275,7 @@ let bandoVisto: BloqueId | null = null;
 /** Sin haber elegido: la del capítulo a medias, si no la que ya empezaste. */
 const showCampana = () => abrirCampana();
 function abrirCampana(cual?: BloqueId) {
-  if (partida && partida.papel !== 'demo' || partida && !partida.state) demo();
+  if (partida?.pausada || partida && partida.papel !== 'demo' || partida && !partida.state) demo();
   play('pantalla'); ambientar({ tema: 'historia', era: 2, momento: 'calma' }); store.set(VISTA_CAMP, 'si');
   const g = capituloGuardado(), P = progreso(), de = g && (g.campana ? g.campana.final ?? bloqueDe(g.campana.cap) : bloqueDe(g.revancha!));
   const b = bandoVisto = cual ?? bandoVisto ?? de ?? BANDOS.find((q) => { const n = avance(P, q); return n > 0 && n < PARADAS; }) ?? 'mercado';
@@ -283,13 +285,31 @@ function abrirCampana(cual?: BloqueId) {
     jugar: (q, c) => { play('pantalla'); ambientar({ tema: c === 'final' ? CAMPANA.campanas[q].final.civ : c, era: 2, momento: c === 'final' ? 'acecho' : 'prospera' }); presentar(q, c); },
     revancha: (c) => { play('pantalla'); ambientar({ tema: capituloDe(c).rival, era: 2, momento: 'calma' }); show(revanchaScreen(c, () => { apartar(CAPITULO); begin(crearRevancha(c)); save(); }, showCampana), showCampana); },
     prologo: () => begin(createTutorial(), 'tutorial'), mesa: showMesa,
-    cuaderno: () => { play('pantalla'); show(cuadernoScreen(progreso(), showCampana, CAMPANA.campanas[b].capitulos[0].civ), showCampana); }, back: showMenu,
+    cuaderno: () => { play('pantalla'); verCuaderno(CAMPANA.campanas[b].capitulos[0].civ); }, back: showMenu,
   }), showMenu);
 }
+/** Una escena de la campaña y, al terminar o saltarla, lo que sigue. Si esa facción todavía no tiene, sigue directo. */
+function verEscena(c: CivId, m: MomentoEscena, despues: () => void) {
+  const g = guionDe(c, m); if (!g) return despues();
+  callaConsejo(); anotarVista(c, m); awake(true);
+  const f = new Funcion(c, m, g), p = partida!;
+  const fin = () => { p.actuando = null; p.pausada = true; callaConsejo(); awake(false); show(null); despues(); }, voz = () => { callaConsejo(); void hablar(vozDe(c, m, f.toma), 'consejo', 0.3); };
+  const k = cine(f, () => p.siguienteToma(), fin);
+  p.actuar({ f, toma: () => { k.toma(); voz(); }, cuadro: k.cuadro, fin }); show(k.el, fin);
+  ambientar({ tema: c, era: 2, momento: g.musica, suave: 0.7 }); voz();
+}
+const yaVioEscena = (c: CivId, m: MomentoEscena) => progreso().vistas.includes(`${c}-${m}`);
+/** Desde el mapa de capítulos: la primera vez, antes de la misión va la escena. */
+/** El cuaderno desde la campaña: acá no hay partida en curso, así que también se vuelven a ver las escenas. */
+function verCuaderno(c: CivId) { show(cuadernoScreen(progreso(), showCampana, c, (q, m) => verEscena(q, m, () => verCuaderno(q))), showCampana); }
 function presentar(b: BloqueId, c: Parada) {
+  if (c === 'final' || !guionDe(c, 'apertura') || yaVioEscena(c, 'apertura')) return misionDe(b, c);
+  verEscena(c, 'apertura', () => misionDe(b, c, true));
+}
+function misionDe(b: BloqueId, c: Parada, contada = false) {
   const back = () => { callaConsejo(); abrirCampana(b); }; bandoVisto = b;
-  show(c === 'final' ? finalScreen(progreso(), b, (con) => { callaConsejo(); apartar(CAPITULO); begin(crearFinal(b, con, progreso().hechos)); save(); }, back) : introScreen(c, () => { callaConsejo(); apartar(CAPITULO); begin(crearCapitulo(c)); save(); }, back), back);
-  decir(c === 'final' ? `c-final_${b}-intro` : `c-${c}-intro`, 'consejo', 0.5);
+  show(c === 'final' ? finalScreen(progreso(), b, (con) => { callaConsejo(); apartar(CAPITULO); begin(crearFinal(b, con, progreso().hechos)); save(); }, back) : introScreen(c, () => { callaConsejo(); apartar(CAPITULO); begin(crearCapitulo(c)); save(); }, back, guionDe(c, 'apertura') && (() => verEscena(c, 'apertura', () => misionDe(b, c, true)))), back);
+  if (!contada) decir(c === 'final' ? `c-final_${b}-intro` : `c-${c}-intro`, 'consejo', 0.5);
 }
 /** La última escena: hablan por turno, y se corta al salir. */
 function showMesa() {
@@ -318,13 +338,14 @@ function capituloHecho(s: State) {
   const p = partida!, k = s.campana!, c = k.cap, b = k.final ?? bloqueDe(c), P = progreso(); p.pausada = true; awake(false); store.del(CAPITULO);
   if (k.final) P.finales = [...new Set([...(P.finales ?? []), k.final])]; else if (!P.hechos.includes(c)) P.hechos.push(c);
   store.set(CAMP, JSON.stringify(P)); bandoVisto = b; if ((P.finales ?? []).length >= 2) premiar(['campanas']);
-  ambientar({ tema: c, era: 2, cierre: 'victoria' }); if (!estadoAudio().orquesta) play('victoria'); decir(dichoDe(k, 'cierre'), 'consejo', 1.6);
+  ambientar({ tema: c, era: 2, cierre: 'victoria' }); if (!estadoAudio().orquesta) play('victoria');
+  const actua = !k.final && !!guionDe(c, 'cierre'); if (!actua) decir(dichoDe(k, 'cierre'), 'consejo', 1.6);
   const otro = siguiente(P, b), del = otroBando(b), fuera = () => { callaConsejo(); abrirCampana(b); };
   // Al terminar una campaña el juego invita a la otra; con las dos, a la mesa.
   const sigue: [string, () => void] = otro ? [otro === 'final' ? 'La batalla final' : 'Capítulo siguiente', () => { callaConsejo(); demo(); presentar(b, otro); }] : hayMesa(P) ? [CAMPANA.mesa.titulo, () => { callaConsejo(); demo(); showMesa(); }] : [CAMPANA.campanas[del].titulo, () => { callaConsejo(); abrirCampana(del); }];
   const informe = () => show(informeScreen(s, { titulo: k.final ? `Campaña terminada: ${CAMPANA.campanas[b].titulo}` : `Capítulo terminado: ${capituloDe(c).titulo}`, back: ['Capítulos', fuera], seguir: sigue,
     cuaderno: () => { callaConsejo(); show(cuadernoScreen(progreso(), informe, c), informe); } }), fuera);
-  informe();
+  if (actua) verEscena(c, 'cierre', () => { ambientar({ tema: c, era: 2, momento: 'prospera' }); informe(); }); else informe();
 }
 function capituloPerdido(s: State) {
   const k = s.campana!, c = k.cap; partida!.pausada = true; awake(false); ambientar({ tema: c, era: 2, cierre: 'derrota' }); if (!estadoAudio().orquesta) play('derrota'); decir('pierde', 'aviso', 1.2);
@@ -381,7 +402,7 @@ function actualizaciones() {
 try { actualizaciones(); } catch { /* sin modo sin conexión */ }
 
 // Para las pruebas automáticas en el navegador.
-window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, crearCapitulo, elegir, command, step, sonidos: { medir: medirSonidos, tema: medirTema, estado: estadoAudio, tienen: TIENEN_SONIDO } };
+window.juego = { get state() { return partida?.state; }, get partida() { return partida; }, begin, createGame, createTutorial, crearCapitulo, verEscena, elegir, command, step, sonidos: { medir: medirSonidos, tema: medirTema, estado: estadoAudio, tienen: TIENEN_SONIDO } };
 
 async function arrancar() {
   show(h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' }, TITULO(), h('p', { class: 'sub cargando' }, 'Cargando los dibujos…'))));

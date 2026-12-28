@@ -22,6 +22,11 @@ QUIEN = {'mercado': 'elvira', 'comuna': 'anselmo'}
 for b, otro in (('mercado', 'comuna'), ('comuna', 'mercado')):
     F_ = C['campanas'][b]['final']; D['frases'][f'c-final_{b}-intro'] = [QUIEN[b], F_['intro']]; D['frases'][f'c-final_{b}-cierre'] = [QUIEN[otro], F_['cierre']]
 for i, (b, t) in enumerate(C['mesa']['dichos']): D['frases'][f'c-mesa-{i + 1}'] = [QUIEN[b], t]
+# Las escenas actuadas: c-esc-<facción>-<momento>-<toma>.
+for c, ms in json.load(open('data/escenas.json', encoding='utf-8')).items():
+    if c == 'nota': continue
+    for m, g in ms.items():
+        for i, t in enumerate(g['tomas']): D['frases'][f'c-esc-{c}-{m}-{i + 1}'] = [QUIEN[t['dice']], t['texto']]
 o = ort.SessionOptions(); o.intra_op_num_threads = int(os.environ.get('HILOS', 4))
 S = ort.InferenceSession(f'{K}/model.onnx', o)
 meta = S.get_modelmeta().custom_metadata_map

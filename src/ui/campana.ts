@@ -70,14 +70,14 @@ export const mesaScreen = (cuaderno: () => void, back: () => void) => h('div', {
 /** «La hora del Mercado, capítulo 2». */
 export const rotulo = (c: Parada, b: BloqueId = bloqueDe(c as CivId)) => `${CAMPANA.campanas[b].titulo}, ${c === 'final' ? 'final' : `capítulo ${CAMPANA.campanas[b].capitulos.indexOf(capituloDe(c)) + 1}`}`;
 /** Antes de empezar: la pregunta, quién la defiende y qué hay que hacer. */
-export function introScreen(c: CivId, empezar: () => void, back: () => void) {
+export function introScreen(c: CivId, empezar: () => void, back: () => void, escena?: (() => void) | null) {
   const k = capituloDe(c);
   return h('div', { class: 'pantalla' }, h('div', { class: 'caja intro-c', style: `--c:${CIVS[c].color}` },
     h('div', { class: 'titulo-f' }, emblema(c, 'gigante'), h('div', {}, h('small', {}, `${rotulo(c)} · ${k.fecha}`), h('h2', {}, k.titulo), chapa(bloqueDe(c)))),
     h('p', { class: 'pregunta' }, CAMPANA.fichas[c].pregunta), dice(quienDice(c, 'intro'), k.intro),
     h('div', { class: 'con-terreno' }, h('ol', { class: 'misiones' }, ...k.mision.map((m) => h('li', {}, m.texto))),
       k.mapa && h('div', { class: 'terreno-c' }, miniaturaDe(k.mapa, k.seed), h('p', {}, h('b', {}, `${MAPAS[k.mapa].nombre}. `), MAPAS[k.mapa].terreno))),
-    h('div', { class: 'fila pie' }, button('Volver', back), button('Empezar', empezar, 'principal'))));
+    h('div', { class: 'fila pie' }, button('Volver', back), escena ? button('Ver la escena', escena) : null, button('Empezar', empezar, 'principal'))));
 }
 /** La revancha: el mismo terreno desde el otro bando. */
 export function revanchaScreen(c: CivId, empezar: () => void, back: () => void) {
@@ -125,7 +125,7 @@ export function dilemaScreen(c: CivId, d: Dilema, elegir: (i: number) => Opcion 
 }
 
 // ---------- cuaderno ----------
-export function cuadernoScreen(p: Progreso, back: () => void, en: CivId = 'talleres') {
+export function cuadernoScreen(p: Progreso, back: () => void, en: CivId = 'talleres', escena?: (c: CivId, m: 'apertura' | 'cierre') => void) {
   const root = h('div', { class: 'pantalla' });
   const ver = (c: CivId) => {
     const F = CAMPANA.fichas[c], vio = (t: TarjetaId) => p.hechos.includes(c) || p.vistas.includes(`${c}-${t}`), b = bloqueDe(c);
@@ -138,7 +138,7 @@ export function cuadernoScreen(p: Progreso, back: () => void, en: CivId = 'talle
       h('p', { class: 'simplifica' }, h('b', {}, 'Lo que este juego simplifica. '), F.simplifica),
       h('div', { class: 'pensar' }, h('b', {}, 'Para pensar'), h('ul', {}, ...F.preguntas.map((q) => h('li', {}, q)))),
       h('p', { class: 'nota' }, h('b', {}, 'De dónde sale: '), F.obra),
-      h('div', { class: 'fila pie' }, button('Volver', back, 'principal'))));
+      h('div', { class: 'fila pie' }, ...(['apertura', 'cierre'] as const).map((m) => (escena && p.vistas.includes(`${c}-${m}`) ? button(m === 'apertura' ? 'Ver la apertura' : 'Ver el cierre', () => escena(c, m)) : null)), button('Volver', back, 'principal'))));
   };
   ver(en);
   return root;

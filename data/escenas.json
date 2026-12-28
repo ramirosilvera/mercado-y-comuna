@@ -1,0 +1,31 @@
+{
+ "nota": "Escenas que el juego actúa solo. Lugares en casillas desde el centro del mapa. Cada toma dura `seg`; la voz es c-esc-<facción>-<momento>-<n>. Reglas en src/escenas.ts.",
+ "demanda": {
+  "apertura": {
+   "titulo": "Año 9, verano", "semilla": 47, "mapa": "seca", "era": 2, "musica": "calma",
+   "res": {"comida": 60, "materiales": 40, "metal": 20, "piedra": 0},
+   "edificios": [["sede", -1, -1], ["tesoro", 3, -4], ["taller", -5, 1], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2], ["granja", 4, 5]],
+   "gente": {"campo": ["trabajador", 3, 6.4, 1], "taller": ["trabajador", 5, -4, 4.6], "calle": ["trabajador", 6, 2, 3]},
+   "antes": [["trabaja", "campo", "granja"], 40],
+   "tomas": [
+    {"seg": 7, "dice": "mercado", "texto": "Ese verano no llovió. Primero se secó la huerta, y después llegó el miedo.", "tinte": 0.2, "de": [7, 2.2, 1.1], "a": [5.5, 1.6, 0.9], "hace": [[22, "va", "campo", 3, 1.6]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Cada familia guardó lo poco que tenía. Parecía lo más sensato.", "tinte": 0.27, "de": [2.5, 2.5, 1.15], "a": [-1.5, -1.5, 0.95], "hace": [[4, "va", "calle", -3.2, -1.2]]},
+    {"seg": 9, "dice": "mercado", "texto": "Pero nadie compraba. Cerró el herrero, y como el herrero no cobraba, cerró el panadero.", "tinte": 0.33, "de": [-3.6, 3.2, 1.2], "a": [-1.5, 2.6, 1], "hace": [[18, "va", "taller", 0.4, 3.8]]},
+    {"seg": 9, "dice": "mercado", "texto": "Había manos, había hornos, y nadie hacía nada. Alguien tenía que gastar primero.", "tinte": 0.36, "de": [0.5, 1.6, 0.82], "a": [3.2, -0.8, 1.1], "rueda": true, "rotulo": "Si nadie gasta, ¿quién trabaja?", "hace": []}
+   ]
+  },
+  "cierre": {
+   "titulo": "Año 9, después de la sequía", "semilla": 47, "mapa": "seca", "era": 2, "musica": "prospera",
+   "res": {"comida": 160, "materiales": 130, "metal": 20, "piedra": 0},
+   "edificios": [["sede", -1, -1], ["tesoro", 3, -4], ["taller", -5, 1], ["deposito", 4, 2], ["vivienda", -5, -3], ["vivienda", -2, -5], ["vivienda", 0, -8], ["vivienda", -8, -1], ["granja", 7, -1], ["granja", 7, 2], ["granja", 4, 5]],
+   "gente": {"campo": ["trabajador", 3, 3, 1], "taller": ["trabajador", 5, 0, 3], "calle": ["trabajador", 6, 3.4, -0.4]},
+   "antes": [10],
+   "tomas": [
+    {"seg": 7.5, "dice": "mercado", "texto": "Entonces el pueblo pidió prestado, y contrató a todos.", "tinte": 0.33, "de": [4.4, -1.8, 1.15], "a": [3, 0.4, 0.92], "rueda": true, "hace": [[20, "credito"], [30, "obra", "calle", "vivienda", 1, 5], [40, "trabaja", "campo", "granja"], [48, "entrena", 2]]},
+    {"seg": 8.5, "dice": "mercado", "texto": "El albañil cobró y compró pan. El panadero cobró y compró herramientas.", "tinte": 0.18, "de": [1, 4.4, 1.1], "a": [-0.5, 4.2, 0.95], "rueda": true, "hace": [[0, "obra", "taller", "mercado", -3, 6], [40, "entrena", 1]]},
+    {"seg": 7.5, "dice": "mercado", "texto": "Lo que uno gastaba, otro lo cobraba. Y la rueda volvió a girar.", "tinte": 0, "de": [0.5, 3.4, 0.85], "a": [2.6, 2.4, 0.78], "rueda": true, "hace": [[0, "obra", "calle", "granja", 1, 8], [10, "entrena", 1]]},
+    {"seg": 9.5, "dice": "comuna", "texto": "Funcionó, no lo niego. Pero la deuda quedó anotada, y la van a pagar también los que no la pidieron.", "tinte": 0.05, "de": [4, 0.6, 0.95], "a": [4.4, -1.6, 1.2], "rueda": true, "rotulo": "¿Y si el año que viene tampoco llueve?", "hace": []}
+   ]
+  }
+ }
+}
