@@ -5,6 +5,8 @@ on:
   workflow_dispatch:
     inputs:
       versiones: { description: 'lista JSON de commits', default: '["HEAD"]' }
+      prueba: { description: 'abrir (salir y volver) o vaiven (menú y partidas)', default: abrir }
+      veces: { description: 'lista JSON de repeticiones', default: '[1,2,3,4,5,6,7,8]' }
 permissions: { contents: read }
 jobs:
   aguante:
@@ -14,7 +16,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ${{ fromJSON(inputs.versiones) }}
-        vez: [1, 2, 3, 4, 5, 6, 7, 8]
+        vez: ${{ fromJSON(inputs.veces) }}
     steps:
       - uses: actions/checkout@v4
         with: { path: guion }
@@ -38,4 +40,4 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash guion/tools/aguante-android.sh juego/android/app/build/outputs/apk/debug/app-debug.apk
+          script: ${{ inputs.prueba == 'vaiven' && 'RECORRIDOS=vaiven node guion/tools/recorrido-android.mjs' || 'bash guion/tools/aguante-android.sh' }} juego/android/app/build/outputs/apk/debug/app-debug.apk

@@ -290,7 +290,18 @@ await sh('cmd connectivity airplane-mode enable');
 await adb('logcat', '-c');
 // RECORRIDOS=campana,ideas corre solo esos (el menú va siempre: abre la app).
 const SOLO = process.env.RECORRIDOS?.split(',');
-for (const recorrido of [menu, tutorial, partida, nuevas, otras, ideas, campana, sucesos, espectador].filter((r) => !SOLO || r === menu || SOLO.includes(r.name))) {
+/** Ir y volver muchas veces entre el menú y partidas con facciones distintas: cambia todos los dibujos de la placa cada vez. Solo si se pide. */
+async function vaiven() {
+  anotar('R20 ida y vuelta entre menú y partidas');
+  const F = ['La Mano Invisible', 'La Conciencia de Clase', 'La Propiedad Privada', 'La Planificación', 'La Hegemonía', 'La Destrucción Creativa'];
+  for (let i = 0; i < +(process.env.VUELTAS ?? 14); i++) {
+    await boton('Jugar'); await dormir(1); await boton(F[i % F.length]); await boton('Empezar'); await cargada(); await dormir(5);
+    await boton('Pausa'); await boton('Rendirme'); await boton('Sí, me rindo'); await dormir(2); await boton('Menú'); await dormir(2);
+    ver(await js('!!window.juego.state'), `vuelta ${i + 1}`);
+  }
+}
+
+for (const recorrido of [menu, ...(SOLO?.includes('vaiven') ? [vaiven] : []), tutorial, partida, nuevas, otras, ideas, campana, sucesos, espectador].filter((r) => !SOLO || r === menu || SOLO.includes(r.name))) {
   try { await recorrido(); } catch (e) { ver(false, `${recorrido.name} se cortó: ${e.message}`); await foto(`corte-${recorrido.name}`); try { await sh(`am force-stop ${APP}`); await abrirApp(); } catch { /* sigue con el siguiente */ } }
 }
 const registro = (await adb('logcat', '-d')).toString();
