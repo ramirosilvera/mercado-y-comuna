@@ -10,6 +10,7 @@
     "shots": "node tools/shots.mjs",
     "perf": "node tools/perf.mjs",
     "gestos": "node tools/gestos.mjs",
+    "punteria": "node tools/punteria.mjs",
     "espectador": "node tools/espectador.mjs",
     "mono": "node tools/mono.mjs",
     "instalar": "node tools/instalar.mjs",

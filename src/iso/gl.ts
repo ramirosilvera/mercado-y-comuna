@@ -300,7 +300,8 @@ export class Iso {
   medir() {
     this.w = this.canvas.clientWidth || window.innerWidth; this.h = this.canvas.clientHeight || window.innerHeight;
     this.escala = Math.min(this.tope, this.maximo);
-    this.canvas.width = Math.round(this.w * this.escala); this.canvas.height = Math.round(this.h * this.escala);
+    const w = Math.round(this.w * this.escala), h = Math.round(this.h * this.escala);
+    if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
   }
 
   aPantalla(c: Camara, x: number, y: number) { const a = x - c.x, b = y - c.y; return { x: this.w / 2 + ((a - b) * c.tw) / 2, y: this.h / 2 + (a + b) * c.tw * BAJA }; }

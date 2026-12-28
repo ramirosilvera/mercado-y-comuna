@@ -160,3 +160,21 @@ El juego se llama **Age of Ideology: Lucha de clases** desde la 2.0.40 (antes, A
 - `tools/aguante-android.sh` + `aguante-android.yml` abren el juego, juegan y salen y vuelven en varios emuladores. 2.0.39: 4 de 4 bien. 2.0.40: 4 de 4 caídas.
 - Buscando commit por commit, la falla entró con la portada nueva (`mask`, `background-clip: text` y `filter` encima del lienzo WebGL). La causa es `mask`: sacando solo eso, 4 de 4 bien.
 - Se sacaron esos efectos sin cambiar cómo se ve. **No volver a usar `mask` en la interfaz.**
+
+## Precisión del dedo (2.0.42)
+Llegó de un teléfono real: tocar no era preciso. `npm run punteria` toca como una persona (8 puntos de desvío, dedo que se corre) en 852×393 y 667×375 y cuenta aciertos.
+
+| Caso | 2.0.41 | 2.0.42 |
+|---|---|---|
+| Unidad que camina | 0% | 86 a 100% |
+| Talar tocando el árbol | 8% | 94 a 100% |
+| Toque que se corre 11 a 16 puntos | 0% | 79 a 100% |
+| Mina rodeada de trabajadores | 14 a 21% | 71 a 93% |
+| Atacar en plena pelea | 67 a 92% | 93 a 100% |
+| Después de un dedo que el sistema no soltó | 0% | 100% |
+
+- Qué se tocó se decide **al apoyar**, sobre lo dibujado (no sobre la posición del motor), y según lo elegido. Se marca con un aro.
+- Un toque que se corre hasta 18 puntos (26 si fue rápido) sigue siendo toque.
+- Un dedo «principal» nuevo borra los que quedaron anotados: antes, uno perdido dejaba el juego sin toques.
+- Los botones de la partida no esperan el clic del navegador; el lienzo se vuelve a medir con `ResizeObserver` al girar.
+- Sin comprobar en un teléfono real.

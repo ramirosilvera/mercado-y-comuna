@@ -13,6 +13,8 @@ struct JuegoApp: App {
                 .ignoresSafeArea()
                 .statusBarHidden()
                 .persistentSystemOverlays(.hidden)
+                // Un toque cerca del borde es del juego; el gesto del sistema pide un segundo intento.
+                .defersSystemGestures(on: .all)
                 .background(Color.black)
         }
         .onChange(of: fase) { nueva in

@@ -17,6 +17,7 @@ export interface Vista extends Camara {
   apunta?: { x: number; y: number; r: number } | null;
   ghost: { type: BuildingType; ok: boolean; x: number; y: number; /** tramo de muralla */ cells?: { x: number; y: number; ok: boolean }[] } | null;
   box: { x0: number; y0: number; x1: number; y1: number } | null;
+  /** Lo que está bajo el dedo apoyado. */ toca?: { id?: number; casilla?: number } | null;
   marker: { x: number; y: number; t: number; color: RGB } | null;
   /** Qué bando ve: 0 o 1. Con -1 se ve todo (espectador). */
   lado: number;
@@ -83,6 +84,8 @@ export class Escena {
   private suelo!: Suelo; private tiles: number[] = [];
   private natura: Cosa[] = []; private tocones: Cosa[] = [];
   private poses = new Map<number, Pose>();
+  /** Dónde se dibujó cada unidad en el último cuadro: entre un paso del motor y el siguiente no es donde dice el motor. */
+  private dibujadas = new Map<number, { x: number; y: number }>();
   private caidos: Caido[] = []; private ruinas: Ruina[] = []; private chispas: Chispa[] = []; private tiros: Tiro[] = [];
   private clavadas: { x: number; y: number; dx: number; dy: number; t: number }[] = []; private golpeados = new Map<number, number>();
   private vistos = new Set<number>();
@@ -322,6 +325,22 @@ export class Escena {
 
   aPantalla(v: Vista, x: number, y: number) { return this.iso.aPantalla(v, x, y); }
   aMundo(v: Vista, x: number, y: number) { return this.iso.aMundo(v, x, y); }
+  dondeSeVe(u: Unit) { return this.dibujadas.get(u.id) ?? u; }
+  /** A cuántos puntos quedó el dedo del cuerpo dibujado, de los pies a la cabeza. */
+  distancia(v: Vista, u: Unit, sx: number, sy: number) {
+    const d = this.dondeSeVe(u), p = this.iso.aPantalla(v, d.x, d.y), alto = v.tw * (ALTO[u.type] ?? 0.66) * 0.9, ancho = v.tw * (GRANDE[u.type] ?? 0.42) * 0.3;
+    return Math.hypot(Math.max(0, Math.abs(p.x - sx) - ancho), Math.max(0, p.y - alto - sy, sy - p.y));
+  }
+  /** El árbol, arbusto o yacimiento dibujado bajo el dedo: el de más adelante o, si no cayó sobre ninguno, el más cercano. */
+  naturaEn(v: Vista, sx: number, sy: number, alcance: number, vale: (casilla: number) => boolean): { i: number; d: number } | null {
+    const k = v.tw / this.iso.arte.tw; let mejor: { i: number; d: number } | null = null;
+    for (const c of this.natura) {
+      const p = this.iso.aPantalla(v, c.x, c.y); if (Math.abs(p.x - sx) > v.tw * 1.5 || sy > p.y + v.tw || sy < p.y - v.tw * 3) continue;
+      const q = this.Q[c.q], e = k * c.esc, dx = Math.max(0, Math.abs(p.x - sx) - q[3] * e * 0.36), dy = Math.max(0, p.y - q[6] * e * 0.9 - sy, sy - p.y - v.tw * 0.12), d = Math.hypot(dx, dy);
+      if (d <= alcance && (!mejor || d <= mejor.d) && vale(c.i)) mejor = { i: c.i, d };
+    }
+    return mejor;
+  }
   /** Ya están en la placa de video los dibujos de esta partida. */
   get lista() { return this.iso.lista; }
   get w() { return this.iso.w; } get h() { return this.iso.h; }
@@ -387,12 +406,12 @@ export class Escena {
 
     // ---- posturas y marcas de selección ----
     const orden: { k: number; c?: Cosa; b?: Building; u?: Unit; p?: Pose; m?: Caido; w?: NonNullable<State['sellos']>[number]; f?: { x: number; y: number }; an?: Animal; r?: { type: BuildingType; x: number; y: number; owner: number }; }[] = [];
-    const pos = new Map<number, { x: number; y: number }>();
+    const pos = new Map<number, { x: number; y: number }>(); this.dibujadas.clear();
     for (const u of uni) {
       const a = prev.get(u.id), x = a ? a.x + (u.x - a.x) * alpha : u.x, y = a ? a.y + (u.y - a.y) * alpha : u.y;
       const p = P(x, y), vel = a ? Math.hypot(u.x - a.x, u.y - a.y) : 0, pose = this.posar(s, u, x, y, vel, alpha, dt);
       if (!enPant(p, tw)) continue;
-      pos.set(u.id, p);
+      pos.set(u.id, p); this.dibujadas.set(u.id, { x, y });
       const sel = vista.selection.has(u.id), w = tw * (GRANDE[u.type] ?? 0.42) * 1.15;
       I.marca(rival(u.owner) ? 'rombo' : 'aro', p.x, p.y, w * (sel ? 1.12 : 1), w * (sel ? 1.12 : 1) * RAZON, sel ? BLANCO : EQUIPO[u.owner], sel ? 1 : 0.5);
       orden.push({ k: x + y, u, p: pose });
@@ -513,6 +532,13 @@ export class Escena {
       if (g.type === 'puesto') this.circulo(v, g.x + 0.5, g.y + 0.5, CIVS.vanguardia.radius, BLANCO, 0.8);
       if (g.type === 'torre') this.circulo(v, g.x + 1, g.y + 1, BUILDINGS.torre.range! + 1, BLANCO, 0.5);
     }
+    // Lo que hay bajo el dedo, marcado apenas se apoya: se ve qué se va a tocar.
+    const T = vista.toca;
+    if (T?.id !== undefined) {
+      const u = uni.find((e) => e.id === T.id), b = u ? null : edif.find((e) => e.id === T.id);
+      if (u) { const p = pos.get(u.id), w = tw * (GRANDE[u.type] ?? 0.42) * 1.15 + 14, c = rival(u.owner) ? ROJO : BLANCO; if (p) for (const f of [1, 0.88]) I.marca('aro', p.x, p.y, w * f, w * f * RAZON, c, 1); }
+      if (b) borde(b.x, b.y, sizeOf(b));
+    } else if (T?.casilla !== undefined) { const p = P((T.casilla % SIZE) + 0.5, ((T.casilla / SIZE) | 0) + 0.5); for (const f of [1.25, 1.1]) I.marca('aro', p.x, p.y, tw * f, tw * f * RAZON, ORO, 1); }
     const mk = vista.marker;
     if (mk && ahora - mk.t < 550) { const f = (ahora - mk.t) / 550, p = P(mk.x, mk.y), w = tw * (0.9 - f * 0.6); I.marca('aro', p.x, p.y, w, w * RAZON, mk.color, 1 - f); I.marca('aro', p.x, p.y, w * 0.5, w * 0.5 * RAZON, mk.color, 1 - f); }
     if (vista.box) { const { x0, y0, x1, y1 } = vista.box; I.marca('lleno', (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, BLANCO, 0.12); for (const [a, b, c, d] of [[x0, y0, x1, y0], [x1, y0, x1, y1], [x1, y1, x0, y1], [x0, y1, x0, y0]]) I.linea(a, b, c, d, 1.5, BLANCO, 0.95); }

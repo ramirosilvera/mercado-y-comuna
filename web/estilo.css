@@ -259,3 +259,8 @@ td, th { padding: 3px 10px; border-bottom: 1px solid rgba(240, 225, 190, .18); }
 @media (max-height: 430px) { .de-mas { display: none; } .portada .sub { margin: 0 0 4px; } .friso { padding: 13px 10px 12px; margin-bottom: 0; } .dios { width: 3rem; height: 3rem; } .portada .lema { margin-bottom: 4px; } }
 @media (max-height: 430px) { .logro-nuevo { left: 58%; top: calc(48px + env(safe-area-inset-top)); padding: 5px 12px; font-size: .85rem; } .logro-nuevo .ico { width: 1.7rem; height: 1.7rem; } }
 @media (max-height: 430px) and (max-width: 760px) { .friso { gap: 2px; padding-left: 4px; padding-right: 4px; } .dios { margin: 0 4px; } }
+
+/* Dedo: errarle por poco a un botón no tiene que mandar una orden al mapa. */
+.hud button { touch-action: none; } .hud button.hundido { filter: brightness(1.35); }
+.hud .grilla { position: relative; } .hud .grilla::before { content: ''; position: absolute; inset: -9px; z-index: -1; }
+@media (pointer: coarse) { .hud .rapido::after { content: ''; position: absolute; inset: -2px; } .hud .pausa::after { content: ''; position: absolute; inset: 0 0 -6px -6px; } }

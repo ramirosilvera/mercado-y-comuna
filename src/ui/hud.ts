@@ -104,6 +104,24 @@ export const abre = (era: number, civ: CivId): { nombre: string; img?: string; i
 
 export type Tono = 'peligro' | 'bien' | 'info' | 'rival';
 
+/**
+ * Los botones responden al dedo sin esperar el «clic» del navegador: el iPhone lo descarta si el dedo se movió
+ * unos puntos o si el botón se redibujó en el medio. Vale soltar un poco afuera, como en cualquier app.
+ */
+function botonesAlDedo(raiz: HTMLElement) {
+  const MARGEN = 16; let b: HTMLElement | null = null, id = -1, hecho = { t: -1e9, x: 0, y: 0 };
+  const largar = () => { b?.classList.remove('hundido'); b = null; id = -1; };
+  raiz.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; largar(); b = (e.target as Element).closest<HTMLElement>('button'); id = e.pointerId; b?.classList.add('hundido'); });
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== id) return; const el = b; largar(); if (!el?.isConnected) return;
+    const r = el.getBoundingClientRect(); if (e.clientX < r.left - MARGEN || e.clientX > r.right + MARGEN || e.clientY < r.top - MARGEN || e.clientY > r.bottom + MARGEN) return;
+    hecho = { t: performance.now(), x: e.clientX, y: e.clientY }; el.click();
+  });
+  window.addEventListener('pointercancel', (e) => { if (e.pointerId === id) largar(); });
+  // El clic del navegador llega después, y puede caer en lo que apareció abajo del dedo: ya se atendió.
+  window.addEventListener('click', (e) => { if (e.isTrusted && performance.now() - hecho.t < 450 && Math.hypot(e.clientX - hecho.x, e.clientY - hecho.y) < 30) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+}
+
 export class Hud {
   root: HTMLElement;
   minimap = h('canvas', { class: 'mini', width: 400, height: 200, 'aria-label': 'Minimapa' });
@@ -146,7 +164,8 @@ export class Hud {
     this.pila.append(this.meta);
     // Mientras se aprieta un botón no se rearma nada: si no, el toque se pierde.
     this.root.addEventListener('pointerdown', () => { this.apretado = true; });
-    const soltar = () => { setTimeout(() => { this.apretado = false; }, 60); };
+    const soltar = () => { setTimeout(() => { this.apretado = false; }, 200); };
+    botonesAlDedo(this.root);
     window.addEventListener('pointerup', soltar); window.addEventListener('pointercancel', soltar);
     // Con el dedo la ayuda dura lo que dura el toque, aunque el botón ya no esté o el sistema lo cancele.
     const cerrarAyuda = (e: PointerEvent) => { if (e.pointerType !== 'mouse') this.ayuda.classList.add('oculto'); };
@@ -276,7 +295,7 @@ export class Hud {
   /** Toque corto o mantenido sobre un botón. */
   private mantener(b: HTMLElement, largo: () => void, corto: () => void) {
     let t = 0, hecho = false;
-    b.addEventListener('pointerdown', () => { hecho = false; t = window.setTimeout(() => { hecho = true; largo(); }, 420); });
+    b.addEventListener('pointerdown', () => { hecho = false; t = window.setTimeout(() => { hecho = true; largo(); }, 550); });
     const fin = () => clearTimeout(t);
     b.addEventListener('pointerup', fin); b.addEventListener('pointerleave', fin); b.addEventListener('pointercancel', fin);
     b.addEventListener('click', () => { if (!hecho) corto(); });

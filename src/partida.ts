@@ -264,20 +264,48 @@ export class Partida {
   }
   private marcar(x: number, y: number, color: RGB) { this.vista.marker = { x, y, color, t: performance.now() }; }
 
-  /** Lo que hay bajo un punto de la pantalla: primero unidades, después el edificio de más adelante. */
-  bajo(sx: number, sy: number): Entity | null {
-    const s = this.state!, v = this.vista, pl = v.lado < 0 ? null : s.players[v.lado], tw = v.tw, alcance = Math.max(24, tw * 0.33);
-    const ve = (e: Entity) => !pl || e.owner === v.lado || entityVisible(pl, e);
-    let mejor: Entity | null = null, md = alcance;
-    for (const e of s.ents) if (e.kind === 'unit' && ve(e)) { const p = this.escena.aPantalla(v, e.x, e.y), d = Math.hypot(p.x - sx, (p.y - tw * 0.24 - sy) * 0.8); if (d < md) { md = d; mejor = e; } }
-    // Si el dedo cayó sobre un edificio, una unidad solo le gana si está bien cerca: de lejos todo queda junto.
-    const cerca = md <= Math.max(14, tw * 0.33) ? mejor : null; if (cerca) return cerca;
-    let k = -1, casa: Entity | null = null;
-    for (const e of s.ents) if (e.kind === 'building' && e.x + e.y > k && ve(e)) {
+  /** Lo que se tocó, decidido al apoyar el dedo: si la unidad camina, sigue siendo la que se quiso tocar. */
+  private tocado: { x: number; y: number; en: Entity | null; casilla: number } | null = null;
+  private ultima = { id: -1, t: 0 };
+  /** El edificio dibujado bajo un punto, el de más adelante. */
+  private casaEn(sx: number, sy: number): Building | null {
+    const s = this.state!, v = this.vista, pl = v.lado < 0 ? null : s.players[v.lado]; let k = -1, casa: Building | null = null;
+    for (const e of s.ents) if (e.kind === 'building' && e.x + e.y > k && (!pl || e.owner === v.lado || entityVisible(pl, e))) {
       const n = sizeOf(e), alto = ALTOS[e.type] ?? 1.5;
-      for (let z = 0; z <= alto; z += 0.25) { const w = this.escena.aMundo(v, sx, sy + z * SUBE * tw); if (w.x >= e.x && w.x <= e.x + n && w.y >= e.y && w.y <= e.y + n) { casa = e; k = e.x + e.y; break; } }
+      for (let z = 0; z <= alto; z += 0.25) { const w = this.escena.aMundo(v, sx, sy + z * SUBE * v.tw); if (w.x >= e.x && w.x <= e.x + n && w.y >= e.y && w.y <= e.y + n) { casa = e; k = e.x + e.y; break; } }
     }
-    return casa ?? mejor;
+    return casa;
+  }
+  /** La casilla con recurso que se ve bajo un punto. Cuenta el dibujo entero: la copa del árbol también es el árbol. */
+  private recursoEn(sx: number, sy: number): { i: number; d: number } | null {
+    const s = this.state!, pl = s.players[0], vale = (i: number) => !!pl.explored[i] && !!resOfTile(s.tiles[i]);
+    const c = this.escena.naturaEn(this.vista, sx, sy, this.mouse.en ? 2 : 9, vale); if (c?.d === 0) return c;
+    const w = this.escena.aMundo(this.vista, sx, sy), x = Math.floor(w.x), y = Math.floor(w.y);
+    return inMap(x, y) && vale(idx(x, y)) ? { i: idx(x, y), d: 0 } : c;
+  }
+  private casillaEn(x: number, y: number) { const t = this.tocado; return t && t.x === x && t.y === y ? t.casilla : this.recursoEn(x, y)?.i ?? -1; }
+  /**
+   * Lo que hay bajo un punto de la pantalla. Un dedo tapa varias cosas a la vez, así que decide según lo que se
+   * tenga elegido: con tropas, el rival; sin nada, lo propio; y lo que ya está elegido casi no se interpone.
+   */
+  bajo(sx: number, sy: number): Entity | null {
+    const t = this.tocado; if (t && t.x === sx && t.y === sy) return t.en && this.state!.ents.includes(t.en) ? t.en : null;
+    const s = this.state!, v = this.vista, pl = v.lado < 0 ? null : s.players[v.lado], dedo = !this.mouse.en, ya = performance.now();
+    const mias = this.mirando ? [] : s.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === 0 && v.selection.has(e.id)), cura = mias.length > 0 && mias.every((u) => UNITS[u.type].heal);
+    let mejor: Unit | null = null, md = 99, mp = 99;
+    for (const e of s.ents) if (e.kind === 'unit' && (!pl || e.owner === v.lado || entityVisible(pl, e))) {
+      const d = this.escena.distancia(v, e, sx, sy), rival = !this.mirando && e.owner !== 0, elegida = mias.length > 0 && v.selection.has(e.id) && !(this.ultima.id === e.id && ya - this.ultima.t < 600);
+      if (d > (!dedo ? 9 : elegida ? 5 : rival && mias.length ? 24 : 20)) continue;
+      const favor = !dedo || this.mirando ? 0 : cura ? (!rival && e.hp < vidaMax(s, e) ? 9 : 0) : rival === mias.length > 0 ? 9 : 0, p = d - favor;
+      if (p < mp) { mp = p; md = d; mejor = e; }
+    }
+    const casa = this.casaEn(sx, sy);
+    if (!mejor) return casa;
+    const propia = !this.mirando && mejor.owner === 0;
+    // Sobre un edificio o un yacimiento, con gente elegida, la orden es para el lugar: los que están alrededor no estorban.
+    if (casa) return md <= (propia && mias.length ? 2 : 7) ? mejor : casa;
+    if (dedo && propia && (md > 2 || mejor.order.t === 'gather') && !(this.ultima.id === mejor.id && ya - this.ultima.t < 600) && mias.some((u) => u.type === 'trabajador') && this.recursoEn(sx, sy)?.d === 0) return null;
+    return mejor;
   }
 
   // ---------- construir ----------
@@ -329,7 +357,7 @@ export class Partida {
     this.porPintar.shift()?.();
   }
   /** Tocar el techo de un edificio propio es reunirse en ese edificio, no en lo que hay detrás. */
-  private reunirEn(x: number, y: number) { const e = this.bajo(x, y); return e?.kind === 'building' && e.owner === 0 ? centerOf(e) : this.escena.aMundo(this.vista, x, y); }
+  private reunirEn(x: number, y: number) { const e = this.casaEn(x, y), i = this.casillaEn(x, y); return e?.owner === 0 ? centerOf(e) : i >= 0 ? { x: (i % SIZE) + 0.5, y: ((i / SIZE) | 0) + 0.5 } : this.escena.aMundo(this.vista, x, y); }
   /** Los modos que esperan un punto del mapa. Devuelve si el toque ya se usó. */
   private punto(x: number, y: number): boolean {
     const w = this.escena.aMundo(this.vista, x, y), m = this.mode, ids = [...this.vista.selection], f = this.host.formacion;
@@ -337,7 +365,7 @@ export class Partida {
     else if (m.t === 'patrol') this.ordenar({ t: 'patrol', ids, x: w.x, y: w.y });
     else if (m.t === 'move') this.ordenar({ t: 'move', ids, x: w.x, y: w.y, f });
     else if (m.t === 'golpe') { if (!this.ordenar({ t: 'golpe', id: m.id, x: w.x, y: w.y })) { play('error'); this.toast('Ahí no se puede'); } }
-    else if (m.t === 'garrison') { const b = this.bajo(x, y); if (!b || !this.ordenar({ t: 'garrison', ids, target: b.id })) this.toast('Ahí no se pueden refugiar'); }
+    else if (m.t === 'garrison') { const b = this.casaEn(x, y); if (!b || !this.ordenar({ t: 'garrison', ids, target: b.id })) this.toast('Ahí no se pueden refugiar'); }
     else return false;
     this.marcar(w.x, w.y, m.t === 'garrison' ? VERDE : BLANCO); this.modo({ t: 'normal' });
     return true;
@@ -346,7 +374,7 @@ export class Partida {
   private ordenEn(x: number, y: number, derecho: boolean): boolean {
     const s = this.state!, w = this.escena.aMundo(this.vista, x, y), en = this.bajo(x, y), f = this.host.formacion;
     const mias = s.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === 0 && this.vista.selection.has(e.id)), ids = mias.map((u) => u.id), obreros = mias.filter((u) => u.type === 'trabajador').map((u) => u.id);
-    const tx = Math.floor(w.x), ty = Math.floor(w.y);
+    const casilla = obreros.length ? this.casillaEn(x, y) : -1, tx = Math.floor(w.x), ty = Math.floor(w.y);
     if (en?.owner === 0) {
       if (en.kind === 'unit') {
         const med = mias.filter((u) => UNITS[u.type].heal).map((u) => u.id);
@@ -361,11 +389,13 @@ export class Partida {
       return false;
     }
     if (en && ids.length) { this.ordenar({ t: 'attack', ids, target: en.id }); this.marcar(w.x, w.y, ROJO); return true; }
-    if (!ids.length || !inMap(tx, ty)) return false;
-    if (obreros.length && s.players[0].explored[idx(tx, ty)] && resOfTile(s.tiles[idx(tx, ty)])) {
-      this.ordenar({ t: 'gather', ids: obreros, x: tx, y: ty }); this.marcar(tx + 0.5, ty + 0.5, ORO);
+    if (!ids.length) return false;
+    if (casilla >= 0) {
+      const cx = casilla % SIZE, cy = (casilla / SIZE) | 0;
+      this.ordenar({ t: 'gather', ids: obreros, x: cx, y: cy }); this.marcar(cx + 0.5, cy + 0.5, ORO);
       if (obreros.length === ids.length) return true;
     }
+    if (!inMap(tx, ty)) return casilla >= 0;
     const resto = ids.filter((i) => !obreros.includes(i));
     // Las tropas avanzan atacando lo que encuentran; los trabajadores solo caminan.
     if (this.ordenar({ t: 'amove', ids: resto.length ? resto : ids, x: w.x, y: w.y, f })) this.marcar(w.x, w.y, BLANCO);
@@ -383,7 +413,7 @@ export class Partida {
     if (!this.listo || this.mirando || (this.mode.t !== 'normal' && this.mode.t !== 'buildMenu') || !this.vista.selection.size) return '';
     const s = this.state!, suyos = s.ents.filter((e) => e.owner === 0 && this.vista.selection.has(e.id)), mias = suyos.filter((e): e is Unit => e.kind === 'unit');
     if (!mias.length) return suyos.some((e) => e.kind === 'building' && e.done && entrena(e.type)) ? 'reunion' : '';
-    const en = this.bajo(x, y), w = this.escena.aMundo(this.vista, x, y), tx = Math.floor(w.x), ty = Math.floor(w.y), obrero = mias.some((u) => u.type === 'trabajador');
+    const en = this.bajo(x, y), obrero = mias.some((u) => u.type === 'trabajador');
     if (en && en.owner !== 0) return 'atacar';
     if (en?.kind === 'unit') return mias.every((u) => UNITS[u.type].heal) && en.hp < vidaMax(s, en) ? 'defensiva' : '';
     if (en?.kind === 'building') {
@@ -392,11 +422,11 @@ export class Partida {
       if (d.drop && en.done && mias.some((u) => u.carry > 0)) return 'carros';
       return d.hold ? 'guarnecer' : '';
     }
-    if (!obrero || !inMap(tx, ty) || !s.players[0].explored[idx(tx, ty)]) return '';
-    const r = resOfTile(s.tiles[idx(tx, ty)]); return r ? RES_ICONO[r] : '';
+    const i = obrero ? this.casillaEn(x, y) : -1; if (i < 0) return '';
+    const r = resOfTile(s.tiles[i]); return r ? RES_ICONO[r] : '';
   }
   private elegirEn(x: number, y: number, doble: boolean, mas: boolean) {
-    const en = this.bajo(x, y), propio = en && (this.mirando || en.owner === 0);
+    const en = this.bajo(x, y), propio = en && (this.mirando || en.owner === 0); this.ultima = { id: en?.id ?? -1, t: performance.now() };
     if (en && propio && en.kind === 'unit' && doble && !this.mirando) return this.elegirDonde((u) => u.type === en.type && this.enPantalla(u.x, u.y));
     if (en && mas && propio && en.kind === 'unit') { const n = new Set(this.vista.selection); if (!n.delete(en.id)) n.add(en.id); this.elegir([...n]); }
     else if (en) this.elegir([en.id]); else if (!mas) this.elegir([]);
@@ -407,6 +437,14 @@ export class Partida {
   private entradas(lienzo: HTMLCanvasElement) {
     const v = () => this.vista;
     bindInput(lienzo, {
+      apoya: (x, y) => {
+        this.mouse.en = false; this.tocado = null; v().toca = null;
+        if (!this.listo || this.mode.t === 'place') return;
+        const en = this.bajo(x, y), casilla = this.recursoEn(x, y)?.i ?? -1; this.tocado = { x, y, en, casilla };
+        const obrero = !this.mirando && this.state!.ents.some((e) => e.type === 'trabajador' && e.owner === 0 && v().selection.has(e.id));
+        v().toca = en ? { id: en.id } : casilla >= 0 && obrero ? { casilla } : null;
+      },
+      suelta: () => { this.tocado = null; v().toca = null; },
       tap: (x, y, doble) => {
         this.mouse.en = false;
         if (!this.listo) return;
@@ -477,7 +515,8 @@ export class Partida {
     window.addEventListener('blur', () => { this.teclas.clear(); this.mouse.en = false; }); document.addEventListener('pointerleave', () => { this.mouse.en = false; });
     window.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.en = true; } });
   }
-  private enCaja(e: Unit, b: Caja) { const p = this.escena.aPantalla(this.vista, e.x, e.y), y = p.y - this.vista.tw * 0.2; return p.x >= b.x0 && p.x <= b.x1 && y >= b.y0 && y <= b.y1; }
+  /** Alcanza con que el recuadro agarre parte del cuerpo. */
+  private enCaja(e: Unit, b: Caja) { const d = this.escena.dondeSeVe(e), p = this.escena.aPantalla(this.vista, d.x, d.y), m = this.vista.tw * 0.12; return p.x + m >= b.x0 && p.x - m <= b.x1 && p.y >= b.y0 && p.y - this.vista.tw * 0.5 <= b.y1; }
 
   private tecla(e: KeyboardEvent) {
     if (!this.listo || (e.target as Element)?.tagName === 'INPUT') return;
