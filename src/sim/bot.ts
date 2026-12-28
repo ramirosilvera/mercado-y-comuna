@@ -461,7 +461,7 @@ export class Bot {
     const faltan = s.sellos.filter((q) => q.de !== p).sort((a, b) => Math.hypot(a.x - this.home.x, a.y - this.home.y) - Math.hypot(b.x - this.home.x, b.y - this.home.y));
     const q = faltan[0], van = this.army.filter((u) => m.sello?.includes(u.id));
     if (!q || (this.pl.bot === 'facil' && faltan.length < s.sellos.length)) { m.sello = []; return; }
-    if (van.length < 2) { const mas = this.army.filter((u) => u.order.t === 'idle' && cuidaSello(u) && UNITS[u.type].linea && !van.includes(u)).slice(0, 3 - van.length); if (this.army.length < 4 || van.length + mas.length < 2) { m.sello = van.map((u) => u.id); return; } van.push(...mas); }
+    if (van.length < 2) { const mas = this.army.filter((u) => u.order.t === 'idle' && cuidaSello(u) && UNITS[u.type].linea && !van.includes(u)).slice(0, 3 - van.length); if (this.army.length < this.cfg.sello || van.length + mas.length < 2) { m.sello = van.map((u) => u.id); return; } van.push(...mas); }
     m.sello = van.map((u) => u.id);
     const quietos = van.filter((u) => u.order.t === 'idle' && Math.hypot(u.x - q.x, u.y - q.y) > 1.8);
     if (quietos.length) command(s, p, { t: 'amove', ids: quietos.map((u) => u.id), x: q.x, y: q.y });

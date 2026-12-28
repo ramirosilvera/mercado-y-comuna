@@ -51,10 +51,7 @@ async function suceso(nombre, kind, semilla, extra) {
 if (que !== 'video') {
   const solo = process.argv[3];
   if (solo === 'sucesos') { await suceso('incendio', 'bosque', 2, 90); await suceso('crecida', 'rios', 11, 60); await b.close(); process.exit(0); }
-  let j = await partida({ semilla: 9, a: 'talleres', c: 'comuna', ticks: 8400, tw: 74 }); await guardar(j.page, 'pueblo'); await pelado(j.page); await j.ctx.close();
-  j = await partida({ semilla: 4, a: 'demanda', c: 'huelga', kind: 'seca', ticks: 6000, tw: 66 }); await guardar(j.page, 'seca'); await j.ctx.close();
-  await suceso('incendio', 'bosque', 2, 90); await suceso('crecida', 'rios', 11, 60);
-  if (solo === 'pueblos') { await b.close(); process.exit(0); }
+  let j;
   // Los guiños: un sello del rey en disputa y la elección de pensador.
   j = await partida({ semilla: 9, a: 'huelga', c: 'liga', ticks: 5200, tw: 104 });
   await j.page.evaluate(() => { const P = window.juego.partida, s = P.state, q = s.sellos[0], base = s.ents.find((e) => e.kind === 'unit'); for (const p of [0, 1]) ['lancero', 'milicia', 'lancero', 'tirador', 'jinete', 'tirador'].forEach((type, i) => { const a = (p ? 0 : Math.PI) - Math.PI / 4 + (i % 3 - 1) * 0.5, d = i < 3 ? 1.9 : 3.1, x = q.x + Math.cos(a) * d, y = q.y + Math.sin(a) * d; s.ents.push({ ...structuredClone(base), id: s.nextId++, owner: p, type, x, y, px: x, py: y, hp: 40, order: { t: 'idle' }, path: [] }); }); q.de = 0; P.pausada = true; P.enfocar(q.x, q.y); });
@@ -64,6 +61,10 @@ if (que !== 'video') {
   await j.cargada(); await j.page.addStyleTag({ content: '.presentacion { display: none !important; }' }); await j.espera(600);
   await j.apretar('Elegir pensador'); await j.espera(900); await guardar(j.page, 'pensador'); await j.ctx.close();
   if (solo === 'guinos') { await b.close(); process.exit(0); }
+  j = await partida({ semilla: 9, a: 'talleres', c: 'comuna', ticks: 8400, tw: 74 }); await guardar(j.page, 'pueblo'); await pelado(j.page); await j.ctx.close();
+  j = await partida({ semilla: 4, a: 'demanda', c: 'huelga', kind: 'seca', ticks: 6000, tw: 66 }); await guardar(j.page, 'seca'); await j.ctx.close();
+  await suceso('incendio', 'bosque', 2, 90); await suceso('crecida', 'rios', 11, 60);
+  if (solo === 'pueblos') { await b.close(); process.exit(0); }
   j = await choque('destruccion', 'huelga', 84); await j.espera(3200); await guardar(j.page, 'batalla'); await j.ctx.close();
   j = await abrir(b, { width: W, height: H, tactil: false });
   await j.apretar('Historia y facciones'); await j.page.getByRole('button', { name: 'La Huelga General' }).first().click(); await j.espera(500); await guardar(j.page, 'facciones');
