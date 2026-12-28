@@ -11,6 +11,8 @@ const foto = async (page, n) => { if (FOTOS) await page.screenshot({ path: `${FO
 async function telefono(width, height) {
   const T = `${width}×${height}`, { cargada, page, apretar, boton, espera, errores, ctx } = await abrir(browser, { width, height, dpr: FOTOS ? 2 : 1 });
   await nueva(page); await cargada(); await espera(400); const cx = width / 2, cy = height * 0.42;
+  // Los retratos están listos antes de tocar nada: en iPhone, si no, se ve un cuadro vacío.
+  await espera(2500); ver(await page.evaluate(() => window.juego.partida.porPintar.length === 0), `${T} los retratos se preparan solos`);
   // Explorador automático.
   await elegir(page, 'explorador', 1); await espera(300); await foto(page, `explorador-${width}`); await apretar('Explorar'); await espera(400);
   ver(await est(page, "de('explorador')[0].order.t") === 'explora', `${T} el Explorador recorre solo`);

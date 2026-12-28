@@ -8,7 +8,7 @@ import { Escena, type Vista } from './iso/escena';
 import type { RGB } from './iso/gl';
 import { bureaucracy, RASGOS } from './sim/rasgos';
 import { command, resOfTile, wallLine, type Command, type Formation } from './sim/commands';
-import { BUILDINGS, CIVS, DT, entrena, isTroop, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade, aCaballo, ESCALONES, type CivId } from './sim/data';
+import { BUILDINGS, CIVS, DT, entrena, isTroop, RESOURCES, RULES, SIZE, UNITS, type BuildingType, type Cost, type Res, type UnitType, type Upgrade, aCaballo, escalon, ESCALONES, type CivId } from './sim/data';
 import { idx, inMap, WATER, WOOD } from './sim/map';
 import { canPlace, centerOf, entityVisible, isTired, popCap, popUsed, sizeOf, vidaMax } from './sim/state';
 import { events, step } from './sim/step';
@@ -16,7 +16,7 @@ import type { Building, Entity, State, Suceso, SucesoId, Unit } from './sim/type
 import { SUCESOS, type FaseValle } from './sim/sucesos';
 import { porRecuadro } from './seleccion';
 import { IDEAS, puntos } from './sim/victoria';
-import { emblema, icono, puntero, RES_ICONO, usarFacciones, type Icono } from './ui/iconos';
+import { emblema, icono, puntero, RES_ICONO, retrato, usarFacciones, type Icono } from './ui/iconos';
 import { STEPS } from './tutorial';
 import { capituloDeCampana, dilemaDe, llegaAliado, pasoCampana, queTarjeta, type Dilema, type TarjetaId } from './campana';
 import { misionTexto, tarjeta } from './ui/campana';
@@ -308,6 +308,18 @@ export class Partida {
   }
 
   // ---------- toques y clics ----------
+  private porPintar: (() => void)[] = []; private pintados = '';
+  /** Los retratos que la partida va a pedir, de a uno por cuadro: cuando se toca algo, ya están. */
+  private prepararRetratos() {
+    if (this.papel !== 'juega') return;
+    const pl = this.state!.players[0], esc = escalon(pl.upgrades), clave = `${pl.civ}.${pl.era}.${esc}`;
+    if (this.pintados !== clave) {
+      this.pintados = clave;
+      this.porPintar = [...(Object.entries(UNITS) as [UnitType, typeof UNITS[UnitType]][]).filter(([, d]) => d.era <= pl.era + 1 && (!d.civ || d.civ === pl.civ)).map(([k, d]) => () => { retrato(k, 0, d.linea ? esc : 1); }),
+        ...(Object.entries(BUILDINGS) as [BuildingType, typeof BUILDINGS[BuildingType]][]).filter(([, d]) => d.era <= pl.era + 1 && (!d.civ || d.civ === pl.civ)).map(([k]) => () => { retrato(k, 0, pl.era); })];
+    }
+    this.porPintar.shift()?.();
+  }
   /** Tocar el techo de un edificio propio es reunirse en ese edificio, no en lo que hay detrás. */
   private reunirEn(x: number, y: number) { const e = this.bajo(x, y); return e?.kind === 'building' && e.owner === 0 ? centerOf(e) : this.escena.aMundo(this.vista, x, y); }
   /** Los modos que esperan un punto del mapa. Devuelve si el toque ya se usó. */
@@ -483,6 +495,7 @@ export class Partida {
     const dt = Math.min(0.25, (ahora - this.last) / 1000 || 0); this.last = ahora;
     const s = this.state; if (!s || document.hidden) return;
     const t0 = performance.now(), v = this.vista;
+    this.prepararRetratos();
     if (!this.pausada && this.escena.lista) {
       this.acc += dt * (this.mirando ? this.velocidad : this.op.speed);
       const tope = performance.now() + 28;

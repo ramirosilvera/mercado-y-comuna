@@ -82,9 +82,10 @@ export const RES_ICONO: Record<Res, Icono> = { comida: 'comida', materiales: 'ma
 // ---------- retratos ----------
 let arte: Arte | null = null;
 const cache = new Map<string, string>();
+let vivas: HTMLImageElement[] = [];
 /** Emblema de una facción sobre su color. */
 export function emblema(c: CivId, cls = '', color = CIVS[c].color) { const e = icono(c, `emblema ${cls}`); e.style.setProperty('--c', color); return e; }
-export const usarArte = (a: Arte) => { arte = a; cache.clear(); };
+export const usarArte = (a: Arte) => { arte = a; cache.clear(); vivas = []; };
 /** La obra final es distinta en cada facción: la partida dice quién juega con cada color. */
 let civDeEquipo: (p: number) => CivId = () => 'talleres';
 export const usarFacciones = (f: (p: number) => CivId) => { civDeEquipo = f; };
@@ -121,5 +122,7 @@ export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 
   }
   g.putImageData(im, 0, 0);
   const url = c.toDataURL('image/png'); cache.set(k, url);
+  // Abierta de antemano y guardada: en iPhone, si no, la primera vez se ve un cuadro vacío.
+  const v = new Image(); v.src = url; v.decode?.().catch(() => {}); vivas.push(v);
   return url;
 }

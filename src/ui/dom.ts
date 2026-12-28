@@ -2,6 +2,7 @@ type Child = Node | string | number | null | undefined | false;
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, unknown> = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
+  if (tag === 'img') (el as HTMLImageElement).decoding = 'sync'; // sin un cuadro vacío al rearmar un panel
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'onclick') el.addEventListener('click', v as EventListener);
     else if (k === 'class') el.className = v as string;
