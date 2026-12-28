@@ -97,7 +97,7 @@ export const usarFacciones = (f: (p: number) => CivId) => { civDeEquipo = f; };
 const EDIF: Partial<Record<BuildingType, string>> = { muralla: 'muroC', puerta: 'puertaX' };
 
 /** Imagen de una unidad o edificio con el color de su bando, lista para usar en la interfaz. */
-export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 0, /** la era de un edificio o el escalón de una tropa */ nivel?: number): string {
+export function retrato(tipo: UnitType | BuildingType | 'bondi', equipo: number | CivId = 0, /** la era de un edificio o el escalón de una tropa */ nivel?: number): string {
   if (!arte) return '';
   const q = typeof equipo === 'string' ? rgbDe(equipo) : EQUIPO[equipo];
   let nombre = EDIF[tipo as BuildingType] ?? tipo;
@@ -113,7 +113,7 @@ export function retrato(tipo: UnitType | BuildingType, equipo: number | CivId = 
   g.imageSmoothingQuality = 'high';
   if (u) {
     // El punto (ox, oy) son los pies: se encuadra de ahí para arriba.
-    const E = arte.twU / 128, maquina = !!unidad.maquina, jinete = aCaballo(tipo as UnitType), lado = maquina ? 134 : jinete ? 112 : 62, alto = maquina ? 88 : jinete ? 118 : 86;
+    const E = arte.twU / 128, maquina = tipo === 'bondi' || !!unidad.maquina, jinete = tipo !== 'bondi' && aCaballo(tipo as UnitType), lado = maquina ? 134 : jinete ? 112 : 62, alto = maquina ? 88 : jinete ? 118 : 86;
     const esc = n / (lado * E); g.drawImage(F.im, x, y, w, h, n / 2 - ox * esc, (alto * E - oy) * esc, w * esc, h * esc);
   } else {
     // Las sombras caen a la derecha: se centra por el pie y no por el recorte.
