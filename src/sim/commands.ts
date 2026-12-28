@@ -18,6 +18,8 @@ type Orden =
   | { t: 'move' | 'amove'; ids: number[]; x: number; y: number; f?: Formation }
   | { t: 'patrol'; ids: number[]; x: number; y: number }
   | { t: 'stance'; ids: number[]; stance: Stance }
+  /** Con qué actitud nacen las próximas. */
+  | { t: 'nacen'; stance: Stance }
   | { t: 'garrison'; ids: number[]; target: number }
   | { t: 'heal'; ids: number[]; target: number }
   | { t: 'escolta'; ids: number[]; target: number }
@@ -269,8 +271,15 @@ export function command(s: State, p: number, c: Command): boolean {
       });
       return true;
     }
+    case 'nacen':
+      pl.actitud = c.stance;
+      return true;
     case 'stance':
-      for (const u of units) u.stance = c.stance;
+      for (const u of units) {
+        u.stance = c.stance;
+        // Al frenarlas se suelta en el acto la pelea que habían elegido solas.
+        if ((c.stance === 'paz' || c.stance === 'quieta') && (u.order.t === 'attack' || u.order.t === 'convence') && u.order.auto) setOrder(u, u.order.then ?? { t: 'idle' });
+      }
       return units.length > 0;
     case 'attack': {
       const target = byId.get(c.target);

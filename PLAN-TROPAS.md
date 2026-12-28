@@ -1,6 +1,6 @@
 # Plan: manejar las tropas
 
-Estado: propuesto, sin implementar.
+Estado: fases 1 y 2 hechas en la 2.0.51. Faltan la 3 y la 4.
 
 ## Cómo está hoy (leído en el código)
 

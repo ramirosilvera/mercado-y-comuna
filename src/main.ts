@@ -43,7 +43,7 @@ const store = {
   leer(k: string): object { try { return JSON.parse(store.get(k) ?? '{}') as object; } catch { return {}; } },
 };
 const pc = !!window.escritorio || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, voces: 0.9, rival: true, explicaciones: 'breves', speed: 1, escala: 1, barras: false, calidad: 'automatica', bordes: pc, camara: 1, ...store.leer(PREFS) };
+const options: Options = { sonido: true, efectos: 0.7, musica: 0.4, voces: 0.9, rival: true, explicaciones: 'breves', speed: 1, escala: 1, barras: false, actitud: 'agresiva', calidad: 'automatica', bordes: pc, camara: 1, ...store.leer(PREFS) };
 // Antes los bordes venían apagados en el navegador: a quien ya tenía opciones guardadas se le encienden una vez.
 if (!('camara' in store.leer(PREFS))) options.bordes = pc;
 if (pc) prepararPunteros().catch(() => { /* queda el del sistema */ });
@@ -55,6 +55,7 @@ let overlay: HTMLElement | null = null;
 let back: (() => void) | null = null;
 
 function aplicar() {
+  partida?.actitud();
   setVolumen(options.efectos, options.musica, options.voces, !options.sonido);
   document.documentElement.style.fontSize = `${16 * options.escala}px`;
 }

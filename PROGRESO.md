@@ -214,3 +214,9 @@ La 2.0.43 (adornos como imágenes) todavía se caía. La prueba que lo muestra e
 - Informe en `RESULTADOS-PRUEBAS.md`. Herramientas nuevas: `tools/actualizar.mjs` (web), `tools/actualizar-pc.mjs`, `tools/pantallas.mjs`, `RECORRIDOS=escenas,funciones` y el flujo manual «actualizar encima» (Android y Windows).
 - `campana.ritmo` (`ritmoDe`): cuándo ataca el rival en la campaña, cada cuánto y con cuántos. Las partidas guardadas viejas no lo tienen y siguen como estaban.
 - `data/novedades.json`: `desde` dice cuántos puntos no conoce quien vio cada tanda. Al sumar un punto, actualizar esos números.
+
+## 2.0.51: las tropas obedecen
+- Tocar el suelo, clic derecho o el minimapa mandan «ir» (sin frenar a pelear); «Atacar avanzando» es un botón aparte.
+- Cuatro actitudes a la vista en la ficha: Agresiva, Defensiva, Mantener posición y No atacar (nueva). En Opciones se elige con cuál nacen.
+- Comprobado en la nube: pruebas del motor (176), controles con dedo y mouse, gestos, puntería, detalles, pantallas, tutorial y campaña. Sin teléfono ni mouse reales.
+- Faltan las fases 3 y 4 de PLAN-TROPAS.md.

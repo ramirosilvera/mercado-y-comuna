@@ -1,9 +1,10 @@
 {
- "id": "2027-01-puntero",
+ "id": "2027-01-tropas",
  "titulo": "Campañas para disfrutar",
  "nota": "desde: cuántos puntos, contando de arriba, no conoce quien vio por última vez esa tanda. Al sumar un punto arriba, sumarle uno a cada número y agregar la tanda anterior con 1.",
- "desde": { "2027-01-controles": 1, "2027-01-campana-justa": 2, "2027-01-escenas": 3, "2027-01-voces": 4, "2027-01-dedo": 5, "2027-01-ideology": 6, "2027-01-detalles": 13, "2027-01-valle-vivo": 15 },
+ "desde": { "2027-01-puntero": 1, "2027-01-controles": 2, "2027-01-campana-justa": 3, "2027-01-escenas": 4, "2027-01-voces": 5, "2027-01-dedo": 6, "2027-01-ideology": 7, "2027-01-detalles": 14, "2027-01-valle-vivo": 16 },
  "puntos": [
+  ["Tus tropas obedecen", "Tocar el suelo, o clic derecho, ahora las mueve sin frenar a pelear: sirve para retirarse. Para avanzar peleando está «Atacar avanzando». Las cuatro actitudes quedan a la vista: Agresiva, Defensa, Firmes y En paz."],
   ["Escoltar, y un puntero que habla", "Dejá el dedo apretado sobre una unidad tuya, o usá el clic derecho, y las elegidas la acompañan y la defienden. En PC el puntero muestra espada, hacha, pico, martillo o escudo según lo que va a pasar. En Opciones está la lista de controles."],
   ["El toque hace lo obvio", "Con gente elegida, tocá un depósito y dejan la carga; una granja libre y la trabajan; la Sede con un rival cerca y se refugian. Un cartelito avisa antes de soltar. En PC, el mapa se corre llevando el mouse al borde."],
   ["Campañas más parejas", "El rival aprieta de a poco: suave en el primer capítulo y fuerte en la batalla final. Y ya no gana por su idea antes de que puedas jugar la tuya."],

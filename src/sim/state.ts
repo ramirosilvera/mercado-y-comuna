@@ -58,7 +58,7 @@ export function addUnit(s: State, owner: number, type: UnitType, x: number, y: n
     id: s.nextId++, kind: 'unit', type, owner, x, y, hp: vidaMax(s, { type, owner }), order: { t: 'idle' },
     path: [], needPath: false, stuck: 0, retries: 0, cd: 0,
     carry: 0, carryRes: null, returning: false, taskRes: null, taskTime: 0, pause: 0,
-    stance: 'agresiva', resume: null,
+    stance: s.players[owner]?.actitud ?? 'agresiva', resume: null,
   };
   s.ents.push(u);
   return u;

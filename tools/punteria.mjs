@@ -66,7 +66,7 @@ async function telefono(width, height, semilla) {
         // A dos dedos de distancia del borde del grupo.
         const ps = l.map((u) => M.ve(u)), x = Math.max(...ps.map((p) => p.x)), y = Math.max(...ps.map((p) => p.y)); return { x: x + 30, y: y + 4 };
       }); await espera(40);
-      await dedo(p.x, p.y); return page.evaluate(() => M.quien().length === 6 && juego.state.ents.some((e) => e.id >= 90000 && e.order.t === 'amove'));
+      await dedo(p.x, p.y); return page.evaluate(() => M.quien().length === 6 && juego.state.ents.some((e) => e.id >= 90000 && e.order.t === 'move'));
     },
     async 'elegir otro teniendo uno'() {
       const p = await page.evaluate(() => { M.limpiar(); const c = M.claro, P = juego.partida, a = M.poner('trabajador', 0, c.x - 0.6, c.y), b = M.poner('trabajador', 0, c.x + 0.6, c.y - 0.3); P.enfocar(c.x, c.y); P.elegir([a.id]); M.meta = b.id; const p = M.ve(b); return { x: p.x, y: p.y - M.tw * 0.3 }; }); await espera(40);
@@ -100,7 +100,7 @@ async function telefono(width, height, semilla) {
     },
     async 'toque lento que se corre'() {
       const p = await page.evaluate(() => { M.limpiar(); const c = M.claro, P = juego.partida, l = [0, 1, 2].map((i) => M.poner('milicia', 0, c.x - 2 + i * 0.8, c.y - 1)); P.enfocar(c.x, c.y); P.elegir(l.map((u) => u.id)); return P.escena.aPantalla(P.vista, c.x + 1.5, c.y + 1); }); await espera(40);
-      await dedo(p.x, p.y, { desvio: 5, dura: 420 + r() * 200, corre: 11 + r() * 5 }); const ok = await page.evaluate(() => M.quien().length === 3 && juego.state.ents.some((e) => e.id >= 90000 && e.order.t === 'amove')); if (!ok && process.env.VER) console.log('lento', p.x | 0, p.y | 0, await page.evaluate(([x, y]) => [document.elementFromPoint(x, y)?.className || document.elementFromPoint(x, y)?.id, M.quien().length, juego.state.ents.filter((e) => e.id >= 90000).map((e) => e.order.t).join()].join(' '), [p.x, p.y])); return ok;
+      await dedo(p.x, p.y, { desvio: 5, dura: 420 + r() * 200, corre: 11 + r() * 5 }); const ok = await page.evaluate(() => M.quien().length === 3 && juego.state.ents.some((e) => e.id >= 90000 && e.order.t === 'move')); if (!ok && process.env.VER) console.log('lento', p.x | 0, p.y | 0, await page.evaluate(([x, y]) => [document.elementFromPoint(x, y)?.className || document.elementFromPoint(x, y)?.id, M.quien().length, juego.state.ents.filter((e) => e.id >= 90000).map((e) => e.order.t).join()].join(' '), [p.x, p.y])); return ok;
     },
     async 'después de un dedo perdido'() {
       // El sistema se queda con un dedo (aviso, borde) y nunca avisa que se levantó.

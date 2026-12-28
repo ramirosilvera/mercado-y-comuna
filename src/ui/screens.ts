@@ -4,7 +4,7 @@ import { COLOR_CSS, GEMELO } from '../iso/escena';
 import { bloqueDe, BUILDINGS, CIV_IDS, CIVS, HISTORIA, MAPAS, RESOURCES, RULES, SIZE, UNITS, useSize, type BloqueId, type BuildingType, type CivId, type Cost, type MapKind, type MapSize, type Res, type UnitType, type Upgrade } from '../sim/data';
 import { RASGOS } from '../sim/rasgos';
 import { popUsed } from '../sim/state';
-import type { Player, State } from '../sim/types';
+import type { Player, Stance, State } from '../sim/types';
 import { conIdeas, IDEAS, puntos, textoIdea } from '../sim/victoria';
 import { LOGRO_IDS, titulo } from '../logros';
 import { GOLPE_IDS, GOLPES } from '../sim/pensadores';
@@ -20,7 +20,7 @@ import { emblema, icono, retrato, type Icono } from './iconos';
 import type { Calidad } from '../iso/gl';
 /** Cuánto explica el juego mientras se juega. */
 export type Explica = 'no' | 'breves' | 'completas';
-export interface Options { sonido: boolean; efectos: number; musica: number; voces: number; rival: boolean; explicaciones: Explica; speed: number; escala: number; barras: boolean; bordes: boolean; /** velocidad con que se corre el mapa */ camara: number; calidad: Calidad }
+export interface Options { sonido: boolean; efectos: number; musica: number; voces: number; rival: boolean; explicaciones: Explica; speed: number; escala: number; barras: boolean; /** con qué actitud nacen las tropas */ actitud: Stance; bordes: boolean; /** velocidad con que se corre el mapa */ camara: number; calidad: Calidad }
 export type Nivel = NonNullable<Player['bot']>;
 export interface Setup { mirar: boolean; civ: CivId; rival: CivId; nivelA: Nivel; level: Nivel; favorite: Res; favoriteB: Res; kind: MapKind; size: MapSize; semilla: string; reglas: NonNullable<State['reglas']>; sucesos: boolean }
 
@@ -239,6 +239,10 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
   const pintaExplica = () => explica.replaceChildren(h('span', {}, 'Explicaciones en la partida'), h('div', { class: 'juntos ancho' }, ...([['no', 'Apagadas'], ['breves', 'Breves'], ['completas', 'Completas']] as [Explica, string][]).map(([v, t]) =>
     h('button', { class: v === o.explicaciones ? 'elegido' : '', 'aria-pressed': String(v === o.explicaciones), onclick: () => { o.explicaciones = v; pintaExplica(); change(); } }, t))));
   pintaExplica();
+  const nacen = h('div', { class: 'grupo' });
+  const pintaNacen = () => nacen.replaceChildren(h('span', {}, 'Las tropas nuevas nacen'), h('div', { class: 'juntos ancho' }, ...([['agresiva', 'Agresivas'], ['defensiva', 'En defensa'], ['quieta', 'Firmes'], ['paz', 'En paz']] as [Stance, string][]).map(([v, t]) =>
+    h('button', { class: v === o.actitud ? 'elegido' : '', 'aria-pressed': String(v === o.actitud), onclick: () => { o.actitud = v; pintaNacen(); change(); } }, t))));
+  pintaNacen();
   const pct = (v: number) => `${Math.round(v * 100)}%`;
   return screen(h('h2', {}, 'Opciones'),
     h('div', { class: 'dos' },
@@ -246,17 +250,18 @@ export function optionsScreen(o: Options, pc: boolean, change: () => void, back:
       slider('Velocidad del juego', 0.5, 2, 0.25, o.speed, (v) => { o.speed = v; }, (v) => `${String(v).replace('.', ',')}×`), slider('Tamaño de la interfaz', pc ? 0.8 : 1, 1.4, 0.1, o.escala, (v) => { o.escala = v; }, pct), pc && slider('Velocidad del mapa', 0.5, 2, 0.25, o.camara, (v) => { o.camara = v; }, (v) => `${String(v).replace('.', ',')}×`)),
     h('div', { class: 'fila' }, llave('Sonido', 'sonido'), llave('El rival comenta', 'rival'), llave('Barras de vida siempre visibles', 'barras'), pc && llave('Mover la cámara con los bordes', 'bordes')),
     h('div', { class: 'dos' }, calidad, explica),
+    nacen,
     button('Controles', controles), button('Volver', back, 'principal'));
 }
 
 type Fila = [string, string];
 const PARA_PC: [string, Fila[]][] = [
-  ['Mouse', [['Clic izquierdo', 'Elegir. Arrastrando, elige a todos los del recuadro'], ['Doble clic, o Ctrl + clic', 'Todos los del mismo tipo en pantalla'], ['Clic derecho en el suelo', 'Ir; las tropas pelean si encuentran a alguien'], ['… sobre un rival', 'Atacar'], ['… sobre un recurso', 'Talar, picar o juntar'], ['… sobre un edificio propio', 'Construir, reparar, trabajar, dejar la carga o refugiarse'], ['… sobre una unidad propia', 'Escoltarla; el Sanitario la cura si está herida'], ['… con un edificio elegido', 'Punto de reunión'], ['Puntero contra el borde, flechas o botón del medio', 'Mover el mapa'], ['Rueda', 'Acercar y alejar']]],
+  ['Mouse', [['Clic izquierdo', 'Elegir. Arrastrando, elige a todos los del recuadro'], ['Doble clic, o Ctrl + clic', 'Todos los del mismo tipo en pantalla'], ['Clic derecho en el suelo', 'Ir, sin frenar a pelear. Sirve para retirarse'], ['Botón Atacar avanzando + clic', 'Ir peleando con lo que encuentren'], ['Botones de actitud', 'Agresiva, Defensa, Firmes o En paz'], ['… sobre un rival', 'Atacar'], ['… sobre un recurso', 'Talar, picar o juntar'], ['… sobre un edificio propio', 'Construir, reparar, trabajar, dejar la carga o refugiarse'], ['… sobre una unidad propia', 'Escoltarla; el Sanitario la cura si está herida'], ['… con un edificio elegido', 'Punto de reunión'], ['Puntero contra el borde, flechas o botón del medio', 'Mover el mapa'], ['Rueda', 'Acercar y alejar']]],
   ['Teclado', [['Q a B', 'Botones del panel'], ['1 a 9', 'Elegir un grupo; con Ctrl, armarlo'], ['H', 'Sede'], ['J, K, L, U', 'Siguiente Cuartel, Taller, Mercado, Fundición'], ['Punto', 'Trabajador inactivo'], ['Coma', 'Todo el ejército'], ['Espacio', 'Ir al último aviso'], ['Mayúsculas + clic derecho', 'Sumar la orden a la cadena'], ['Mayúsculas al ubicar', 'Varios edificios seguidos'], ['Mayúsculas + tropa', 'Entrenar cinco'], ['Suprimir, dos veces', 'Demoler o despedir'], ['P, Escape', 'Pausa; Escape también cancela'], ['M', 'Sonido']]],
 ];
 const PARA_DEDO: [string, Fila[]][] = [
   ['Elegir', [['Tocar', 'Elegir una unidad o un edificio'], ['Dos toques', 'Todos los del mismo tipo en pantalla'], ['Apretar y arrastrar', 'Encerrar a varios en un recuadro']]],
-  ['Mandar, con gente elegida', [['Tocar el suelo', 'Ir'], ['Tocar un rival', 'Atacar'], ['Tocar un recurso', 'Talar, picar o juntar'], ['Tocar un edificio propio', 'Construir, reparar, trabajar la granja libre o dejar la carga; con un rival cerca, refugiarse'], ['Tocarlo otra vez', 'Elegir el edificio'], ['Apretar sobre una unidad propia y soltar', 'Escoltarla']]],
+  ['Mandar, con gente elegida', [['Tocar el suelo', 'Ir, sin frenar a pelear'], ['Atacar avanzando y tocar', 'Ir peleando'], ['Botones de actitud', 'Agresiva, Defensa, Firmes o En paz'], ['Tocar un rival', 'Atacar'], ['Tocar un recurso', 'Talar, picar o juntar'], ['Tocar un edificio propio', 'Construir, reparar, trabajar la granja libre o dejar la carga; con un rival cerca, refugiarse'], ['Tocarlo otra vez', 'Elegir el edificio'], ['Apretar sobre una unidad propia y soltar', 'Escoltarla']]],
   ['Mapa', [['Arrastrar', 'Mover el mapa'], ['Dos dedos', 'Acercar y alejar'], ['Tocar el minimapa', 'Ir a ese lugar']]],
 ];
 export const controlesScreen = (pc: boolean, back: () => void) => screen(h('h2', {}, 'Controles'),

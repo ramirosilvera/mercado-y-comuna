@@ -24,7 +24,8 @@ export type Order =
 
 /** Lo que hace una facción y el otro tiene que enterarse. */
 export type Suceso = 'huelga' | 'credito' | 'saldado';
-export type Stance = 'agresiva' | 'defensiva' | 'quieta';
+/** `quieta`: mantiene su posición. `paz`: no ataca por su cuenta. */
+export type Stance = 'agresiva' | 'defensiva' | 'quieta' | 'paz';
 
 export interface Unit {
   id: number; kind: 'unit'; type: UnitType; owner: number; x: number; y: number; hp: number;
@@ -72,6 +73,8 @@ export type Entity = Unit | Building;
 
 export interface Player {
   civ: CivId;
+  /** Con qué actitud nacen sus unidades; sin esto, agresiva. */
+  actitud?: Stance;
   bot: 'facil' | 'normal' | 'dificil' | null;
   res: Record<Res, number>;
   era: number;

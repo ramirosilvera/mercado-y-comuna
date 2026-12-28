@@ -281,3 +281,26 @@ test('escolta: no abandona a quien cuida por perseguir', () => {
   for (let i = 0; i < 300; i++) { step(s); lejos = Math.max(lejos, Math.hypot(m.x - c.x, m.y - c.y)); }
   assert.ok(lejos < 9, `se alejó ${lejos.toFixed(1)}`); assert.equal(m.order.t, 'escolta'); assert.ok(Math.hypot(m.x - c.x, m.y - c.y) < 4);
 });
+
+test('retirada: con la orden de ir, la tropa sale de la pelea aunque le sigan pegando', () => {
+  const s = vacio(), a = addUnit(s, 0, 'milicia', 20.5, 20.5), r = addUnit(s, 1, 'milicia', 21.5, 20.5); a.hp = r.hp = 5000; run(s, 3);
+  assert.equal(a.order.t, 'attack', 'están peleando');
+  command(s, 1, { t: 'attack', ids: [r.id], target: a.id });
+  assert.ok(command(s, 0, { t: 'move', ids: [a.id], x: 10.5, y: 20.5 })); run(s, 1); assert.equal(a.order.t, 'move');
+  let pasos = 0; while (a.order.t === 'move' && pasos++ < 150) step(s);
+  // Termina la orden al llegar, sin haberse vuelto a enganchar; recién ahí se defiende del que la siguió.
+  assert.ok(Math.hypot(a.x - 10.5, a.y - 20.5) < 1.5, `llegó (${a.x.toFixed(1)}, ${a.order.t})`);
+});
+
+test('actitudes: en paz no ataca solo, firmes no persigue, y las nuevas nacen como se pida', () => {
+  const s = vacio(), a = addUnit(s, 0, 'milicia', 20.5, 20.5), r = addUnit(s, 1, 'milicia', 23.5, 20.5); r.stance = 'paz'; a.hp = 5000; run(s, 2);
+  assert.equal(a.order.t, 'attack');
+  assert.ok(command(s, 0, { t: 'stance', ids: [a.id], stance: 'paz' })); assert.equal(a.order.t, 'idle', 'suelta la pelea en el acto');
+  r.x = a.x + 1; r.y = a.y; const vida = r.hp; run(s, 8); assert.equal(a.order.t, 'idle'); assert.equal(r.hp, vida, 'no pega');
+  command(s, 1, { t: 'attack', ids: [r.id], target: a.id }); run(s, 5); assert.equal(a.order.t, 'idle', 'ni respondiendo');
+  assert.ok(command(s, 0, { t: 'attack', ids: [a.id], target: r.id }), 'mandada, sí ataca'); run(s, 3); assert.ok(r.hp < vida);
+  assert.equal(r.order.t === 'idle' || r.stance === 'paz', true);
+  const t = vacio(), q = addUnit(t, 0, 'milicia', 20.5, 20.5); addUnit(t, 1, 'milicia', 25.5, 20.5).stance = 'paz'; command(t, 0, { t: 'stance', ids: [q.id], stance: 'quieta' }); run(t, 5); assert.ok(Math.hypot(q.x - 20.5, q.y - 20.5) < 0.2, 'firmes no se mueve');
+  assert.ok(command(s, 0, { t: 'nacen', stance: 'defensiva' })); assert.equal(addUnit(s, 0, 'lancero', 5.5, 5.5).stance, 'defensiva'); assert.equal(addUnit(s, 1, 'lancero', 40.5, 5.5).stance, 'agresiva');
+  assert.equal(serialize(deserialize(serialize(s))), serialize(s));
+});

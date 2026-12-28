@@ -15,7 +15,7 @@ import { filasTablero, obraDe } from './tablero';
 import { IDEAS } from '../sim/victoria';
 
 export type Mode =
-  | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'propia' | 'patrol' | 'move' | 'garrison' | 'escolta' }
+  | { t: 'normal' | 'buildMenu' | 'priority' | 'plan' | 'propia' | 'patrol' | 'amove' | 'garrison' | 'escolta' }
   | { t: 'place'; type: BuildingType }
   | { t: 'golpes' }
   | { t: 'golpe'; id: GolpeId }
@@ -71,10 +71,12 @@ interface Btn { mas?: () => HTMLElement | string;
 
 const CONSTRUIR: BuildingType[] = ['vivienda', 'granja', 'deposito', 'cuartel', 'manufactura', 'lonja', 'comunal', 'consejo', 'registro', 'oficina', 'laboratorio', 'ateneo', 'tesoro', 'sindicato', 'puesto', 'torre', 'taller', 'mercado', 'hospital', 'fundicion', 'muralla', 'puerta'];
 const TECLAS = 'QWERTASDFGZXCVB';
-const ACTITUD: Record<Stance, [string, string, Stance]> = {
-  agresiva: ['Agresiva', 'Persiguen a lo que ven.', 'defensiva'],
-  defensiva: ['Defensiva', 'Pelean cerca y vuelven a su lugar.', 'quieta'],
-  quieta: ['Quietos', 'No se mueven: solo pegan a lo que alcanzan.', 'agresiva'],
+/** Nombre, rótulo corto y qué hacen. */
+const ACTITUD: Record<Stance, [string, string, string]> = {
+  agresiva: ['Agresiva', 'Agresiva', 'Persiguen a lo que ven.'],
+  defensiva: ['Defensiva', 'Defensa', 'Pelean cerca y vuelven a su lugar.'],
+  quieta: ['Mantener posición', 'Firmes', 'No se mueven: solo pegan a lo que alcanzan.'],
+  paz: ['No atacar', 'En paz', 'No pelean salvo que se lo mandes.'],
 };
 const FORMACION: Record<Formation, [string, string, Formation]> = {
   cuadro: ['Cuadro', 'Avanzan juntos y compactos.', 'linea'],
@@ -133,6 +135,7 @@ export class Hud {
   private rapidos = h('div', { class: 'rapidos' });
   private grupos = h('div', { class: 'grupos' });
   private mandos = h('div', { class: 'mandos' });
+  private actitudes = h('div', { class: 'actitudes', role: 'group', 'aria-label': 'Actitud' });
   /** Lo que fue pasando: los últimos mensajes, y lo que dice la unidad elegida. */
   private registro = h('div', { class: 'registro', role: 'log', 'aria-live': 'polite' });
   private dicho = h('div', { class: 'dicho oculto' }); private dichoT = 0;
@@ -201,7 +204,7 @@ export class Hud {
   demoler() { const b = this.todos.find((x) => x.peligro); if (b) this.usar(b); return !!b; }
   private todos: Btn[] = [];
   private usar(b: Btn) { this.ayuda.classList.add('oculto'); if (b.off) this.host.negar(b.off, b.cost); else b.run(); this.apretado = false; this.update(); }
-  reiniciar() { this.registro.replaceChildren(); this.dicho.classList.add('oculto'); this.meta.classList.add('oculto'); this.mia.classList.add('oculto'); this.emblema.classList.add('oculto'); this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.rapidos, this.meta]) delete e.dataset.k; }
+  reiniciar() { this.registro.replaceChildren(); this.dicho.classList.add('oculto'); this.meta.classList.add('oculto'); this.mia.classList.add('oculto'); this.emblema.classList.add('oculto'); this.pagina = 0; this.contexto = ''; this.apretado = false; for (const e of [this.barra, this.grilla, this.ficha, this.mandos, this.grupos, this.actitudes, this.rapidos, this.meta]) delete e.dataset.k; }
 
   /** Se llama varias veces por segundo; solo toca lo que cambió. */
   update() {
@@ -262,6 +265,7 @@ export class Hud {
       return b;
     }));
     this.aviso.classList.toggle('oculto', !(pl.alert && s.tick - pl.alert.tick < 150));
+    this.actitudDe(s, p);
     this.mandos.replaceChildren(); delete this.mandos.dataset.k;
     this.ordenes(s, p);
   }
@@ -301,6 +305,18 @@ export class Hud {
     const fin = () => clearTimeout(t);
     b.addEventListener('pointerup', fin); b.addEventListener('pointerleave', fin); b.addEventListener('pointercancel', fin);
     b.addEventListener('click', () => { if (!hecho) corto(); });
+  }
+
+  /** Las cuatro actitudes, a la vista; marcada la que tienen todas las tropas elegidas. */
+  private actitudDe(s: State, p: number) {
+    const l = s.ents.filter((e): e is Unit => e.kind === 'unit' && e.owner === p && this.host.selection().has(e.id) && isTroop(e.type)), ids = l.map((u) => u.id);
+    const de = new Set(l.map((u) => u.stance));
+    this.actitudes.classList.toggle('oculto', !l.length);
+    this.ficha.classList.toggle('con-actitud', l.length > 0);
+    poner(this.actitudes, `${ids.join()}|${[...de].join()}`, () => (Object.keys(ACTITUD) as Stance[]).map((a) => {
+      const [nombre, rotulo, que] = ACTITUD[a], va = de.size === 1 && de.has(a);
+      return h('button', { class: va ? 'elegido' : '', 'aria-label': nombre, 'aria-pressed': String(va), title: que, onclick: () => { if (this.host.order({ t: 'stance', ids, stance: a })) this.host.toast(`${nombre}: ${que}`); } }, icono(a), h('span', {}, rotulo));
+    }));
   }
 
   // ---------- grilla de órdenes ----------
@@ -358,7 +374,7 @@ export class Hud {
       add(muro ? 'Listo' : 'Cancelar', normal, { icono: muro ? 'aceptar' : 'cancelar', cls: muro ? 'si' : 'no' });
       return r(muro ? (n ? `${n} tramos: ${n * BUILDINGS.muralla.cost.piedra!} de piedra` : 'Arrastrá sobre el mapa para trazar la muralla.') : `${BUILDINGS[mode.type].nombre}: arrastralo a su lugar y confirmá.`);
     }
-    const pide = { rally: 'Elegí el punto de reunión.', patrol: 'Elegí hasta dónde patrullar.', move: 'Elegí a dónde ir sin pelear.', garrison: 'Elegí la Sede o una Torre para refugiarse.', escolta: 'Elegí a quién acompañar.' } as Record<string, string>;
+    const pide = { rally: 'Elegí el punto de reunión.', patrol: 'Elegí hasta dónde patrullar.', amove: 'Elegí hasta dónde avanzar atacando.', garrison: 'Elegí la Sede o una Torre para refugiarse.', escolta: 'Elegí a quién acompañar.' } as Record<string, string>;
     if (pide[mode.t]) { add('Cancelar', normal, { icono: 'cancelar', cls: 'no' }); return r(pide[mode.t]); }
     if (mode.t === 'priority') {
       const w = pl.priorities;
@@ -440,13 +456,11 @@ export class Hud {
       if (obreros) add('Construir', () => host.setMode({ t: 'buildMenu' }), { icono: 'construir', cls: 'dorado' });
       if (tropas.length) {
         add('Patrullar', () => host.setMode({ t: 'patrol' }), { icono: 'patrulla', desc: 'Van y vienen entre dos puntos, atacando lo que ven.' });
-        const [n, d, sig] = ACTITUD[tropas[0].stance];
-        add(n, () => dar({ t: 'stance', ids, stance: sig }), { icono: tropas[0].stance, desc: `${d} Tocá para cambiar.` });
         const [fn, fd, fsig] = FORMACION[host.formacion];
         add(fn, () => { host.formacion = fsig; }, { icono: host.formacion, desc: `Formación. ${fd} Tocá para cambiar.` });
       }
-      // Los trabajadores nunca frenan a pelear: para ellos sería un botón de más.
-      if (units.some((u) => u.type !== 'trabajador')) add('Ir sin pelear', () => host.setMode({ t: 'move' }), { icono: 'mover', desc: 'Se mueven sin frenar a pelear: sirve para retirarse.' });
+      // Tocar el suelo es ir; esto es para avanzar peleando.
+      if (tropas.length) add('Atacar avanzando', () => host.setMode({ t: 'amove' }), { icono: 'atacar', desc: 'Van hasta ahí peleando con lo que encuentren. Tocar el suelo, en cambio, solo las mueve.' });
       add('Frenar', () => dar({ t: 'stop', ids }), { icono: 'frenar' });
       add('Refugiar', () => host.setMode({ t: 'garrison' }), { icono: 'guarnecer', desc: 'Entran a la Sede o a una Torre. Adentro se curan y la Torre tira más.' });
       add('Soltar', () => host.select([]), { icono: 'cancelar' });
@@ -462,6 +476,8 @@ export class Hud {
   // ---------- ficha de lo elegido ----------
   private fichaDe(s: State, sel: Entity[]) {
     this.ficha.classList.toggle('oculto', !sel.length);
+    this.ficha.classList.toggle('de-grupo', sel.length > 1);
+    this.ficha.classList.toggle('un-tipo', sel.length > 1 && sel.every((u) => u.type === sel[0].type));
     if (!sel.length) return;
     const e = sel[0], era = s.players[e.owner].era;
     const barra = (f: number, cls = '') => h('div', { class: `vida ${cls}` }, h('i', { style: `width:${Math.round(f * 100)}%` }));
@@ -471,7 +487,7 @@ export class Hud {
       const hp = sel.reduce((a, u) => a + u.hp, 0), max = sel.reduce((a, u) => a + (u.kind === 'unit' ? vidaMax(s, u) : 0), 0);
       poner(this.ficha, `g|${[...n].map(([t, l]) => t + l.length).join()}|${Math.round((hp / max) * 40)}`, () => [
         h('div', { class: 'varios' }, ...[...n].map(([t, l]) => h('button', { class: 'tipo', title: nombreDe(t, s.players[e.owner].upgrades), 'aria-label': `Solo ${nombreDe(t, s.players[e.owner].upgrades)}`, onclick: () => this.host.select(l.map((u) => u.id)) }, h('img', { src: retrato(t, e.owner, escalon(s.players[e.owner].upgrades)), alt: '' }), h('em', {}, l.length)))),
-        barra(hp / max), h('small', {}, `${sel.length} unidades`)]);
+        barra(hp / max), h('small', {}, `${sel.length} unidades`), this.actitudes]);
       return;
     }
     if (e.kind === 'unit') {
@@ -480,6 +496,7 @@ export class Hud {
         h('div', { class: 'cabeza' }, h('img', { class: 'retrato', src: retrato(e.bondi ? 'bondi' : e.type, e.owner, n), alt: '' }), h('div', {}, h('b', {}, e.bondi ? 'Colectivo' : nombreDe(e.type, suyas)), barra(e.hp / max), h('small', {}, `${Math.ceil(e.hp)}/${max}`))),
         h('div', { class: 'datos' }, d.dmg > 0 && h('span', {}, icono('atacar'), Math.round(d.dmg * RULES.tropa.dmg[n - 1])), d.range > 2 && h('span', {}, icono('punteria'), d.range), d.heal ? h('span', {}, `Cura ${d.heal}`) : '', arm.some((x) => x > 0) && h('span', { title: 'Armadura contra golpes / contra flechas' }, icono('defensiva'), arm.join('/')), activa && h('span', { class: 'activa' }, '★ Ventaja activa'), e.vieja && h('span', { class: 'falta' }, 'Vieja: aguanta menos')),
         contraQuien(e.type, e.owner),
+        this.actitudes,
         h('small', { class: cansa || dudando ? 'falta' : 'desc' }, dudando ? `La están convenciendo: ${duda}%` : cansa ? 'Cansado: tocá Rotar' : d.convence && e.cd > 1.5 ? `Descansa ${Math.ceil(e.cd)} s antes de volver a hablar` : lleva || (e.bondi ? 'Nadie sabe de qué línea es. Va al doble y no frena en las paradas.' : d.desc))]);
       return;
     }
@@ -497,7 +514,7 @@ export class Hud {
   private espectador(s: State) {
     const E = this.host.espectador;
     this.grilla.classList.add('oculto'); this.guia.classList.add('oculto'); this.aviso.classList.add('oculto');
-    this.visibles = []; this.grupos.replaceChildren(); this.rapidos.replaceChildren(); delete this.grupos.dataset.k; delete this.rapidos.dataset.k;
+    this.visibles = []; this.actitudes.classList.add('oculto'); this.grupos.replaceChildren(); this.rapidos.replaceChildren(); delete this.grupos.dataset.k; delete this.rapidos.dataset.k;
     const filas = [0, 1].map((p) => {
       const pl = s.players[p], ej = s.ents.reduce((n, e) => n + (e.kind === 'unit' && e.owner === p && isTroop(e.type) ? 1 : 0), 0), tr = s.ents.reduce((n, e) => n + (e.kind === 'unit' && e.owner === p && e.type === 'trabajador' ? 1 : 0), 0);
       return { pl, p, ej, tr, pop: `${popUsed(s, p)}/${popCap(s, p)}` };

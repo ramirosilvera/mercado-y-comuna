@@ -282,7 +282,7 @@ function act(s: State, u: Unit, counts: Record<Res, number>[]) {
         const q = o.then?.t === 'escolta' ? byId.get(o.then.target) : undefined;
         if (q && distTo(u.x, u.y, q) > LEJOS) return finish();
         const away = Math.hypot(u.x - o.auto.x, u.y - o.auto.y);
-        if (u.stance === 'quieta' || (u.stance === 'defensiva' && away > 6) || !entityVisible(s.players[u.owner], t)) return finish();
+        if (u.stance === 'quieta' || u.stance === 'paz' || (u.stance === 'defensiva' && away > 6) || !entityVisible(s.players[u.owner], t)) return finish();
       }
       // Último paso: cuerpo a cuerpo se va derecho al blanco, que puede estar en diagonal.
       if (t.kind === 'unit' && !u.path.length && d < 2.3) {
@@ -385,7 +385,7 @@ function convencer(s: State, u: Unit, o: Extract<Unit['order'], { t: 'convence' 
   const d = Math.hypot(t.x - u.x, t.y - u.y);
   if (o.auto && (!entityVisible(s.players[u.owner], t) || Math.hypot(u.x - o.auto.x, u.y - o.auto.y) > (u.stance === 'agresiva' ? 9 : u.stance === 'defensiva' ? 5 : 0.5))) return fin();
   if (d > def.range) {
-    if (u.stance === 'quieta' && o.auto) return fin();
+    if ((u.stance === 'quieta' || u.stance === 'paz') && o.auto) return fin();
     if ((s.tick + u.id) % 10 === 0) u.needPath = true;
     if (!approach(u)) fin();
     return;
@@ -413,12 +413,13 @@ function sumar(s: State, t: Unit, p: number) {
   t.owner = p; t.hp = parte * vidaMax(s, t);
   delete t.duda; delete t.dudaEn; delete t.vieja; delete t.cola;
   setOrder(t, { t: 'idle' });
-  t.carry = 0; t.carryRes = null; t.taskRes = null; t.taskTime = 0; t.pause = 0; t.cd = 0; t.stance = 'agresiva';
+  t.carry = 0; t.carryRes = null; t.taskRes = null; t.taskTime = 0; t.pause = 0; t.cd = 0; t.stance = s.players[p].actitud ?? 'agresiva';
   events.push({ t: 'suma', x: t.x, y: t.y, p, id: t.id });
 }
 
 /** A quién hablarle: el más cercano a la vista, y antes al que ya está dudando. */
 function oyente(s: State, u: Unit): Unit | null {
+  if (u.stance === 'paz') return null;
   const sight = u.stance === 'quieta' ? UNITS[u.type].range : u.stance === 'defensiva' ? 6 : UNITS[u.type].sight, pl = s.players[u.owner];
   let best: Unit | null = null, bestS = Infinity;
   for (const e of s.ents) {
@@ -594,7 +595,7 @@ function eject(s: State, u: Unit) {
 /** Con una espera así de larga, una tropa ni busca pelea: lo usan las escenas de la campaña. */
 export const EN_PAZ = 99;
 function acquire(s: State, u: Unit): Entity | null {
-  if (u.cd > 90) return null;
+  if (u.cd > 90 || u.stance === 'paz') return null;
   const def = UNITS[u.type], range = rangeOf(s, u);
   const sight = u.stance === 'quieta' ? range : u.stance === 'defensiva' ? Math.min(def.sight, range + 3) : def.sight;
   const pl = s.players[u.owner];
@@ -729,7 +730,7 @@ function damage(s: State, attacker: Unit | Building | Proyectil['de'], t: Entity
     else if (t.type !== 'puesto' && t.type !== 'muralla' && t.type !== 'puerta') s.players[attacker.owner].stats.razed++;
   }
   // Las tropas sin orden o avanzando responden a quien las ataca.
-  if (t.kind === 'unit' && attacker.kind === 'unit' && isTroop(t.type) && UNITS[t.type].dmg > 0 && !UNITS[t.type].solo && t.stance !== 'quieta'
+  if (t.kind === 'unit' && attacker.kind === 'unit' && isTroop(t.type) && UNITS[t.type].dmg > 0 && !UNITS[t.type].solo && t.stance !== 'quieta' && t.stance !== 'paz'
     && (t.order.t === 'idle' || t.order.t === 'amove' || t.order.t === 'patrol' || t.order.t === 'escolta')) {
     setOrder(t, { t: 'attack', target: attacker.id, then: t.order.t === 'idle' ? undefined : t.order, auto: { x: t.x, y: t.y } });
   }
