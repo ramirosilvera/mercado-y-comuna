@@ -362,7 +362,7 @@ export class Escena {
     for (const c of this.tocones) if (explorado(c.x, c.y)) { const p = P(c.x, c.y); if (enPant(p)) I.sprite(Q[c.q], p.x, p.y, k * c.esc, BLANCO); }
     for (const e of edif) if (BUILDINGS[e.type].farm) {
       if (vista.selection.has(e.id)) borde(e.x, e.y, 2);
-      lugar(e.type, e.type, e.x, e.y, e.owner, e.done ? 1 : 0.3 + e.progress * 0.5);
+      lugar(deSuBando(e.type, s.players[e.owner].civ), e.type, e.x, e.y, e.owner, e.done ? 1 : 0.3 + e.progress * 0.5);
     }
     for (const r of this.ruinas) { const p = P(r.x, r.y); if (enPant(p)) I.sprite(Q[F[`ruina${r.n}`]], p.x, p.y, k, BLANCO, Math.min(1, (45 - r.t) / 6)); }
     for (const e of edif) if (e.type === 'puesto' && e.done) this.circulo(v, e.x + 0.5, e.y + 0.5, CIVS.vanguardia.radius, EQUIPO[e.owner], 0.4);
@@ -405,7 +405,7 @@ export class Escena {
     }
     if (pl) {
       const vivos = new Set(edif.map((e) => e.id));
-      for (const [id, m] of Object.entries(pl.seen)) if (!vivos.has(+id)) { const n = BUILDINGS[m.type].size; if (BUILDINGS[m.type].farm) lugar(m.type, m.type, m.x, m.y, m.owner); else orden.push({ k: m.x + m.y + n, r: m }); }
+      for (const [id, m] of Object.entries(pl.seen)) if (!vivos.has(+id)) { const n = BUILDINGS[m.type].size; if (BUILDINGS[m.type].farm) lugar(deSuBando(m.type, s.players[m.owner].civ), m.type, m.x, m.y, m.owner); else orden.push({ k: m.x + m.y + n, r: m }); }
     }
     for (const f of s.ferias) if (explorado(f.x, f.y)) orden.push({ k: f.x + f.y + 1, f });
     for (const w of s.sellos ?? []) if (explorado(w.x | 0, w.y | 0)) orden.push({ k: w.x + w.y + 0.2, w });
