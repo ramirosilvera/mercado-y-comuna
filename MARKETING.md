@@ -54,7 +54,7 @@ Imagen: `web/tweet.jpg` (se rehace con `node tools/afiche.mjs`; `--texto` cambia
 ```
 Murió el rey y el Valle no tiene dueño. 👑
 
-Dos campañas para pelearlo: la del Mercado y la de la Comuna ⚔️ Cinco capítulos cada una, batalla final y 10 facciones, de Adam Smith a Rosa Luxemburgo.
+Dos campañas para pelearlo: Mercado y Comuna ⚔️ Cinco capítulos cada una, batalla final y 10 facciones, de Adam Smith a Rosa Luxemburgo.
 
 Gratis, en español y sin internet. ¿Por cuál empezás? 👇
 https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideology/

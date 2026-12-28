@@ -1,0 +1,41 @@
+# Abre el juego, juega y sale y vuelve varias veces, en varios emuladores a la vez. Sirve para
+# distinguir una falla del juego de una del emulador. Se lanza a mano.
+name: aguante en Android
+on:
+  workflow_dispatch:
+    inputs:
+      versiones: { description: 'lista JSON de commits', default: '["HEAD"]' }
+permissions: { contents: read }
+jobs:
+  aguante:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(inputs.versiones) }}
+        vez: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: guion }
+      - uses: actions/checkout@v4
+        with: { path: juego, ref: "${{ matrix.version == 'HEAD' && github.sha || matrix.version }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm run build
+        working-directory: juego
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.14.3', cache-disabled: true }
+      - run: gradle -p juego/android --no-daemon assembleDebug
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: bash guion/tools/aguante-android.sh juego/android/app/build/outputs/apk/debug/app-debug.apk
