@@ -71,7 +71,11 @@ const DIBUJOS = {
 export type Icono = keyof typeof DIBUJOS;
 export const svg = (n: Icono) => `<svg viewBox="0 0 24 24" aria-hidden="true">${DIBUJOS[n]}</svg>`;
 /** El mismo ícono como puntero del mouse. `x`, `y`: qué punto señala, sobre 24. */
-export const puntero = (n: Icono, x: number, y: number) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24">${DIBUJOS[n]}</svg>`)}") ${Math.round(x * 4 / 3)} ${Math.round(y * 4 / 3)}, pointer`;
+export function puntero(n: Icono, x: number, y: number) {
+  const s = icono(n).firstElementChild!; s.setAttribute('width', '32'); s.setAttribute('height', '32');
+  // El navegador agrega solo el espacio de nombres: así el juego no lleva escrita ninguna dirección.
+  return `url("data:image/svg+xml,${encodeURIComponent(new XMLSerializer().serializeToString(s))}") ${Math.round(x * 4 / 3)} ${Math.round(y * 4 / 3)}, pointer`;
+}
 export function icono(n: Icono, cls = 'ico') { const s = document.createElement('span'); s.className = cls; s.innerHTML = svg(n); return s; }
 export const RES_ICONO: Record<Res, Icono> = { comida: 'comida', materiales: 'materiales', metal: 'metal', piedra: 'piedra' };
 

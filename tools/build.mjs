@@ -51,4 +51,9 @@ for (const assets of ['android/app/src/main/assets', 'ios/www', 'pc/www']) {
 }
 // La página para compartir va al final: es solo de la web, ni en las apps ni en la caché del juego.
 armarSitio(PUBLICA, (await qr.toString('https://ramirosilvera.github.io/mercado-y-comuna/age-of-ideas/', { type: 'svg', margin: 0 })).replace('<svg ', '<svg role="img" aria-label="Código para abrir esta página en el teléfono" '));
+// El juego no se conecta a nada: si aparece una dirección escrita, no se arma.
+for (const f of ['juego.js', 'index.html', 'estilo.css']) {
+  const l = readFileSync(`dist/${f}`, 'utf8').match(/https?:\/\/[a-zA-Z0-9.-]+/g);
+  if (l) { console.error(`dist/${f} nombra direcciones externas: ${[...new Set(l)].join(', ')}`); process.exit(1); }
+}
 console.log('dist listo, versión', PUBLICA, version);
