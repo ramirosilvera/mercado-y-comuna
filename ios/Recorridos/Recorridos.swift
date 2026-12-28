@@ -166,13 +166,20 @@ final class Recorridos: XCTestCase {
         tocar("Trabajador")
         foto("sede")
         anotar("R9 interrupciones")
-        XCUIDevice.shared.press(.home)
-        Thread.sleep(forTimeInterval: 4)
+        // Un simulador trabado puede perder el botón de inicio: se mira si la app salió de verdad.
+        for n in 1...3 {
+            XCUIDevice.shared.press(.home)
+            Thread.sleep(forTimeInterval: 4)
+            if app.state != .runningForeground { break }
+            anotar("  ojo: el simulador ignoró el botón de inicio (intento \(n))")
+        }
         app.activate()
         ver(hay("Pausa"), "salir a otra app y volver deja la partida en pausa")
         foto("vuelta")
         tocar("Seguir")
+        Thread.sleep(forTimeInterval: 1)
         tocar("Pausa")
+        if !boton("Guardar y salir").waitForExistence(timeout: 15) { anotar("  ojo: se perdió el toque en «Pausa»; se repite"); tocar("Pausa") }
         tocar("Guardar y salir")
         app.terminate()
         abrir()

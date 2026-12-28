@@ -99,3 +99,7 @@ Llegó al final en el simulador: tutorial, facciones, partida, interrupciones, e
 - **Falla de la prueba, corregida:** la apertura del capítulo se vio, pero la prueba buscaba «Año 1» y el cartel dice «AÑO 1».
 
 La foto del menú de iPhone a los 25 segundos salió negra en la 2.0.46 y la 2.0.47. Se comparó el arranque con la 2.0.45 en Chromium frenado y tarda lo mismo: es la lentitud del simulador.
+
+### Recorridos con la 2.0.48
+- **Android:** pasó entero, sin fallas.
+- **iPhone:** pasó todo (menú a los 25 segundos, tutorial, partida, espectador, facciones y campaña con sus escenas) salvo volver de otra app en pausa. El registro muestra que la app nunca salió a la pantalla de inicio: el simulador tardó 5,5 segundos en cada acción y perdió el botón de inicio y el toque siguiente. En la 2.0.47 ese paso había pasado. La prueba ahora comprueba que la app haya salido, y se repite.
