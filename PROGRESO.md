@@ -154,3 +154,9 @@ El juego se llama **Age of Ideology: Lucha de clases** desde la 2.0.40 (antes, A
 - **Punto flojo:** La Huelga General gana solo 26% en El Mosaico (50 partidas, ±12).
 - iPhone simulado con la 2.0.39: el recorrido completo pasó entero, y los retratos ya no salen en blanco.
 - `SACAR=sellos,ovejas,pensadores` en `tools/sim.mjs bandos` mide sin cada novedad.
+
+### La 2.0.40 no se publicó: tiraba abajo el emulador de Android
+
+- `tools/aguante-android.sh` + `aguante-android.yml` abren el juego, juegan y salen y vuelven en varios emuladores. 2.0.39: 4 de 4 bien. 2.0.40: 4 de 4 caídas.
+- Buscando commit por commit, la falla entró con la portada nueva (`mask`, `background-clip: text` y `filter` encima del lienzo WebGL). La causa es `mask`: sacando solo eso, 4 de 4 bien.
+- Se sacaron esos efectos sin cambiar cómo se ve. **No volver a usar `mask` en la interfaz.**
