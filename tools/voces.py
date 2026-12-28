@@ -1,6 +1,7 @@
 """Genera las voces del juego (arte/voz) a partir de data/voces.json. Se corre a mano; el juego lleva los MP3 ya hechos.
   python tools/voces.py <carpeta de kokoro-multi-lang-v1_0> [prefijo de frase]
   python tools/voces.py <carpeta de kokoro> facciones <salida> [prefijo]   (las de voces-facciones.json)
+  python tools/voces.py <carpeta de kokoro> tropas <salida> [prefijo]      (las de voces-tropas.json)
 Voz: Kokoro-82M (Apache 2.0), https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
 Necesita: pip install piper-tts numpy  (de ahí salen onnxruntime y el paso de texto a fonemas) y ffmpeg."""
 import json, os, re, subprocess, sys
@@ -66,11 +67,21 @@ if __name__ == '__main__':
         comunes = {k: v for k, v in D['frases'].items() if k.startswith('trabajador-') and k.split('-')[1] in FAC['tambien']}
         todas = {f'{c}.{k}': [f'{c}.{q}', t] for c, fs in FAC['frases'].items() for k, (q, t) in {**fs, **comunes}.items()}
         todas.update({f'{c}.rival-{k}': [f'{c}.tropa', t] for c, fs in FAC['rival'].items() for k, t in fs.items()})
+    if solo == 'tropas':
+        OUT, solo = sys.argv[3], sys.argv[4] if len(sys.argv) > 4 else ''
+        FAC, TR, todas = json.load(open('data/voces-facciones.json', encoding='utf-8'))['hablantes'], json.load(open('data/voces-tropas.json', encoding='utf-8')), {}
+        for c, us in TR['frases'].items():
+            D['hablantes'].update({f'{c}.{q}': h for q, h in FAC[c].items()}); D['hablantes'][f'{c}.coro'] = {'tono': 1}; m, b = TR['matiz'], FAC[c]['tropa']
+            for u, h in TR['hablantes'].items():
+                mz = {n: p * (1 - m) for n, p in h['mezcla'].items()}
+                for n, p in (FAC[c]['trabajadora'] if u == 'tiradora' else b)['mezcla'].items(): mz[n] = mz.get(n, 0) + p * m
+                D['hablantes'][f'{c}.{u}'] = {'mezcla': mz, 'ritmo': h['ritmo'] * (1 + (b['ritmo'] - 1.06) * 0.6), 'tono': h['tono'] * (1 + (b['tono'] - 0.96) * 0.4)}
+                for k, t in us.get(u, us['tirador']).items(): todas[f'{c}.{u}-{k}'] = [f'{c}.{"coro" if t[0] == "*" else u}', t.lstrip('*')]
     os.makedirs(OUT, exist_ok=True); total = 0
     for k, (quien, t) in todas.items():
         if not (k in solo.split(',') if ',' in solo else k.startswith(solo)): continue
         if quien.endswith('.coro'):
-            c = quien[:-5]; d, f = coro([f'{c}.tropa', f'{c}.trabajadora', f'{c}.trabajador', 'milicia'], t)
+            c = quien[:-5]; propia = k.rsplit('-', 2)[0]; d, f = coro([propia if propia in D['hablantes'] else f'{c}.tropa', f'{c}.trabajadora', f'{c}.trabajador', 'milicia'], t)
         else: d, f = decir(quien, t)
         # El tono se corre cambiando la velocidad de lectura; el ritmo ya lo compensa. Todas quedan al mismo volumen.
         sr = round(SR * D['hablantes'][quien]['tono'])

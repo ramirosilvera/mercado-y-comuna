@@ -1,0 +1,124 @@
+{
+ "nota": "Lo que dice cada tropa básica según su facción. El timbre es el del oficio (hablantes) con un matiz de la facción. El asterisco es a coro. Las frases valen en las cuatro eras: no nombran el arma.",
+ "matiz": 0.25,
+ "hablantes": {
+  "milicia": {
+   "mezcla": {
+    "em_alex": 0.6,
+    "am_michael": 0.4
+   },
+   "ritmo": 1.08,
+   "tono": 0.93
+  },
+  "lancero": {
+   "mezcla": {
+    "em_santa": 0.7,
+    "am_onyx": 0.3
+   },
+   "ritmo": 0.98,
+   "tono": 0.85
+  },
+  "tirador": {
+   "mezcla": {
+    "em_alex": 0.5,
+    "am_puck": 0.5
+   },
+   "ritmo": 1.02,
+   "tono": 1.15
+  },
+  "tiradora": {
+   "mezcla": {
+    "ef_dora": 0.8,
+    "bf_emma": 0.2
+   },
+   "ritmo": 1.02,
+   "tono": 1.0
+  },
+  "jinete": {
+   "mezcla": {
+    "em_alex": 0.6,
+    "im_nicola": 0.4
+   },
+   "ritmo": 1.24,
+   "tono": 1.17
+  }
+ },
+ "frases": {
+  "talleres": {
+   "milicia": {
+    "elige-1": "¿Cuánto paga la guardia?",
+    "elige-2": "Turno cubierto.",
+    "elige-3": "Cuido lo que produce.",
+    "va-1": "Arreglado, salgo.",
+    "va-2": "Camino corto, más ganancia.",
+    "ataca-1": "¡Que hablen los resultados!",
+    "ataca-2": "¡Se cerró el trato!"
+   },
+   "lancero": {
+    "elige-1": "Firme, mientras rinda.",
+    "elige-2": "Este puesto lo elegí yo.",
+    "elige-3": "Aguanto lo que firmé.",
+    "va-1": "Planto el negocio allá.",
+    "va-2": "Despacio, pero cumplo.",
+    "ataca-1": "¡De acá no me corren!",
+    "ataca-2": "¡Pasar cuesta caro!"
+   },
+   "tirador": {
+    "elige-1": "Un tiro, un resultado.",
+    "elige-2": "No malgasto ni uno.",
+    "elige-3": "¿Dónde está el cliente?",
+    "va-1": "Busco mejor ubicación.",
+    "va-2": "De lejos se ve el negocio.",
+    "ataca-1": "¡Precio exacto!",
+    "ataca-2": "¡Ese va por mi cuenta!"
+   },
+   "jinete": {
+    "elige-1": "El que llega primero, cobra.",
+    "elige-2": "Caballo propio, apuro propio.",
+    "elige-3": "¿Quién paga el galope?",
+    "va-1": "¡Llego antes que todos!",
+    "va-2": "Por el atajo gano tiempo.",
+    "ataca-1": "¡Se acabó tu ventaja!",
+    "ataca-2": "¡Abran paso, hay apuro!"
+   }
+  },
+  "comuna": {
+   "milicia": {
+    "elige-1": "La guardia la hacemos todos.",
+    "elige-2": "Hoy me tocó a mí.",
+    "elige-3": "Cuidamos lo de todos.",
+    "va-1": "Vamos en grupo.",
+    "va-2": "Si va uno, van todos.",
+    "ataca-1": "*¡Todos a una!",
+    "ataca-2": "¡Por mis compañeros!"
+   },
+   "lancero": {
+    "elige-1": "Acá, pegaditos.",
+    "elige-2": "Nadie afloja en esta fila.",
+    "elige-3": "Si aguanta uno, aguantan todos.",
+    "va-1": "Avanza la fila entera.",
+    "va-2": "Sin romper la fila.",
+    "ataca-1": "*¡No pasa ninguno!",
+    "ataca-2": "¡Cierren la fila!"
+   },
+   "tirador": {
+    "elige-1": "Miro por los que no ven.",
+    "elige-2": "Les cuido la espalda.",
+    "elige-3": "Ustedes avisen.",
+    "va-1": "Voy atrás, cubriendo.",
+    "va-2": "Desde ahí cubro a todos.",
+    "ataca-1": "*¡Todos al mismo blanco!",
+    "ataca-2": "¡Nadie toca a los míos!"
+   },
+   "jinete": {
+    "elige-1": "El caballo es del pueblo.",
+    "elige-2": "¿A quién hay que ayudar?",
+    "elige-3": "Llevo noticias, si hacen falta.",
+    "va-1": "¡Aviso y vuelvo!",
+    "va-2": "Llego primero para avisar.",
+    "ataca-1": "*¡Vamos, compañeros!",
+    "ataca-2": "¡Abran camino, que llegamos!"
+   }
+  }
+ }
+}

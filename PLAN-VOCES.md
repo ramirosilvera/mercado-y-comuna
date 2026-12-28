@@ -1,6 +1,8 @@
 # Plan: voces por unidad
 
-Estado: propuesto, sin implementar.
+Estado: muestra de la fase 0 hecha (28/12/2026), a la espera de que el usuario la escuche. El juego no cambió.
+
+Muestra: `data/voces-tropas.json`, generada con `tools/voces.py <kokoro> tropas <salida>`. El reconocedor entendió las 70 grabaciones (56 frases, más el Tirador repetido con voz de mujer). Tono medido por tropa: Lancero 113–120 Hz, Milicia 128–132, Jinete 148–150, Tirador 155–157 (hombre) o 186–188 (mujer). Recomendación: Tirador con voz de mujer, porque con voz de hombre queda pegado al Jinete.
 
 ## Cómo está hoy
 
@@ -43,5 +45,5 @@ La herramienta libre que usamos tiene tres voces base en español. La diferencia
 ## Ejemplos (Lancero)
 | Facción | Al elegir | Al atacar |
 |---|---|---|
-| Mano Invisible | "Firme, mientras rinda." | "¡Este lugar tiene dueño!" |
-| Conciencia de Clase | "Acá, hombro con hombro." | "¡No pasa ninguno!" |
+| Mano Invisible | "Firme, mientras rinda." | "¡De acá no me corren!" |
+| Conciencia de Clase | "Acá, pegaditos." | "¡No pasa ninguno!" |
