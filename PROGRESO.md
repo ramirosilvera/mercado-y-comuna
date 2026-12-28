@@ -182,6 +182,6 @@ Llegó de un teléfono real: tocar no era preciso. `npm run punteria` toca como 
 ### Caídas esporádicas del emulador de Android
 La 2.0.42 no se publicó: el emulador se cayó en 3 de 13 corridas. Se cambió esto:
 - El lienzo solo cambia de tamaño al empezar un cuadro (`remedir` / `alDia`), nunca desde el `ResizeObserver`.
-- La guarda y los medallones de la portada son imágenes ya pintadas (`tools/friso.mjs`).
+- La guarda y los medallones de la portada son dibujos de línea y colores simples: con imágenes, `mask`, `filter` o `background-clip` el emulador de Android se caía al ir y volver del menú (4 de 6).
 
 Con los dos cambios, 8 de 8 corridas completas (contra 7 de 8 de la 2.0.42 en la misma tanda). La diferencia es chica: la causa es probable, no segura.

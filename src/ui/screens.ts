@@ -82,10 +82,17 @@ export function presentacion(s: State, mirando: boolean) {
 }
 
 /** El nombre del juego, como se ve en la portada. */
-export const TITULO = () => h('div', { class: 'friso' },
-  h('span', { class: 'dios mercado', 'aria-hidden': 'true' }),
+/** La guarda griega, como dibujo de línea igual que los íconos: con imágenes o máscaras de fondo, el emulador de Android se caía. */
+const GUARDA = (() => {
+  const N = 26, tramo = (i: number) => `M${i * 24} 11h21V2h-15v6h9V5h-5M${i * 24 + 21} 11h3`, g = new Map<number, string>();
+  for (let i = 0; i < N; i++) { const o = Math.min(1, (Math.min(i, N - 1 - i) + 1) / 5); g.set(o, (g.get(o) ?? '') + tramo(i)); }
+  return `<svg viewBox="0 0 ${N * 24} 12" preserveAspectRatio="none">${[...g].map(([o, d]) => `<path d="${d}" fill="none" stroke="#e6bd5c" stroke-width="1.6" stroke-opacity="${o}"/>`).join('')}</svg>`;
+})();
+const guarda = (donde: 'arriba' | 'abajo') => { const e = h('i', { class: `guarda ${donde}`, 'aria-hidden': 'true' }); e.innerHTML = GUARDA; return e; };
+export const TITULO = () => h('div', { class: 'friso' }, guarda('arriba'), guarda('abajo'),
+  h('span', { class: 'dios mercado', 'aria-hidden': 'true' }, icono('talleres')),
   h('h1', { 'aria-label': 'Age of Ideology: Lucha de clases' }, 'Age of Ideology', h('small', {}, 'Lucha de clases')),
-  h('span', { class: 'dios comuna', 'aria-hidden': 'true' }));
+  h('span', { class: 'dios comuna', 'aria-hidden': 'true' }, icono('comuna')));
 export function menu(o: { canContinue: boolean; marcador?: { mercado: number; comuna: number }; web: boolean; pc: boolean; version: string; hechos: number; capitulos: number; nueva: boolean; novedades(): void; guardadas: number; verGuardadas(): void; play(): void; observe(): void; resume(): void; tutorial(): void; campana(): void; civs(): void; options(): void; install(): void; quit(): void; sonido: Node; logros(): void; tieneLogros: number }) {
   return h('div', { class: 'pantalla portada' }, h('div', { class: 'caja' },
     TITULO(),
