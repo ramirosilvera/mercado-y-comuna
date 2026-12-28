@@ -150,3 +150,7 @@ El juego se llama **Age of Ideology: Lucha de clases** desde la 2.0.40 (antes, A
 - **Errores de la saga** buscados acá: `tests/saga.test.ts`.
 - Pruebas: `tests/{guinos,sellos,saga}.test.ts` y `node tools/guinos.mjs [chico|grande|pc]`; con `FOTOS=carpeta` deja capturas.
 - Logros en `myc.logros`.
+- **Equilibrio con pensadores, ovejas y sellos** (bots, semillas no usadas para elegir los números): el Mercado gana 51% en la llanura (1.000 partidas), 55% en El Mosaico, 52% en Los Tres Pasos y 52% en Las Quintas (250 cada uno, ±6). Los sellos habían bajado a La Revolución Permanente a 31%: ahora sus tropas cuestan 42% menos y los bots disputan sellos recién con 8 tropas (`sello` en `data/bot.json`); quedó en 49%.
+- **Punto flojo:** La Huelga General gana solo 26% en El Mosaico (50 partidas, ±12).
+- iPhone simulado con la 2.0.39: el recorrido completo pasó entero, y los retratos ya no salen en blanco.
+- `SACAR=sellos,ovejas,pensadores` en `tools/sim.mjs bandos` mide sin cada novedad.
