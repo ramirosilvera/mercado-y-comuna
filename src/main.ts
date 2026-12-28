@@ -131,9 +131,10 @@ function begin(s: State, papel: Papel = 'juega') {
 /** Detrás del menú se ve una partida de verdad entre dos bots. */
 function demo() {
   if (!partida) return;
-  partida.abrir(createGame(4711 + ((Math.random() * 5) | 0), [{ civ: 'comuna', bot: 'normal' }, { civ: 'talleres', bot: 'normal' }], { sucesos: true, ovejas: true, sellos: true }), 'demo');
-  for (let i = 0; i < 900; i++) step(partida.state!);
-  partida.abrir(partida.state!, 'demo');
+  // Se adelanta antes de abrirla: así los dibujos de la placa se cargan una sola vez.
+  const s = createGame(4711 + ((Math.random() * 5) | 0), [{ civ: 'comuna', bot: 'normal' }, { civ: 'talleres', bot: 'normal' }], { sucesos: true, ovejas: true, sellos: true });
+  for (let i = 0; i < 900; i++) step(s);
+  partida.abrir(s, 'demo');
 }
 
 declare const __VERSION_JUEGO__: string;

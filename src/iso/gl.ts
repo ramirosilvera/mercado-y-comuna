@@ -66,6 +66,7 @@ const CARGA = 'myc.carga';
 const marca = (v: string) => { try { localStorage.setItem(CARGA, v); } catch { /* sin guardado */ } };
 let seCayo = false; try { seCayo = localStorage.getItem(CARGA) === 'cargando'; } catch { /* sin guardado */ }
 if (seCayo) marca('liviana'); else try { seCayo = localStorage.getItem(CARGA) === 'liviana'; } catch { /* sin guardado */ }
+const enPasos = (usado: number) => Math.min(PAG, Math.ceil(usado / 512) * 512);
 export const pocaMemoria = (c: Calidad) => c === 'fluida' || (c === 'automatica' && (seCayo || ((navigator as { deviceMemory?: number }).deviceMemory ?? 8) <= 3));
 /** Página con marcas simples: se dibuja al arrancar. */
 const MARCAS = { aro: [0, 0, 128, 64], rombo: [128, 0, 128, 64], punto: [0, 64, 64, 64], lleno: [72, 72, 8, 8], suave: [128, 64, 64, 64], losa: [192, 64, 64, 32] } as const;
@@ -134,26 +135,33 @@ export class Iso {
    * Hojas de dibujos en la placa de video, en páginas de 4096 con dos columnas: las hojas miden media página de ancho.
    * Al abrir una partida se ordena todo; si después aparece una era o una tropa nueva, su hoja se suma sin tocar lo que se ve.
    */
-  private paginas: { t: WebGLTexture; alto: number }[] = []; private pedidas: string[] = []; private tanda = 0;
+  private paginas: { t: WebGLTexture; alto: number; /** a cuánto se achicaron sus dibujos */ k: number }[] = []; private pedidas: string[] = []; private tanda = 0;
   private puestas = new Map<string, { p: number; x: number; y: number }>(); private sumando = false; private fallo = 0;
   private hueco!: WebGLTexture; private marcasT!: WebGLTexture;
   lista = false;
   /** Memoria de video de los dibujos, en megas (con sus reducciones). */
-  get megas() { const k = pocaMemoria(this.calidad) ? LIVIANA : 1; return Math.round(this.paginas.reduce((a, p) => a + PAG * p.alto * 4, 0) * k * k * 4 / 3 / 1e6); }
+  get megas() { return Math.round(this.paginas.reduce((a, p) => a + PAG * p.alto * 4 * p.k * p.k, 0) * 4 / 3 / 1e6); }
+  private get achique() { return pocaMemoria(this.calidad) ? LIVIANA : 1; }
   /** Todas las hojas de una partida, acomodadas de cero. */
   async usar(nombres: string[]) {
     this.pedidas = nombres;
     if (this.lista && nombres.every((n) => this.puestas.has(n))) return;
     this.lista = false; const yo = ++this.tanda, gl = this.gl, { hojas, cuadros } = this.arte;
     for (const c of cuadros) c[0] = -1;
-    for (const p of this.paginas) gl.deleteTexture(p.t); this.paginas = []; this.puestas.clear();
+    this.puestas.clear();
     // De la más alta a la más baja.
     const col: number[] = [], lugar = new Map<string, [p: number, x: number, y: number]>();
     for (const n of [...nombres].sort((a, b) => hojas[b].h - hojas[a].h)) {
       const H = hojas[n].h; let i = col.findIndex((u) => u + H <= PAG); if (i < 0) i = col.push(0) - 1;
       lugar.set(n, [i >> 1, (i & 1) * (PAG / 2), col[i]]); col[i] += H;
     }
-    for (let p = 0; p * 2 < col.length; p++) this.pagina(Math.max(col[p * 2], col[p * 2 + 1] ?? 0));
+    // Las páginas que ya hay se vuelven a usar: borrarlas y crearlas en cada partida pide el doble de memoria de video por un rato.
+    const antes = this.paginas; this.paginas = []; const alturas: number[] = [];
+    for (let p = 0; p * 2 < col.length; p++) alturas.push(enPasos(Math.max(col[p * 2], col[p * 2 + 1] ?? 0)));
+    const sirven = alturas.map((a) => { const i = antes.map((q, j) => [q.alto, j]).filter(([h, j]) => h >= a && antes[j].k === this.achique).sort((x, y) => x[0] - y[0])[0]?.[1]; return i === undefined ? null : antes.splice(i, 1)[0]; });
+    for (const q of antes) gl.deleteTexture(q.t);
+    alturas.forEach((a, p) => { const q = sirven[p]; if (!q) { this.pagina(a); return; } this.paginas.push(q);
+      gl.bindTexture(gl.TEXTURE_2D, q.t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); }); // las reducciones viejas ya no valen
     // De a una, para no tener dos hojas descomprimidas a la vez.
     for (const [n, [p, x, y]] of lugar) {
       const im = await this.arte.hojas[n].abrir().catch(() => null); if (yo !== this.tanda) return;
@@ -205,14 +213,14 @@ export class Iso {
     return true;
   }
   private pagina(usado: number) {
-    const gl = this.gl, k = pocaMemoria(this.calidad) ? LIVIANA : 1, alto = Math.min(PAG, Math.ceil(usado / 512) * 512), t = gl.createTexture()!;
+    const gl = this.gl, k = this.achique, alto = enPasos(usado), t = gl.createTexture()!;
     gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, PAG * k, alto * k, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     for (const [a, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, v);
-    return this.paginas.push({ t, alto });
+    return this.paginas.push({ t, alto, k });
   }
   private subir(n: string, im: HTMLImageElement | HTMLCanvasElement, p: number, x: number, y: number) {
-    const H = this.arte.hojas[n], gl = this.gl, chico = pocaMemoria(this.calidad), k = chico ? LIVIANA : 1;
-    if (chico) { const c = document.createElement('canvas'); c.width = H.w * k; c.height = H.h * k; const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); im = c; }
+    const H = this.arte.hojas[n], gl = this.gl, k = this.paginas[p].k;
+    if (k < 1) { const c = document.createElement('canvas'); c.width = H.w * k; c.height = H.h * k; const g = c.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); im = c; }
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1); gl.bindTexture(gl.TEXTURE_2D, this.paginas[p].t);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x * k, y * k, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
     this.puestas.set(n, { p, x, y });
